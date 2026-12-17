@@ -1,0 +1,26 @@
+# Blocking review findings on PR #61605 (head 2cfc9f99229)
+
+### 🟡 api-design — request_changes  `claude/claude-opus-5-5`
+
+General Setoid facts are published from an incidence-algebra file, and the block decomposition of `Iic π` is hidden as private instead of exported. The `correspondence` simp API is also missing its inverse-direction lemmas.
+
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:62` — `Setoid.finite`, `Setoid.correspondence_self`, `Setoid.correspondence_top` and `Setoid.finite_of_locallyFiniteOrder` are general `Setoid` facts with no Möbius content, but they are published from a Möbius-function file. A user of `Finite (Setoid α)` or of `correspondence` would have to import incidence-algebra theory to get them. _Fix:_ Move these four declarations to `TauCeti/Data/Setoid/Basic.lean` (or to a sibling file there, which also suits the `LocallyFiniteOrder` result) and import that file here.
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:272` — `ofBlocks`, `ofBlocksEmbedding`, `ofBlocks_top`, `ofBlocks_comap` and `range_ofBlocksEmbedding` are `private`. Together they describe `Set.Iic π` as the product `∀ c : Quotient π, Setoid {x // Quotient.mk π x = c}`. Their statements mention only Mathlib types and their proofs do not use Möbius theory, so this is general infrastructure hidden as `private`. _Fix:_ Export it from a `TauCeti/Data/Setoid` (or `Order/Setoid`) file as a public order isomorphism, e.g. `Setoid.iicEquivPi π : Set.Iic π ≃o ∀ c, Setoid {x // Quotient.mk π x = c}`. Its characteristic lemmas are: the rel/`_def` lemma, the inverse sends `s` to `fun c => s.comap Subtype.val` (from `ofBlocks_comap`), and it sends `⊤` to `π` (from `ofBlocks_top`). Then `mu_eq_prod_mu_comap` can use it.
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:95` — The `correspondence` API covers only the forward direction. There are no simp lemmas for `r.correspondence.symm ⊥ = ⟨r, le_rfl⟩` and `r.correspondence.symm ⊤ = ⟨⊤, le_top⟩`, so `mu_bot_correspondence` has to prove `f ⊥ = r` by a detour. _Fix:_ Add `@[simp] correspondence_symm_bot` and `@[simp] correspondence_symm_top`, next to `correspondence_self` and `correspondence_top` in their new home.
+
+
+### 🟡 placement — request_changes  `claude/claude-opus-5-5`
+
+The new file is correctly placed next to `IncidenceAlgebra/Pi.lean` and `Semimodular.lean`, but the `Setoid.finite` instance, `Setoid.correspondence_self`, `Setoid.correspondence_top` and `Setoid.finite_of_locallyFiniteOrder` need nothing from incidence algebras and belong in `TauCeti/Data/Setoid/`. Every import is used.
+
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:62` — The instance `Setoid.finite : Finite (Setoid α)` uses no incidence algebra, yet it is reachable only by importing the Möbius file. Users of `Setoid` will not find it, and someone may duplicate it. _Fix:_ Move it to `TauCeti/Data/Setoid/Basic.lean`, or to a new `TauCeti/Data/Setoid/Finite.lean`, and import that from this file.
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:95` — The `@[simp]` lemmas `Setoid.correspondence_self` and `Setoid.correspondence_top` are generic facts about Mathlib's `Setoid.correspondence` (`Mathlib/Order/Setoid/Basic.lean:600`). Placed in an incidence-algebra file, they are missing from the simp set of most `correspondence` users. _Fix:_ Move both to `TauCeti/Data/Setoid/Basic.lean`, which already imports `Mathlib.Order.Setoid.Basic`.
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:73` — `Setoid.finite_of_locallyFiniteOrder` is a pure order and `Setoid` fact with no incidence-algebra content. It is also the converse of the `Setoid.finite` instance and should sit next to it. _Fix:_ Move it, together with its private helper `ker_ite_rel_self`, beside `Setoid.finite` in `TauCeti/Data/Setoid/`. Since that helper is also used later in this file, make it non-private in its new home.
+
+
+### 🟡 proof-quality — request_changes  `claude/claude-opus-5-5`
+
+The injectivity of c ↦ ker (if x = b then c else x) is proved twice instead of once as a lemma. Two rw [show … from h] steps rely on the local let y unfolding, with no comment.
+
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:75` — Duplicated reasoning: finite_of_locallyFiniteOrder (lines 75-88) proves by hand that c ↦ ker (fun x => if x = b then c else x) is injective, and mu_bot_top_add_sum_eq_zero proves it again in hinj (lines 222-226) with a different simpa script. _Fix:_ Add a private lemma ker_ite_injective (b : α) : Function.Injective fun c => ker fun x => if x = b then c else x. Use it in finite_of_locallyFiniteOrder and get hinj from (ker_ite_injective b).injOn.
+- `TauCeti/Combinatorics/Enumerative/IncidenceAlgebra/Setoid.lean:219` — Undocumented defeq: in hbot (line 219) and hinj (line 224), `rw [show (ker fun x => if x = b then c else x) = … from h]` restates h, whose type is written with the local `let y`. This only typechecks because Lean unfolds the let behind the scenes. _Fix:_ Introduce y with `set y := … with hy`, or run `simp only [y] at h`, before rewriting. Alternatively, state ker_ite_rel_self in terms of y so that no show is needed.
