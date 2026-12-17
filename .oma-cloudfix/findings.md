@@ -1,0 +1,16 @@
+# Blocking review findings on PR #61673 (head a70cfcf1dd4)
+
+### 🟡 documentation — request_changes  `claude/claude-opus-5-5`
+
+Docstrings are present and contain no process material, but two make false claims: one calls the span of powers of linear forms 'the' polynomial functions of degree ≤ t on any inner product space, and the module overview states the sphere dimension formula without n ≥ 1.
+
+- `TauCeti/Analysis/MvPolynomial/InnerProductSpace.lean:15` — The module docstring (line 15) and the `polynomialsOfDegreeLE` docstring (line 63) call this span 'the space of real polynomial functions of degree at most t' on any real inner product space. That only holds in finite dimensions: in ℓ², x ↦ ‖x‖² is a degree-2 polynomial function outside the span. The 'in any real inner product space' wording for `mul_mem_polynomialsOfDegreeLE` (lines 26-27) repeats the claim. _Fix:_ Describe the space as the span of the powers ⟪a, ·⟫^k, k ≤ t, and state that it equals the space of all polynomial functions of degree ≤ t when E is finite-dimensional (`polynomialsOfDegreeLE_eq_map`).
+- `TauCeti/Geometry/Euclidean/SphericalDesign.lean:22` — The module overview states that for every E of dimension n and every t ≥ 1 the restrictions to the unit sphere have dimension C(n+t-1,t)+C(n+t-2,t-1). This is false for n = 0, t = 1, where the dimension is 0 and the formula gives 1. `finrank_map_funLeft_polynomialsOfDegreeLE` assumes `[Nontrivial E]`. _Fix:_ Add the hypothesis n ≥ 1 (E nonzero) to that sentence of the module docstring.
+
+
+### 🟡 proof-quality — request_changes  `claude/claude-opus-5-5`
+
+`card_le_multichoose_add_multichoose` takes a roughly 17-line detour through orthonormal-basis coordinates instead of factoring out a product lemma using the coordinate-free `mul_mem_polynomialsOfDegreeLE`. `hμ` relies on a `simp` that unfolds `measureReal_def` and `ENNReal.toReal_eq_zero_iff`, where Mathlib's `Measure.toSphere_real_apply_univ` would be sturdier.
+
+- `TauCeti/Geometry/Euclidean/SphericalDesign.lean:254` — The proof of `hF` (`∏ a ∈ A.erase 1, (⟪y, ·⟫ - a) ∈ polynomialsOfDegreeLE E s`) rewrites with `polynomialsOfDegreeLE_eq_map`, moves to `EuclideanSpace` coordinates and chains `prod_inner_mem_polynomialsDegLE`, `finset_prod_mem_polynomialsDegLE`, `sub_mem` and a `convert`. The coordinate-free `mul_mem_polynomialsOfDegreeLE` in the new file already shows that products add degrees, so the coordinate route is unnecessary and the reusable product fact stays hidden. _Fix:_ Add `finset_prod_mem_polynomialsOfDegreeLE` to InnerProductSpace.lean (proved by `Finset.induction` from `mul_mem_polynomialsOfDegreeLE`). Then prove `hF` from `inner_pow_mem_polynomialsOfDegreeLE` with `k = 1`, `const_mem_polynomialsOfDegreeLE`, `sub_mem` and `polynomialsOfDegreeLE_mono`, with no basis.
+- `TauCeti/Geometry/Euclidean/SphericalDesign.lean:314` — `hμ` (`toSphere.real univ ≠ 0`) is closed by a `simp` that unfolds `measureReal_def` and `ENNReal.toReal_eq_zero_iff` with `finrank_pos`, `measure_ball_pos` and `measure_ball_lt_top`. This terse `simpa`-style step relies on unfolding the definitions and is fragile. _Fix:_ Use `rw [Measure.toSphere_real_apply_univ]` and then `positivity`, or `mul_ne_zero` with `finrank_pos.ne'` and `measureReal_ball_pos`.
