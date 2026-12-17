@@ -1,0 +1,36 @@
+This PR adds the signless bottom `σ(G)` and the bipartiteness ratio `β(G)` of a finite simple graph with their basic API, and proves Trevisan's dual Cheeger inequality `σ(G) / 2 ≤ β(G) ≤ √(2 σ(G))`. Together these close sections 8.1 ("The signless bottom and the bipartiteness ratio") and 8.2 ("The dual Cheeger inequality", `signlessBottom_div_two_le_bipartitenessRatio`) of the `LaplacianEigenvaluesOfGraphs` roadmap README. That leaves nothing open in Layer 8.
+
+Roadmap: LaplacianEigenvaluesOfGraphs
+
+<!--tauceti-target:v1 {"focus":"LaplacianEigenvaluesOfGraphs","id":"dual-cheeger"}-->
+
+New file: `TauCeti/Combinatorics/SimpleGraph/LapMatrix/Signless/DualCheeger.lean` (454 lines). It sits next to the existing signless Laplacian `SimpleGraph.signlessLapMatrix` (`Signless/Basic.lean`) and reuses it: `D + A` is written `G.signlessLapMatrix ℝ`, which is `G.degMatrix ℝ + G.adjMatrix ℝ` by `signlessLapMatrix_def`.
+
+Public declarations, all in `namespace SimpleGraph`, so `G.signlessBottom` and `G.bipartitenessRatio` work as dot notation:
+- `signlessBottom`, `signlessBottom_def`, `signlessBottom_nonneg`, `signlessBottom_le_div`, `signlessBottom_mul_le` (`σ xᵀDx ≤ xᵀ(D+A)x` for every `x`), `le_signlessBottom` (for `G ≠ ⊥`, every `c` with `c xᵀDx ≤ xᵀ(D+A)x` for all `x` is `≤ σ`), `signlessBottom_bot`
+- `bipartitenessRatio`, `bipartitenessRatio_def`, `bipartitenessRatio_nonneg`, `le_bipartitenessRatio`, `bipartitenessRatio_bot`
+- `bipartitenessRatio_mul_le`: the co-area bound `2 β ∑ᵥ d(v)|z v| ≤ ∑_{u~v} |z u + z v|` for every real `z`, so `β` is also the infimum of its ratio over all real vectors; `bipartitenessRatio_le_div` is the quotient form
+- `signlessBottom_div_two_le_bipartitenessRatio`: the dual Cheeger inequality
+
+Proof sketch. Lower bound: a vector `y` with entries in `{-1, 0, 1}` has `yᵀDy = ∑ d(v)|y v|`, and since `|y u + y v| ≤ 2`, `(y u + y v)² ≤ 2|y u + y v|`. So `σ ∑ d|y| ≤ yᵀ(D+A)y ≤ ∑_E |y u + y v|`. Upper bound: Trevisan rounds at a random threshold `t` with `t²` uniform. We replace that with a discrete co-area argument. By strong induction on the support of a real `z`, peel the smallest nonzero `|z v|` = `m` off every entry: `z = z' + m · sign z`. Then both `|z u + z v|` and `|z v|` split exactly, as the `z'` term plus `m` times the `sign z` term. The ternary vector `sign z` satisfies the bound by definition of `β`, and `z'` has smaller support. This gives `2 β ∑ d|z| ≤ ∑_{u~v}|z u + z v|` for every real `z`. Apply it to `z v = x v |x v|`, which has `∑ d|z| = xᵀDx`. With `(a|a| + b|b|)² ≤ (a+b)²(|a|+|b|)²`, Cauchy–Schwarz over ordered adjacent pairs (`Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`) and `(|a|+|b|)² ≤ 2(a²+b²)`, this gives `β² xᵀDx ≤ 2 xᵀ(D+A)x`, hence `β²/2 ≤ σ`. Without edges both sides are `0` (`*_bot`). With an edge, the all-ones vector shows that both infima range over a nonempty set.
+
+Sources: L. Trevisan, *Lecture Notes on Graph Partitioning, Expanders and Spectral Methods*, §6.1 and Lemma 6.1; L. Trevisan, *Max cut and the smallest eigenvalue* (arXiv:0806.1978). Both are cited in the module docstring. The peeling induction follows the same pattern as the co-area proof `TauCeti.WeightedGraph.two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub` already in Tau Ceti.
+
+Deviations from `Suggested.lean`. The names and statements are kept. Differences:
+- The namespace is `SimpleGraph` instead of the roadmap-only `TauCetiRoadmap.LaplacianEigenvaluesOfGraphs`, following the neighbouring files and the naming rubric.
+- The body of `signlessBottom` writes `G.signlessLapMatrix ℝ` for `G.degMatrix ℝ + G.adjMatrix ℝ`. The two are definitionally equal (`signlessLapMatrix_def` is `rfl`), so this reuses the existing API.
+- `bipartitenessRatio` drops the unused `[DecidableEq V]` binder.
+
+None of this changes a statement, so it is not a roadmap correction.
+
+Quality pass:
+- Q1 Mathlib duplicates: checked — no change. I searched `Mathlib/Combinatorics/SimpleGraph` (AdjMatrix, LapMatrix) and `Mathlib/Analysis/Matrix` for a signless Rayleigh quotient, a bipartiteness ratio, a nonnegativity lemma for `xᵀ D x`, and the identity `(a|a| + b|b|)² ≤ (a+b)²(|a|+|b|)²`, and found none. I reused `dotProduct_mulVec_degMatrix`, `Real.sign_apply_eq`, `Real.iInf_nonneg`, `Real.iInf_of_isEmpty`, `ciInf_le`, `le_ciInf` and `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`.
+- Q2 Tau Ceti duplicates, on main and in open PRs: checked — no change. I grepped `TauCeti/` for `signlessBottom`, `bipartiteness`, `Trevisan`, "dual Cheeger", degree-matrix nonnegativity and sums of `|z u + z v|`, and found none. Open PRs were screened by the lead (2026-12-17). Every private helper is new. The existing signless API is reused: `signlessLapMatrix`, `posSemidef_signlessLapMatrix`, `dotProduct_mulVec_signlessLapMatrix_self`, `dotProduct_mulVec_degMatrix_self` and `sum_sum_ite_adj_eq_sum_edgeFinset`.
+- Q3 Hypotheses: changed — `bipartitenessRatio_le_div` lost its `{-1, 0, 1}` hypothesis, because the co-area bound proves it for every real vector. Kept, with counterexamples: `bipartitenessRatio_le_div` `hpos`, since for `K₃` and `z = 0` the right side is `0/0 = 0` but `β(K₃) = 1/3`; `signlessBottom_le_div` `hx`, since for `K₃` and `x = 0` the right side is `0` but `σ(K₃) = 1/2`; `le_signlessBottom` and `le_bipartitenessRatio` `hG : G ≠ ⊥`, since for `G = ⊥` and `c = 1` the hypothesis `h` holds (every form is `0`) but `σ = β = 0 < 1`. The private ternary step is stated for `sign ∘ z` (`bipartitenessRatio_mul_le_sign`), so it carries no hypothesis. `abs_add_eq_abs_add_sub_sign` `ha`/`hb`: for `a = 2`, `b = 0`, `m = 3` the left side is `2` but the right side is `|2 - 3| + 3 = 4`. Needed to state: `[Fintype V]` (the sums), `[DecidableRel G.Adj]` (degrees and `if G.Adj`), and `[DecidableEq V]` for every declaration that mentions `degMatrix`/`signlessLapMatrix`. It is omitted elsewhere, and `bipartitenessRatio_mul_le` uses `classical` internally. `*_bot` take an arbitrary `[DecidableRel (⊥ : SimpleGraph V).Adj]`, which is the most general form. The main theorem has no hypotheses.
+- Q4 Section variables: checked — the one `variable` line carries `[DecidableEq V]`, and I `omit` it on every declaration about `bipartitenessRatio` alone. `variable {G} in` is used where `G` is implicit. Pure real lemmas mention no section variable. The module compiles without unused-variable warnings.
+- Q5 Proofs of at most 50 lines: checked — the longest proofs are `bipartitenessRatio_mul_le` (about 42 lines), `bipartitenessRatio_sq_mul_le` (about 36), `abs_add_eq_abs_add_sub_sign` (36: nine sign cases) and the main theorem (27). The pointwise identities, the ordered-pair sums and the squared upper bound are factored into private lemmas.
+
+Verification: `lake build TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.DualCheeger` succeeds with no warnings on a Linux runner and again locally (Windows). `#print axioms` for `signlessBottom_div_two_le_bipartitenessRatio`, `bipartitenessRatio_mul_le`, `le_signlessBottom`, `le_bipartitenessRatio`, `signlessBottom_bot`, `bipartitenessRatio_bot`, `signlessBottom_mul_le` and `bipartitenessRatio_le_div` reports only `[propext, Classical.choice, Quot.sound]`. `lake test` and `lake lint` were not run (they cannot run on Windows) and are left to CI.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
