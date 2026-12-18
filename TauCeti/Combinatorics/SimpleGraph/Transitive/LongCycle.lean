@@ -27,7 +27,8 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- Double counting for a transitive action: if `B ∩ φ • C` has at least `k` elements for every
 `φ`, then `k * |V| ≤ |B| * |C|`. -/
-theorem card_mul_card_le_of_forall_le_card_inter [Fintype V] [DecidableEq V] (hvt : G.IsVertexTransitive)
+theorem card_mul_card_le_of_forall_le_card_inter [Fintype V] [DecidableEq V]
+    (hvt : G.IsVertexTransitive)
     (B C : Finset V) {k : ℕ} (h : ∀ φ : G ≃g G, k ≤ #(B ∩ C.image φ)) :
     k * Fintype.card V ≤ #B * #C := by
   classical
@@ -569,7 +570,8 @@ theorem not_disjoint_of_longest_cycles [Finite V] [DecidableEq V] (hG : G.IsVert
   have hcd : ∀ z, z ∈ c.support → z ∈ d.support → False := fun z hz hz' ↦
     Finset.disjoint_left.1 hdisj (List.mem_toFinset.2 hz) (List.mem_toFinset.2 hz')
   -- vertices of the connecting paths other than their ends lie on neither cycle
-  have hPint : ∀ i, ∀ z ∈ (P i).support, z ∉ c.support.toFinset ∧ z ∉ d.support.toFinset ∨ z = a i ∨ z = b i := by
+  have hPint : ∀ i, ∀ z ∈ (P i).support, z ∉ c.support.toFinset ∧ z ∉ d.support.toFinset ∨
+      z = a i ∨ z = b i := by
     intro i z hz
     by_cases h1 : z = a i
     · exact .inr (.inl h1)
@@ -780,7 +782,7 @@ theorem not_inter_eq_singleton_of_longest_cycles [Finite V]
     have hwc : w ∈ c.support := support_takeUntil_subset c hy hw
     have := hpc w hwp hwc
     subst this
-    -- `y` is the end of `takeUntil`, not in the tail of `p`? it is the start of `p`, excluded from tail
+    -- `y` is the end of `takeUntil`, not in the tail of `p`: it is the start of `p`, excluded
     have hnd := hp.support_nodup
     rw [← Walk.cons_tail_support p] at hnd
     exact (List.nodup_cons.1 hnd).1 hw'
