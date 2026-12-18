@@ -1376,7 +1376,7 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two [Finite V]
     ∃ x y : V, (x ≠ u ∧ x ≠ v) ∧ (y ≠ u ∧ y ≠ v) ∧
       ∀ q : G.Walk x y, ∃ w ∈ q.support, w = u ∨ w = v := by
   classical
-  letI := Fintype.ofFinite V
+  have : Fintype V := Fintype.ofFinite V
   by_contra hcon
   push Not at hcon
   have hconn : ∀ x y : V, x ≠ u → x ≠ v → y ≠ u → y ≠ v →
@@ -1445,10 +1445,18 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two [Finite V]
     have hwu : w ≠ u := (hpuv w hw).1
     have hwv : w ≠ v := (hpuv w hw).2
     rcases hwPQRS with h | h | h | h
-    · exact .inl (hpA w hw (by simp [A, Walk.mem_interior.2 ⟨h, hwu, hwv⟩]))
-    · exact .inl (hpA w hw (by simp [A, Walk.mem_interior.2 ⟨h, hwu, hwv⟩]))
-    · exact .inr (hpB w hw (by simp [B, Walk.mem_interior.2 ⟨h, hwu, hwv⟩]))
-    · exact .inr (hpB w hw (by simp [B, Walk.mem_interior.2 ⟨h, hwu, hwv⟩]))
+    · exact .inl (hpA w hw (by
+        simp only [A, mem_filter, mem_univ, true_and]
+        exact Or.inl (Walk.mem_interior.2 ⟨h, hwu, hwv⟩)))
+    · exact .inl (hpA w hw (by
+        simp only [A, mem_filter, mem_univ, true_and]
+        exact Or.inr (Or.inl (Walk.mem_interior.2 ⟨h, hwu, hwv⟩))))
+    · exact .inr (hpB w hw (by
+        simp only [B, mem_filter, mem_univ, true_and]
+        exact Or.inl (Walk.mem_interior.2 ⟨h, hwu, hwv⟩)))
+    · exact .inr (hpB w hw (by
+        simp only [B, mem_filter, mem_univ, true_and]
+        exact Or.inr (Or.inl (Walk.mem_interior.2 ⟨h, hwu, hwv⟩))))
   simp only [A, B, mem_filter, mem_univ, true_and] at hxA hyB
   -- case analysis on the arcs containing the ends of the bridge
   rcases hxA with hx | hx <;> rcases hyB with hy | hy
