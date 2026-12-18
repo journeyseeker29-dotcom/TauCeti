@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
-public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Star
 
 /-!
 # Whitney's line graph isomorphism theorem
@@ -17,6 +17,10 @@ public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
 
 * `SimpleGraph.pawGraph`, `SimpleGraph.diamondGraph`
 * `SimpleGraph.nonempty_iso_of_lineGraph_iso`
+
+Whitney's theorem says that finite connected graphs with isomorphic line graphs are isomorphic,
+except for the pair `K₃` and `K_{1,3}`, whose line graphs are both `K₃`.  See e.g. Knauer and
+Knauer, *Large Networks and Graph Limits* [KK], Theorem 5.2.8.
 -/
 
 @[expose] public section
@@ -33,543 +37,9 @@ def diamondGraph : SimpleGraph (Fin 4) :=
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- The star of `v`, as a set of vertices of the line graph: the edges of `G` incident to `v`. -/
-def edgeStar (G : SimpleGraph V) (v : V) : Set G.edgeSet := {e | v ∈ (e : Sym2 V)}
-
-/-- Membership in `edgeStar`. -/
-@[simp]
-theorem mem_edgeStar {v : V} {e : G.edgeSet} : e ∈ edgeStar G v ↔ v ∈ (e : Sym2 V) := Iff.rfl
-
-/-- An edge containing `v` is `s(v, other)`. -/
-theorem sym2_eq_mk_other {e : Sym2 V} {v : V} (h : v ∈ e) : e = s(v, Sym2.Mem.other h) :=
-  (Sym2.other_spec h).symm
-
-theorem other_ne_self {e : G.edgeSet} {v : V} (h : v ∈ (e : Sym2 V)) :
-    Sym2.Mem.other h ≠ v :=
-  G.edge_other_ne e.property h
-
-/-- Two distinct edges of a common star are adjacent in the line graph. -/
-theorem lineGraph_adj_of_mem_edgeStar {v : V} {e f : G.edgeSet} (he : e ∈ edgeStar G v)
-    (hf : f ∈ edgeStar G v) (hne : e ≠ f) : G.lineGraph.Adj e f :=
-  lineGraph_adj_iff_exists.2 ⟨hne, v, he, hf⟩
-
-/-- Three pairwise adjacent edges of `G` either have a common endpoint, or are the three edges of
-a triangle. -/
-theorem exists_common_or_triangle_of_pairwise_adj {e₀ e₁ e₂ : G.edgeSet}
-    (h₀₁ : G.lineGraph.Adj e₀ e₁) (h₀₂ : G.lineGraph.Adj e₀ e₂)
-    (h₁₂ : G.lineGraph.Adj e₁ e₂) :
-    (∃ v, v ∈ (e₀ : Sym2 V) ∧ v ∈ (e₁ : Sym2 V) ∧ v ∈ (e₂ : Sym2 V)) ∨
-    (∃ a b c : V, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ (e₀ : Sym2 V) = s(a, b) ∧
-      (e₁ : Sym2 V) = s(a, c) ∧ (e₂ : Sym2 V) = s(b, c)) := by
-  obtain ⟨hne₀₁, a, ha₀, ha₁⟩ := lineGraph_adj_iff_exists.1 h₀₁
-  by_cases ha₂ : a ∈ (e₂ : Sym2 V)
-  · exact Or.inl ⟨a, ha₀, ha₁, ha₂⟩
-  right
-  obtain ⟨-, b, hb₀, hb₂⟩ := lineGraph_adj_iff_exists.1 h₀₂
-  obtain ⟨-, c, hc₁, hc₂⟩ := lineGraph_adj_iff_exists.1 h₁₂
-  have hab : a ≠ b := fun h => ha₂ (h ▸ hb₂)
-  have hac : a ≠ c := fun h => ha₂ (h ▸ hc₂)
-  have he₀ : (e₀ : Sym2 V) = s(a, b) := (Sym2.mem_and_mem_iff hab).1 ⟨ha₀, hb₀⟩
-  have he₁ : (e₁ : Sym2 V) = s(a, c) := (Sym2.mem_and_mem_iff hac).1 ⟨ha₁, hc₁⟩
-  have hbc : b ≠ c := by
-    rintro rfl
-    exact hne₀₁ (Subtype.ext (he₀.trans he₁.symm))
-  exact ⟨a, b, c, hab, hac, hbc, he₀, he₁, (Sym2.mem_and_mem_iff hbc).1 ⟨hb₂, hc₂⟩⟩
-
-/-- An edge meeting all three edges of a triangle is one of them. -/
-theorem eq_of_meets_triangle {a b c : V} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    {f₀ f₁ f₂ e : G.edgeSet} (h₀ : (f₀ : Sym2 V) = s(a, b)) (h₁ : (f₁ : Sym2 V) = s(a, c))
-    (h₂ : (f₂ : Sym2 V) = s(b, c))
-    (m₀ : ∃ x, x ∈ (e : Sym2 V) ∧ x ∈ (f₀ : Sym2 V))
-    (m₁ : ∃ x, x ∈ (e : Sym2 V) ∧ x ∈ (f₁ : Sym2 V))
-    (m₂ : ∃ x, x ∈ (e : Sym2 V) ∧ x ∈ (f₂ : Sym2 V)) :
-    e = f₀ ∨ e = f₁ ∨ e = f₂ := by
-  obtain ⟨x, hxe, hxf₀⟩ := m₀
-  obtain ⟨y, hye, hyf₁⟩ := m₁
-  obtain ⟨z, hze, hzf₂⟩ := m₂
-  rw [h₀, Sym2.mem_iff] at hxf₀
-  rw [h₁, Sym2.mem_iff] at hyf₁
-  rw [h₂, Sym2.mem_iff] at hzf₂
-  by_cases ha : a ∈ (e : Sym2 V)
-  · rcases hzf₂ with rfl | rfl
-    · exact Or.inl (Subtype.ext (((Sym2.mem_and_mem_iff hab).1 ⟨ha, hze⟩).trans h₀.symm))
-    · exact Or.inr (Or.inl (Subtype.ext (((Sym2.mem_and_mem_iff hac).1 ⟨ha, hze⟩).trans h₁.symm)))
-  · have hb : b ∈ (e : Sym2 V) := by
-      rcases hxf₀ with rfl | rfl
-      · exact absurd hxe ha
-      · exact hxe
-    have hc : c ∈ (e : Sym2 V) := by
-      rcases hyf₁ with rfl | rfl
-      · exact absurd hye ha
-      · exact hye
-    exact Or.inr (Or.inr (Subtype.ext (((Sym2.mem_and_mem_iff hbc).1 ⟨hb, hc⟩).trans h₂.symm)))
-
-/-- Four pairwise adjacent edges have a common endpoint. -/
-theorem exists_common_of_pairwise_adj_four {e₀ e₁ e₂ e₃ : G.edgeSet}
-    (h₀₁ : G.lineGraph.Adj e₀ e₁) (h₀₂ : G.lineGraph.Adj e₀ e₂) (h₁₂ : G.lineGraph.Adj e₁ e₂)
-    (h₀₃ : G.lineGraph.Adj e₀ e₃) (h₁₃ : G.lineGraph.Adj e₁ e₃) (h₂₃ : G.lineGraph.Adj e₂ e₃) :
-    ∃ v, v ∈ (e₀ : Sym2 V) ∧ v ∈ (e₁ : Sym2 V) ∧ v ∈ (e₂ : Sym2 V) ∧ v ∈ (e₃ : Sym2 V) := by
-  rcases exists_common_or_triangle_of_pairwise_adj h₀₁ h₀₂ h₁₂ with h | ⟨a, b, c, hab, hac, hbc,
-    h₀, h₁, h₂⟩
-  · obtain ⟨v, hv₀, hv₁, hv₂⟩ := h
-    by_cases hv₃ : v ∈ (e₃ : Sym2 V)
-    · exact ⟨v, hv₀, hv₁, hv₂, hv₃⟩
-    exfalso
-    have key : ∀ {f : G.edgeSet}, G.lineGraph.Adj e₃ f → ∀ hvf : v ∈ (f : Sym2 V),
-        Sym2.Mem.other hvf ∈ (e₃ : Sym2 V) := by
-      intro f hadj hvf
-      obtain ⟨-, x, hx₃, hxf⟩ := lineGraph_adj_iff_exists.1 hadj
-      have hxf' : x ∈ s(v, Sym2.Mem.other hvf) := by rw [← sym2_eq_mk_other hvf]; exact hxf
-      rcases Sym2.mem_iff.1 hxf' with rfl | rfl
-      · exact absurd hx₃ hv₃
-      · exact hx₃
-    have k₀ := key h₀₃.symm hv₀
-    have k₁ := key h₁₃.symm hv₁
-    have k₂ := key h₂₃.symm hv₂
-    set a₀ := Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from hv₀)
-    set a₁ := Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from hv₁)
-    set a₂ := Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from hv₂)
-    have h₀₁' : a₀ ≠ a₁ := by
-      intro h
-      apply h₀₁.ne
-      apply Subtype.ext
-      rw [sym2_eq_mk_other hv₀, sym2_eq_mk_other hv₁]
-      exact congrArg (fun t => s(v, t)) h
-    have hne : a₀ ≠ a₁ := h₀₁'
-    have he₃ : (e₃ : Sym2 V) = s(a₀, a₁) := (Sym2.mem_and_mem_iff hne).1 ⟨k₀, k₁⟩
-    rcases Sym2.mem_iff.1 (show a₂ ∈ s(a₀, a₁) by rw [← he₃]; exact k₂) with h | h
-    · apply h₀₂.ne
-      apply Subtype.ext
-      rw [sym2_eq_mk_other hv₀, sym2_eq_mk_other hv₂]
-      exact congrArg (fun t => s(v, t)) h.symm
-    · apply h₁₂.ne
-      apply Subtype.ext
-      rw [sym2_eq_mk_other hv₁, sym2_eq_mk_other hv₂]
-      exact congrArg (fun t => s(v, t)) h.symm
-  · exfalso
-    obtain ⟨-, m₀⟩ : _ ∧ _ := lineGraph_adj_iff_exists.1 h₀₃.symm
-    obtain ⟨-, m₁⟩ := lineGraph_adj_iff_exists.1 h₁₃.symm
-    obtain ⟨-, m₂⟩ := lineGraph_adj_iff_exists.1 h₂₃.symm
-    rcases eq_of_meets_triangle hab hac hbc h₀ h₁ h₂ m₀ m₁ m₂ with h | h | h
-    · exact h₀₃.ne h.symm
-    · exact h₁₃.ne h.symm
-    · exact h₂₃.ne h.symm
-
-/-- If three distinct edges lie in the star of `v`, any edge adjacent in the line graph to all of
-them (or equal to one of them) lies in the star of `v`. -/
-theorem mem_edgeStar_of_adj_three {v : V} {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ edgeStar G v) (he₁ : e₁ ∈ edgeStar G v) (he₂ : e₂ ∈ edgeStar G v)
-    (h₀₁ : e₀ ≠ e₁) (h₀₂ : e₀ ≠ e₂) (h₁₂ : e₁ ≠ e₂) {f : G.edgeSet}
-    (hf₀ : f = e₀ ∨ G.lineGraph.Adj f e₀) (hf₁ : f = e₁ ∨ G.lineGraph.Adj f e₁)
-    (hf₂ : f = e₂ ∨ G.lineGraph.Adj f e₂) : f ∈ edgeStar G v := by
-  by_contra hvf
-  have key : ∀ {e : G.edgeSet}, e ∈ edgeStar G v → f = e ∨ G.lineGraph.Adj f e →
-      ∀ he : v ∈ (e : Sym2 V), Sym2.Mem.other he ∈ (f : Sym2 V) := by
-    intro e he hfe hev
-    rcases hfe with rfl | hadj
-    · exact absurd he hvf
-    obtain ⟨-, x, hxf, hxe⟩ := lineGraph_adj_iff_exists.1 hadj
-    have hxe' : x ∈ s(v, Sym2.Mem.other hev) := by rw [← sym2_eq_mk_other hev]; exact hxe
-    rcases Sym2.mem_iff.1 hxe' with rfl | rfl
-    · exact absurd hxf hvf
-    · exact hxf
-  have k₀ := key he₀ hf₀ he₀
-  have k₁ := key he₁ hf₁ he₁
-  have k₂ := key he₂ hf₂ he₂
-  set a₀ := Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀)
-  set a₁ := Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁)
-  set a₂ := Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)
-  have distinct : ∀ {e e' : G.edgeSet} (he : v ∈ (e : Sym2 V)) (he' : v ∈ (e' : Sym2 V)),
-      e ≠ e' → Sym2.Mem.other he ≠ Sym2.Mem.other he' := by
-    intro e e' he he' hnee h
-    apply hnee
-    apply Subtype.ext
-    rw [sym2_eq_mk_other he, sym2_eq_mk_other he']
-    exact congrArg (fun t => s(v, t)) h
-  have hf : (f : Sym2 V) = s(a₀, a₁) :=
-    (Sym2.mem_and_mem_iff (distinct he₀ he₁ h₀₁)).1 ⟨k₀, k₁⟩
-  rcases Sym2.mem_iff.1 (show a₂ ∈ s(a₀, a₁) by rw [← hf]; exact k₂) with h | h
-  · exact distinct he₂ he₀ h₀₂.symm h
-  · exact distinct he₂ he₁ h₁₂.symm h
-
-/-- In a connected graph with an edge, every vertex is incident to an edge. -/
-theorem edgeStar_nonempty_of_connected (hG : G.Connected) (hE : G.edgeSet.Nonempty) (v : V) :
-    (edgeStar G v).Nonempty := by
-  obtain ⟨e, he⟩ := hE
-  induction e using Sym2.inductionOn with
-  | mk x y =>
-  have _hxy : G.Adj x y := he
-  by_cases hvx : v = x
-  · exact ⟨⟨s(x, y), he⟩, by rw [mem_edgeStar, hvx]; exact Sym2.mem_mk_left x y⟩
-  obtain ⟨p⟩ := hG.preconnected v x
-  obtain ⟨w, hw, -⟩ := (Walk.not_nil_iff (p := p)).1 (fun h => hvx h.eq)
-  exact ⟨⟨s(v, w), hw⟩, by rw [mem_edgeStar]; exact Sym2.mem_mk_left v w⟩
-
-/-- A set of edges that contains the star of `v` and is closed under adjacency in the line graph
-contains every edge incident to a vertex reachable from `v`. -/
-theorem forall_mem_of_closed_of_walk {P : G.edgeSet → Prop} {v : V}
-    (hstar : ∀ e ∈ edgeStar G v, P e)
-    (hclosed : ∀ e f : G.edgeSet, P e → G.lineGraph.Adj f e → P f) :
-    ∀ {x : V} (_ : G.Walk x v), ∀ (e : G.edgeSet), x ∈ (e : Sym2 V) → P e := by
-  intro x p
-  suffices h : ∀ (e : G.edgeSet), x ∈ (e : Sym2 V) → P e from h
-  induction p with
-  | nil => intro e he; exact hstar e he
-  | @cons x b c hxb _q ih =>
-    intro e he
-    let f : G.edgeSet := ⟨s(x, b), hxb⟩
-    have hPf : P f := ih hstar f (Sym2.mem_mk_right x b)
-    by_cases hef : e = f
-    · exact hef ▸ hPf
-    · exact hclosed f e hPf (lineGraph_adj_iff_exists.2 ⟨hef, x, he, Sym2.mem_mk_left x b⟩)
-
-/-- In a connected graph, a set of edges containing the star of `v` and closed under line-graph
-adjacency contains every edge. -/
-theorem forall_of_closed_of_connected (hG : G.Connected) {P : G.edgeSet → Prop} {v : V}
-    (hstar : ∀ e ∈ edgeStar G v, P e)
-    (hclosed : ∀ e f : G.edgeSet, P e → G.lineGraph.Adj f e → P f) : ∀ e, P e := by
-  intro e
-  have hx : (e : Sym2 V).out.1 ∈ (e : Sym2 V) := Sym2.out_fst_mem _
-  obtain ⟨p⟩ := hG.preconnected (e : Sym2 V).out.1 v
-  exact forall_mem_of_closed_of_walk hstar hclosed p e hx
-
 section Iso
 
 variable {W : Type*} {H : SimpleGraph W}
-
-/-- A line-graph isomorphism maps each star of `G` into some star of `H`. -/
-def StarPreserving (φ : G.lineGraph ≃g H.lineGraph) : Prop :=
-  ∀ v : V, ∃ w : W, ∀ e ∈ edgeStar G v, φ e ∈ edgeStar H w
-
-/-- A star with at most two edges is mapped into a star, provided the target vertex type is
-nonempty. -/
-theorem exists_star_of_not_three [Nonempty W] (φ : G.lineGraph ≃g H.lineGraph) {v : V}
-    (hsmall : ∀ e₀ e₁ e₂ : G.edgeSet, e₀ ∈ edgeStar G v → e₁ ∈ edgeStar G v →
-      e₂ ∈ edgeStar G v → e₀ = e₁ ∨ e₀ = e₂ ∨ e₁ = e₂) :
-    ∃ w : W, ∀ e ∈ edgeStar G v, φ e ∈ edgeStar H w := by
-  classical
-  rcases Set.eq_empty_or_nonempty (edgeStar G v) with h0 | ⟨e₀, he₀⟩
-  · exact ⟨Classical.arbitrary W, fun e he => by simp [h0] at he⟩
-  by_cases hsingle : ∀ e ∈ edgeStar G v, e = e₀
-  · refine ⟨((φ e₀ : H.edgeSet) : Sym2 W).out.1, fun e he => ?_⟩
-    rw [hsingle e he, mem_edgeStar]
-    exact Sym2.out_fst_mem _
-  push Not at hsingle
-  obtain ⟨e₁, he₁, hne₁₀⟩ := hsingle
-  -- every edge of the star is `e₀` or `e₁`
-  have hpair : ∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ := by
-    intro e he
-    rcases hsmall e e₀ e₁ he he₀ he₁ with h | h | h
-    · exact Or.inl h
-    · exact Or.inr h
-    · exact absurd h.symm hne₁₀
-  have hadj : H.lineGraph.Adj (φ e₀) (φ e₁) :=
-    φ.map_rel_iff.2 (lineGraph_adj_of_mem_edgeStar he₀ he₁ hne₁₀.symm)
-  obtain ⟨-, w, hw₀, hw₁⟩ := lineGraph_adj_iff_exists.1 hadj
-  refine ⟨w, fun e he => ?_⟩
-  rcases hpair e he with rfl | rfl
-  · exact hw₀
-  · exact hw₁
-
-/-- A star with at least four edges is mapped into a star. -/
-theorem exists_star_of_four (φ : G.lineGraph ≃g H.lineGraph) {v : V}
-    {e₀ e₁ e₂ e₃ : G.edgeSet}
-    (he₀ : e₀ ∈ edgeStar G v) (he₁ : e₁ ∈ edgeStar G v) (he₂ : e₂ ∈ edgeStar G v)
-    (he₃ : e₃ ∈ edgeStar G v)
-    (h₀₁ : e₀ ≠ e₁) (h₀₂ : e₀ ≠ e₂) (h₀₃ : e₀ ≠ e₃) (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃)
-    (h₂₃ : e₂ ≠ e₃) :
-    ∃ w : W, ∀ e ∈ edgeStar G v, φ e ∈ edgeStar H w := by
-  have hadj : ∀ {e f : G.edgeSet}, e ∈ edgeStar G v → f ∈ edgeStar G v → e ≠ f →
-      H.lineGraph.Adj (φ e) (φ f) :=
-    fun he hf hne => φ.map_rel_iff.2 (lineGraph_adj_of_mem_edgeStar he hf hne)
-  obtain ⟨w, hw₀, hw₁, hw₂, _hw₃⟩ := exists_common_of_pairwise_adj_four
-    (hadj he₀ he₁ h₀₁) (hadj he₀ he₂ h₀₂) (hadj he₁ he₂ h₁₂)
-    (hadj he₀ he₃ h₀₃) (hadj he₁ he₃ h₁₃) (hadj he₂ he₃ h₂₃)
-  refine ⟨w, fun e he => ?_⟩
-  rw [mem_edgeStar]
-  have hinj : Function.Injective φ := φ.injective
-  have key : φ e ∈ edgeStar H w := by
-    apply mem_edgeStar_of_adj_three (v := w) hw₀ hw₁ hw₂
-      (fun h => h₀₁ (hinj h)) (fun h => h₀₂ (hinj h)) (fun h => h₁₂ (hinj h))
-    · by_cases h : e = e₀
-      · exact Or.inl (by rw [h])
-      · exact Or.inr (hadj he he₀ h)
-    · by_cases h : e = e₁
-      · exact Or.inl (by rw [h])
-      · exact Or.inr (hadj he he₁ h)
-    · by_cases h : e = e₂
-      · exact Or.inl (by rw [h])
-      · exact Or.inr (hadj he he₂ h)
-  exact key
-
-/-- If the star of `v` is not mapped into any star, then it consists of exactly three edges whose
-images form a triangle of `H`. -/
-theorem exists_triangle_of_not_star [Nonempty W] (φ : G.lineGraph ≃g H.lineGraph) {v : V}
-    (hv : ∀ w : W, ∃ e ∈ edgeStar G v, φ e ∉ edgeStar H w) :
-    ∃ e₀ e₁ e₂ : G.edgeSet, e₀ ∈ edgeStar G v ∧ e₁ ∈ edgeStar G v ∧ e₂ ∈ edgeStar G v ∧
-      (∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ ∨ e = e₂) ∧
-      ∃ a b c : W, a ≠ b ∧ a ≠ c ∧ b ≠ c ∧
-        ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b) ∧ ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c) ∧
-        ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c) := by
-  classical
-  -- three distinct edges in the star
-  have hthree : ∃ e₀ e₁ e₂ : G.edgeSet, e₀ ∈ edgeStar G v ∧ e₁ ∈ edgeStar G v ∧
-      e₂ ∈ edgeStar G v ∧ e₀ ≠ e₁ ∧ e₀ ≠ e₂ ∧ e₁ ≠ e₂ := by
-    by_contra h
-    push Not at h
-    obtain ⟨w, hw⟩ := exists_star_of_not_three φ (v := v) (fun e₀ e₁ e₂ h₀ h₁ h₂ => by
-      by_contra hc
-      push Not at hc
-      exact hc.2.2 (h e₀ e₁ e₂ h₀ h₁ h₂ hc.1 hc.2.1))
-    obtain ⟨e, he, hnot⟩ := hv w
-    exact hnot (hw e he)
-  obtain ⟨e₀, e₁, e₂, he₀, he₁, he₂, h₀₁, h₀₂, h₁₂⟩ := hthree
-  have hcover : ∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ ∨ e = e₂ := by
-    intro e he
-    by_contra hc
-    push Not at hc
-    obtain ⟨w, hw⟩ := exists_star_of_four φ he₀ he₁ he₂ he h₀₁ h₀₂ (Ne.symm hc.1)
-      h₁₂ (Ne.symm hc.2.1) (Ne.symm hc.2.2)
-    obtain ⟨f, hf, hnot⟩ := hv w
-    exact hnot (hw f hf)
-  refine ⟨e₀, e₁, e₂, he₀, he₁, he₂, hcover, ?_⟩
-  have hadj : ∀ {e f : G.edgeSet}, e ∈ edgeStar G v → f ∈ edgeStar G v → e ≠ f →
-      H.lineGraph.Adj (φ e) (φ f) :=
-    fun he hf hne => φ.map_rel_iff.2 (lineGraph_adj_of_mem_edgeStar he hf hne)
-  rcases exists_common_or_triangle_of_pairwise_adj (hadj he₀ he₁ h₀₁) (hadj he₀ he₂ h₀₂)
-    (hadj he₁ he₂ h₁₂) with ⟨w, hw₀, hw₁, hw₂⟩ | htri
-  · exfalso
-    obtain ⟨f, hf, hnot⟩ := hv w
-    apply hnot
-    rw [mem_edgeStar]
-    have hinj : Function.Injective φ := φ.injective
-    apply mem_edgeStar_of_adj_three (v := w) hw₀ hw₁ hw₂
-      (fun h => h₀₁ (hinj h)) (fun h => h₀₂ (hinj h)) (fun h => h₁₂ (hinj h))
-    · rcases hcover f hf with h | _h₁ | _h₂
-      · exact Or.inl (by rw [h])
-      · by_cases hh : f = e₀
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₀ hh)
-      · by_cases hh : f = e₀
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₀ hh)
-    · rcases hcover f hf with _h | h | _h₂
-      · by_cases hh : f = e₁
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₁ hh)
-      · exact Or.inl (by rw [h])
-      · by_cases hh : f = e₁
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₁ hh)
-    · rcases hcover f hf with _h | _h₁ | h
-      · by_cases hh : f = e₂
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₂ hh)
-      · by_cases hh : f = e₂
-        · exact Or.inl (congrArg φ hh)
-        · exact Or.inr (hadj hf he₂ hh)
-      · exact Or.inl (by rw [h])
-  · exact htri
-
-/-- An edge of `H` adjacent to the side `s(a, b)` of the triangle `a, b, c` and different from the
-sides is adjacent to `s(a, c)` or to `s(b, c)`. -/
-theorem adj_or_adj_of_adj_triangle_side {a b c : W} {f₀ f₁ f₂ g : H.edgeSet}
-    (h₀ : (f₀ : Sym2 W) = s(a, b)) (h₁ : (f₁ : Sym2 W) = s(a, c))
-    (h₂ : (f₂ : Sym2 W) = s(b, c)) (hg₀ : H.lineGraph.Adj g f₀) (hg₁ : g ≠ f₁) (hg₂ : g ≠ f₂) :
-    H.lineGraph.Adj g f₁ ∨ H.lineGraph.Adj g f₂ := by
-  obtain ⟨-, x, hxg, hxf⟩ := lineGraph_adj_iff_exists.1 hg₀
-  rw [h₀, Sym2.mem_iff] at hxf
-  rcases hxf with rfl | rfl
-  · exact Or.inl (lineGraph_adj_iff_exists.2 ⟨hg₁, x, hxg, by rw [h₁]; exact Sym2.mem_mk_left _ _⟩)
-  · exact Or.inr (lineGraph_adj_iff_exists.2 ⟨hg₂, x, hxg, by rw [h₂]; exact Sym2.mem_mk_left _ _⟩)
-
-/-- In the exceptional configuration, an edge outside the star of `v` that is adjacent to one edge
-of the star is adjacent to another one. -/
-theorem adj_other_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V} {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ edgeStar G v) (he₁ : e₁ ∈ edgeStar G v) (he₂ : e₂ ∈ edgeStar G v)
-    (hcover : ∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
-    {f e : G.edgeSet} (hf : f ∉ edgeStar G v) (he : e ∈ edgeStar G v) (hfe : G.lineGraph.Adj f e) :
-    ∃ e' ∈ edgeStar G v, e' ≠ e ∧ G.lineGraph.Adj f e' := by
-  have hinj : Function.Injective φ := φ.injective
-  have hnot : ∀ e' ∈ edgeStar G v, φ f ≠ φ e' := fun e' he' h => hf (hinj h ▸ he')
-  have himg : H.lineGraph.Adj (φ f) (φ e) := φ.map_rel_iff.2 hfe
-  have back : ∀ e' : G.edgeSet, H.lineGraph.Adj (φ f) (φ e') → G.lineGraph.Adj f e' :=
-    fun e' h => φ.map_rel_iff.1 h
-  have d₀₁ : e₀ ≠ e₁ := by
-    intro h
-    have := hφ₀.symm.trans ((congrArg (fun x : H.edgeSet => (x : Sym2 W)) (congrArg φ h)).trans hφ₁)
-    rw [Sym2.eq_iff] at this
-    rcases this with ⟨-, h⟩ | ⟨h, -⟩
-    · exact hbc h
-    · exact hac h
-  have d₀₂ : e₀ ≠ e₂ := by
-    intro h
-    have := hφ₀.symm.trans ((congrArg (fun x : H.edgeSet => (x : Sym2 W)) (congrArg φ h)).trans hφ₂)
-    rw [Sym2.eq_iff] at this
-    rcases this with ⟨h, -⟩ | ⟨h, -⟩
-    · exact hab h
-    · exact hac h
-  have d₁₂ : e₁ ≠ e₂ := by
-    intro h
-    have := hφ₁.symm.trans ((congrArg (fun x : H.edgeSet => (x : Sym2 W)) (congrArg φ h)).trans hφ₂)
-    rw [Sym2.eq_iff] at this
-    rcases this with ⟨h, -⟩ | ⟨h, -⟩
-    · exact hab h
-    · exact hac h
-  rcases hcover e he with rfl | rfl | rfl
-  · rcases adj_or_adj_of_adj_triangle_side hφ₀ hφ₁ hφ₂ himg (hnot e₁ he₁) (hnot e₂ he₂) with h | h
-    · exact ⟨e₁, he₁, d₀₁.symm, back _ h⟩
-    · exact ⟨e₂, he₂, d₀₂.symm, back _ h⟩
-  · rcases adj_or_adj_of_adj_triangle_side (a := a) (b := c) (c := b) hφ₁ hφ₀
-      (hφ₂.trans Sym2.eq_swap) himg (hnot e₀ he₀) (hnot e₂ he₂) with h | h
-    · exact ⟨e₀, he₀, d₀₁, back _ h⟩
-    · exact ⟨e₂, he₂, d₁₂.symm, back _ h⟩
-  · rcases adj_or_adj_of_adj_triangle_side (a := b) (b := c) (c := a) hφ₂
-      (hφ₀.trans Sym2.eq_swap) (hφ₁.trans Sym2.eq_swap) himg (hnot e₀ he₀) (hnot e₁ he₁) with h | h
-    · exact ⟨e₀, he₀, d₀₂, back _ h⟩
-    · exact ⟨e₁, he₁, d₁₂, back _ h⟩
-
-/-- An edge outside the star of `v` adjacent to two distinct edges `e`, `e'` of the star joins the
-endpoints of `e` and `e'` other than `v`. -/
-theorem eq_mk_other_of_adj_two {v : V} {f e e' : G.edgeSet} (hf : f ∉ edgeStar G v)
-    (he : e ∈ edgeStar G v) (he' : e' ∈ edgeStar G v) (hfe : G.lineGraph.Adj f e)
-    (hfe' : G.lineGraph.Adj f e') (hne : e ≠ e') :
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e : Sym2 V) from he),
-      Sym2.Mem.other (show v ∈ (e' : Sym2 V) from he')) := by
-  have other_mem : ∀ {g : G.edgeSet}, G.lineGraph.Adj f g → ∀ hg : v ∈ (g : Sym2 V),
-      Sym2.Mem.other hg ∈ (f : Sym2 V) := by
-    intro g hfg hg
-    obtain ⟨-, x, hxf, hxg⟩ := lineGraph_adj_iff_exists.1 hfg
-    have hxg' : x ∈ s(v, Sym2.Mem.other hg) := by rw [← sym2_eq_mk_other hg]; exact hxg
-    rcases Sym2.mem_iff.1 hxg' with rfl | rfl
-    · exact absurd hxf hf
-    · exact hxf
-  have k := other_mem hfe he
-  have k' := other_mem hfe' he'
-  have hne' : Sym2.Mem.other (show v ∈ (e : Sym2 V) from he) ≠
-      Sym2.Mem.other (show v ∈ (e' : Sym2 V) from he') := by
-    intro h
-    apply hne
-    apply Subtype.ext
-    rw [sym2_eq_mk_other (show v ∈ (e : Sym2 V) from he),
-      sym2_eq_mk_other (show v ∈ (e' : Sym2 V) from he')]
-    exact congrArg (fun t => s(v, t)) h
-  exact (Sym2.mem_and_mem_iff hne').1 ⟨k, k'⟩
-
-/-- Every edge outside the star of `v` that is adjacent to an edge of the star is a chord joining
-two of the three outer endpoints. -/
-theorem chord_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V} {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ edgeStar G v) (he₁ : e₁ ∈ edgeStar G v) (he₂ : e₂ ∈ edgeStar G v)
-    (hcover : ∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
-    {f : G.edgeSet} (hf : f ∉ edgeStar G v) {e : G.edgeSet} (he : e ∈ edgeStar G v)
-    (hfe : G.lineGraph.Adj f e) :
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀),
-        Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀),
-        Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁),
-        Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)) := by
-  obtain ⟨e', he', hne, hfe'⟩ :=
-    adj_other_of_adj_star φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂ hf he hfe
-  have hchord := eq_mk_other_of_adj_two hf he he' hfe hfe' hne.symm
-  rcases hcover e he with rfl | rfl | rfl <;> rcases hcover e' he' with rfl | rfl | rfl
-  · exact absurd rfl hne.symm
-  · exact Or.inl hchord
-  · exact Or.inr (Or.inl hchord)
-  · exact Or.inl (hchord.trans Sym2.eq_swap)
-  · exact absurd rfl hne.symm
-  · exact Or.inr (Or.inr hchord)
-  · exact Or.inr (Or.inl (hchord.trans Sym2.eq_swap))
-  · exact Or.inr (Or.inr (hchord.trans Sym2.eq_swap))
-  · exact absurd rfl hne.symm
-
-/-- In the exceptional configuration, if `G` is connected then every edge of `G` is a spoke at `v`
-or a chord joining two of the three outer endpoints. -/
-theorem local_of_triangle_image (hG : G.Connected) (φ : G.lineGraph ≃g H.lineGraph) {v : V}
-    {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ edgeStar G v) (he₁ : e₁ ∈ edgeStar G v) (he₂ : e₂ ∈ edgeStar G v)
-    (hcover : ∀ e ∈ edgeStar G v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c)) (f : G.edgeSet) :
-    f = e₀ ∨ f = e₁ ∨ f = e₂ ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀),
-        Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀),
-        Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁),
-        Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)) := by
-  let A₀ := Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀)
-  let A₁ := Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁)
-  let A₂ := Sym2.Mem.other (show v ∈ (e₂ : Sym2 V) from he₂)
-  let P : G.edgeSet → Prop := fun f => f = e₀ ∨ f = e₁ ∨ f = e₂ ∨
-    (f : Sym2 V) = s(A₀, A₁) ∨ (f : Sym2 V) = s(A₀, A₂) ∨ (f : Sym2 V) = s(A₁, A₂)
-  have hstar : ∀ e ∈ edgeStar G v, P e := by
-    intro e he
-    rcases hcover e he with h | h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
-  have hchord : ∀ f : G.edgeSet, f ∉ edgeStar G v → ∀ e, e ∈ edgeStar G v →
-      G.lineGraph.Adj f e → P f := by
-    intro f hf e he hfe
-    rcases chord_of_adj_star φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂ hf he hfe with h | h | h
-    · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
-  -- a chord meets a spoke
-  have hclosed : ∀ e f : G.edgeSet, P e → G.lineGraph.Adj f e → P f := by
-    intro e f he hfe
-    by_cases hfs : f ∈ edgeStar G v
-    · exact hstar f hfs
-    rcases he with he | he | he | he | he | he
-    · exact hchord f hfs e₀ he₀ (he ▸ hfe)
-    · exact hchord f hfs e₁ he₁ (he ▸ hfe)
-    · exact hchord f hfs e₂ he₂ (he ▸ hfe)
-    · -- f meets the chord A₀A₁, hence meets A₀ or A₁, hence is adjacent to e₀ or e₁
-      obtain ⟨-, y, hyf, hye⟩ := lineGraph_adj_iff_exists.1 hfe
-      rw [he, Sym2.mem_iff] at hye
-      rcases hye with hy | hy
-      · by_cases h : f = e₀
-        · exact Or.inl h
-        · exact hchord f hfs e₀ he₀ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₀]; exact Sym2.mem_mk_right _ _)⟩)
-      · by_cases h : f = e₁
-        · exact Or.inr (Or.inl h)
-        · exact hchord f hfs e₁ he₁ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₁]; exact Sym2.mem_mk_right _ _)⟩)
-    · obtain ⟨-, y, hyf, hye⟩ := lineGraph_adj_iff_exists.1 hfe
-      rw [he, Sym2.mem_iff] at hye
-      rcases hye with hy | hy
-      · by_cases h : f = e₀
-        · exact Or.inl h
-        · exact hchord f hfs e₀ he₀ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₀]; exact Sym2.mem_mk_right _ _)⟩)
-      · by_cases h : f = e₂
-        · exact Or.inr (Or.inr (Or.inl h))
-        · exact hchord f hfs e₂ he₂ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₂]; exact Sym2.mem_mk_right _ _)⟩)
-    · obtain ⟨-, y, hyf, hye⟩ := lineGraph_adj_iff_exists.1 hfe
-      rw [he, Sym2.mem_iff] at hye
-      rcases hye with hy | hy
-      · by_cases h : f = e₁
-        · exact Or.inr (Or.inl h)
-        · exact hchord f hfs e₁ he₁ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₁]; exact Sym2.mem_mk_right _ _)⟩)
-      · by_cases h : f = e₂
-        · exact Or.inr (Or.inr (Or.inl h))
-        · exact hchord f hfs e₂ he₂ (lineGraph_adj_iff_exists.2
-            ⟨h, y, hyf, hy.symm ▸ (by rw [sym2_eq_mk_other he₂]; exact Sym2.mem_mk_right _ _)⟩)
-  exact forall_of_closed_of_connected hG hstar hclosed f
 
 /-- An edge adjacent to the sides `s(a, b)` and `s(a, c)` of the triangle `a, b, c`, but not to
 the side `s(b, c)` and different from the sides, is a pendant edge at `a`. -/
@@ -624,42 +94,6 @@ theorem exists_pendant_of_adj_two {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (h
     rcases this with ⟨h, -⟩ | ⟨-, h⟩
     · exact hab h
     · exact hbc h.symm
-
-/-- Three pairwise adjacent edges that are all the edges of the graph give a line graph
-isomorphic to `K₃`. -/
-noncomputable def lineGraphIsoTopFinThree (e₀ e₁ e₂ : G.edgeSet) (h₀₁ : e₀ ≠ e₁) (h₀₂ : e₀ ≠ e₂)
-    (h₁₂ : e₁ ≠ e₂) (hadj₀₁ : G.lineGraph.Adj e₀ e₁) (hadj₀₂ : G.lineGraph.Adj e₀ e₂)
-    (hadj₁₂ : G.lineGraph.Adj e₁ e₂) (hcover : ∀ e : G.edgeSet, e = e₀ ∨ e = e₁ ∨ e = e₂) :
-    G.lineGraph ≃g (⊤ : SimpleGraph (Fin 3)) := by
-  classical
-  let F : G.edgeSet → Fin 3 := fun e => if e = e₀ then 0 else if e = e₁ then 1 else 2
-  let Fi : Fin 3 → G.edgeSet := fun i => if i = 0 then e₀ else if i = 1 then e₁ else e₂
-  have hF : Function.Bijective F := by
-    refine Function.bijective_iff_has_inverse.2 ⟨Fi, fun e => ?_, fun i => ?_⟩
-    · rcases hcover e with rfl | rfl | rfl
-      · simp [F, Fi]
-      · simp [F, Fi, h₀₁.symm]
-      · simp [F, Fi, h₀₂.symm, h₁₂.symm]
-    · fin_cases i <;> simp [F, Fi, h₀₁.symm, h₀₂.symm, h₁₂.symm]
-  refine ⟨Equiv.ofBijective F hF, fun {e f} => ?_⟩
-  have hadj : ∀ x y : G.edgeSet, x ≠ y → G.lineGraph.Adj x y := by
-    intro x y hxy
-    rcases hcover x with rfl | rfl | rfl <;> rcases hcover y with rfl | rfl | rfl
-    · exact absurd rfl hxy
-    · exact hadj₀₁
-    · exact hadj₀₂
-    · exact hadj₀₁.symm
-    · exact absurd rfl hxy
-    · exact hadj₁₂
-    · exact hadj₀₂.symm
-    · exact hadj₁₂.symm
-    · exact absurd rfl hxy
-  simp only [top_adj, Equiv.ofBijective_apply]
-  constructor
-  · intro h
-    exact hadj e f (fun hef => h (congrArg F hef))
-  · intro h hF'
-    exact h.ne (hF.1 hF')
 
 /-- A connected graph whose edges are exactly three edges of the star of `v` is `K_{1,3}`. -/
 theorem nonempty_iso_completeBipartite_of_three_star (hG : G.Connected) {v : V}
@@ -1114,12 +548,13 @@ theorem forall_eq_of_chord_config_image (hH : H.Connected) (φ : G.lineGraph ≃
     · exact Or.inr (Or.inr (Or.inl h))
     · exact Or.inr (Or.inr (Or.inr h))
 
-/-- If a line-graph isomorphism fails to map the star of `v` into a star, then either the line
-graph is `K₃`, or `G` and `H` are isomorphic. -/
+/-- If a line-graph isomorphism fails to map the star of `v` into a star, then either `G` is
+`K_{1,3}` and `H` is `K₃`, or `G` and `H` are isomorphic. -/
 theorem iso_or_triangle_of_not_star (hG : G.Connected) (hH : H.Connected)
     (φ : G.lineGraph ≃g H.lineGraph) {v : V}
     (hv : ∀ w : W, ∃ e ∈ edgeStar G v, φ e ∉ edgeStar H w) :
-    Nonempty (G.lineGraph ≃g (⊤ : SimpleGraph (Fin 3))) ∨ Nonempty (G ≃g H) := by
+    (Nonempty (G ≃g completeBipartiteGraph (Fin 1) (Fin 3)) ∧
+      Nonempty (H ≃g (⊤ : SimpleGraph (Fin 3)))) ∨ Nonempty (G ≃g H) := by
   classical
   have := hH.nonempty
   obtain ⟨e₀, e₁, e₂, he₀, he₁, he₂, hcover, a, b, c, hab, hac, hbc, hφ₀, hφ₁, hφ₂⟩ :=
@@ -1147,9 +582,13 @@ theorem iso_or_triangle_of_not_star (hG : G.Connected) (hH : H.Connected)
       rcases this with ⟨h, -⟩ | ⟨h, -⟩
       · exact hab h
       · exact hac h
-    exact ⟨lineGraphIsoTopFinThree e₀ e₁ e₂ d₀₁ d₀₂ d₁₂
-      (lineGraph_adj_of_mem_edgeStar he₀ he₁ d₀₁) (lineGraph_adj_of_mem_edgeStar he₀ he₂ d₀₂)
-      (lineGraph_adj_of_mem_edgeStar he₁ he₂ d₁₂) hall⟩
+    refine ⟨nonempty_iso_completeBipartite_of_three_star hG he₀ he₁ he₂ d₀₁ d₀₂ d₁₂ hall,
+      nonempty_iso_top_of_triangle hH hab hac hbc hφ₀ hφ₁ hφ₂ (fun f => ?_)⟩
+    obtain ⟨e, rfl⟩ : ∃ e : G.edgeSet, φ e = f := ⟨φ.symm f, φ.apply_symm_apply f⟩
+    rcases hall e with h | h | h
+    · exact Or.inl (congrArg φ h)
+    · exact Or.inr (Or.inl (congrArg φ h))
+    · exact Or.inr (Or.inr (congrArg φ h))
   · right
     push Not at hall
     obtain ⟨d, hd₀, hd₁, hd₂⟩ := hall
@@ -1351,8 +790,182 @@ theorem iso_or_triangle_of_not_star (hG : G.Connected) (hH : H.Connected)
       · rcases hP12 with hP | hP
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hP, h⟩))))
         · exact absurd ⟨e, h⟩ hP
-    sorry
-
+    -- distinct chords sharing an endpoint are adjacent in the line graph
+    have chords01_12 : ∀ f g : G.edgeSet, (f : Sym2 V) = s(A₀, A₁) →
+        (g : Sym2 V) = s(A₁, A₂) → G.lineGraph.Adj f g := by
+      intro f g hf hg
+      refine lineGraph_adj_iff_exists.2 ⟨?_, A₁, by rw [hf]; exact Sym2.mem_mk_right _ _,
+        by rw [hg]; exact Sym2.mem_mk_left _ _⟩
+      intro h
+      have h' : s(A₀, A₁) = s(A₁, A₂) := by rw [← hf, ← hg, h]
+      rw [Sym2.eq_iff] at h'
+      rcases h' with ⟨h', -⟩ | ⟨h', -⟩
+      · exact hA₀₁ h'
+      · exact hA₀₂ h'
+    have chords02_12 : ∀ f g : G.edgeSet, (f : Sym2 V) = s(A₀, A₂) →
+        (g : Sym2 V) = s(A₁, A₂) → G.lineGraph.Adj f g := by
+      intro f g hf hg
+      refine lineGraph_adj_iff_exists.2 ⟨?_, A₂, by rw [hf]; exact Sym2.mem_mk_right _ _,
+        by rw [hg]; exact Sym2.mem_mk_right _ _⟩
+      intro h
+      have h' : s(A₀, A₂) = s(A₁, A₂) := by rw [← hf, ← hg, h]
+      rw [Sym2.eq_iff] at h'
+      rcases h' with ⟨h', -⟩ | ⟨h', -⟩
+      · exact hA₀₁ h'
+      · exact hA₀₂ h'
+    -- all present chords have pendant images sharing one outer endpoint `t`
+    obtain ⟨t, hta, htb, htc, himg01, himg02, himg12⟩ :
+        ∃ t : W, t ≠ a ∧ t ≠ b ∧ t ≠ c ∧
+          (∀ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁) →
+            ((φ f : H.edgeSet) : Sym2 W) = s(a, t)) ∧
+          (∀ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂) →
+            ((φ f : H.edgeSet) : Sym2 W) = s(b, t)) ∧
+          (∀ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂) →
+            ((φ f : H.edgeSet) : Sym2 W) = s(c, t)) := by
+      rcases hd with hd | hd | hd
+      · obtain ⟨t, hta, htb, htc, ht⟩ := img01 d hd
+        refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
+        · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
+          rw [hfd]; exact ht
+        · obtain ⟨u, hub, hua, huc, hu⟩ := img02 f hf
+          have hadj : H.lineGraph.Adj (φ d) (φ f) :=
+            φ.map_rel_iff.2 (chords_adj d f hd hf)
+          have htu : t = u :=
+            pendant_eq t u a b hab hta htb hua hub (φ d) (φ f) ht hu hadj
+          rwa [← htu] at hu
+        · obtain ⟨u, huc, hua, hub, hu⟩ := img12 f hf
+          have hadj : H.lineGraph.Adj (φ d) (φ f) :=
+            φ.map_rel_iff.2 (chords01_12 d f hd hf)
+          have htu : t = u :=
+            pendant_eq t u a c hac hta htc hua huc (φ d) (φ f) ht hu hadj
+          rwa [← htu] at hu
+      · obtain ⟨t, htb, hta, htc, ht⟩ := img02 d hd
+        refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
+        · obtain ⟨u, hua, hub, huc, hu⟩ := img01 f hf
+          have hadj : H.lineGraph.Adj (φ f) (φ d) :=
+            φ.map_rel_iff.2 (chords_adj f d hf hd)
+          have hut : u = t :=
+            pendant_eq u t a b hab hua hub hta htb (φ f) (φ d) hu ht hadj
+          rwa [hut] at hu
+        · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
+          rw [hfd]; exact ht
+        · obtain ⟨u, huc, hua, hub, hu⟩ := img12 f hf
+          have hadj : H.lineGraph.Adj (φ f) (φ d) :=
+            (φ.map_rel_iff.2 (chords02_12 d f hd hf)).symm
+          have hut : u = t :=
+            pendant_eq u t c b hbc.symm huc hub htc htb (φ f) (φ d) hu ht hadj
+          rwa [hut] at hu
+      · obtain ⟨t, htc, hta, htb, ht⟩ := img12 d hd
+        refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
+        · obtain ⟨u, hua, hub, huc, hu⟩ := img01 f hf
+          have hadj : H.lineGraph.Adj (φ f) (φ d) :=
+            φ.map_rel_iff.2 (chords01_12 f d hf hd)
+          have hut : u = t :=
+            pendant_eq u t a c hac hua huc hta htc (φ f) (φ d) hu ht hadj
+          rwa [hut] at hu
+        · obtain ⟨u, hub, hua, huc, hu⟩ := img02 f hf
+          have hadj : H.lineGraph.Adj (φ f) (φ d) :=
+            φ.map_rel_iff.2 (chords02_12 f d hf hd)
+          have hut : u = t :=
+            pendant_eq u t b c hbc hub huc htb htc (φ f) (φ d) hu ht hadj
+          rwa [hut] at hu
+        · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
+          rw [hfd]; exact ht
+    -- the classification of edges of `G`, with the chord-existence propositions
+    have hclass' := hclass (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁))
+      (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂))
+      (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂))
+      (Classical.em _) (Classical.em _) (Classical.em _)
+    have hP_or : (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁)) ∨
+        (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)) ∨
+        (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) := by
+      rcases hd with h | h | h
+      · exact Or.inl ⟨d, h⟩
+      · exact Or.inr (Or.inl ⟨d, h⟩)
+      · exact Or.inr (Or.inr ⟨d, h⟩)
+    have hvertsH : ∀ x : W, x = a ∨ x = b ∨ x = c ∨ x = t :=
+      fun x => forall_eq_of_chord_config_image hH φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ _ _ _
+        (fun h => h) (fun h => h) (fun h => h)
+        (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+        (fun _ f hf => himg12 f hf) hclass' hP_or x
+    -- adjacency in the chord configuration, for the three possible vertex maps
+    by_cases hP01 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁)
+    · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta hbc htb htc) ?_⟩
+      have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta hbc htb htc
+      have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta hbc htb htc
+      have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta hbc htb htc
+      have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta hbc htb htc
+      intro x y
+      rcases hverts x with rfl | rfl | rfl | rfl <;> rcases hverts y with rfl | rfl | rfl | rfl <;>
+        simp [hψ0, hψ1, hψ2, hψ3, ← mem_edgeSet,
+          mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ _ _ _
+            (fun h => h) (fun h => h) (fun h => h)
+            (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+            (fun _ f hf => himg12 f hf) hclass',
+          mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ _ _ _
+            (fun h => h) (fun h => h) (fun h => h) hclass',
+          Sym2.eq_iff, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂,
+          hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm,
+          hab, hac, hbc, hta, htb, htc,
+          hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm, hP01]
+    · by_cases hP02 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc) ?_⟩
+        have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ b a t c hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ b a t c hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ b a t c hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ b a t c hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        intro x y
+        rcases hverts x with rfl | rfl | rfl | rfl <;> rcases hverts y with rfl | rfl | rfl | rfl <;>
+          simp [hψ0, hψ1, hψ2, hψ3, ← mem_edgeSet,
+            mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ _ _ _
+              (fun h => h) (fun h => h) (fun h => h)
+              (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+              (fun _ f hf => himg12 f hf) hclass',
+            mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ _ _ _
+              (fun h => h) (fun h => h) (fun h => h) hclass',
+            Sym2.eq_iff, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂,
+            hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm,
+            hab, hac, hbc, hta, htb, htc,
+            hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm, hP01, hP02]
+      · have hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂) := by
+          rcases hd with h | h | h
+          · exact absurd ⟨d, h⟩ hP01
+          · exact absurd ⟨d, h⟩ hP02
+          · exact ⟨d, h⟩
+        refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ c t a b hverts hvertsH
+            hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab) ?_⟩
+        have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ c t a b hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ c t a b hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ c t a b hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ c t a b hverts hvertsH
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        intro x y
+        rcases hverts x with rfl | rfl | rfl | rfl <;> rcases hverts y with rfl | rfl | rfl | rfl <;>
+          simp [hψ0, hψ1, hψ2, hψ3, ← mem_edgeSet,
+            mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ _ _ _
+              (fun h => h) (fun h => h) (fun h => h)
+              (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+              (fun _ f hf => himg12 f hf) hclass',
+            mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ _ _ _
+              (fun h => h) (fun h => h) (fun h => h) hclass',
+            Sym2.eq_iff, hvA₀, hvA₁, hvA₂, hA₀₁, hA₀₂, hA₁₂,
+            hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm,
+            hab, hac, hbc, hta, htb, htc,
+            hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm,
+            hP01, hP02, hP12]
 
 /-- A connected graph with no edges is a single vertex. -/
 theorem subsingleton_of_connected_of_edgeSet_eq_empty (hG : G.Connected) (h : G.edgeSet = ∅) :
