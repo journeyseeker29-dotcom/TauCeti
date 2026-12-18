@@ -905,13 +905,33 @@ theorem iso_or_triangle_of_not_star (hG : G.Connected) (hH : H.Connected)
       rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
     have hvertsH_ctab : ∀ x : W, x = c ∨ x = t ∨ x = a ∨ x = b := fun x => by
       rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
+    have hab' := hab.symm
+    have hac' := hac.symm
+    have hbc' := hbc.symm
+    have hta' := hta.symm
+    have htb' := htb.symm
+    have htc' := htc.symm
+    have hvA₀' := hvA₀.symm
+    have hvA₁' := hvA₁.symm
+    have hvA₂' := hvA₂.symm
+    have hA₀₁' := hA₀₁.symm
+    have hA₀₂' := hA₀₂.symm
+    have hA₁₂' := hA₁₂.symm
     by_cases hP01 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁)
     · -- one chord `A₀A₁` present: map `v, A₀, A₁, A₂` to `a, b, c, t`
       have hc := hclass True (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂))
-        (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) (Or.inl rfl) (Classical.em _)
+        (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) (Or.inl trivial) (Classical.em _)
         (Classical.em _)
       refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t hverts hvertsH
         hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
+      have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
+      have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
+      have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
+      have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ a b c t hverts hvertsH
+        hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
       intro x y
       rw [← mem_edgeSet,
         mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ True
@@ -924,50 +944,65 @@ theorem iso_or_triangle_of_not_star (hG : G.Connected) (hH : H.Connected)
           (∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂))
           (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) (fun _ => hP01) (fun h => h)
           (fun h => h) hc]
-      simp only [Sym2.eq_iff, true_and, false_and, false_or, true_or, and_true, and_false]
-      rcases hverts x with rfl | rfl | rfl | rfl <;>
-        rcases hverts y with rfl | rfl | rfl | rfl <;> grind
+      rcases hverts x with hx | hx | hx | hx <;>
+        rcases hverts y with hy | hy | hy | hy <;>
+        simp only [hψ0, hψ1, hψ2, hψ3, hx, hy, Sym2.eq_iff] <;> tauto
     · by_cases hP02 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)
       · -- one chord `A₀A₂` present: map `v, A₀, A₁, A₂` to `b, a, t, c`
         have hc := hclass False True (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂))
-          (fun h => absurd h hP01) (Or.inl rfl) (Classical.em _)
+          False.elim (Or.inl trivial) (Classical.em _)
         refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c hverts hvertsH_batc
           hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc) ?_⟩
+        have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ b a t c hverts hvertsH_batc
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ b a t c hverts hvertsH_batc
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ b a t c hverts hvertsH_batc
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
+        have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ b a t c hverts hvertsH_batc
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc
         intro x y
         rw [← mem_edgeSet,
           mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ False True
-            (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) (fun h => absurd h hP01)
+            (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) False.elim
             (fun _ => hP02) (fun h => h) (fun _ f hf => himg01 f hf)
             (fun _ f hf => himg02 f hf) (fun _ f hf => himg12 f hf) hc,
           ← mem_edgeSet,
           mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False True
-            (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) (fun h => absurd h hP01)
+            (∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)) False.elim
             (fun _ => hP02) (fun h => h) hc]
-        simp only [Sym2.eq_iff, true_and, false_and, false_or, true_or, and_true, and_false]
-        rcases hverts x with rfl | rfl | rfl | rfl <;>
-          rcases hverts y with rfl | rfl | rfl | rfl <;> grind
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hψ0, hψ1, hψ2, hψ3, hx, hy, Sym2.eq_iff] <;> tauto
       · -- only the chord `A₁A₂` is present: map `v, A₀, A₁, A₂` to `c, t, a, b`
         have hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂) := by
           rcases hd with h | h | h
           · exact absurd ⟨d, h⟩ hP01
           · exact absurd ⟨d, h⟩ hP02
           · exact ⟨d, h⟩
-        have hc := hclass False False True (fun h => absurd h hP01)
-          (fun h => absurd h hP02) (Or.inl rfl)
+        have hc := hclass False False True False.elim False.elim (Or.inl trivial)
         refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
             hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab) ?_⟩
+        have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ2 := equivOfFour_apply_two v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
+        have hψ3 := equivOfFour_apply_three v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
+          hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
         intro x y
         rw [← mem_edgeSet,
           mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂ False False True
-            (fun h => absurd h hP01) (fun h => absurd h hP02) (fun _ => hP12)
+            False.elim False.elim (fun _ => hP12)
             (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
             (fun _ f hf => himg12 f hf) hc,
           ← mem_edgeSet,
           mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False False True
-            (fun h => absurd h hP01) (fun h => absurd h hP02) (fun _ => hP12) hc]
-        simp only [Sym2.eq_iff, true_and, false_and, false_or, true_or, and_true, and_false]
-        rcases hverts x with rfl | rfl | rfl | rfl <;>
-          rcases hverts y with rfl | rfl | rfl | rfl <;> grind
+            False.elim False.elim (fun _ => hP12) hc]
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hψ0, hψ1, hψ2, hψ3, hx, hy, Sym2.eq_iff] <;> tauto
 
 /-- A connected graph with no edges is a single vertex. -/
 theorem subsingleton_of_connected_of_edgeSet_eq_empty (hG : G.Connected) (h : G.edgeSet = ∅) :
@@ -1045,7 +1080,7 @@ theorem eq_of_edgeStar_eq (hG : G.Connected) (hE : ∃ e f : G.edgeSet, e ≠ f)
   exact hef ((hall e₀).trans (hall f₀).symm)
 
 /-- A nonempty set that is not nontrivial has at most one element. -/
-theorem eq_of_mem_of_nonempty_of_not_nontrivial {α : Type*} {s : Set α} (hs : s.Nonempty)
+theorem eq_of_mem_of_nonempty_of_not_nontrivial {α : Type*} {s : Set α}
     (hns : ¬s.Nontrivial) {a b : α} (ha : a ∈ s) (hb : b ∈ s) : a = b := by
   by_contra hab
   exact hns ⟨a, ha, b, hb, hab⟩
@@ -1082,12 +1117,10 @@ theorem existsUnique_image_edgeStar_eq (hG : G.Connected) (hH : H.Connected)
       exact ⟨φ.symm f, hu f hf, φ.apply_symm_apply f⟩
   by_cases hx : (edgeStar G v).Nontrivial
   · obtain ⟨w, hw⟩ := good_of_nontrivial hx
-    exact ⟨w, hw, fun w' hw' => eq_of_edgeStar_eq hH hEH (hw.symm.trans hw')⟩
+    exact ⟨w, hw, fun w' hw' => eq_of_edgeStar_eq hH hEH (hw'.symm.trans hw)⟩
   · obtain ⟨e, he⟩ := edgeStar_nonempty_of_connected hG hGne v
     have hsingle : ∀ f ∈ edgeStar G v, f = e :=
-      fun f hf =>
-        eq_of_mem_of_nonempty_of_not_nontrivial
-          (edgeStar_nonempty_of_connected hG hGne v) hx hf he
+      fun f hf => eq_of_mem_of_nonempty_of_not_nontrivial hx hf he
     obtain ⟨u, hu, huv⟩ : ∃ u : V, (e : Sym2 V) = s(v, u) ∧ u ≠ v :=
       ⟨Sym2.Mem.other he, sym2_eq_mk_other he, other_ne_self he⟩
     have heu : e ∈ edgeStar G u := by
@@ -1096,9 +1129,7 @@ theorem existsUnique_image_edgeStar_eq (hG : G.Connected) (hH : H.Connected)
     have hstar_u : (edgeStar G u).Nontrivial := by
       by_contra hnu
       have hsingle_u : ∀ f ∈ edgeStar G u, f = e :=
-        fun f hf =>
-          eq_of_mem_of_nonempty_of_not_nontrivial
-            (edgeStar_nonempty_of_connected hG hGne u) hnu hf heu
+        fun f hf => eq_of_mem_of_nonempty_of_not_nontrivial hnu hf heu
       obtain ⟨d, hd⟩ : ∃ d : G.edgeSet, d ≠ e := by
         by_cases ha : e₀ = e
         · refine ⟨f₀, fun h => hef₀ (ha.trans h.symm)⟩
@@ -1151,16 +1182,15 @@ theorem existsUnique_image_edgeStar_eq (hG : G.Connected) (hH : H.Connected)
           · exfalso
             have hsubH : edgeStar H w1 ⊆ edgeStar H wu := by
               intro g hg
-              have hg1 : φ.symm g ∈ edgeStar G u := hu1 g hg
+              have hg1 : φ.symm g ∈ edgeStar G u1 := hu1 g hg
               rw [← hwu]
               exact ⟨φ.symm g, hg1, φ.apply_symm_apply g⟩
             exact hw1ne (eq_of_edgeStar_subset_of_nontrivial hfn hsubH)
           · have hfeq : f = φ e :=
-              eq_of_mem_of_nonempty_of_not_nontrivial
-                (edgeStar_nonempty_of_connected hH hHne w1) hfn hf hφe_w1
+              eq_of_mem_of_nonempty_of_not_nontrivial hfn hf hφe_w1
             exact ⟨e, he, hfeq.symm⟩
     exact ⟨w1, hw1_image,
-      fun w' hw' => eq_of_edgeStar_eq hH hEH (hw1_image.symm.trans hw')⟩
+      fun w' hw' => eq_of_edgeStar_eq hH hEH (hw'.symm.trans hw1_image)⟩
 
 /-- If a line-graph isomorphism and its inverse both preserve stars, and `G` has two distinct
 edges, then `G` and `H` are isomorphic, by sending each vertex to the centre of the image of its
