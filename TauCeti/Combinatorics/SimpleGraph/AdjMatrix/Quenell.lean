@@ -203,9 +203,7 @@ private theorem le_largestEigenvalue_induce_ball_of_radial (c : V) {r k : ℕ}
           simpa [hd] using hnbr v w hcv ((mem_neighborFinset _ _ _).mp (mem_of_mem_erase hw))
       rw [← add_sum_erase _ _ hu', hfu]
       nlinarith [hτ (d + 2), hrec d]
-  obtain ⟨⟨v₀, hv₀⟩⟩ := ‹Nonempty (G.ball c r)›
   exact G.le_largestEigenvalue_induce_of_smul_le_mulVec _ (fun v _ ↦ hf v) hfout
-    (mem_ball_self (pos_of_gt hv₀))
     (by simpa [f] using hτ0) hAf
 
 /-- If `μ ≤ k` and the radial sequence of the `k`-regular tree for `μ` is nonpositive at index

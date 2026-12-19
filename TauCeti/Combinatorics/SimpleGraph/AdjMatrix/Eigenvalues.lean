@@ -727,14 +727,9 @@ theorem forall_le_adjEigenvalues_iff_posSemidef (c : ℝ) :
 theorem le_largestEigenvalue_of_smul_le_mulVec [Nonempty V] {g : V → ℝ} {μ : ℝ}
     (hg : 0 ≤ g) (hg0 : g ≠ 0) (hAg : ∀ v, μ * g v ≤ (G.adjMatrix ℝ *ᵥ g) v) :
     μ ≤ G.largestEigenvalue := by
-  obtain ⟨v, hv⟩ : ∃ v, g v ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hg0 (funext fun v ↦ by simp [h v])
-  have hgv : 0 < g v := (hg v).lt_of_ne (Ne.symm hv)
   have hgg : 0 < g ⬝ᵥ g :=
-    (mul_pos hgv hgv).trans_le <|
-      single_le_sum (f := fun x ↦ g x * g x) (fun x _ ↦ mul_self_nonneg _) (mem_univ v)
+    (Finset.sum_nonneg fun x _ ↦ mul_self_nonneg (g x)).lt_of_ne
+      (Ne.symm (mt dotProduct_self_eq_zero.mp hg0))
   have hlow : μ * (g ⬝ᵥ g) ≤ g ⬝ᵥ (G.adjMatrix ℝ *ᵥ g) := by
     simp only [dotProduct, mul_sum]
     refine sum_le_sum fun x _ ↦ ?_
@@ -748,9 +743,12 @@ If `f ≥ 0` on `s`, `f` vanishes outside `s`, is positive at some vertex of `s`
 induced on `s`. -/
 theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
     [DecidablePred (· ∈ s)] [Nonempty s] {f : V → ℝ} {μ : ℝ} (hf : ∀ v ∈ s, 0 ≤ f v)
-    (hfout : ∀ v ∉ s, f v = 0) {c : V} (hc : c ∈ s) (hfc : 0 < f c)
+    (hfout : ∀ v ∉ s, f v = 0) {c : V} (hfc : 0 < f c)
     (hAf : ∀ v ∈ s, μ * f v ≤ (G.adjMatrix ℝ *ᵥ f) v) :
     μ ≤ (G.induce s).largestEigenvalue := by
+  have hc : c ∈ s := by
+    by_contra h
+    exact hfc.ne' (hfout c h).symm
   let g : s → ℝ := fun x ↦ f x
   have hext : Function.extend Subtype.val g 0 = f := by
     funext v
