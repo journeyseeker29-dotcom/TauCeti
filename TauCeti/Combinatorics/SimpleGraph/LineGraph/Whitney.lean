@@ -401,7 +401,6 @@ theorem lineGraph_adj_of_common {x : V} {f g : G.edgeSet} (hf : x ∈ (f : Sym2 
     (hg : x ∈ (g : Sym2 V)) (hne : f ≠ g) : G.lineGraph.Adj f g :=
   lineGraph_adj_iff_exists.2 ⟨hne, x, hf, hg⟩
 
-
 /-- The edges of G are the three spokes at v together with whichever of the three chords
 between their outer endpoints are present (as recorded by P01, P02, P12). -/
 theorem mem_edgeSet_iff_of_chord_config {v : V} {e₀ e₁ e₂ : G.edgeSet} {A₀ A₁ A₂ : V}
@@ -488,7 +487,6 @@ theorem mem_edgeSet_iff_of_chord_config_image (φ : G.lineGraph ≃g H.lineGraph
       rw [h, ← himg02 hP f hf]; exact (φ f).property
     · obtain ⟨f, hf⟩ := hP12 hP
       rw [h, ← himg12 hP f hf]; exact (φ f).property
-
 
 /-- In the chord configuration, every vertex of H is a, b, c or t, provided at least one chord
 is present (so that t is an endpoint of an edge of H). -/
@@ -579,7 +577,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
       (∀ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂) →
         ((φ f : H.edgeSet) : Sym2 W) = s(c, t)) := by
   classical
-    have chord_adj_spoke : ∀ (f g : G.edgeSet) (P Q R : V), (f : Sym2 V) = s(P, Q) →
+  have chord_adj_spoke : ∀ (f g : G.edgeSet) (P Q R : V), (f : Sym2 V) = s(P, Q) →
       (g : Sym2 V) = s(v, R) → P ≠ v → Q ≠ v →
       (G.lineGraph.Adj f g ↔ P = R ∨ Q = R) := by
     intro f g P Q R hf hg hPv hQv
@@ -754,9 +752,9 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
       rw [hfd]; exact ht
 
-/-- In the chord configuration, `G` and `H` are isomorphic: the four vertices `v, A₀, A₁, A₂`
-of `G` map to the triangle `a, b, c` and the common pendant endpoint `t` of `H`, with the map
-chosen according to which chord of `G` is present. -/
+/-- In the chord configuration, G and H are isomorphic: the vertices v, A0, A1, A2 of G
+map to the triangle a, b, c and the pendant endpoint t of H, the map depending on
+which chord of G is present. -/
 theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e₀ e₁ e₂ : G.edgeSet} {A₀ A₁ A₂ : V} {a b c t : W}
     (hA₀ : (e₀ : Sym2 V) = s(v, A₀)) (hA₁ : (e₁ : Sym2 V) = s(v, A₁))
@@ -831,18 +829,10 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
     rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
   have hvertsH_ctab : ∀ x : W, x = c ∨ x = t ∨ x = a ∨ x = b := fun x => by
     rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
-  have hab' := hab.symm
-  have hac' := hac.symm
-  have hbc' := hbc.symm
-  have hta' := hta.symm
-  have htb' := htb.symm
-  have htc' := htc.symm
-  have hvA₀' := hvA₀.symm
-  have hvA₁' := hvA₁.symm
-  have hvA₂' := hvA₂.symm
-  have hA₀₁' := hA₀₁.symm
-  have hA₀₂' := hA₀₂.symm
-  have hA₁₂' := hA₁₂.symm
+  obtain ⟨hab', hac', hbc', hta', htb', htc'⟩ :=
+    ⟨hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm⟩
+  obtain ⟨hvA₀', hvA₁', hvA₂', hA₀₁', hA₀₂', hA₁₂'⟩ :=
+    ⟨hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm⟩
   have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ a b c t hverts hvertsH
     hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
   have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ a b c t hverts hvertsH
@@ -868,114 +858,124 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
   have hψc3 := equivOfFour_apply_three v A₀ A₁ A₂ c t a b hverts hvertsH_ctab
     hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm hta htb hab
   by_cases hP01 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₁)
-    ·  -- chord presence T/T/T: map v, A₀, A₁, A₂ to a, b, c, t
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
-      hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      True True True (fun _ => hP01) (fun _ => hP02) (fun _ => hP12)
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass True True True
-      (Or.inl trivial) (Or.inl trivial) (Or.inl trivial))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True True True
-      (fun _ => hP01) (fun _ => hP02) (fun _ => hP12) (hclass True True True
-      (Or.inl trivial) (Or.inl trivial) (Or.inl trivial))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
   · by_cases hP02 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)
-  ·  -- chord presence T/T/F: map v, A₀, A₁, A₂ to a, b, c, t
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
-      hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      True True False (fun _ => hP01) (fun _ => hP02) False.elim
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass True True False
-      (Or.inl trivial) (Or.inl trivial) (Or.inr hP12))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True True False
-      (fun _ => hP01) (fun _ => hP02) False.elim (hclass True True False
-      (Or.inl trivial) (Or.inl trivial) (Or.inr hP12))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
     · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
-  ·  -- chord presence T/F/T: map v, A₀, A₁, A₂ to a, b, c, t
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
-      hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      True False True (fun _ => hP01) False.elim (fun _ => hP12)
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass True False True
-      (Or.inl trivial) (Or.inr hP02) (Or.inl trivial))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True False True
-      (fun _ => hP01) False.elim (fun _ => hP12) (hclass True False True
-      (Or.inl trivial) (Or.inr hP02) (Or.inl trivial))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
-  ·  -- chord presence T/F/F: map v, A₀, A₁, A₂ to a, b, c, t
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
-      hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      True False False (fun _ => hP01) False.elim False.elim
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass True False False
-      (Or.inl trivial) (Or.inr hP02) (Or.inr hP12))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True False False
-      (fun _ => hP01) False.elim False.elim (hclass True False False
-      (Or.inl trivial) (Or.inr hP02) (Or.inr hP12))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
-  ·  -- chord presence F/T/T: map v, A₀, A₁, A₂ to b, a, t, c
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
-      hverts hvertsH_batc hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      False True True False.elim (fun _ => hP02) (fun _ => hP12)
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass False True True
-      (Or.inr hP01) (Or.inl trivial) (Or.inl trivial))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False True True
-      False.elim (fun _ => hP02) (fun _ => hP12) (hclass False True True
-      (Or.inr hP01) (Or.inl trivial) (Or.inl trivial))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
-  ·  -- chord presence F/T/F: map v, A₀, A₁, A₂ to b, a, t, c
-    refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
-      hverts hvertsH_batc hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc hta.symm hac htc) ?_⟩
-    have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
-      False True False False.elim (fun _ => hP02) False.elim
-      (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
-      (fun _ f hf => himg12 f hf) (hclass False True False
-      (Or.inr hP01) (Or.inl trivial) (Or.inr hP12))
-    have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False True False
-      False.elim (fun _ => hP02) False.elim (hclass False True False
-      (Or.inr hP01) (Or.inl trivial) (Or.inr hP12))
-    intro x y
-    rcases hverts x with hx | hx | hx | hx <;>
-      rcases hverts y with hy | hy | hy | hy <;>
-      simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
-      rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-      simp only [Sym2.eq_iff] <;> tauto
-    · rcases hdcl with h | h | h
-      · exact absurd ⟨d, h⟩ hP01
-      · exact absurd ⟨d, h⟩ hP02
-      · exact absurd ⟨d, h⟩ hP12
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
+          hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
+        have hc := hclass True True True (Or.inl trivial) (Or.inl trivial) (Or.inl trivial)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          True True True (fun _ => hP01) (fun _ => hP02) (fun _ => hP12)
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True True True
+          (fun _ => hP01) (fun _ => hP02) (fun _ => hP12) hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
+          hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
+        have hc := hclass True True False (Or.inl trivial) (Or.inl trivial) (Or.inr hP12)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          True True False (fun _ => hP01) (fun _ => hP02) False.elim
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True True False
+          (fun _ => hP01) (fun _ => hP02) False.elim hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+    · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
+          hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
+        have hc := hclass True False True (Or.inl trivial) (Or.inr hP02) (Or.inl trivial)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          True False True (fun _ => hP01) False.elim (fun _ => hP12)
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True False True
+          (fun _ => hP01) False.elim (fun _ => hP12) hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
+          hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
+        have hc := hclass True False False (Or.inl trivial) (Or.inr hP02) (Or.inr hP12)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          True False False (fun _ => hP01) False.elim False.elim
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ True False False
+          (fun _ => hP01) False.elim False.elim hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+  · by_cases hP02 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)
+    · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
+          hverts hvertsH_batc hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc
+          hta.symm hac htc) ?_⟩
+        have hc := hclass False True True (Or.inr hP01) (Or.inl trivial) (Or.inl trivial)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          False True True False.elim (fun _ => hP02) (fun _ => hP12)
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False True True
+          False.elim (fun _ => hP02) (fun _ => hP12) hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
+          hverts hvertsH_batc hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc
+          hta.symm hac htc) ?_⟩
+        have hc := hclass False True False (Or.inr hP01) (Or.inl trivial) (Or.inr hP12)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          False True False False.elim (fun _ => hP02) False.elim
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False True False
+          False.elim (fun _ => hP02) False.elim hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+    · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
+      · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ c t a b
+          hverts hvertsH_ctab hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm
+          hta htb hab) ?_⟩
+        have hc := hclass False False True (Or.inr hP01) (Or.inr hP02) (Or.inl trivial)
+        have hi1 := mem_edgeSet_iff_of_chord_config_image φ hA₀ hA₁ hA₂ hφ₀ hφ₁ hφ₂
+          False False True False.elim False.elim (fun _ => hP12)
+          (fun _ f hf => himg01 f hf) (fun _ f hf => himg02 f hf)
+          (fun _ f hf => himg12 f hf) hc
+        have hg1 := mem_edgeSet_iff_of_chord_config hA₀ hA₁ hA₂ False False True
+          False.elim False.elim (fun _ => hP12) hc
+        intro x y
+        rcases hverts x with hx | hx | hx | hx <;>
+          rcases hverts y with hy | hy | hy | hy <;>
+          simp only [hx, hy, hψc0, hψc1, hψc2, hψc3] <;>
+          rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
+          simp only [Sym2.eq_iff] <;> tauto
+      · rcases hdcl with h | h | h
+        · exact absurd ⟨d, h⟩ hP01
+        · exact absurd ⟨d, h⟩ hP02
+        · exact absurd ⟨d, h⟩ hP12
 
 /-- If a line-graph isomorphism maps the three edges of the star of `v` onto the sides of a
 triangle `a b c` of `H`, and `G` has an edge outside the star of `v`, then `G` and `H` are
@@ -1016,7 +1016,7 @@ theorem nonempty_iso_of_three_star_and_chord (hG : G.Connected) (hH : H.Connecte
     have h' := hφ₀.symm.trans
       ((congrArg (fun x : H.edgeSet => (x : Sym2 W)) (congrArg φ h)).trans hφ₁)
     rw [Sym2.eq_iff] at h'
-    rcases h' with ⟨h, -⟩ | ⟨h, -⟩
+    rcases h' with ⟨-, h⟩ | ⟨h, -⟩
     · exact hbc h
     · exact hac h
   have d₀₂ : e₀ ≠ e₂ := by
@@ -1425,9 +1425,9 @@ theorem nonempty_iso_of_forall_edgeSet_eq (hG : G.Connected) (hH : H.Connected)
     · rw [hχp, hψa]
     · rw [hχq, hψb]
   · intro x y
-    rw [hadjH, hadjG]
-    rcases hvertsG x with hx | hx <;> rcases hvertsG y with hy | hy <;>
-      simp only [hx, hy, hψa, hψb] <;> grind
+    rw [hadjH (ψ x) (ψ y), hadjG x y]
+    rcases hvertsG x with rfl | rfl <;> rcases hvertsG y with rfl | rfl <;>
+      simp only [hψa, hψb] <;> grind
 
 /-- **Whitney's isomorphism theorem.** Connected graphs with isomorphic line graphs are
 isomorphic, except for the pair `K₃` and `K_{1,3}`.  See Knauer and Knauer [KK, Theorem 5.2.8]. -/
