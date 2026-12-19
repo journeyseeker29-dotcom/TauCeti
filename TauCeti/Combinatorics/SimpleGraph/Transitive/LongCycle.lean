@@ -1388,8 +1388,8 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two [Finite V]
     exact ⟨q, fun w hw ↦ by
       have := hq w hw
       tauto⟩
-  obtain ⟨P, Q, hP, hQ, hPQlen, hPc, hQc, hPQc, hPQ⟩ := IsCycle.exists_two_paths hc hu.1 hv.1 huv
-  obtain ⟨R, S, hR, hS, hRSlen, hRd, hSd, hRSd, hRS⟩ := IsCycle.exists_two_paths hd hu.2 hv.2 huv
+  obtain ⟨P, Q, hP, hQ, hPQlen, hPc, hQc, _hPQc, hPQ⟩ := IsCycle.exists_two_paths hc hu.1 hv.1 huv
+  obtain ⟨R, S, hR, hS, hRSlen, hRd, hSd, _hRSd, hRS⟩ := IsCycle.exists_two_paths hd hu.2 hv.2 huv
   -- the arcs of the two cycles meet only at `u` and `v`
   have hcross : ∀ {X Y : G.Walk u v}, (∀ w ∈ X.support, w ∈ c.support) →
       (∀ w ∈ Y.support, w ∈ d.support) → ∀ w ∈ X.support, w ∈ Y.support → w = u ∨ w = v :=
@@ -1408,9 +1408,9 @@ theorem exists_forall_walk_mem_of_longest_cycles_inter_two [Finite V]
     intro X hX
     omega
   obtain ⟨xP, hxP⟩ := exists_mem_interior_of_two_le_length hP (harc rfl)
-  obtain ⟨xQ, hxQ⟩ := exists_mem_interior_of_two_le_length hQ (harc hPQeq.symm)
+  obtain ⟨_xQ, _hxQ⟩ := exists_mem_interior_of_two_le_length hQ (harc hPQeq.symm)
   obtain ⟨yR, hyR⟩ := exists_mem_interior_of_two_le_length hR (harc hPReq.symm)
-  obtain ⟨yS, hyS⟩ := exists_mem_interior_of_two_le_length hS (harc hPSeq.symm)
+  obtain ⟨_yS, _hyS⟩ := exists_mem_interior_of_two_le_length hS (harc hPSeq.symm)
   have hQlen : 1 ≤ Q.length := by omega
   have hSlen : 1 ≤ S.length := by omega
   have hL : P.length + Q.length = c.length := hPQlen
