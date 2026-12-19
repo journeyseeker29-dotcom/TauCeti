@@ -575,7 +575,6 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
         ((φ f : H.edgeSet) : Sym2 W) = s(b, t)) ∧
       (∀ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂) →
         ((φ f : H.edgeSet) : Sym2 W) = s(c, t)) := by
-  classical
   have chord_adj_spoke : ∀ (f g : G.edgeSet) (P Q R : V), (f : Sym2 V) = s(P, Q) →
       (g : Sym2 V) = s(v, R) → P ≠ v → Q ≠ v →
       (G.lineGraph.Adj f g ↔ P = R ∨ Q = R) := by
@@ -828,10 +827,10 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
     rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
   have hvertsH_ctab : ∀ x : W, x = c ∨ x = t ∨ x = a ∨ x = b := fun x => by
     rcases hvertsH x with rfl | rfl | rfl | rfl <;> simp
-  obtain ⟨hab', hac', hbc', hta', htb', htc'⟩ :=
-    ⟨hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm⟩
-  obtain ⟨hvA₀', hvA₁', hvA₂', hA₀₁', hA₀₂', hA₁₂'⟩ :=
-    ⟨hvA₀.symm, hvA₁.symm, hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm⟩
+  obtain ⟨hab', hac', hbc', hta', htb', htc', hvA₀', hvA₁', hvA₂', hA₀₁', hA₀₂', hA₁₂'⟩ :=
+    (⟨hab.symm, hac.symm, hbc.symm, hta.symm, htb.symm, htc.symm, hvA₀.symm, hvA₁.symm,
+      hvA₂.symm, hA₀₁.symm, hA₀₂.symm, hA₁₂.symm⟩ :
+      _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _)
   have hψ0 := equivOfFour_apply_zero v A₀ A₁ A₂ a b c t hverts hvertsH
     hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm
   have hψ1 := equivOfFour_apply_one v A₀ A₁ A₂ a b c t hverts hvertsH
@@ -989,7 +988,6 @@ theorem nonempty_iso_of_three_star_and_chord (hG : G.Connected) (hH : H.Connecte
     (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
     (hd : ∃ d : G.edgeSet, d ≠ e₀ ∧ d ≠ e₁ ∧ d ≠ e₂) :
     Nonempty (G ≃g H) := by
-  classical
   obtain ⟨d, hd₀, hd₁, hd₂⟩ := hd
   let A₀ := Sym2.Mem.other (show v ∈ (e₀ : Sym2 V) from he₀)
   let A₁ := Sym2.Mem.other (show v ∈ (e₁ : Sym2 V) from he₁)
