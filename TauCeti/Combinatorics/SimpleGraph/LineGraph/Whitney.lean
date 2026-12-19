@@ -701,7 +701,8 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     rcases h' with ⟨h', -⟩ | ⟨h', -⟩
     · exact hA₀₁ h'
     · exact hA₀₂ h'
-  rcases hd with ⟨d, hd⟩
+  obtain ⟨d, hd⟩ := hd
+  rcases hd with hd | hd | hd
   · obtain ⟨t, hta, htb, htc, ht⟩ := img01 d hd
     refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
     · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
@@ -752,8 +753,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
       rw [hfd]; exact ht
 
 /-- In the chord configuration, G and H are isomorphic: the vertices v, A0, A1, A2 of G
-map to the triangle a, b, c and the pendant endpoint t of H, the map depending on
-which chord of G is present. -/
+map to the triangle a, b, c and the pendant endpoint t of H. -/
 theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e₀ e₁ e₂ : G.edgeSet} {A₀ A₁ A₂ : V} {a b c t : W}
     (hA₀ : (e₀ : Sym2 V) = s(v, A₀)) (hA₁ : (e₁ : Sym2 V) = s(v, A₁))
