@@ -554,7 +554,6 @@ theorem forall_eq_of_chord_config_image (hH : H.Connected) (φ : G.lineGraph ≃
 
 /-- If a line-graph isomorphism maps the three edges of the star of `v` onto the sides of a
 triangle `a b c` of `H`, then every chord of `G` among the outer endpoints maps to a pendant
-edge of `H` at the triangle, and pendants at distinct triangle vertices share their outer
 endpoint. -/
 theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     {v : V} {e₀ e₁ e₂ : G.edgeSet} {A₀ A₁ A₂ : V} {a b c : W}
