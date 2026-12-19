@@ -671,7 +671,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
   have pendant_eq : ∀ t u p q : W, p ≠ q → t ≠ p → t ≠ q → u ≠ p → u ≠ q →
       ∀ f g : H.edgeSet, (f : Sym2 W) = s(p, t) → (g : Sym2 W) = s(q, u) →
       H.lineGraph.Adj f g → t = u := by
-    intro t u p q hpq htp htq hup huq f g hf hg hadj
+    intro t u p q hpq htp htq hup _huq f g hf hg hadj
     obtain ⟨-, x, hxf, hxg⟩ := lineGraph_adj_iff_exists.1 hadj
     rw [hf, Sym2.mem_iff] at hxf
     rw [hg, Sym2.mem_iff] at hxg
@@ -708,13 +708,13 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
     · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
       rw [hfd]; exact ht
-    · obtain ⟨u, hub, hua, huc, hu⟩ := img02 f hf
+    · obtain ⟨u, hub, hua, _huc, hu⟩ := img02 f hf
       have hadj : H.lineGraph.Adj (φ d) (φ f) :=
         φ.map_rel_iff.2 (chords_adj d f hd hf)
       have htu : t = u :=
         pendant_eq t u a b hab hta htb hua hub (φ d) (φ f) ht hu hadj
       rwa [← htu] at hu
-    · obtain ⟨u, huc, hua, hub, hu⟩ := img12 f hf
+    · obtain ⟨u, huc, hua, _hub, hu⟩ := img12 f hf
       have hadj : H.lineGraph.Adj (φ d) (φ f) :=
         φ.map_rel_iff.2 (chords01_12 d f hd hf)
       have htu : t = u :=
@@ -722,7 +722,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
       rwa [← htu] at hu
   · obtain ⟨t, htb, hta, htc, ht⟩ := img02 d hd
     refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
-    · obtain ⟨u, hua, hub, huc, hu⟩ := img01 f hf
+    · obtain ⟨u, hua, hub, _huc, hu⟩ := img01 f hf
       have hadj : H.lineGraph.Adj (φ f) (φ d) :=
         φ.map_rel_iff.2 (chords_adj f d hf hd)
       have hut : u = t :=
@@ -730,7 +730,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
       rwa [hut] at hu
     · have hfd : f = d := Subtype.ext (hf.trans hd.symm)
       rw [hfd]; exact ht
-    · obtain ⟨u, huc, hua, hub, hu⟩ := img12 f hf
+    · obtain ⟨u, _hua, huc, hub, hu⟩ := img12 f hf
       have hadj : H.lineGraph.Adj (φ f) (φ d) :=
         (φ.map_rel_iff.2 (chords02_12 d f hd hf)).symm
       have hut : u = t :=
@@ -738,13 +738,13 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
       rwa [hut] at hu
   · obtain ⟨t, htc, hta, htb, ht⟩ := img12 d hd
     refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
-    · obtain ⟨u, hua, hub, huc, hu⟩ := img01 f hf
+    · obtain ⟨u, _hub, hua, huc, hu⟩ := img01 f hf
       have hadj : H.lineGraph.Adj (φ f) (φ d) :=
         φ.map_rel_iff.2 (chords01_12 f d hf hd)
       have hut : u = t :=
         pendant_eq u t a c hac hua huc hta htc (φ f) (φ d) hu ht hadj
       rwa [hut] at hu
-    · obtain ⟨u, hub, hua, huc, hu⟩ := img02 f hf
+    · obtain ⟨u, _hub, hua, huc, hu⟩ := img02 f hf
       have hadj : H.lineGraph.Adj (φ f) (φ d) :=
         φ.map_rel_iff.2 (chords02_12 f d hf hd)
       have hut : u = t :=
@@ -1426,6 +1426,7 @@ theorem nonempty_iso_of_forall_edgeSet_eq (hG : G.Connected) (hH : H.Connected)
     · rw [hχp, hψa]
     · rw [hχq, hψb]
   · intro x y
+    change H.Adj (ψ x) (ψ y) ↔ G.Adj x y
     rw [hadjH (ψ x) (ψ y), hadjG x y]
     rcases hvertsG x with rfl | rfl <;> rcases hvertsG y with rfl | rfl <;>
       simp only [hψa, hψb] <;> grind
