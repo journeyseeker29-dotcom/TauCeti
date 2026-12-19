@@ -748,7 +748,7 @@ theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
     μ ≤ (G.induce s).largestEigenvalue := by
   have hc : c ∈ s := by
     by_contra h
-    exact hfc.ne' (hfout c h).symm
+    exact hfc.ne' (hfout c h)
   let g : s → ℝ := fun x ↦ f x
   have hext : Function.extend Subtype.val g 0 = f := by
     funext v
