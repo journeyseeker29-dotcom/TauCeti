@@ -872,7 +872,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
           hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
         have hc := hclass True True False (Or.inl trivial) (Or.inl trivial) (Or.inr hP12)
@@ -887,7 +887,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
     · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
           hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
@@ -903,7 +903,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ a b c t
           hverts hvertsH hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab hac hta.symm hbc htb.symm htc.symm) ?_⟩
         have hc := hclass True False False (Or.inl trivial) (Or.inr hP02) (Or.inr hP12)
@@ -918,7 +918,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψ0, hψ1, hψ2, hψ3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
   · by_cases hP02 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₀, A₂)
     · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
@@ -936,7 +936,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ b a t c
           hverts hvertsH_batc hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ hab.symm htb.symm hbc
           hta.symm hac htc) ?_⟩
@@ -952,7 +952,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψb0, hψb1, hψb2, hψb3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
     · by_cases hP12 : ∃ f : G.edgeSet, (f : Sym2 V) = s(A₁, A₂)
       · refine ⟨isoOfEquivOfAdjIff (equivOfFour v A₀ A₁ A₂ c t a b
           hverts hvertsH_ctab hvA₀ hvA₁ hvA₂ hA₀₁ hA₀₂ hA₁₂ htc.symm hac.symm hbc.symm
@@ -969,7 +969,7 @@ theorem nonempty_iso_of_chord_case (hHc : H.Connected) (φ : G.lineGraph ≃g H.
           rcases hverts y with hy | hy | hy | hy <;>
           simp only [hx, hy, hψc0, hψc1, hψc2, hψc3] <;>
           rw [← mem_edgeSet, hi1, ← mem_edgeSet, hg1] <;>
-          simp only [Sym2.eq_iff] <;> tauto
+          simp only [Sym2.eq_iff] <;> simp_all
       · rcases hdcl with h | h | h
         · exact absurd ⟨d, h⟩ hP01
         · exact absurd ⟨d, h⟩ hP02
