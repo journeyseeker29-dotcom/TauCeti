@@ -665,7 +665,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     intro h
     have h' : s(A₀, A₁) = s(A₀, A₂) := by rw [← hf, ← hg, h]
     rw [Sym2.eq_iff] at h'
-    rcases h' with ⟨h', -⟩ | ⟨h', -⟩
+    rcases h' with ⟨-, h'⟩ | ⟨h', -⟩
     · exact hA₁₂ h'
     · exact hA₀₂ h'
   have pendant_eq : ∀ t u p q : W, p ≠ q → t ≠ p → t ≠ q → u ≠ p → u ≠ q →
@@ -702,6 +702,7 @@ theorem exists_pendant_image_of_chord (φ : G.lineGraph ≃g H.lineGraph)
     rcases h' with ⟨h', -⟩ | ⟨h', -⟩
     · exact hA₀₁ h'
     · exact hA₀₂ h'
+  obtain ⟨d, hd⟩ := hd
   rcases hd with hd | hd | hd
   · obtain ⟨t, hta, htb, htc, ht⟩ := img01 d hd
     refine ⟨t, hta, htb, htc, fun f hf => ?_, fun f hf => ?_, fun f hf => ?_⟩
