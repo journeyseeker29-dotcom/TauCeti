@@ -41,6 +41,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
 * `TauCeti.norm_sub_I_div_add_I_le_one_iff` and `TauCeti.norm_sub_I_div_add_I_lt_one_iff`: the
   transform lands in the closed (open) unit disc exactly at points of the closed (open) upper
   half-plane.
+* `TauCeti.norm_sub_I_div_add_I_eq_one_iff` and `TauCeti.sub_I_div_add_I_ne_one`: the transform
+  lands on the unit circle exactly at real points, and never takes the value `1`.
 * `TauCeti.injOn_sub_I_div_add_I`: the transform is injective off its pole `-i`.
 * `TauCeti.sub_I_div_add_I_sub_sub_I_div_add_I`: the difference of two values of the transform.
 * `TauCeti.continuousAt_sub_I_div_add_I` and `TauCeti.norm_sub_I_div_norm_add_I_ofReal`:
@@ -53,6 +55,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   bijection from the open unit disc onto the open upper half-plane.
 * `TauCeti.bijOn_sub_I_div_add_I_im_nonneg`: the transform is a bijection from the closed upper
   half-plane onto the closed unit disc minus `1`.
+* `TauCeti.bijOn_sub_I_div_add_I_im_eq_zero`: the transform is a bijection from the real line
+  onto the unit circle minus `1`.
 * `TauCeti.bijOn_I_mul_one_add_div_one_sub_closedBall_sdiff`: its inverse is a bijection from the
   closed unit disc minus `1` onto the closed upper half-plane.
 * `TauCeti.neg_inv_I_mul_one_sub_div_one_add`,
@@ -170,6 +174,27 @@ theorem norm_sub_I_div_add_I_lt_one_iff {z : ℂ} (hz : z + I ≠ 0) :
   rw [norm_div, div_lt_one (norm_pos_iff.mpr hz), ← sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _),
     norm_add_I_sq]
   constructor <;> intro h <;> linarith
+
+/-- The Cayley transform lies on the unit circle exactly on the real line. -/
+theorem norm_sub_I_div_add_I_eq_one_iff {z : ℂ} : ‖(z - I) / (z + I)‖ = 1 ↔ z.im = 0 := by
+  rcases eq_or_ne (z + I) 0 with hz | hz
+  · have him := congrArg Complex.im hz
+    simp only [add_im, I_im, zero_im] at him
+    simp [hz]
+    linarith
+  rw [norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.mpr hz),
+    ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_I_sq]
+  constructor <;> intro h <;> linarith
+
+/-- The Cayley transform never takes the value `1`. -/
+theorem sub_I_div_add_I_ne_one (z : ℂ) : (z - I) / (z + I) ≠ 1 := by
+  rcases eq_or_ne (z + I) 0 with hz | hz
+  · simp [hz]
+  rw [Ne, div_eq_one_iff_eq hz]
+  intro h
+  have := congrArg Complex.im h
+  simp only [sub_im, add_im, I_im] at this
+  linarith
 
 /-- The Cayley transform is continuous at every real point. -/
 theorem continuousAt_sub_I_div_add_I (x : ℝ) :
@@ -347,6 +372,18 @@ theorem bijOn_sub_I_div_add_I_im_nonneg :
       (I_mul_one_add_div_one_sub_add_I_ne_zero hw.2),
       sub_I_div_add_I_I_mul_one_add_div_one_sub hw.2]
     exact mem_closedBall_zero_iff.mp hw.1
+
+/-- **The Cayley transform of the real line.** The map `z ↦ (z - i) / (z + i)` is a bijection from
+the real line `{z | z.im = 0}` onto the unit circle with the point `1` removed. -/
+theorem bijOn_sub_I_div_add_I_im_eq_zero :
+    BijOn (fun z : ℂ => (z - I) / (z + I)) {z | z.im = 0} (sphere 0 1 \ {1}) := by
+  refine ⟨fun z hz => ⟨mem_sphere_zero_iff_norm.mpr (norm_sub_I_div_add_I_eq_one_iff.mpr hz),
+    sub_I_div_add_I_ne_one z⟩, injOn_sub_I_div_add_I.mono fun z hz =>
+    add_I_ne_zero_of_im_nonneg hz.ge, fun w hw => ?_⟩
+  refine ⟨_, ?_, sub_I_div_add_I_I_mul_one_add_div_one_sub hw.2⟩
+  rw [mem_ofPred_eq, ← norm_sub_I_div_add_I_eq_one_iff,
+    sub_I_div_add_I_I_mul_one_add_div_one_sub hw.2]
+  exact mem_sphere_zero_iff_norm.mp hw.1
 
 /-- **The inverse Cayley transform on the closed disc.** The map `w ↦ i (1 + w) / (1 - w)` is a
 bijection from the closed unit disc with the point `1` removed onto the closed upper half-plane;
