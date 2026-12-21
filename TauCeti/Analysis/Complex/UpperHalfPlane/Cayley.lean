@@ -26,6 +26,8 @@ import Mathlib.Topology.Bornology.BoundedOperation
 The Cayley transform `z ↦ (z - i) / (z + i)` carries the open upper half-plane bijectively onto the
 open unit disc, and the *closed* upper half-plane `{z | 0 ≤ z.im}` bijectively onto the closed unit
 disc with the point `1` removed; the missing point `1` is the limit of the transform at infinity.
+A second Cayley map, `ζ ↦ (ζ - 1) / (ζ + 1)`, sends the closed unit disc into the closed left
+half-plane `{z | z.re ≤ 0}`.
 
 This file records these facts for the transform as a map `ℂ → ℂ`, so that a statement about maps
 continuous on the closed unit disc and holomorphic inside it can be transported to the closed upper
@@ -105,6 +107,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   `Complex.cayley_inverseCayleyCoord`) and agrees with the complex expression on the unit circle
   (`Complex.ofReal_inverseCayleyCoord`), where it is `w ↦ -Im w / (1 - Re w)`
   (`Complex.inverseCayleyCoord_eq_neg_im_div`).
+* `Complex.re_sub_one_div_add_one_nonpos_of_norm_le_one`: the map `ζ ↦ (ζ - 1) / (ζ + 1)` sends
+  the closed unit disc into the closed left half-plane `{z | z.re ≤ 0}`.
 
 The real inverse coordinate API is adapted from Kitware DKPS
 `ForTauCeti/Analysis/InnerProductSpace/LinearPMap/SpectralMeasure/Construction.lean`
@@ -804,5 +808,15 @@ theorem inverseCayleyCoord_eq_neg_im_div {w : ℂ} (hw : ‖w‖ = 1) :
     simp [this, show w.re = 1 by linarith]
   · field_simp
     linear_combination w.im * hre
+
+/-- The Cayley map `ζ ↦ (ζ - 1) / (ζ + 1)` sends the closed unit disc into the closed left
+half-plane `{z : ℂ | z.re ≤ 0}` (with the junk value `0` at `ζ = -1`). -/
+theorem re_sub_one_div_add_one_nonpos_of_norm_le_one {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
+    ((ζ - 1) / (ζ + 1)).re ≤ 0 := by
+  rw [div_re, ← add_div]
+  refine div_nonpos_of_nonpos_of_nonneg ?_ (normSq_nonneg _)
+  have h : ‖ζ‖ ^ 2 = ζ.re ^ 2 + ζ.im ^ 2 := by rw [Complex.sq_norm, normSq_apply]; ring
+  simp only [sub_re, add_re, one_re, sub_im, add_im, one_im, sub_zero, add_zero]
+  nlinarith [norm_nonneg ζ]
 
 end Complex
