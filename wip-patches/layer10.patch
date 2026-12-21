@@ -1,0 +1,1060 @@
+diff --git a/TauCeti/Analysis/PDE/CompensatedCompactness/DivCurl.lean b/TauCeti/Analysis/PDE/CompensatedCompactness/DivCurl.lean
+index 3c406e3e4a3..4e35ac0b9fc 100644
+--- a/TauCeti/Analysis/PDE/CompensatedCompactness/DivCurl.lean
++++ b/TauCeti/Analysis/PDE/CompensatedCompactness/DivCurl.lean
+@@ -8,6 +8,7 @@ module
+ public import Mathlib.Analysis.Calculus.ContDiff.Defs
+ public import Mathlib.Analysis.Calculus.Gradient.Basic
+ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
++public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+ public import TauCeti.MeasureTheory.Integral.MaximalFunction
+ import Mathlib.Analysis.Calculus.FDeriv.Comp
+ import Mathlib.Analysis.Calculus.FDeriv.Linear
+@@ -18,9 +19,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
+ import Mathlib.MeasureTheory.Integral.MeanInequalities
+ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+ import TauCeti.Analysis.Calculus.Gradient
+-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+ import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.CriticalSobolev
+ import TauCeti.Analysis.Sobolev.W1p.ContDiff
++import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
++import TauCeti.MeasureTheory.Function.LocallyIntegrable
+ 
+ /-!
+ # The Coifman–Lions–Meyer–Semmes div–curl lemma
+@@ -33,26 +35,21 @@ For a test profile `φ : E → ℝ`, we define the **mollifier maximal function*
+ 
+ `M_φ f(x) = ⨆ t > 0, ‖∫ y, (t⁻ⁿ φ((x - y) / t)) • f y ∂μ‖ₑ`,
+ 
+-and say that a vector field `V : E → E` is **weakly divergence-free** (`TauCeti.IsWeakDivFree`)
+-if it is locally integrable and `∫ ⟪V, ∇ψ⟫ = 0` for every compactly supported `C¹` scalar
+-function `ψ : E → ℝ`.
++and prove the pointwise and integrated div–curl estimates for a globally solenoidal vector field
++`V : E → E` (`TauCeti.IsSolenoidalOn μ ⊤ V`) paired with the gradient `∇π` of a `C¹` scalar
++potential `π : E → ℝ`.
+ 
+ ## Main results
+ 
+ * `TauCeti.mollifierMaximalFunction`: the mollifier maximal function `M_φ f` with respect to a
+-  profile
+-  `φ : E → ℝ`.
+-* `TauCeti.IsWeakDivFree`: the distributional divergence-free condition (`LocallyIntegrable V μ`
+-  and `∫ ⟪V, ∇ψ⟫ = 0` for all `ψ ∈ C_c¹`).
+-* `TauCeti.isWeakDivFree_of_sum_inner_fderiv_eq_zero`: a `C¹` vector field whose divergence
+-  vanishes pointwise along an orthonormal basis is weakly divergence-free.
+-* `TauCeti.mollifierMaximalFunction_inner_gradient_le`: for `V` weakly divergence-free, `π` of
+-  class `C¹`, `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, and exponents
+-  `1 < α`, `1 ≤ β < n` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`,
+-  `M_φ(⟪V, ∇π⟫)(x) ≤ C(n, α, β, M, μ) · (M(‖V‖^α)(x))^(1/α) · (M(‖∇π‖^β)(x))^(1/β)`.
+-* `TauCeti.exists_lintegral_mollifierMaximalFunction_inner_gradient_le`: for `1 < p < ∞` with Hölder
+-  conjugate `p'`, there is a finite constant `C = C(n, p, M, μ)` such that every weakly
+-  divergence-free `V` and every `C¹` potential `π` satisfy
++  profile `φ : E → ℝ`.
++* `TauCeti.mollifierMaximalFunction_inner_gradient_le`: for `V` solenoidal on `⊤`, `π` of
++  class `C¹`, `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, and exponents `1 < α`, `1 ≤ β < n` with
++  `α⁻¹ + β⁻¹ = 1 + n⁻¹`,
++  `M_φ(⟪V, ∇π⟫)(x) ≤ C(n, α, β, M, μ) · (M(‖V‖ₑ^α)(x))^(1/α) · (M(‖∇π‖ₑ^β)(x))^(1/β)`.
++* `TauCeti.exists_lintegral_mollifierMaximalFunction_inner_gradient_le`: for `1 < p < ∞` with
++  Hölder conjugate `p'`, there is a finite constant `C = C(n, p, M, μ)` such that every globally
++  solenoidal `V` and every `C¹` potential `π` satisfy
+   `∫⁻ x, M_φ(⟪V, ∇π⟫)(x) ∂μ ≤ C · ‖V‖_{Lᵖ} · ‖∇π‖_{L^{p'}}`.
+ 
+ ## References
+@@ -87,7 +84,7 @@ theorem mollifierMaximalFunction_def (μ : Measure E) (φ : E → ℝ) (f : E 
+         ‖∫ y, (t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))) • f y ∂μ‖ₑ :=
+   (rfl)
+ 
+-/-- At every positive scale `t`, the dilated convolution is bounded by the smooth maximal
++/-- At every positive scale `t`, the dilated convolution is bounded by the mollifier maximal
+ function. -/
+ theorem enorm_integral_dilate_le_mollifierMaximalFunction (μ : Measure E) (φ : E → ℝ) (f : E → F)
+     (x : E) {t : ℝ} (ht : 0 < t) :
+@@ -135,135 +132,11 @@ theorem mollifierMaximalFunction_congr_ae {μ : Measure E} {φ : E → ℝ} {f g
+ 
+ end MollifierMaximalFunction
+ 
+-section WeakDivFree
+-
+-variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+-  [CompleteSpace E]
+-
+-/-- A vector field `V : E → E` is **weakly divergence-free** with respect to `μ` if it is
+-locally integrable and `∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0` for every compactly supported `C¹` scalar
+-function `ψ : E → ℝ`. -/
+-def IsWeakDivFree (μ : Measure E) (V : E → E) : Prop :=
+-  LocallyIntegrable V μ ∧
+-    ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0
+-
+-/-- Unfolding lemma for `TauCeti.IsWeakDivFree`. -/
+-theorem isWeakDivFree_def (μ : Measure E) (V : E → E) :
+-    IsWeakDivFree μ V ↔
+-      LocallyIntegrable V μ ∧
+-        ∀ ψ : E → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0 :=
+-  Iff.rfl
+-
+-/-- A weakly divergence-free vector field is locally integrable. -/
+-theorem IsWeakDivFree.locallyIntegrable {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) :
+-    LocallyIntegrable V μ :=
+-  hV.1
+-
+-/-- A weakly divergence-free vector field pairs to zero against the gradient of any compactly
+-supported `C¹` test function. -/
+-theorem IsWeakDivFree.integral_inner_gradient_eq_zero {μ : Measure E} {V : E → E}
+-    (hV : IsWeakDivFree μ V) {ψ : E → ℝ} (hψ : ContDiff ℝ 1 ψ) (hsupp : HasCompactSupport ψ) :
+-    ∫ x, ⟪V x, ∇ ψ x⟫ ∂μ = 0 :=
+-  hV.2 ψ hψ hsupp
+-
+-/-- The zero vector field is weakly divergence-free. -/
+-@[simp]
+-theorem isWeakDivFree_zero (μ : Measure E) : IsWeakDivFree μ (0 : E → E) :=
+-  ⟨(integrable_zero E E μ).locallyIntegrable, fun _ _ _ => by simp⟩
+-
+-/-- The negation of a weakly divergence-free vector field is weakly divergence-free. -/
+-theorem IsWeakDivFree.neg {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) :
+-    IsWeakDivFree μ (-V) :=
+-  ⟨hV.1.neg, fun ψ hψ hsupp => by
+-    simpa [integral_neg] using congrArg Neg.neg (hV.2 ψ hψ hsupp)⟩
+-
+-/-- A scalar multiple of a weakly divergence-free vector field is weakly divergence-free. -/
+-theorem IsWeakDivFree.smul {μ : Measure E} {V : E → E} (hV : IsWeakDivFree μ V) (c : ℝ) :
+-    IsWeakDivFree μ (fun x => c • V x) :=
+-  ⟨hV.1.smul c, fun ψ hψ hsupp => by
+-    simp only [inner_smul_left, RCLike.conj_to_real, integral_const_mul, hV.2 ψ hψ hsupp, mul_zero]⟩
+-
+-/-- Almost everywhere equality preserves the weakly divergence-free property. -/
+-theorem IsWeakDivFree.congr_ae {μ : Measure E} {V W : E → E} (hV : IsWeakDivFree μ V)
+-    (h : V =ᵐ[μ] W) : IsWeakDivFree μ W :=
+-  ⟨hV.1.congr h, fun ψ hψ hsupp => by
+-    have heq : (fun x => ⟪V x, ∇ ψ x⟫) =ᵐ[μ] fun x => ⟪W x, ∇ ψ x⟫ :=
+-      h.mono fun x hx => by dsimp only; rw [hx]
+-    rw [← integral_congr_ae heq]
+-    exact hV.2 ψ hψ hsupp⟩
+-
+-/-- A `C¹` vector field on a finite-dimensional real inner product space whose classical
+-divergence `∑ i, ⟪∂_{b i} V x, b i⟫` vanishes identically along an orthonormal basis `b` is
+-weakly divergence-free with respect to any additive Haar measure. -/
+-theorem isWeakDivFree_of_sum_inner_fderiv_eq_zero [BorelSpace E] [FiniteDimensional ℝ E]
+-    {μ : Measure E} [μ.IsAddHaarMeasure] {ι : Type*} [Fintype ι]
+-    (b : OrthonormalBasis ι ℝ E) {V : E → E} (hV : ContDiff ℝ 1 V)
+-    (hdiv : ∀ x, ∑ i : ι, ⟪fderiv ℝ V x (b i), b i⟫ = 0) :
+-    IsWeakDivFree μ V := by
+-  refine ⟨hV.continuous.locallyIntegrable, fun ψ hψ hsupp => ?_⟩
+-  -- Expand `⟪V x, ∇ ψ x⟫ = ∑ i, ∂_{b i} (ψ · ⟪V, b i⟫) x` using `div V = 0`.
+-  have hpoint : ∀ x,
+-      ⟪V x, ∇ ψ x⟫ =
+-        ∑ i : ι, fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i) := fun x => by
+-    have hVdiff : DifferentiableAt ℝ V x := hV.differentiable one_ne_zero x
+-    have hψdiff : DifferentiableAt ℝ ψ x := hψ.differentiable one_ne_zero x
+-    have hinner : ∀ i : ι,
+-        fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i) =
+-          fderiv ℝ ψ x (b i) * ⟪V x, b i⟫ + ψ x * ⟪fderiv ℝ V x (b i), b i⟫ := fun i => by
+-      have hVi : HasFDerivAt (fun y => ⟪V y, b i⟫)
+-          ((innerSL ℝ (b i)).comp (fderiv ℝ V x)) x := by
+-        simpa only [Function.comp_def, innerSL_apply_apply, real_inner_comm (b i)] using
+-          (innerSL ℝ (b i)).hasFDerivAt.comp x hVdiff.hasFDerivAt
+-      have hprod := (hψdiff.hasFDerivAt.fun_mul hVi).fderiv
+-      rw [hprod]
+-      simp [real_inner_comm (b i)]
+-      ring
+-    simp_rw [hinner, Finset.sum_add_distrib, ← Finset.mul_sum, hdiv x, mul_zero, add_zero]
+-    rw [← b.sum_inner_mul_inner (V x) (∇ ψ x)]
+-    refine Finset.sum_congr rfl fun i _ => ?_
+-    have hgf : ⟪∇ ψ x, b i⟫ = fderiv ℝ ψ x (b i) := by
+-      rw [gradient, InnerProductSpace.toDual_symm_apply]
+-    rw [real_inner_comm (∇ ψ x) (b i), hgf, mul_comm]
+-  simp_rw [hpoint]
+-  have hterm_cd : ∀ i : ι, ContDiff ℝ 1 (fun y => ψ y * ⟪V y, b i⟫) := fun i => by
+-    have hinner_cd : ContDiff ℝ 1 (fun y => ⟪V y, b i⟫) := by
+-      simpa only [Function.comp_def, innerSL_apply_apply, real_inner_comm (b i)] using
+-        (innerSL ℝ (b i)).contDiff.comp hV
+-    exact hψ.mul hinner_cd
+-  have hterm_int : ∀ i : ι, Integrable (fun x => fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i)) μ :=
+-    fun i => integrable_fderiv_apply_of_hasCompactSupport (hterm_cd i) hsupp.mul_right (b i)
+-  have hterm_zero : ∀ i : ι, ∫ x, fderiv ℝ (fun y => ψ y * ⟪V y, b i⟫) x (b i) ∂μ = 0 :=
+-    fun i => integral_fderiv_apply_eq_zero_of_hasCompactSupport (hterm_cd i) hsupp.mul_right (b i)
+-  rw [integral_finsetSum _ fun i _ => hterm_int i]
+-  exact Finset.sum_eq_zero fun i _ => hterm_zero i
+-
+-end WeakDivFree
+-
+ section DivCurl
+ 
+ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [BorelSpace E]
+   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+ 
+-/-- Helper: pairing a locally integrable vector field with a continuous compactly supported vector
+-field yields an integrable function. -/
+-private theorem integrable_inner_of_locallyIntegrable_of_hasCompactSupport {μ : Measure E}
+-    {V g : E → E} (hV : LocallyIntegrable V μ) (hg : Continuous g) (hgsupp : HasCompactSupport g) :
+-    Integrable (fun y => ⟪V y, g y⟫) μ := by
+-  have hK : IsCompact (tsupport g) := hgsupp
+-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hg.continuousOn
+-  have hVint : IntegrableOn V (tsupport g) μ := hV.integrableOn_isCompact hK
+-  have hdom : Integrable ((tsupport g).indicator (fun y => max C 0 * ‖V y‖)) μ :=
+-    (integrable_indicator_iff hK.measurableSet).2 (hVint.norm.const_mul (max C 0))
+-  refine hdom.mono' (hV.aestronglyMeasurable.inner hg.aestronglyMeasurable)
+-    (Filter.Eventually.of_forall fun y => ?_)
+-  by_cases hy : y ∈ tsupport g
+-  · simp only [Set.indicator_of_mem hy, Real.norm_eq_abs]
+-    calc |⟪V y, g y⟫| ≤ ‖V y‖ * ‖g y‖ := abs_real_inner_le_norm (V y) (g y)
+-      _ ≤ ‖V y‖ * max C 0 := by gcongr; exact (hC y hy).trans (le_max_left _ _)
+-      _ = max C 0 * ‖V y‖ := mul_comm _ _
+-  · have hgy : g y = 0 := image_eq_zero_of_notMem_tsupport hy
+-    simp [Set.indicator_of_notMem hy, hgy]
+-
+ omit [MeasurableSpace E] [BorelSpace E] in
+ /-- Helper: the gradient of the dilated profile `y ↦ t⁻ⁿ φ(t⁻¹ • (x - y))` has norm at most
+ `t^{-(n+1)} * M`. -/
+@@ -342,10 +215,10 @@ private theorem dilate_profile_props {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+       (htsupp.trans ball_subset_closedBall)
+   exact ⟨hφt, hcs, htsupp, norm_gradient_dilate_profile_le hφ hM x ht⟩
+ 
+-/-- Helper: integrate by parts against a weakly divergence-free field `V` and bound the dilated
++/-- Helper: integrate by parts against a globally solenoidal field `V` and bound the dilated
+ convolution by the ball integral of `‖V‖ * ‖π - c‖`. -/
+-private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
+-    {V : E → E} (hVdiv : IsWeakDivFree μ V)
++private theoremnorm_integral_dilate_inner_gradient_le (μ : Measure E) [μ.IsAddHaarMeasure]
++    {V : E → E} (hVdiv : IsSolenoidalOn μ ⊤ V)
+     {π : E → ℝ} (hπ : ContDiff ℝ 1 π) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M)
+     (x : E) {t : ℝ} (ht : 0 < t) (c : ℝ) :
+@@ -353,55 +226,52 @@ private theorem enorm_integral_dilate_inner_gradient_le (μ : Measure E)
+       ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) *
+         ∫⁻ y in ball x t, ‖V y‖ₑ * ‖π y - c‖ₑ ∂μ := by
+   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
++  have hVdiv' := isSolenoidalOn_iff_hasWeakDivergenceOn.1 hVdiv
++  have hVloc : LocallyIntegrable V μ := locallyIntegrableOn_univ.1 hVdiv'.locallyIntegrableOn
+   set φt : E → ℝ := fun y => t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - y))
+   obtain ⟨hφt_cd, hφt_cs, hφt_supp, hφt_grad⟩ := dilate_profile_props hφ hsupp hM x ht
+-  -- Apply `IsWeakDivFree μ V` to `ψ(y) = φt(y) * (π(y) - c)`.
++  -- Apply `IsSolenoidalOn μ ⊤ V` to `ψ(y) = φt(y) * (π(y) - c)`.
+   set ψ : E → ℝ := fun y => φt y * (π y - c)
+-  have hdiv0 : ∫ y, ⟪V y, ∇ ψ y⟫ ∂μ = 0 :=
+-    hVdiv.integral_inner_gradient_eq_zero (hφt_cd.mul (hπ.sub contDiff_const)) hφt_cs.mul_right
++  have hdiv0 : ∫ y, ⟪V y, ∇ ψ y⟫ ∂μ = 0 := by
++    have hψ_cd : ContDiff ℝ 1 ψ := hφt_cd.mul (hπ.sub contDiff_const)
++    simpa only [Pi.zero_apply, mul_zero, integral_zero, neg_zero] using
++      hVdiv'.integral_inner_gradient_eq_neg_integral_mul_of_contDiff
++        hψ_cd hφt_cs.mul_right (subset_univ _)
+   have hgrad_ψ : ∀ y, ∇ ψ y = φt y • ∇ π y + (π y - c) • ∇ φt y := fun y => by
+-    have hπc : DifferentiableAt ℝ (fun y => π y - c) y :=
+-      (hπ.differentiable one_ne_zero y).sub (differentiableAt_const c)
+-    have h1 := gradient_fun_mul (hφt_cd.differentiable one_ne_zero y) hπc
++    have h1 := gradient_fun_mul (g := fun y => π y - c) (hφt_cd.differentiable one_ne_zero y)
++      ((hπ.differentiable one_ne_zero y).sub (differentiableAt_const c))
+     have h2 : ∇ (fun y => π y - c) y = ∇ π y := by
+       simpa only [sub_eq_add_neg] using gradient_add_const (-c) (f := π) (x := y)
+     rw [h2] at h1; simpa only [ψ, φt, starRingEnd_apply, star_trivial, add_comm] using h1
+   have hint1 : Integrable (fun y => ⟪V y, φt y • ∇ π y⟫) μ :=
+-    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVdiv.locallyIntegrable
++    hVloc.integrable_inner_right_of_hasCompactSupport (𝕜 := ℝ)
+       (hφt_cd.continuous.smul (hπ.continuous_gradient one_ne_zero)) hφt_cs.smul_right
+   have hint2 : Integrable (fun y => ⟪V y, (π y - c) • ∇ φt y⟫) μ :=
+-    integrable_inner_of_locallyIntegrable_of_hasCompactSupport hVdiv.locallyIntegrable
++    hVloc.integrable_inner_right_of_hasCompactSupport (𝕜 := ℝ)
+       ((hπ.continuous.sub continuous_const).smul (hφt_cd.continuous_gradient one_ne_zero))
+       hφt_cs.gradient.smul_left
+   have heq_neg : ∫ y, (φt y) • ⟪V y, ∇ π y⟫ ∂μ = - ∫ y, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ := by
+     have hsplit : (fun y => ⟪V y, ∇ ψ y⟫) =
+-        fun y => ⟪V y, φt y • ∇ π y⟫ + ⟪V y, (π y - c) • ∇ φt y⟫ := by
+-      ext y; rw [hgrad_ψ y, inner_add_right]
++        fun y => ⟪V y, φt y • ∇ π y⟫ + ⟪V y, (π y - c) • ∇ φt y⟫ :=
++      funext fun y => by rw [hgrad_ψ y, inner_add_right]
+     rw [hsplit, integral_add hint1 hint2] at hdiv0
+     simp only [inner_smul_right] at hdiv0; simp only [smul_eq_mul]; linarith
+   -- Restrict to `ball x t` and apply the pointwise bound on `∇ φt`.
+   have hset_eq : ∫ y, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ =
+-      ∫ y in ball x t, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ := by
+-    refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy => ?_).symm
+-    rw [gradient_of_notMem_tsupport (fun h => hy (hφt_supp h)), inner_zero_right, mul_zero]
++      ∫ y in ball x t, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ :=
++    (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy => by
++      rw [gradient_of_notMem_tsupport (fun h => hy (hφt_supp h)), inner_zero_right, mul_zero]).symm
+   rw [heq_neg, eNorm_neg, hset_eq]
+-  calc ‖∫ y in ball x t, (π y - c) * ⟪V y, ∇ φt y⟫ ∂μ‖ₑ
+-      ≤ ∫⁻ y in ball x t, ‖(π y - c) * ⟪V y, ∇ φt y⟫‖ₑ ∂μ := eNorm_integral_le_lintegral_eNorm _
+-    _ ≤ ∫⁻ y in ball x t,
+-          ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) * (‖V y‖ₑ * ‖π y - c‖ₑ) ∂μ := by
+-        refine lintegral_mono fun y => ?_
+-        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
+-          ← ENNReal.ofReal_mul (norm_nonneg _),
+-          ← ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg ht.le _) hM0)]
+-        refine ENNReal.ofReal_le_ofReal ?_
+-        rw [norm_mul, Real.norm_eq_abs]
+-        calc ‖π y - c‖ * |⟪V y, ∇ φt y⟫|
+-            ≤ ‖π y - c‖ * (‖V y‖ * (t ^ (-((finrank ℝ E : ℝ) + 1)) * M)) := by
+-              gcongr; exact (abs_real_inner_le_norm _ _).trans (by gcongr; exact hφt_grad y)
+-          _ = t ^ (-((finrank ℝ E : ℝ) + 1)) * M * (‖V y‖ * ‖π y - c‖) := by ring
+-    _ = ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) *
+-          ∫⁻ y in ball x t, ‖V y‖ₑ * ‖π y - c‖ₑ ∂μ :=
+-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
++  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
++  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y => ?_)
++  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
++    ← ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg ht.le _) hM0)]
++  refine ENNReal.ofReal_le_ofReal ?_
++  rw [norm_mul, Real.norm_eq_abs]
++  calc ‖π y - c‖ * |⟪V y, ∇ φt y⟫|
++      ≤ ‖π y - c‖ * (‖V y‖ * (t ^ (-((finrank ℝ E : ℝ) + 1)) * M)) := by
++        gcongr; exact (abs_real_inner_le_norm _ _).trans (by gcongr; exact hφt_grad y)
++    _ = t ^ (-((finrank ℝ E : ℝ) + 1)) * M * (‖V y‖ * ‖π y - c‖) := by ring
+ 
+ /-- Helper: critical Sobolev–Poincaré inequality on `ball x t` for a `C¹` scalar function. -/
+ private theorem lintegral_sub_setAverage_rpow_le_gradient (μ : Measure E) [μ.IsAddHaarMeasure]
+@@ -457,22 +327,17 @@ private theorem lintegral_sub_setAverage_rpow_le_gradient (μ : Measure E) [μ.I
+ 
+ omit [BorelSpace E] in
+ /-- Helper: bound the `L^r` norm on `ball x t` by `μ(ball x t)^(1/r)` times the centred
+-maximal function of `‖f‖^r`. -/
++maximal function of `‖f‖ₑ^r`. -/
+ private theorem lintegral_rpow_ball_le_measure_mul_maximalFunction {G : Type*}
+     [SeminormedAddCommGroup G] (μ : Measure E) [μ.IsAddHaarMeasure]
+     (f : E → G) {r : ℝ} (hr : 0 < r) (x : E) (t : ℝ) :
+     (∫⁻ y in ball x t, ‖f y‖ₑ ^ r ∂μ) ^ r⁻¹ ≤
+-      μ (ball x t) ^ r⁻¹ * maximalFunction μ (fun y => ‖f y‖ ^ r) x ^ r⁻¹ := by
++      μ (ball x t) ^ r⁻¹ * maximalFunction μ (fun y => ‖f y‖ₑ ^ r) x ^ r⁻¹ := by
+   rw [← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
+   gcongr
+-  calc ∫⁻ y in ball x t, ‖f y‖ₑ ^ r ∂μ
+-      = ∫⁻ y in ball x t, ‖‖f y‖ ^ r‖ₑ ∂μ := by
+-        refine lintegral_congr fun y => ?_
+-        rw [← ofReal_norm, ← ofReal_norm,
+-          Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+-          ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le]
+-    _ ≤ μ (ball x t) * maximalFunction μ (fun y => ‖f y‖ ^ r) x :=
+-        setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
++  simpa only [eNorm_eq_self] using
++    setLIntegral_ball_le_measure_mul_maximalFunction (f := fun y => ‖f y‖ₑ ^ r)
++      (μ := μ) (x := x) (r := t) measure_ball_lt_top.ne
+ 
+ /-- Helper: scale and unit-ball volume cancellation in the pointwise CLMS estimate. -/
+ private theorem divCurl_scale_cancel (μ : Measure E) [μ.IsAddHaarMeasure]
+@@ -524,15 +389,15 @@ private theorem divCurl_scale_cancel (μ : Measure E) [μ.IsAddHaarMeasure]
+ 
+ /-- **Pointwise Coifman–Lions–Meyer–Semmes div–curl estimate.**
+ On a finite-dimensional real inner product space `E` with an additive Haar measure `μ`, let
+-`V : E → E` be weakly divergence-free, let `π : E → ℝ`
++`V : E → E` be globally solenoidal (`IsSolenoidalOn μ ⊤ V`), let `π : E → ℝ`
+ be `C¹`, and let `φ : E → ℝ` be `C¹` with `tsupport φ ⊆ ball 0 1` and `‖∇φ‖ ≤ M`. For any
+ exponents `1 < α` and `1 ≤ β < n` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`, at every point `x : E`,
+ 
+-`M_φ(⟪V, ∇π⟫)(x) ≤ C · (M(‖V‖^α)(x))^(1/α) · (M(‖∇π‖^β)(x))^(1/β)`,
++`M_φ(⟪V, ∇π⟫)(x) ≤ C · (M(‖V‖ₑ^α)(x))^(1/α) · (M(‖∇π‖ₑ^β)(x))^(1/β)`,
+ 
+ with `C = M · 2^(n + 5) · (n β / (n - β)) · μ(B(0, 1))`. -/
+ theorem mollifierMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaarMeasure]
+-    {V : E → E} (hVdiv : IsWeakDivFree μ V)
++    {V : E → E} (hVdiv : IsSolenoidalOn μ ⊤ V)
+     {π : E → ℝ} (hπ : ContDiff ℝ 1 π) {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ)
+     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M)
+     {α β : ℝ} (hα : 1 < α) (hβ1 : 1 ≤ β) (hβn : β < finrank ℝ E)
+@@ -540,11 +405,13 @@ theorem mollifierMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaa
+     mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
+       ENNReal.ofReal (M * (2 ^ (finrank ℝ E + 5) *
+           ((finrank ℝ E : ℝ) * β / ((finrank ℝ E : ℝ) - β)) * μ.real (ball 0 1))) *
+-        maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-        maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹ := by
++        maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹ *
++        maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹ := by
+   have hn_pos : (0 : ℝ) < finrank ℝ E := by linarith
+   have hα_pos : 0 < α := by linarith
+   have hβ_pos : 0 < β := by linarith
++  have hVloc : LocallyIntegrable V μ :=
++    locallyIntegrableOn_univ.1 (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hVdiv).locallyIntegrableOn
+   set βstar : ℝ := (finrank ℝ E : ℝ) * β / ((finrank ℝ E : ℝ) - β) with hβstar_def
+   have hβstar_pos : 0 < βstar := div_pos (mul_pos hn_pos hβ_pos) (sub_pos.2 hβn)
+   have hβstar_inv : βstar⁻¹ = β⁻¹ - (finrank ℝ E : ℝ)⁻¹ := by rw [hβstar_def]; field_simp
+@@ -560,7 +427,7 @@ theorem mollifierMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaa
+         (∫⁻ y in ball x t, ‖π y - c‖ₑ ^ βstar ∂μ) ^ βstar⁻¹ := by
+     simpa only [Pi.mul_apply, Pi.sub_apply, one_div] using
+       ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.restrict (ball x t)) hconj
+-        hVdiv.locallyIntegrable.aestronglyMeasurable.eNorm.restrict
++        hVloc.aestronglyMeasurable.eNorm.restrict
+         ((hπ.continuous.sub (continuous_const (y := c))).aestronglyMeasurable.eNorm.restrict)
+   have hsp_π := lintegral_sub_setAverage_rpow_le_gradient μ hπ hβ1 hβstar_pos hβstar_inv hn_pos x t
+   have hV_max := lintegral_rpow_ball_le_measure_mul_maximalFunction μ V hα_pos x t
+@@ -573,21 +440,21 @@ theorem mollifierMaximalFunction_inner_gradient_le (μ : Measure E) [μ.IsAddHaa
+           ((∫⁻ y in ball x t, ‖V y‖ₑ ^ α ∂μ) ^ α⁻¹ *
+             (∫⁻ y in ball x t, ‖π y - c‖ₑ ^ βstar ∂μ) ^ βstar⁻¹) := by gcongr
+     _ ≤ ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) *
+-          ((μ (ball x t) ^ α⁻¹ * maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹) *
++          ((μ (ball x t) ^ α⁻¹ * maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹) *
+             (ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * βstar /
+               μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
+-              (μ (ball x t) ^ β⁻¹ * maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹))) := by
++              (μ (ball x t) ^ β⁻¹ * maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹))) := by
+         gcongr
+         exact hsp_π.trans (mul_le_mul_right hG_max _)
+     _ = ENNReal.ofReal (t ^ (-((finrank ℝ E : ℝ) + 1)) * M) *
+           ENNReal.ofReal (2 ^ (finrank ℝ E + 5) * βstar /
+             μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
+           (μ (ball x t) ^ α⁻¹ * μ (ball x t) ^ β⁻¹) *
+-          maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-          maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹ := by ring
++          maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹ *
++          maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹ := by ring
+     _ = ENNReal.ofReal (M * (2 ^ (finrank ℝ E + 5) * βstar * μ.real (ball (0 : E) 1))) *
+-          maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-          maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹ := by
++          maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹ *
++          maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹ := by
+         rw [hconst_eq]
+ 
+ /-- Helper: choose intermediate exponents `α, β` in the CLMS exponent window for `n ≥ 2` and
+@@ -625,47 +492,14 @@ private theorem exists_clms_exponents {n : ℕ} (hn : 2 ≤ n) {p p' : ℝ}
+   · exact (inv_lt_comm₀ hu_pos hp_pos).2 hu_gt_pinv
+   · exact (inv_lt_comm₀ hv_pos hp'_pos).2 hv_gt_p'inv
+   · exact (inv_lt_comm₀ hv_pos hn_pos).2 hv_gt_ninv
+-  · simp only [inv_inv]; linarith
+-
+-/-- Helper: strong-type `L^q` bound for `(M(‖f‖^r))^(1/r)` when `0 < r < q`. -/
+-private theorem lintegral_rpow_maximalFunction_rpow_le {G : Type*} [SeminormedAddCommGroup G]
+-    (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → G} (hf : AEStronglyMeasurable f μ)
+-    {r q : ℝ} (hr : 0 < r) (hrq : r < q) :
+-    (∫⁻ x, (maximalFunction μ (fun y => ‖f y‖ ^ r) x ^ r⁻¹) ^ q ∂μ) ^ q⁻¹ ≤
+-      maximalFunctionConst (finrank ℝ E) (q / r) ^ q⁻¹ *
+-        eLpNorm f (ENNReal.ofReal q) μ := by
+-  have hq : 0 < q := hr.trans hrq
+-  have hqr : 1 < q / r := (one_lt_div hr).2 hrq
+-  have hf_aem : AEMeasurable (fun x => ‖‖f x‖ ^ r‖ₑ) μ :=
+-    (hf.norm.aemeasurable.pow_const r).aestronglyMeasurable.eNorm
+-  have hpow : ∀ x,
+-      (maximalFunction μ (fun y => ‖f y‖ ^ r) x ^ r⁻¹) ^ q =
+-        maximalFunction μ (fun y => ‖f y‖ ^ r) x ^ (q / r) := fun x => by
+-    rw [← ENNReal.rpow_mul, div_eq_inv_mul]
+-  simp_rw [hpow]
+-  have hmax := lintegral_rpow_maximalFunction_le μ hf_aem hqr
+-  have hrhs_eq : ∫⁻ x, ‖‖f x‖ ^ r‖ₑ ^ (q / r) ∂μ = ∫⁻ x, ‖f x‖ₑ ^ q ∂μ := by
+-    refine lintegral_congr fun x => ?_
+-    rw [← ofReal_norm, ← ofReal_norm,
+-      Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
+-      ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le,
+-      ← ENNReal.rpow_mul, mul_div_cancel₀ q hr.ne']
+-  rw [hrhs_eq] at hmax
+-  calc (∫⁻ x, maximalFunction μ (fun y => ‖f y‖ ^ r) x ^ (q / r) ∂μ) ^ q⁻¹
+-      ≤ (maximalFunctionConst (finrank ℝ E) (q / r) * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ) ^ q⁻¹ := by gcongr
+-    _ = maximalFunctionConst (finrank ℝ E) (q / r) ^ q⁻¹ *
+-          (∫⁻ x, ‖f x‖ₑ ^ q ∂μ) ^ q⁻¹ :=
+-        ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq.le)
+-    _ = maximalFunctionConst (finrank ℝ E) (q / r) ^ q⁻¹ * eLpNorm f (ENNReal.ofReal q) μ := by
+-        rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hf,
+-          ENNReal.toReal_ofReal hq.le, one_div]
++  · simp only [inv_inv, v]; ring
+ 
+ /-- **The Coifman–Lions–Meyer–Semmes div–curl lemma in `H¹` (maximal-function form).**
+ On a finite-dimensional real inner product space `E` of dimension `n ≥ 2` with an additive Haar
+ measure `μ`, let `1 < p < ∞` with Hölder conjugate `p'`, and let `φ : E → ℝ` be `C¹` with
+ `tsupport φ ⊆ ball 0 1` and `‖∇φ‖ ≤ M`. Then there exists a finite constant
+-`C = C(n, p, M, μ)` such that for every weakly divergence-free vector field `V : E → E` and
+-every `C¹` scalar function `π : E → ℝ`,
++`C = C(n, p, M, μ)` such that for every globally solenoidal vector field `V : E → E`
++(`IsSolenoidalOn μ ⊤ V`) and every `C¹` scalar function `π : E → ℝ`,
+ 
+ `∫⁻ x, M_φ(⟪V, ∇π⟫)(x) ∂μ ≤ C · ‖V‖_{Lᵖ(μ)} · ‖∇π‖_{L^{p'}(μ)}`. -/
+ theorem exists_lintegral_mollifierMaximalFunction_inner_gradient_le (μ : Measure E)
+@@ -673,7 +507,7 @@ theorem exists_lintegral_mollifierMaximalFunction_inner_gradient_le (μ : Measur
+     {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hsupp : tsupport φ ⊆ ball 0 1)
+     {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) :
+     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
+-      ∀ {V : E → E}, IsWeakDivFree μ V →
++      ∀ {V : E → E}, IsSolenoidalOn μ ⊤ V →
+       ∀ {π : E → ℝ}, ContDiff ℝ 1 π →
+         ∫⁻ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ ≤
+           C * eLpNorm V (ENNReal.ofReal p) μ * eLpNorm (∇ π) (ENNReal.ofReal p') μ := by
+@@ -690,32 +524,40 @@ theorem exists_lintegral_mollifierMaximalFunction_inner_gradient_le (μ : Measur
+     (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hp'_pos.le) (maximalFunctionConst_ne_top _ _)),
+     fun {V} hVdiv {π} hπ => ?_⟩
+   -- Integrate the pointwise CLMS estimate and apply Hölder + strong-type maximal bounds.
++  have hVloc : LocallyIntegrable V μ :=
++    locallyIntegrableOn_univ.1 (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hVdiv).locallyIntegrableOn
+   have hpt : ∀ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ≤
+-      C₀ * (maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-        maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹) := fun x => by
++      C₀ * (maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹ *
++        maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹) := fun x => by
+     simpa only [C₀, mul_assoc] using mollifierMaximalFunction_inner_gradient_le μ hVdiv
+       hπ hφ hsupp hM hα1 hβ1.le hβn hexp x
+-  have hV_strong := lintegral_rpow_maximalFunction_rpow_le μ
+-    hVdiv.locallyIntegrable.aestronglyMeasurable
+-    (zero_lt_one.trans hα1) hαp
+-  have hG_strong := lintegral_rpow_maximalFunction_rpow_le μ
+-    (hπ.continuous_gradient one_ne_zero).aestronglyMeasurable (zero_lt_one.trans hβ1) hβp'
++  have hmax_bd : ∀ {f : E → E}, AEStronglyMeasurable f μ → ∀ {q r : ℝ}, 0 < q → 0 < r → q < r →
++      (∫⁻ x, (maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ q⁻¹) ^ r ∂μ) ^ r⁻¹ ≤
++        maximalFunctionConst (finrank ℝ E) (r / q) ^ r⁻¹ * eLpNorm f (ENNReal.ofReal r) μ := by
++    intro f hf q r hq hr hqr
++    have h := eLpNorm_maximalFunction_rpow_rpow_inv_le μ hf.eNorm (p := ENNReal.ofReal r) hq
++      (by simpa [ENNReal.toReal_ofReal hr.le] using hqr)
++    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hr).ne' ENNReal.ofReal_ne_top
++      ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable,
++      ENNReal.toReal_ofReal hr.le, one_div] at h
++    simpa only [eNorm_eq_self] using h
+   calc ∫⁻ x, mollifierMaximalFunction μ φ (fun y => ⟪V y, ∇ π y⟫) x ∂μ
+-      ≤ ∫⁻ x, C₀ * (maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-          maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹) ∂μ := lintegral_mono hpt
+-    _ = C₀ * ∫⁻ x, maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹ *
+-          maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹ ∂μ :=
+-        lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+-    _ ≤ C₀ * ((∫⁻ x, (maximalFunction μ (fun y => ‖V y‖ ^ α) x ^ α⁻¹) ^ p ∂μ) ^ p⁻¹ *
+-          (∫⁻ x, (maximalFunction μ (fun y => ‖∇ π y‖ ^ β) x ^ β⁻¹) ^ p' ∂μ) ^ p'⁻¹) := by
++      ≤ C₀ * ∫⁻ x, maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹ *
++          maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹ ∂μ := by
++        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]; exact lintegral_mono hpt
++    _ ≤ C₀ * ((∫⁻ x, (maximalFunction μ (fun y => ‖V y‖ₑ ^ α) x ^ α⁻¹) ^ p ∂μ) ^ p⁻¹ *
++          (∫⁻ x, (maximalFunction μ (fun y => ‖∇ π y‖ₑ ^ β) x ^ β⁻¹) ^ p' ∂μ) ^ p'⁻¹) := by
+         gcongr
+         simpa only [Pi.mul_apply, one_div] using ENNReal.lintegral_mul_le_Lp_mul_Lq μ hp
+           ((measurable_maximalFunction μ _).pow_const α⁻¹).aemeasurable
+           ((measurable_maximalFunction μ _).pow_const β⁻¹).aemeasurable
+-    _ ≤ C₀ * ((maximalFunctionConst (finrank ℝ E) (p / α) ^ p⁻¹ *
+-            eLpNorm V (ENNReal.ofReal p) μ) *
++    _ ≤ C₀ * ((maximalFunctionConst (finrank ℝ E) (p / α) ^ p⁻¹ * eLpNorm V (ENNReal.ofReal p) μ) *
+           (maximalFunctionConst (finrank ℝ E) (p' / β) ^ p'⁻¹ *
+-            eLpNorm (∇ π) (ENNReal.ofReal p') μ)) := by gcongr
++            eLpNorm (∇ π) (ENNReal.ofReal p') μ)) := by
++        gcongr
++        · exact hmax_bd hVloc.aestronglyMeasurable (zero_lt_one.trans hα1) hp_pos hαp
++        · exact hmax_bd (hπ.continuous_gradient one_ne_zero).aestronglyMeasurable
++            (zero_lt_one.trans hβ1) hp'_pos hβp'
+     _ = C * eLpNorm V (ENNReal.ofReal p) μ * eLpNorm (∇ π) (ENNReal.ofReal p') μ := by
+         simp only [C]; ring
+ 
+diff --git a/TauCeti/Analysis/PDE/CompensatedCompactness/Jacobian.lean b/TauCeti/Analysis/PDE/CompensatedCompactness/Jacobian.lean
+index 56025c2f6c3..51004e9b349 100644
+--- a/TauCeti/Analysis/PDE/CompensatedCompactness/Jacobian.lean
++++ b/TauCeti/Analysis/PDE/CompensatedCompactness/Jacobian.lean
+@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
+ -/
+ module
+ 
+-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
++public import Mathlib.LinearAlgebra.Matrix.Adjugate
+ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+ public import TauCeti.Analysis.PDE.CompensatedCompactness.DivCurl
+ import Mathlib.Analysis.Calculus.ContDiff.Basic
+@@ -14,34 +14,37 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
+ import Mathlib.Analysis.Calculus.FDeriv.Linear
+ import Mathlib.Analysis.Calculus.FDeriv.Prod
+ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+-import Mathlib.GroupTheory.Perm.Sign
++import Mathlib.Analysis.InnerProductSpace.Trace
++import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
++import TauCeti.Analysis.Calculus.FDeriv.Adjugate
+ import TauCeti.Analysis.Calculus.Gradient
+ 
+ /-!
+ # The Piola identity and the Coifman–Lions–Meyer–Semmes Jacobian estimate
+ 
+-This file proves the Piola identity for the cofactor vector of a `C²` map `u : ℝⁿ → ℝⁿ`
+-(`n ≥ 2`) and deduces the Coifman–Lions–Meyer–Semmes `H¹` maximal-function bound for the
+-Jacobian determinant `det ∇u`.
++This file proves the Piola identity for the first-row cofactor vector of a `C²` map
++`u : ℝ^{n+1} → ℝ^{n+1}` and deduces the Coifman–Lions–Meyer–Semmes `H¹` maximal-function bound
++for the Jacobian determinant `det ∇u`.
+ 
+ ## Main results
+ 
+ * `TauCeti.fderivMatrix`: the Jacobian matrix `(∂_j u^i(x))_{i, j}` of a map
+   `u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)`.
+-* `TauCeti.cofactorVector`: the first-row cofactor vector `σ(x)` of `fderivMatrix u x`.
++* `TauCeti.cofactorVector`: the first-row cofactor vector `σ(x)` of `fderivMatrix u x`,
++  defined via column `0` of `Matrix.adjugate`.
+ * `TauCeti.det_fderivMatrix_eq_inner_cofactorVector_gradient`: Laplace expansion
+   `det (fderivMatrix u x) = ⟪cofactorVector u x, ∇ (fun y => u y 0) x⟫`.
+ * `TauCeti.sum_fderiv_cofactorVector_eq_zero`: the **Piola identity**
+-  `∑ j, ∂_j (cofactorVector u · j)(x) = 0` for every `C²` map `u` on `ℝ^{n+1}`.
+-* `TauCeti.isWeakDivFree_cofactorVector`: the cofactor vector of a `C²` map is weakly
+-  divergence-free.
++  `∑ j, ∂_j (cofactorVector u · j)(x) = 0` at any point where `u` is `C²`.
++* `TauCeti.isSolenoidalOn_cofactorVector`: the cofactor vector of a `C²` map is solenoidal on
++  any open set with respect to any additive Haar measure.
+ * `TauCeti.norm_cofactorVector_le`: pointwise bound
+   `‖cofactorVector u x‖ ≤ (n + 1) * n! * ‖fderiv ℝ u x‖ ^ n`.
+ * `TauCeti.exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le`: for `n ≥ 1` (so
+-  dimension `n + 1 ≥ 2`) and `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, there is a finite constant
+-  `C = C(n, M)` such that every `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` satisfies
+-  `∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`.
++  dimension `n + 1 ≥ 2`), an additive Haar measure `μ`, and `φ ∈ C_c¹(B(0, 1))` with
++  `‖∇φ‖ ≤ M`, there is a finite constant `C = C(n, M, μ)` such that every `C²` map
++  `u : ℝ^{n+1} → ℝ^{n+1}` satisfies `∫⁻ x, M_φ(det ∇u)(x) ∂μ ≤ C · ‖Du‖_{L^{n+1}(μ)}^{n+1}`.
+ 
+ ## References
+ 
+@@ -54,7 +57,7 @@ public section
+ namespace TauCeti
+ 
+ open _root_.MeasureTheory Metric Module Set
+-open scoped ENNReal Gradient RealInnerProductSpace
++open scoped ENNReal Gradient Matrix RealInnerProductSpace
+ 
+ section Definitions
+ 
+@@ -75,19 +78,17 @@ theorem fderivMatrix_apply
+   rw [fderivMatrix]; rfl
+ 
+ /-- The first-row cofactor vector of the Jacobian matrix of `u : ℝ^{n+1} → ℝ^{n+1}`:
+-its `j`-th entry is `(-1)^j det (minor omitting row 0 and column j)`. -/
++its `j`-th entry is `(fderivMatrix u x).adjugate j 0`. -/
+ noncomputable def cofactorVector
+     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+     (x : EuclideanSpace ℝ (Fin (n + 1))) : EuclideanSpace ℝ (Fin (n + 1)) :=
+-  WithLp.toLp 2 fun j : Fin (n + 1) =>
+-    (-1 : ℝ) ^ (j : ℕ) * ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det
++  WithLp.toLp 2 fun j : Fin (n + 1) => (fderivMatrix u x).adjugate j 0
+ 
+ /-- Componentwise unfolding lemma for `TauCeti.cofactorVector`. -/
+ theorem cofactorVector_apply
+     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+     (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
+-    cofactorVector u x j =
+-      (-1 : ℝ) ^ (j : ℕ) * ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det := by
++    cofactorVector u x j = (fderivMatrix u x).adjugate j 0 := by
+   rw [cofactorVector]
+ 
+ /-- **Laplace expansion of the Jacobian determinant.** For any map `u`,
+@@ -96,59 +97,22 @@ theorem det_fderivMatrix_eq_inner_cofactorVector_gradient
+     (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+     (x : EuclideanSpace ℝ (Fin (n + 1))) :
+     (fderivMatrix u x).det = ⟪cofactorVector u x, ∇ (fun y => u y 0) x⟫ := by
+-  rw [Matrix.det_succ_row_zero, EuclideanSpace.inner_eq_star_dotProduct]
++  rw [Matrix.det_eq_sum_mul_adjugate_row _ 0, EuclideanSpace.inner_eq_star_dotProduct]
+   simp only [dotProduct, star_trivial, cofactorVector_apply]
+   refine Finset.sum_congr rfl fun j _ => ?_
+   have hgrad : ∇ (fun y => u y 0) x j = fderivMatrix u x 0 j := by
+-    have h1 : ⟪∇ (fun y => u y 0) x, EuclideanSpace.single j (1 : ℝ)⟫ =
+-        fderiv ℝ (fun y => u y 0) x (EuclideanSpace.single j 1) := by
+-      rw [gradient, InnerProductSpace.toDual_symm_apply]
+-    rw [fderivMatrix_apply, ← h1, EuclideanSpace.inner_single_right]
++    rw [fderivMatrix_apply, ← inner_gradient_left, EuclideanSpace.inner_single_right]
+     simp
+-  rw [hgrad]
+-  ring
+-
+-/-- Leibniz-sum representation of the `j`-th cofactor:
+-`cofactorVector u x j` equals the signed sum over `τ : Perm (Fin (n + 1))` with `τ 0 = j`
+-of `∏ i, ∂_{τ i.succ} u^{i.succ}(x)`. -/
+-private theorem cofactorVector_apply_eq_sum_perm
+-    (u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+-    (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
+-    cofactorVector u x j =
+-      ∑ τ : Equiv.Perm (Fin (n + 1)),
+-        if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u x i.succ (τ i.succ)
+-        else 0 := by
+-  let A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+-    Matrix.of fun i k =>
+-      Fin.cases (if k = j then (1 : ℝ) else 0) (fun i' => fderivMatrix u x i'.succ k) i
+-  have hrow0 : A.det = cofactorVector u x j := by
+-    rw [Matrix.det_succ_row_zero, cofactorVector_apply]
+-    have hsub : ∀ k : Fin (n + 1),
+-        A.submatrix Fin.succ k.succAbove = (fderivMatrix u x).submatrix Fin.succ k.succAbove := by
+-      intro k; ext i l; simp [A]
+-    simp only [hsub, A, Matrix.of_apply, Fin.cases_zero]
+-    rw [Finset.sum_eq_single j]
+-    · simp
+-    · intro k _ hkj; simp [hkj]
+-    · intro hj; exact absurd (Finset.mem_univ j) hj
+-  rw [← hrow0, ← Matrix.det_transpose, Matrix.det_apply]
+-  refine Finset.sum_congr rfl fun τ _ => ?_
+-  rw [Fin.prod_univ_succ]
+-  simp only [Matrix.transpose_apply, A, Matrix.of_apply, Fin.cases_zero, Fin.cases_succ,
+-    Units.smul_def, zsmul_eq_mul]
+-  split_ifs with hτ
+-  · simp
+-  · simp
++  rw [hgrad, mul_comm]
+ 
+ /-- Each entry of `fderivMatrix u` is `C^k` when `u` is `C^{k+1}`. -/
+ private theorem contDiff_fderivMatrix_entry {m : ℕ} {k : ℕ∞}
+     {u : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin m)} (hu : ContDiff ℝ (k + 1) u)
+     (i j : Fin m) :
+-    ContDiff ℝ k (fun y => fderivMatrix u y i j) := by
+-  have hcd : ContDiff ℝ k (fderiv ℝ (fun y => u y i)) :=
+-    (((contDiff_piLp (p := 2)).1 hu) i).fderiv_right (by exact_mod_cast le_rfl)
+-  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp hcd
++    ContDiff ℝ k (fun x => fderivMatrix u x i j) := by
++  have hcd : ContDiff ℝ (k + 1) (fun x => u x i) := ((contDiff_piLp (p := 2)).1 hu) i
++  have hfd : ContDiff ℝ k (fderiv ℝ (fun x => u x i)) := hcd.fderiv_right le_rfl
++  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).contDiff.comp hfd
+ 
+ /-- The cofactor vector of a `C^{k+1}` map is `C^k`. -/
+ theorem contDiff_cofactorVector {k : ℕ∞}
+@@ -157,85 +121,31 @@ theorem contDiff_cofactorVector {k : ℕ∞}
+     ContDiff ℝ k (cofactorVector u) := by
+   rw [contDiff_piLp (p := 2)]
+   intro j
+-  simp only [cofactorVector_apply_eq_sum_perm]
+-  refine ContDiff.sum fun τ _ => ?_
+-  split_ifs
+-  · exact contDiff_const.mul <|
+-      contDiff_prod fun (i : Fin n) _ => contDiff_fderivMatrix_entry hu i.succ (τ i.succ)
+-  · exact contDiff_const
+-
+-/-- Helper: differentiate the Leibniz-sum formula for `cofactorVector u · j` along `e_j`. -/
+-private theorem fderiv_cofactorVector_apply
+-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
+-    (x : EuclideanSpace ℝ (Fin (n + 1))) (j : Fin (n + 1)) :
+-    fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) =
+-      ∑ τ : Equiv.Perm (Fin (n + 1)),
+-        if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) *
+-            ∑ k : Fin n,
+-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
+-                (EuclideanSpace.single j 1) *
+-              ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)
+-        else 0 := by
+-  -- Rewrite the `j`-th cofactor as a Leibniz sum and differentiate term by term.
+-  have hfun : (fun y => cofactorVector u y j) =
+-      fun y => ∑ τ : Equiv.Perm (Fin (n + 1)),
+-        if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ)
+-        else 0 := funext fun y => cofactorVector_apply_eq_sum_perm u y j
+-  rw [hfun]
+-  have hterm : ∀ τ : Equiv.Perm (Fin (n + 1)),
+-      HasFDerivAt
+-        (fun y => if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) * ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ)
+-        else 0)
+-        (if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) •
+-            ∑ k : Fin n,
+-              (∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) •
+-                fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
+-        else 0) x := fun τ => by
+-    split_ifs with hτ
+-    · have hprod : HasFDerivAt
+-          (fun y => ∏ i : Fin n, fderivMatrix u y i.succ (τ i.succ))
+-          (∑ k : Fin n,
+-            (∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) •
+-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x) x :=
+-        HasFDerivAt.finsetProd fun i _ =>
+-          ((contDiff_fderivMatrix_entry (k := 1) hu i.succ (τ i.succ)).differentiable
+-            one_ne_zero x).hasFDerivAt
+-      exact hprod.const_mul _
+-    · exact hasFDerivAt_const _ _
+-  have hsum := HasFDerivAt.fun_sum (u := Finset.univ) fun τ _ => hterm τ
+-  rw [hsum.fderiv]
+-  have happly_sum : ∀ {ι : Type} (s : Finset ι)
+-      (g : ι → EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) (v : EuclideanSpace ℝ (Fin (n + 1))),
+-      (∑ i ∈ s, g i) v = ∑ i ∈ s, g i v := fun s g v =>
+-    map_sum (ContinuousLinearMap.apply ℝ ℝ v) g s
+-  refine (happly_sum Finset.univ _ _).trans (Finset.sum_congr rfl fun τ _ => ?_)
+-  split_ifs
+-  · refine (map_smul (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ)))
+-        (Equiv.Perm.sign τ : ℝ) _).trans ?_
+-    rw [smul_eq_mul]
+-    refine congrArg ((Equiv.Perm.sign τ : ℝ) * ·)
+-      ((happly_sum Finset.univ _ _).trans (Finset.sum_congr rfl fun k _ => ?_))
+-    refine (map_smul (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))) _ _).trans ?_
+-    rw [smul_eq_mul, ContinuousLinearMap.apply_apply, mul_comm]
+-  · simp
++  have hsub : (fun x => cofactorVector u x j) =
++      fun x => (-1 : ℝ) ^ (0 + (j : ℕ)) *
++        ((fderivMatrix u x).submatrix Fin.succ j.succAbove).det := funext fun x => by
++    rw [cofactorVector_apply, Matrix.adjugate_fin_succ_eq_det_submatrix, Fin.val_zero,
++      Fin.succAbove_zero]
++  rw [hsub]
++  refine contDiff_const.mul ?_
++  simp only [Matrix.det_apply, Units.smul_def, zsmul_eq_mul]
++  refine ContDiff.sum fun σ _ => contDiff_const.mul ?_
++  exact contDiff_prod fun i _ => contDiff_fderivMatrix_entry hu (σ i).succ (j.succAbove i)
+ 
+-/-- Helper: symmetry of mixed partial derivatives of `u` (Schwarz's theorem). -/
++/-- Mixed partial derivatives of `u` commute at any point where `u` is `C²`. -/
+ private theorem fderiv_fderivMatrix_symm
+-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
+-    (x : EuclideanSpace ℝ (Fin (n + 1))) (r j₁ j₂ : Fin (n + 1)) :
++    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
++    {x : EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiffAt ℝ 2 u x)
++    (r j₁ j₂ : Fin (n + 1)) :
+     fderiv ℝ (fun y => fderivMatrix u y r j₁) x (EuclideanSpace.single j₂ 1) =
+       fderiv ℝ (fun y => fderivMatrix u y r j₂) x (EuclideanSpace.single j₁ 1) := by
+-  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := (((contDiff_piLp (p := 2)).1 hu) r).contDiffAt
++  have hcd : ContDiffAt ℝ 2 (fun y => u y r) x := ((contDiffAt_piLp (p := 2)).1 hu) r
+   have hfd1 : ∀ j : Fin (n + 1),
+       fderiv ℝ (fun y => fderivMatrix u y r j) x =
+         (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).comp
+           (fderiv ℝ (fderiv ℝ (fun y => u y r)) x) := fun j => by
+     have hdiff : DifferentiableAt ℝ (fderiv ℝ (fun y => u y r)) x :=
+-      ((((contDiff_piLp (p := 2)).1 hu) r).fderiv_right (by norm_num)).differentiable one_ne_zero x
++      (hcd.fderiv_right (by norm_num)).differentiableAt one_ne_zero
+     exact ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).hasFDerivAt.comp x
+       hdiff.hasFDerivAt).fderiv
+   rw [hfd1 j₁, hfd1 j₂]
+@@ -243,78 +153,43 @@ private theorem fderiv_fderivMatrix_symm
+   exact (hcd.isSymmSndFDerivAt (by simp)).eq (EuclideanSpace.single j₂ 1)
+     (EuclideanSpace.single j₁ 1)
+ 
+-/-- **The Piola identity.** For every `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` and every point `x`,
++/-- **The Piola identity.** At any point `x` where `u : ℝ^{n+1} → ℝ^{n+1}` is `C²`,
+ the classical divergence of the first-row cofactor vector vanishes:
+ `∑ j, ∂_j (cofactorVector u · j)(x) = 0`. -/
+ theorem sum_fderiv_cofactorVector_eq_zero
+-    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u)
+-    (x : EuclideanSpace ℝ (Fin (n + 1))) :
++    {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
++    {x : EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiffAt ℝ 2 u x) :
+     ∑ j : Fin (n + 1),
+       fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) = 0 := by
+-  -- Differentiate each cofactor component and collapse the sum over `j = τ 0`.
+-  simp_rw [fderiv_cofactorVector_apply hu x]
+-  rw [Finset.sum_comm]
+-  have hcollapse : ∀ τ : Equiv.Perm (Fin (n + 1)),
+-      (∑ j : Fin (n + 1),
+-        if τ 0 = j then
+-          (Equiv.Perm.sign τ : ℝ) *
+-            ∑ k : Fin n,
+-              fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
+-                (EuclideanSpace.single j 1) *
+-              ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)
+-        else 0) =
+-      ∑ k : Fin n,
+-        (Equiv.Perm.sign τ : ℝ) *
+-          (fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
+-              (EuclideanSpace.single (τ 0) 1) *
+-            ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ)) := fun τ => by
+-    rw [Finset.sum_eq_single (τ 0)]
+-    · simp [Finset.mul_sum]
+-    · intro j _ hj; simp [Ne.symm hj]
+-    · intro h; exact absurd (Finset.mem_univ _) h
+-  simp_rw [hcollapse]
+-  rw [Finset.sum_comm]
+-  -- For each `k`, the involution `τ ↦ τ * swap 0 k.succ` negates every summand by Schwarz.
+-  refine Finset.sum_eq_zero fun k _ => ?_
+-  set F : Equiv.Perm (Fin (n + 1)) → ℝ := fun τ =>
+-    (Equiv.Perm.sign τ : ℝ) *
+-      (fderiv ℝ (fun y => fderivMatrix u y k.succ (τ k.succ)) x
+-          (EuclideanSpace.single (τ 0) 1) *
+-        ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ))
+-  have hneg : ∀ τ : Equiv.Perm (Fin (n + 1)), F (τ * Equiv.swap 0 k.succ) = -F τ := fun τ => by
+-    have hsign : (Equiv.Perm.sign (τ * Equiv.swap 0 k.succ) : ℝ) = -(Equiv.Perm.sign τ : ℝ) := by
+-      rw [map_mul, Equiv.Perm.sign_swap (Fin.succ_ne_zero k).symm]; push_cast; ring
+-    have hprod_eq :
+-        ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ ((τ * Equiv.swap 0 k.succ) i.succ) =
+-          ∏ i ∈ Finset.univ.erase k, fderivMatrix u x i.succ (τ i.succ) := by
+-      refine Finset.prod_congr rfl fun i hi => ?_
+-      have h2 : i.succ ≠ k.succ := Fin.succ_injective _ |>.ne (Finset.ne_of_mem_erase hi)
+-      simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero i) h2]
+-    have h0 : (τ * Equiv.swap 0 k.succ) 0 = τ k.succ := by simp
+-    have hk : (τ * Equiv.swap 0 k.succ) k.succ = τ 0 := by simp
+-    have hsymm := fderiv_fderivMatrix_symm hu x k.succ (τ 0) (τ k.succ)
+-    simp only [F, hsign, h0, hk, hprod_eq, hsymm]
+-    ring
+-  have hsum_eq : ∑ τ : Equiv.Perm (Fin (n + 1)), F τ = ∑ τ : Equiv.Perm (Fin (n + 1)), -F τ := by
+-    conv_lhs =>
+-      rw [← Equiv.sum_comp (Equiv.mulRight (Equiv.swap (0 : Fin (n + 1)) k.succ)) F]
+-    exact Finset.sum_congr rfl fun τ _ => hneg τ
+-  rw [Finset.sum_neg_distrib] at hsum_eq
+-  linarith
++  have hco : ∀ j, (fun y => cofactorVector u y j) =
++      fun y => (fderivMatrix u y)ᵀ.adjugate 0 j := fun j => funext fun y => by
++    rw [cofactorVector_apply, ← Matrix.adjugate_transpose, Matrix.transpose_apply]
++  simp_rw [hco]
++  refine Matrix.sum_fderiv_adjugate_eq_zero_of_comm (fun y => (fderivMatrix u y)ᵀ)
++    (fun j => EuclideanSpace.single j 1) x (fun k l => ?_)
++    (fun j k l => fderiv_fderivMatrix_symm hu l k j) 0
++  have hcd : ContDiffAt ℝ 2 (fun y => u y l) x := ((contDiffAt_piLp (p := 2)).1 hu) l
++  have hfd : DifferentiableAt ℝ (fderiv ℝ (fun y => u y l)) x :=
++    (hcd.fderiv_right (by norm_num)).differentiableAt one_ne_zero
++  exact (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).differentiableAt.comp
++    x hfd
+ 
+-/-- The cofactor vector of a `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` is weakly divergence-free. -/
+-theorem isWeakDivFree_cofactorVector
++/-- The cofactor vector of a `C²` map `u : ℝ^{n+1} → ℝ^{n+1}` is solenoidal on every open set
++with respect to any additive Haar measure. -/
++theorem isSolenoidalOn_cofactorVector
++    (μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))) [μ.IsAddHaarMeasure]
++    (Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1))))
+     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 2 u) :
+-    IsWeakDivFree (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) (cofactorVector u) := by
++    IsSolenoidalOn μ Ω (cofactorVector u) := by
+   let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
+-  refine isWeakDivFree_of_sum_inner_fderiv_eq_zero b
+-    (contDiff_cofactorVector (k := 1) hu) fun x => ?_
++  refine (contDiff_cofactorVector (k := 1) hu).contDiffOn.isSolenoidalOn_iff.mpr fun x _ => ?_
++  rw [LinearMap.trace_eq_sum_inner _ b]
+   have hproj : ∀ j : Fin (n + 1),
+-      ⟪fderiv ℝ (cofactorVector u) x (b j), b j⟫ =
++      ⟪b j, (fderiv ℝ (cofactorVector u) x).toLinearMap (b j)⟫ =
+         fderiv ℝ (fun y => cofactorVector u y j) x (EuclideanSpace.single j 1) := fun j => by
+     have hbj : b j = EuclideanSpace.single j (1 : ℝ) := by
+       simp [b, EuclideanSpace.basisFun_apply]
+-    rw [hbj]
++    rw [hbj, ContinuousLinearMap.coe_coe, real_inner_comm]
+     have hcomp : fderiv ℝ (fun y => cofactorVector u y j) x =
+         (PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).comp (fderiv ℝ (cofactorVector u) x) :=
+       ((PiLp.proj (p := 2) (fun _ : Fin (n + 1) => ℝ) j).hasFDerivAt.comp x
+@@ -323,7 +198,7 @@ theorem isWeakDivFree_cofactorVector
+       EuclideanSpace.inner_single_right]
+     simp
+   simp_rw [hproj]
+-  exact sum_fderiv_cofactorVector_eq_zero hu x
++  exact sum_fderiv_cofactorVector_eq_zero hu.contDiffAt
+ 
+ /-- Pointwise bound on the cofactor vector in terms of `‖fderiv ℝ u x‖ ^ n`. -/
+ theorem norm_cofactorVector_le
+@@ -343,26 +218,14 @@ theorem norm_cofactorVector_le
+       _ ≤ ‖fderiv ℝ u x (EuclideanSpace.single j 1)‖ := PiLp.norm_apply_le _ i
+       _ ≤ ‖fderiv ℝ u x‖ * ‖EuclideanSpace.single j (1 : ℝ)‖ := ContinuousLinearMap.le_opNorm _ _
+       _ = ‖fderiv ℝ u x‖ := by simp [PiLp.norm_single]
+-  -- Bound each `n × n` minor determinant by `n! * ‖fderiv ℝ u x‖ ^ n`.
++  -- Bound each `n × n` minor determinant via `Matrix.det_le`.
+   have hcomp_bd : ∀ j : Fin (n + 1),
+       |cofactorVector u x j| ≤ (Nat.factorial n : ℝ) * ‖fderiv ℝ u x‖ ^ n := fun j => by
+-    rw [cofactorVector_apply, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+-      Matrix.det_apply']
+-    simp only [Matrix.submatrix_apply]
+-    calc |∑ σ : Equiv.Perm (Fin n),
+-            (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin n, fderivMatrix u x (σ i).succ (j.succAbove i)|
+-        ≤ ∑ σ : Equiv.Perm (Fin n),
+-            |(Equiv.Perm.sign σ : ℝ) * ∏ i : Fin n, fderivMatrix u x (σ i).succ (j.succAbove i)| :=
+-          Finset.abs_sum_le_sum_abs _ _
+-      _ ≤ ∑ _σ : Equiv.Perm (Fin n), ‖fderiv ℝ u x‖ ^ n := by
+-          refine Finset.sum_le_sum fun σ _ => ?_
+-          have hsign : |(Equiv.Perm.sign σ : ℝ)| = 1 := by
+-            rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
+-          rw [abs_mul, hsign, one_mul, Finset.abs_prod]
+-          calc ∏ i : Fin n, |fderivMatrix u x (σ i).succ (j.succAbove i)|
+-              ≤ ∏ _i : Fin n, ‖fderiv ℝ u x‖ := by gcongr with i _; exact hentry _ _
+-            _ = ‖fderiv ℝ u x‖ ^ n := by simp
+-      _ = (Nat.factorial n : ℝ) * ‖fderiv ℝ u x‖ ^ n := by simp [Fintype.card_perm]
++    rw [cofactorVector_apply, Matrix.adjugate_fin_succ_eq_det_submatrix, Fin.val_zero,
++      Fin.succAbove_zero, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
++    simpa [Fintype.card_fin, nsmul_eq_mul] using
++      Matrix.det_le (A := (fderivMatrix u x).submatrix Fin.succ j.succAbove)
++        (abv := AbsoluteValue.abs) (fun i k => hentry _ _)
+   -- Combine the `n + 1` components via `‖v‖₂ ≤ ∑ j, ‖v j‖`.
+   calc ‖cofactorVector u x‖
+       ≤ ∑ j : Fin (n + 1), ‖cofactorVector u x j‖ := by
+@@ -381,11 +244,11 @@ theorem norm_cofactorVector_le
+         simp [mul_assoc]
+ 
+ /-- `L^((n+1)/n)` bound for the cofactor vector in terms of `‖fderiv ℝ u‖_{L^{n+1}}^n`. -/
+-theorem eLpNorm_cofactorVector_le
++theorem eLpNorm_cofactorVector_le (μ : Measure (EuclideanSpace ℝ (Fin (n + 1))))
+     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
+-    eLpNorm (cofactorVector u) (ENNReal.ofReal ((n + 1 : ℝ) / (n : ℝ))) volume ≤
++    eLpNorm (cofactorVector u) (ENNReal.ofReal ((n + 1 : ℝ) / (n : ℝ))) μ ≤
+       ENNReal.ofReal ((n + 1 : ℝ) * (Nat.factorial n : ℝ)) *
+-        eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ n := by
++        eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ n := by
+   rcases eq_or_ne n 0 with rfl | hn0
+   · simp only [Nat.cast_zero, div_zero, ENNReal.ofReal_zero,
+       eLpNorm_exponent_zero
+@@ -398,9 +261,9 @@ theorem eLpNorm_cofactorVector_le
+   have hp_pos : 0 < p := div_pos (by positivity) (by exact_mod_cast hn)
+   have hp'_pos : (0 : ℝ) < (n + 1 : ℝ) := by positivity
+   have hK0 : 0 ≤ K := by positivity
+-  have hfu_meas : AEStronglyMeasurable (fderiv ℝ u) volume :=
++  have hfu_meas : AEStronglyMeasurable (fderiv ℝ u) μ :=
+     (hu.continuous_fderiv one_ne_zero).aestronglyMeasurable
+-  have hσ_meas : AEStronglyMeasurable (cofactorVector u) volume :=
++  have hσ_meas : AEStronglyMeasurable (cofactorVector u) μ :=
+     (contDiff_cofactorVector (k := 0) (by simpa using hu)).continuous.aestronglyMeasurable
+   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hσ_meas,
+     eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity) ENNReal.ofReal_ne_top hfu_meas,
+@@ -417,26 +280,26 @@ theorem eLpNorm_cofactorVector_le
+           ENNReal.mul_rpow_of_nonneg _ _ hp_pos.le
+       _ = ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) := by
+           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; congr 2; simp only [p]; field_simp
+-  calc (∫⁻ x, ‖cofactorVector u x‖ₑ ^ p ∂volume) ^ p⁻¹
+-      ≤ (∫⁻ x, ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ := by
++  calc (∫⁻ x, ‖cofactorVector u x‖ₑ ^ p ∂μ) ^ p⁻¹
++      ≤ (∫⁻ x, ENNReal.ofReal K ^ p * ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ := by
+         gcongr with x; exact hpt x
+-    _ = (ENNReal.ofReal K ^ p * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ := by
++    _ = (ENNReal.ofReal K ^ p * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ := by
+         rw [lintegral_const_mul' _ _
+           (ENNReal.rpow_ne_top_of_nonneg hp_pos.le ENNReal.ofReal_ne_top)]
+     _ = (ENNReal.ofReal K ^ p) ^ p⁻¹ *
+-          (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ p⁻¹ :=
++          (∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ p⁻¹ :=
+         ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hp_pos.le)
+     _ = ENNReal.ofReal K *
+-          ((∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂volume) ^ ((n + 1 : ℝ)⁻¹)) ^ n := by
++          ((∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ (n + 1 : ℝ) ∂μ) ^ ((n + 1 : ℝ)⁻¹)) ^ n := by
+         rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hp_pos.ne', ENNReal.rpow_one,
+           ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+         congr 2; simp only [p]; field_simp
+ 
+ /-- Helper: the `L^{n+1}` norm of `∇(u · 0)` is at most that of `fderiv ℝ u`. -/
+-private theorem eLpNorm_gradient_coord_zero_le
++private theorem eLpNorm_gradient_coord_zero_le (μ : Measure (EuclideanSpace ℝ (Fin (n + 1))))
+     {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} (hu : ContDiff ℝ 1 u) :
+-    eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume ≤
+-      eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume := by
++    eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) μ ≤
++      eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ := by
+   refine eLpNorm_mono
+     ((((contDiff_piLp (p := 2)).1 hu) 0).continuous_gradient one_ne_zero).aestronglyMeasurable
+     fun x => ?_
+@@ -456,20 +319,21 @@ private theorem eLpNorm_gradient_coord_zero_le
+     _ = ‖fderiv ℝ u x‖ := one_mul _
+ 
+ /-- **The Coifman–Lions–Meyer–Semmes Jacobian estimate in `H¹` (maximal-function form).**
+-For `n ≥ 1` (dimension `n + 1 ≥ 2`) and `φ ∈ C_c¹(B(0, 1))` with `‖∇φ‖ ≤ M`, there exists a
+-finite constant `C = C(n, M)` such that every `C²` map
++For `n ≥ 1` (dimension `n + 1 ≥ 2`), an additive Haar measure `μ`, and `φ ∈ C_c¹(B(0, 1))` with
++`‖∇φ‖ ≤ M`, there exists a finite constant `C = C(n, M, μ)` such that every `C²` map
+ `u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))` satisfies
+ 
+-`∫⁻ x, M_φ(det ∇u)(x) ≤ C · ‖Du‖_{L^{n+1}}^{n+1}`. -/
++`∫⁻ x, M_φ(det ∇u)(x) ∂μ ≤ C · ‖Du‖_{L^{n+1}(μ)}^{n+1}`. -/
+ theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
++    (μ : Measure (EuclideanSpace ℝ (Fin (n + 1)))) [μ.IsAddHaarMeasure]
+     (hn : 1 ≤ n) {φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hφ : ContDiff ℝ 1 φ)
+     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) :
+     ∃ C : ℝ≥0∞, C ≠ ∞ ∧
+       ∀ {u : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))},
+         ContDiff ℝ 2 u →
+-        ∫⁻ x, mollifierMaximalFunction (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) φ
+-            (fun y => (fderivMatrix u y).det) x ∂volume ≤
+-          C * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ (n + 1) := by
++        ∫⁻ x, mollifierMaximalFunction μ φ
++            (fun y => (fderivMatrix u y).det) x ∂μ ≤
++          C * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ (n + 1) := by
+   have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
+   have hdim : 2 ≤ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) := by
+     rw [finrank_euclideanSpace_fin]; omega
+@@ -479,8 +343,7 @@ theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
+     refine ⟨(one_lt_div hn_pos).2 (by linarith), ?_⟩
+     simp only [p]; field_simp
+   obtain ⟨C₁, hC₁_ne, hC₁⟩ :=
+-    exists_lintegral_mollifierMaximalFunction_inner_gradient_le
+-      (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) hdim hp hφ hsupp hM
++    exists_lintegral_mollifierMaximalFunction_inner_gradient_le μ hdim hp hφ hsupp hM
+   set K : ℝ := (n + 1 : ℝ) * (Nat.factorial n : ℝ)
+   refine ⟨C₁ * ENNReal.ofReal K, ENNReal.mul_ne_top hC₁_ne ENNReal.ofReal_ne_top, fun {u} hu => ?_⟩
+   have hdet_eq :
+@@ -488,18 +351,18 @@ theorem exists_lintegral_mollifierMaximalFunction_det_fderivMatrix_le
+         fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫ :=
+     funext fun y => det_fderivMatrix_eq_inner_cofactorVector_gradient u y
+   rw [hdet_eq]
+-  have hmain := hC₁ (isWeakDivFree_cofactorVector hu)
++  have hmain := hC₁ (isSolenoidalOn_cofactorVector μ ⊤ hu)
+     ((((contDiff_piLp (p := 2)).1 hu) 0).of_le one_le_two)
+-  have hσ_norm := eLpNorm_cofactorVector_le (hu.of_le one_le_two)
+-  have hgrad0_norm := eLpNorm_gradient_coord_zero_le (hu.of_le one_le_two)
+-  calc ∫⁻ x, mollifierMaximalFunction volume φ
+-          (fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫) x ∂volume
+-      ≤ C₁ * eLpNorm (cofactorVector u) (ENNReal.ofReal p) volume *
+-          eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) volume := hmain
+-    _ ≤ C₁ * (ENNReal.ofReal K * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ n) *
+-          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume := by gcongr
++  have hσ_norm := eLpNorm_cofactorVector_le μ (hu.of_le one_le_two)
++  have hgrad0_norm := eLpNorm_gradient_coord_zero_le μ (hu.of_le one_le_two)
++  calc ∫⁻ x, mollifierMaximalFunction μ φ
++          (fun y => ⟪cofactorVector u y, ∇ (fun z => u z 0) y⟫) x ∂μ
++      ≤ C₁ * eLpNorm (cofactorVector u) (ENNReal.ofReal p) μ *
++          eLpNorm (∇ (fun z => u z 0)) (ENNReal.ofReal (n + 1 : ℝ)) μ := hmain
++    _ ≤ C₁ * (ENNReal.ofReal K * eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ n) *
++          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ := by gcongr
+     _ = C₁ * ENNReal.ofReal K *
+-          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) volume ^ (n + 1) := by
++          eLpNorm (fderiv ℝ u) (ENNReal.ofReal (n + 1 : ℝ)) μ ^ (n + 1) := by
+         rw [pow_succ]; ring
+ 
+ end Definitions

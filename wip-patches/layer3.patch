@@ -1,0 +1,2665 @@
+diff --git a/TauCeti/Analysis/Convolution/Convergence.lean b/TauCeti/Analysis/Convolution/Convergence.lean
+new file mode 100644
+index 00000000000..30241e4e060
+--- /dev/null
++++ b/TauCeti/Analysis/Convolution/Convergence.lean
+@@ -0,0 +1,112 @@
++/-
++Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: The Tau Ceti contributors
++-/
++module
++
++public import Mathlib.Analysis.Convolution
++-- Proof-only: `convolutionExists_of_ae_norm_le_of_integrable` and `L¹` integral convergence.
++import TauCeti.Analysis.Convolution.Basic
++import TauCeti.MeasureTheory.Integral.Bochner.Convergence
++-- Proof-only: dominated convergence for continuity of parameter-dependent integrals.
++import Mathlib.MeasureTheory.Integral.DominatedConvergence
++
++/-!
++# Pointwise convergence and continuity of convolutions with bounded kernels
++
++For an essentially bounded kernel `k` on an additive group `G` with a left- and negation-invariant
++measure `μ`:
++
++* if `f i → g` in `L¹(μ)`, then `(k ⋆ f i) y → (k ⋆ g) y` at every point `y`
++  (`TauCeti.tendsto_convolution_of_tendsto_lintegral`,
++  `TauCeti.tendsto_eNorm_convolution_of_tendsto_lintegral`);
++* if `k` is continuous and bounded and `f` is integrable, then `k ⋆ f` is continuous
++  (`TauCeti.continuous_convolution_of_continuous_norm_le_of_integrable`).
++
++## Main declarations
++
++* `TauCeti.tendsto_convolution_of_tendsto_lintegral`: pointwise convergence of `(k ⋆ f i) y`
++  under `L¹` convergence of `f i → g`.
++* `TauCeti.tendsto_eNorm_convolution_of_tendsto_lintegral`: extended-norm version of pointwise
++  convergence under `L¹` convergence.
++* `TauCeti.continuous_convolution_of_continuous_norm_le_of_integrable`: continuity of `k ⋆ f`
++  for a continuous bounded kernel `k` and integrable `f`.
++-/
++
++public section
++
++open MeasureTheory Filter Topology ContinuousLinearMap
++open scoped ENNReal Convolution
++
++namespace TauCeti
++
++section Convergence
++
++variable {G 𝕜 F ι : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd G] [MeasurableNeg G]
++  {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
++  [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
++
++/-- Pointwise convergence of convolutions `(k ⋆ f i) y → (k ⋆ g) y` when `k` is essentially
++bounded and `f i → g` in `L¹(μ)`. -/
++theorem tendsto_convolution_of_tendsto_lintegral {l : Filter ι} {k : G → 𝕜} {M : ℝ}
++    (hk_meas : AEStronglyMeasurable k μ) (hk : ∀ᵐ z ∂μ, ‖k z‖ ≤ M)
++    {f : ι → G → F} {g : G → F} (hf : ∀ᶠ i in l, Integrable (f i) μ) (hg : Integrable g μ)
++    (htend : Tendsto (fun i => ∫⁻ z, ‖f i z - g z‖ₑ ∂μ) l (𝓝 0)) (y : G) :
++    Tendsto (fun i => (k ⋆[lsmul 𝕜 𝕜, μ] f i) y) l (𝓝 ((k ⋆[lsmul 𝕜 𝕜, μ] g) y)) := by
++  simp only [convolution_def, lsmul_apply]
++  refine MeasureTheory.tendsto_integral_smul_of_tendsto_lintegral_enorm_sub (s := Set.univ) hk
++    (ae_of_all _ fun _ h => (h (Set.mem_univ _)).elim)
++    (hf.mono fun i hi =>
++      convolutionExists_of_ae_norm_le_of_integrable (lsmul 𝕜 𝕜) hk_meas hk hi y)
++    (convolutionExists_of_ae_norm_le_of_integrable (lsmul 𝕜 𝕜) hk_meas hk hg y).aestronglyMeasurable
++    ?_
++  simp only [Measure.restrict_univ]
++  exact htend.congr fun i => (lintegral_sub_left_eq_self (fun z => ‖f i z - g z‖ₑ) y).symm
++
++/-- Pointwise convergence of `‖(k ⋆ f i) y‖ₑ → ‖(k ⋆ g) y‖ₑ` when `k` is essentially
++bounded and `f i → g` in `L¹(μ)`. -/
++theorem tendsto_eNorm_convolution_of_tendsto_lintegral {l : Filter ι} {k : G → 𝕜} {M : ℝ}
++    (hk_meas : AEStronglyMeasurable k μ) (hk : ∀ᵐ z ∂μ, ‖k z‖ ≤ M)
++    {f : ι → G → F} {g : G → F} (hf : ∀ᶠ i in l, Integrable (f i) μ) (hg : Integrable g μ)
++    (htend : Tendsto (fun i => ∫⁻ z, ‖f i z - g z‖ₑ ∂μ) l (𝓝 0)) (y : G) :
++    Tendsto (fun i => ‖(k ⋆[lsmul 𝕜 𝕜, μ] f i) y‖ₑ) l (𝓝 ‖(k ⋆[lsmul 𝕜 𝕜, μ] g) y‖ₑ) :=
++  (continuous_eNorm.tendsto _).comp
++    (tendsto_convolution_of_tendsto_lintegral hk_meas hk hf hg htend y)
++
++end Convergence
++
++section Continuity
++
++variable {G 𝕜 E E' F : Type*} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
++  [FirstCountableTopology G] [MeasurableSpace G] [OpensMeasurableSpace G]
++  [MeasurableAdd G] [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
++  [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
++  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
++  [NormedSpace 𝕜 F]
++
++/-- The convolution `k ⋆[L, μ] f` of a continuous bounded kernel `k` with an integrable
++function `f` is continuous. -/
++theorem continuous_convolution_of_continuous_norm_le_of_integrable
++    [SecondCountableTopologyEither G E] (L : E →L[𝕜] E' →L[𝕜] F)
++    {k : G → E} {M : ℝ} (hk_cont : Continuous k) (hk : ∀ z, ‖k z‖ ≤ M)
++    {f : G → E'} (hf : Integrable f μ) :
++    Continuous (k ⋆[L, μ] f) := by
++  rw [← convolution_flip]
++  refine continuous_iff_continuousAt.2 fun x₀ => continuousAt_of_dominated
++    (Eventually.of_forall fun x =>
++      (L.flip.aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
++        (hk_cont.comp ((continuous_const (y := x)).sub continuous_id)).aestronglyMeasurable))
++    (Eventually.of_forall fun x => Eventually.of_forall fun t => ?_)
++    (hf.norm.const_mul (‖L‖ * M))
++    (Eventually.of_forall fun t =>
++      (((L.flip (f t)).continuous.comp
++        (hk_cont.comp (continuous_id.sub continuous_const))).continuousAt))
++  calc ‖L.flip (f t) (k (x - t))‖
++      = ‖L (k (x - t)) (f t)‖ := rfl
++    _ ≤ ‖L‖ * ‖k (x - t)‖ * ‖f t‖ := L.le_opNorm₂ _ _
++    _ ≤ ‖L‖ * M * ‖f t‖ := by gcongr; exact hk (x - t)
++
++end Continuity
++
++end TauCeti
+diff --git a/TauCeti/Analysis/Convolution/Dilation.lean b/TauCeti/Analysis/Convolution/Dilation.lean
+new file mode 100644
+index 00000000000..26dad5ca147
+--- /dev/null
++++ b/TauCeti/Analysis/Convolution/Dilation.lean
+@@ -0,0 +1,95 @@
++/-
++Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: The Tau Ceti contributors
++-/
++module
++
++public import Mathlib.Analysis.Convolution
++public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
++public import TauCeti.MeasureTheory.Integral.Dilation
++import TauCeti.Analysis.Convolution.Convergence
++import Mathlib.MeasureTheory.Measure.Haar.Unique
++
++/-!
++# Dilation covariance of convolution
++
++For `L¹`-normalized dilations `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` (`TauCeti.dilationKernel`) on a
++finite-dimensional real normed space `E` of dimension `n = finrank ℝ E` equipped with an additive
++Haar measure `μ`, convolution satisfies the scaling identity
++
++`(φ_t ⋆ f_s) y = s⁻ⁿ (φ_{t / s} ⋆ f) (s⁻¹ • y)`
++
++for every positive scale `s > 0` (`TauCeti.convolution_dilationKernel_dilationKernel`).
++
++## Main declarations
++
++* `TauCeti.convolution_dilationKernel_dilationKernel`: dilation covariance of convolution with
++  `TauCeti.dilationKernel`.
++* `TauCeti.tendsto_eNorm_convolution_dilationKernel`: fixed-scale `L¹` convergence of
++  `‖(φ_t ⋆ f_i) y‖ₑ` for an essentially bounded kernel `φ`.
++-/
++
++public section
++
++open MeasureTheory Filter Topology Module ContinuousLinearMap
++open scoped ENNReal Convolution
++
++namespace TauCeti
++
++variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
++  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
++  [RCLike 𝕜]
++
++/-- **Dilation covariance of convolution.** For positive scale `s > 0`,
++`(φ_t ⋆ f_s) y = s⁻ⁿ (φ_{t / s} ⋆ f) (s⁻¹ • y)`. -/
++theorem convolution_dilationKernel_dilationKernel (φ f : E → 𝕜) {t s : ℝ} (hs : 0 < s) (y : E) :
++    (dilationKernel t φ ⋆[lsmul 𝕜 𝕜, μ] dilationKernel s f) y =
++      ((s ^ finrank ℝ E)⁻¹ : ℝ) •
++        (dilationKernel (t / s) φ ⋆[lsmul 𝕜 𝕜, μ] f) (s⁻¹ • y) := by
++  simp only [convolution_def, lsmul_apply, dilationKernel_def]
++  have h1 : ∀ z : E,
++      ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • ((s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • (y - z))) =
++      ((s ^ finrank ℝ E)⁻¹ : ℝ) •
++        (((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z))) := fun z => by
++    rw [smul_comm]
++  simp_rw [h1, integral_smul]
++  congr 1
++  have hcomp := Measure.integral_comp_smul (μ := μ)
++    (fun z : E => ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z))) s
++  rw [abs_of_pos (by positivity : (0 : ℝ) < (s ^ finrank ℝ E)⁻¹)] at hcomp
++  have hmul : ∫ z, ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z)) ∂μ =
++      (s ^ finrank ℝ E) • ∫ w,
++        ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • (s • w))) • f (s⁻¹ • (y - s • w)) ∂μ := by
++    rw [hcomp, smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
++  rw [hmul, ← integral_smul]
++  congr 1; ext w
++  have hsub : s⁻¹ • (y - s • w) = s⁻¹ • y - w := by
++    rw [smul_sub, inv_smul_smul₀ hs.ne']
++  have hts : t⁻¹ • (s • w) = (t / s)⁻¹ • w := by
++    rw [smul_smul, div_eq_mul_inv, mul_inv, inv_inv, mul_comm]
++  have hpow : (s ^ finrank ℝ E : ℝ) * (t ^ finrank ℝ E)⁻¹ = ((t / s) ^ finrank ℝ E)⁻¹ := by
++    rw [div_pow, inv_div, div_eq_mul_inv, mul_comm]
++  rw [hsub, hts, smul_assoc, smul_smul, hpow, smul_assoc]
++
++/-- Fixed-scale pointwise convergence of `‖(φ_t ⋆ f_i) y‖ₑ → ‖(φ_t ⋆ g) y‖ₑ` for an essentially
++bounded kernel `φ` under `L¹` convergence `f_i → g`. -/
++theorem tendsto_eNorm_convolution_dilationKernel {ι : Type*} {l : Filter ι} {φ : E → 𝕜} {M : ℝ}
++    (hφ_meas : AEStronglyMeasurable φ μ) (hφ_bd : ∀ᵐ z ∂μ, ‖φ z‖ ≤ M)
++    {t : ℝ} (ht : 0 < t) {f : ι → E → 𝕜} {g : E → 𝕜}
++    (hf : ∀ᶠ i in l, Integrable (f i) μ) (hg : Integrable g μ)
++    (htend : Tendsto (fun i => ∫⁻ z, ‖f i z - g z‖ₑ ∂μ) l (𝓝 0)) (y : E) :
++    Tendsto (fun i => ‖(dilationKernel t φ ⋆[lsmul 𝕜 𝕜, μ] f i) y‖ₑ) l
++      (𝓝 ‖(dilationKernel t φ ⋆[lsmul 𝕜 𝕜, μ] g) y‖ₑ) := by
++  have hqmp := Measure.quasiMeasurePreserving_smul μ (inv_ne_zero ht.ne')
++  have hk_meas : AEStronglyMeasurable (dilationKernel t φ) μ := by
++    rw [show dilationKernel t φ = fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z) from
++      funext (dilationKernel_def t φ)]
++    exact (hφ_meas.comp_quasiMeasurePreserving hqmp).const_smul ((t ^ finrank ℝ E)⁻¹ : ℝ)
++  have hk_bd : ∀ᵐ z ∂μ, ‖dilationKernel t φ z‖ ≤ (t ^ finrank ℝ E)⁻¹ * M := by
++    filter_upwards [hqmp.ae hφ_bd] with z hz
++    rw [dilationKernel_def, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg ht.le _))]
++    exact mul_le_mul_of_nonneg_left hz (by positivity)
++  exact tendsto_eNorm_convolution_of_tendsto_lintegral hk_meas hk_bd hf hg htend y
++
++end TauCeti
+diff --git a/TauCeti/Analysis/SpecialFunctions/ImproperIntegrals.lean b/TauCeti/Analysis/SpecialFunctions/ImproperIntegrals.lean
+index 036e4ba7801..fb8b3df4e46 100644
+--- a/TauCeti/Analysis/SpecialFunctions/ImproperIntegrals.lean
++++ b/TauCeti/Analysis/SpecialFunctions/ImproperIntegrals.lean
+@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
+ import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
+ import TauCeti.MeasureTheory.Integral.RpowLaplace
+ import TauCeti.Topology.Algebra.Order.Field
++import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+ 
+ /-!
+@@ -514,4 +515,20 @@ theorem integrableOn_rpow_mul_sqrt_div_sub_one {a : ℝ} (ha : a < -1) :
+     rw [div_le_iff₀ (by linarith)]
+     linarith
+ 
++
++/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) ∂volume` for `a > 0` and `b > 0`. -/
++theorem lintegral_Ici_mul_inv_eq_top {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
++    ∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) ∂volume = ⊤ := by
++  by_contra hne
++  have hnonneg : ∀ᵐ t ∂(volume.restrict (Ici b)), 0 ≤ a * t⁻¹ :=
++    ae_restrict_of_forall_mem measurableSet_Ici fun t ht =>
++      mul_nonneg ha.le (inv_nonneg.2 (hb.le.trans ht))
++  have hcont : ContinuousOn (fun t : ℝ => a * t⁻¹) (Ici b) :=
++    continuousOn_const.mul (continuousOn_id.inv₀ fun t ht => (hb.trans_le ht).ne')
++  have hint : IntegrableOn (fun t : ℝ => a * t⁻¹) (Ici b) volume :=
++    ⟨hcont.aestronglyMeasurable measurableSet_Ici,
++      (hasFiniteIntegral_iff_ofReal hnonneg).2 (lt_top_iff_ne_top.2 hne)⟩
++  exact not_integrableOn_Ici_inv
++    (by simpa [IntegrableOn, inv_mul_cancel_left₀ ha.ne'] using hint.const_mul a⁻¹)
++
+ end TauCeti
+diff --git a/TauCeti/MeasureTheory/Integral/Dilation.lean b/TauCeti/MeasureTheory/Integral/Dilation.lean
+index 0a5c00d3d89..15fa479009a 100644
+--- a/TauCeti/MeasureTheory/Integral/Dilation.lean
++++ b/TauCeti/MeasureTheory/Integral/Dilation.lean
+@@ -586,4 +586,43 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
+ 
+ end Dilation
+ 
++
++section DilationKernel
++
++variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
++  [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜]
++
++/-- The `L¹`-normalized dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` on a finite-dimensional real normed
++space `E` of dimension `n = finrank ℝ E`. -/
++noncomputable def dilationKernel (t : ℝ) (φ : E → 𝕜) (x : E) : 𝕜 :=
++  (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x)
++
++/-- Definition of `dilationKernel`. -/
++theorem dilationKernel_def (t : ℝ) (φ : E → 𝕜) (x : E) :
++    dilationKernel t φ x = (t ^ Module.finrank ℝ E)⁻¹ • φ (t⁻¹ • x) := (rfl)
++
++/-- Dilation by `1` leaves a function unchanged. -/
++@[simp]
++theorem dilationKernel_one (φ : E → 𝕜) : dilationKernel 1 φ = φ := by
++  ext x; simp [dilationKernel]
++
++/-- Dilation of the zero function is zero. -/
++@[simp]
++theorem dilationKernel_zero (t : ℝ) : dilationKernel t (0 : E → 𝕜) = 0 := by
++  ext x; simp [dilationKernel]
++
++/-- Dilation commutes with scalar multiplication. -/
++theorem dilationKernel_smul {R : Type*} [SMul R 𝕜] [SMulCommClass ℝ R 𝕜]
++    (t : ℝ) (c : R) (φ : E → 𝕜) :
++    dilationKernel t (c • φ) = c • dilationKernel t φ := by
++  ext x; simp [dilationKernel, smul_comm]
++
++/-- Dilation is multiplicative in the scale parameter. -/
++theorem dilationKernel_mul (s t : ℝ) (φ : E → 𝕜) :
++    dilationKernel s (dilationKernel t φ) = dilationKernel (s * t) φ := by
++  ext x
++  simp only [dilationKernel, smul_smul, mul_pow, mul_inv, mul_comm t⁻¹]
++
++end DilationKernel
++
+ end TauCeti
+diff --git a/TauCeti/MeasureTheory/Integral/MaximalFunction/Hardy.lean b/TauCeti/MeasureTheory/Integral/MaximalFunction/Hardy.lean
+index 1ec54c01901..e805abf2ef3 100644
+--- a/TauCeti/MeasureTheory/Integral/MaximalFunction/Hardy.lean
++++ b/TauCeti/MeasureTheory/Integral/MaximalFunction/Hardy.lean
+@@ -8,18 +8,21 @@ module
+ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+ public import Mathlib.Analysis.InnerProductSpace.PiL2
+ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
++public import TauCeti.MeasureTheory.Integral.Dilation
+ public import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
+ -- Proof-only: `integrable_one_add_norm` and `integrable_rpow_neg_one_add_norm_sq`.
+ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+--- Proof-only: `Measure.lintegral_comp_inv_smul`.
+-import TauCeti.MeasureTheory.Integral.Dilation
+--- Proof-only: `Measure.integral_comp_smul`.
+-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
++-- Proof-only: `LowerSemicontinuous.measurable` and `lowerSemicontinuous_iSup`.
++import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+ -- Proof-only: Haar measures on finite-dimensional spaces are invariant under negation.
+ import Mathlib.MeasureTheory.Measure.Haar.Unique
+--- Proof-only: 1D Lebesgue integral of `x⁻¹` on `[1, ∞)`.
+-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
++-- Proof-only: dilation covariance, `L¹` convergence, and continuity of convolutions.
++import TauCeti.Analysis.Convolution.Convergence
++import TauCeti.Analysis.Convolution.Dilation
++-- Proof-only: divergence of `∫⁻_{t ≥ b} a * t⁻¹ dt`.
++import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
++-- Proof-only: 1D Euclidean coordinate projection preserves Lebesgue volume.
++import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+ 
+ /-!
+ # Real Hardy space maximal functions
+@@ -27,27 +30,32 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+ On a finite-dimensional real normed space `E` of dimension `n` with an additive Haar measure `μ`,
+ this file defines the maximal functions characterizing the real Hardy space `H¹(ℝⁿ)`:
+ 
+-* the **smooth maximal function**
++* the **smooth (radial) maximal function** for any kernel `φ : E → ℂ`,
+   `M_φ f x = ⨆ t > 0, ‖(φ_t ⋆ f) x‖ₑ` (`TauCeti.smoothMaximalFunction`),
+-* the **nontangential smooth maximal function** of aperture `α`
++* the **nontangential smooth maximal function** of aperture `α` for any kernel `φ : E → ℂ`,
+   `M^*_{α, φ} f x = ⨆ t > 0, ⨆ dist y x < α * t, ‖(φ_t ⋆ f) y‖ₑ`
+   (`TauCeti.nontangentialSmoothMaximalFunction`),
+-* the **grand maximal function** of order `N`
++* the **grand maximal function** of order `N`,
+   `𝓜_N f x = ⨆ φ ∈ 𝔉_N, M^*_{1, φ} f x` (`TauCeti.grandMaximalFunction`), where
+   `𝔉_N = TauCeti.schwartzUnitBall E N` is the unit ball of Schwartz seminorms of order `≤ N`,
+ * on `EuclideanSpace ℝ (Fin n)`, the **Poisson maximal function** `P^* f`
+   (`TauCeti.poissonMaximalFunction`) and its nontangential version
+-  (`TauCeti.nontangentialPoissonMaximalFunction`).
+-
+-We establish their basic algebraic API (zero, scalar multiplication, monotonicity), the pointwise
+-domination `M_φ f ≤ C(φ, N) 𝓜_N f` (`TauCeti.smoothMaximalFunction_le_mul_grandMaximalFunction`),
+-domination by the Hardy–Littlewood maximal function
++  (`TauCeti.nontangentialPoissonMaximalFunction`), defined as specializations of
++  `TauCeti.smoothMaximalFunction` and `TauCeti.nontangentialSmoothMaximalFunction` to
++  `TauCeti.euclideanPoissonKernel n`.
++
++We establish their supremum characterization API, algebraic properties (zero, homogeneity,
++monotonicity), pointwise domination `M_φ f ≤ C(φ, N) 𝓜_N f`
++(`TauCeti.smoothMaximalFunction_le_mul_grandMaximalFunction`), domination by the
++Hardy–Littlewood maximal function
+ (`TauCeti.exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction`,
+ `TauCeti.exists_nontangentialPoissonMaximalFunction_le_mul_maximalFunction`), invariance of the
+ `L¹` norm under `L¹`-normalized dilations `f_s x = s⁻ⁿ f (s⁻¹ • x)`
+ (`TauCeti.lintegral_smoothMaximalFunction_dilationKernel`,
+-`TauCeti.lintegral_grandMaximalFunction_dilationKernel`,
+-`TauCeti.lintegral_poissonMaximalFunction_dilationKernel`), lower semicontinuity under `L¹`
++`TauCeti.lintegral_grandMaximalFunction_dilationKernel`), lower semicontinuity and measurability
++(`TauCeti.lowerSemicontinuous_smoothMaximalFunction`,
++`TauCeti.lowerSemicontinuous_nontangentialSmoothMaximalFunction`,
++`TauCeti.lowerSemicontinuous_grandMaximalFunction`), `L¹` lower semicontinuity under `L¹`
+ convergence via Fatou's lemma (`TauCeti.lintegral_smoothMaximalFunction_le_liminf`,
+ `TauCeti.lintegral_grandMaximalFunction_le_liminf`,
+ `TauCeti.lintegral_poissonMaximalFunction_le_liminf`), and the non-integrability check
+@@ -68,111 +76,64 @@ open scoped ENNReal Convolution SchwartzMap
+ 
+ namespace TauCeti
+ 
+-section Dilation
+-
+-variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+-  [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜]
+-
+-/-- The `L¹`-normalized dilation `φ_t x = t⁻ⁿ φ (t⁻¹ • x)` on a finite-dimensional real normed
+-space `E` of dimension `n = finrank ℝ E`. -/
+-def dilationKernel (t : ℝ) (φ : E → 𝕜) (x : E) : 𝕜 :=
+-  (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • x)
+-
+-/-- Definition of `dilationKernel`. -/
+-theorem dilationKernel_def (t : ℝ) (φ : E → 𝕜) (x : E) :
+-    dilationKernel t φ x = (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • x) := (rfl)
+-
+-/-- Dilation by `1` leaves a function unchanged. -/
+-@[simp]
+-theorem dilationKernel_one (φ : E → 𝕜) : dilationKernel 1 φ = φ := by
+-  ext x; simp [dilationKernel]
+-
+-/-- Dilation of the zero function is zero. -/
+-@[simp]
+-theorem dilationKernel_zero (t : ℝ) : dilationKernel t (0 : E → 𝕜) = 0 := by
+-  ext x; simp [dilationKernel]
+-
+-/-- Dilation commutes with scalar multiplication. -/
+-theorem dilationKernel_smul {R : Type*} [SMul R 𝕜] [SMulCommClass ℝ R 𝕜]
+-    (t : ℝ) (c : R) (φ : E → 𝕜) :
+-    dilationKernel t (c • φ) = c • dilationKernel t φ := by
+-  ext x; simp [dilationKernel, smul_comm]
+-
+-/-- Dilation is multiplicative in the scale parameter. -/
+-theorem dilationKernel_mul (s t : ℝ) (φ : E → 𝕜) :
+-    dilationKernel s (dilationKernel t φ) = dilationKernel (s * t) φ := by
+-  ext x
+-  simp only [dilationKernel, smul_smul, mul_pow, mul_inv, mul_comm t⁻¹]
+-
+-end Dilation
+-
+-section ConvolutionDilation
+-
+-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+-
+-/-- **Dilation covariance of convolution.** For positive scale `s > 0`,
+-`(φ_t ⋆ f_s) y = s⁻ⁿ (φ_{t / s} ⋆ f) (s⁻¹ • y)`. -/
+-theorem convolution_dilationKernel_dilationKernel (φ f : E → ℂ) {t s : ℝ} (hs : 0 < s) (y : E) :
+-    (dilationKernel t φ ⋆[lsmul ℂ ℂ, μ] dilationKernel s f) y =
+-      ((s ^ finrank ℝ E)⁻¹ : ℝ) •
+-        (dilationKernel (t / s) φ ⋆[lsmul ℂ ℂ, μ] f) (s⁻¹ • y) := by
+-  simp only [convolution_def, lsmul_apply, dilationKernel]
+-  have h1 : ∀ z : E,
+-      ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • ((s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • (y - z))) =
+-      ((s ^ finrank ℝ E)⁻¹ : ℝ) •
+-        (((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z))) := fun z => by
+-    rw [smul_comm]
+-  simp_rw [h1, integral_smul]
+-  congr 1
+-  -- Change variable `z = s • w`, so `dz = sⁿ dw`.
+-  have hcomp := Measure.integral_comp_smul (μ := μ)
+-    (fun z : E => ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z))) s
+-  rw [abs_of_pos (by positivity : (0 : ℝ) < (s ^ finrank ℝ E)⁻¹)] at hcomp
+-  have hmul : ∫ z, ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) • f (s⁻¹ • (y - z)) ∂μ =
+-      (s ^ finrank ℝ E) • ∫ w,
+-        ((t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • (s • w))) • f (s⁻¹ • (y - s • w)) ∂μ := by
+-    rw [hcomp, smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
+-  rw [hmul, ← integral_smul]
+-  congr 1; ext w
+-  have hsub : s⁻¹ • (y - s • w) = s⁻¹ • y - w := by
+-    rw [smul_sub, inv_smul_smul₀ hs.ne']
+-  have hts : t⁻¹ • (s • w) = (t / s)⁻¹ • w := by
+-    rw [smul_smul, div_eq_mul_inv, mul_inv, inv_inv, mul_comm]
+-  have hpow : (s ^ finrank ℝ E : ℝ) * (t ^ finrank ℝ E)⁻¹ = ((t / s) ^ finrank ℝ E)⁻¹ := by
+-    rw [div_pow, inv_div, div_eq_mul_inv, mul_comm]
+-  rw [hsub, hts, smul_assoc, smul_smul, hpow, smul_assoc]
+-
+-end ConvolutionDilation
+-
+ section SmoothAndGrandDefs
+ 
+ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+   [MeasurableSpace E] {μ : Measure E}
+ 
+-/-- The **smooth maximal function** `M_φ f x = ⨆ t > 0, ‖(φ_t ⋆ f) x‖ₑ`. -/
+-def smoothMaximalFunction (μ : Measure E) (φ : 𝓢(E, ℂ)) (f : E → ℂ) (x : E) : ℝ≥0∞ :=
++/-- The **smooth (radial) maximal function** `M_φ f x = ⨆ t > 0, ‖(φ_t ⋆ f) x‖ₑ` associated
++to a kernel `φ : E → ℂ`. -/
++def smoothMaximalFunction (μ : Measure E) (φ : E → ℂ) (f : E → ℂ) (x : E) : ℝ≥0∞ :=
+   ⨆ t : {t : ℝ // 0 < t}, ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) x‖ₑ
+ 
+ /-- Definition of `smoothMaximalFunction`. -/
+-theorem smoothMaximalFunction_def (μ : Measure E) (φ : 𝓢(E, ℂ)) (f : E → ℂ) (x : E) :
++theorem smoothMaximalFunction_def (μ : Measure E) (φ : E → ℂ) (f : E → ℂ) (x : E) :
+     smoothMaximalFunction μ φ f x =
+       ⨆ t : {t : ℝ // 0 < t}, ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) x‖ₑ := (rfl)
+ 
+-/-- The **nontangential smooth maximal function** of aperture `α`:
+-`M^*_{α, φ} f x = ⨆ t > 0, ⨆ dist y x < α * t, ‖(φ_t ⋆ f) y‖ₑ`. -/
+-def nontangentialSmoothMaximalFunction (μ : Measure E) (α : ℝ) (φ : 𝓢(E, ℂ))
++/-- Every admissible dilated convolution at `x` is bounded by `smoothMaximalFunction`. -/
++theorem eNorm_convolution_dilationKernel_le_smoothMaximalFunction (φ f : E → ℂ) {t : ℝ}
++    (ht : 0 < t) (x : E) :
++    ‖(dilationKernel t φ ⋆[lsmul ℂ ℂ, μ] f) x‖ₑ ≤ smoothMaximalFunction μ φ f x :=
++  le_iSup_of_le ⟨t, ht⟩ le_rfl
++
++/-- Upper-bound characterization of `smoothMaximalFunction`. -/
++theorem smoothMaximalFunction_le_iff {φ f : E → ℂ} {x : E} {C : ℝ≥0∞} :
++    smoothMaximalFunction μ φ f x ≤ C ↔
++      ∀ t : ℝ, 0 < t → ‖(dilationKernel t φ ⋆[lsmul ℂ ℂ, μ] f) x‖ₑ ≤ C :=
++  ⟨fun h _ ht => (eNorm_convolution_dilationKernel_le_smoothMaximalFunction φ f ht x).trans h,
++    fun h => iSup_le fun t => h t.val t.property⟩
++
++/-- The **nontangential smooth maximal function** of aperture `α` associated to a kernel
++`φ : E → ℂ`: `M^*_{α, φ} f x = ⨆ t > 0, ⨆ dist y x < α * t, ‖(φ_t ⋆ f) y‖ₑ`. -/
++def nontangentialSmoothMaximalFunction (μ : Measure E) (α : ℝ) (φ : E → ℂ)
+     (f : E → ℂ) (x : E) : ℝ≥0∞ :=
+   ⨆ (t : {t : ℝ // 0 < t}) (y : {y : E // dist y x < α * t.val}),
+     ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) y.val‖ₑ
+ 
+ /-- Definition of `nontangentialSmoothMaximalFunction`. -/
+-theorem nontangentialSmoothMaximalFunction_def (μ : Measure E) (α : ℝ) (φ : 𝓢(E, ℂ))
++theorem nontangentialSmoothMaximalFunction_def (μ : Measure E) (α : ℝ) (φ : E → ℂ)
+     (f : E → ℂ) (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ f x =
+       ⨆ (t : {t : ℝ // 0 < t}) (y : {y : E // dist y x < α * t.val}),
+         ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) y.val‖ₑ := (rfl)
+ 
++/-- Every admissible cone term is bounded by `nontangentialSmoothMaximalFunction`. -/
++theorem eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction {α : ℝ}
++    (φ f : E → ℂ) {t : ℝ} (ht : 0 < t) {x y : E} (hy : dist y x < α * t) :
++    ‖(dilationKernel t φ ⋆[lsmul ℂ ℂ, μ] f) y‖ₑ ≤
++      nontangentialSmoothMaximalFunction μ α φ f x :=
++  le_iSup₂_of_le ⟨t, ht⟩ ⟨y, hy⟩ le_rfl
++
++/-- Upper-bound characterization of `nontangentialSmoothMaximalFunction`. -/
++theorem nontangentialSmoothMaximalFunction_le_iff {α : ℝ} {φ f : E → ℂ} {x : E} {C : ℝ≥0∞} :
++    nontangentialSmoothMaximalFunction μ α φ f x ≤ C ↔
++      ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
++        ‖(dilationKernel t φ ⋆[lsmul ℂ ℂ, μ] f) y‖ₑ ≤ C :=
++  ⟨fun h _ ht _ hy =>
++      (eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction φ f ht hy).trans h,
++    fun h => iSup₂_le fun t y => h t.val t.property y.val y.property⟩
++
+ /-- The unit ball `𝔉_N` of Schwartz functions whose seminorms `SchwartzMap.seminorm ℝ k m` for
+ `k ≤ N` and `m ≤ N` are all at most `1`. -/
+ def schwartzUnitBall (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] (N : ℕ) :
+@@ -195,15 +156,28 @@ theorem grandMaximalFunction_def (μ : Measure E) (N : ℕ) (f : E → ℂ) (x :
+     grandMaximalFunction μ N f x =
+       ⨆ φ ∈ schwartzUnitBall E N, nontangentialSmoothMaximalFunction μ 1 φ f x := (rfl)
+ 
++/-- Every normalized Schwartz kernel `φ ∈ 𝔉_N` is bounded by `grandMaximalFunction`. -/
++theorem nontangentialSmoothMaximalFunction_le_grandMaximalFunction {N : ℕ} {φ : 𝓢(E, ℂ)}
++    (hφ : φ ∈ schwartzUnitBall E N) (f : E → ℂ) (x : E) :
++    nontangentialSmoothMaximalFunction μ 1 φ f x ≤ grandMaximalFunction μ N f x :=
++  le_biSup (fun ψ : 𝓢(E, ℂ) => nontangentialSmoothMaximalFunction μ 1 ψ f x) hφ
++
++/-- Upper-bound characterization of `grandMaximalFunction`. -/
++theorem grandMaximalFunction_le_iff {N : ℕ} {f : E → ℂ} {x : E} {C : ℝ≥0∞} :
++    grandMaximalFunction μ N f x ≤ C ↔
++      ∀ φ ∈ schwartzUnitBall E N, nontangentialSmoothMaximalFunction μ 1 φ f x ≤ C :=
++  ⟨fun h _ hφ => (nontangentialSmoothMaximalFunction_le_grandMaximalFunction hφ f x).trans h,
++    fun h => iSup₂_le h⟩
++
+ /-- The smooth maximal function of `0` is `0`. -/
+ @[simp]
+-theorem smoothMaximalFunction_zero (φ : 𝓢(E, ℂ)) (x : E) :
++theorem smoothMaximalFunction_zero (φ : E → ℂ) (x : E) :
+     smoothMaximalFunction μ φ 0 x = 0 := by
+   simp [smoothMaximalFunction]
+ 
+ /-- The nontangential smooth maximal function of `0` is `0`. -/
+ @[simp]
+-theorem nontangentialSmoothMaximalFunction_zero (α : ℝ) (φ : 𝓢(E, ℂ)) (x : E) :
++theorem nontangentialSmoothMaximalFunction_zero (α : ℝ) (φ : E → ℂ) (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ 0 x = 0 := by
+   simp [nontangentialSmoothMaximalFunction]
+ 
+@@ -215,12 +189,13 @@ theorem grandMaximalFunction_zero (N : ℕ) (x : E) :
+ 
+ /-- Positive homogeneity of `smoothMaximalFunction`. -/
+ @[simp]
+-theorem smoothMaximalFunction_smul (φ : 𝓢(E, ℂ)) (c : ℂ) (f : E → ℂ) (x : E) :
++theorem smoothMaximalFunction_smul (φ : E → ℂ) (c : ℂ) (f : E → ℂ) (x : E) :
+     smoothMaximalFunction μ φ (c • f) x = ‖c‖ₑ * smoothMaximalFunction μ φ f x := by
+   simp only [smoothMaximalFunction, convolution_smul, Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
+ 
+ /-- Positive homogeneity of `nontangentialSmoothMaximalFunction`. -/
+-theorem nontangentialSmoothMaximalFunction_smul (α : ℝ) (φ : 𝓢(E, ℂ)) (c : ℂ) (f : E → ℂ)
++@[simp]
++theorem nontangentialSmoothMaximalFunction_smul (α : ℝ) (φ : E → ℂ) (c : ℂ) (f : E → ℂ)
+     (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ (c • f) x =
+       ‖c‖ₑ * nontangentialSmoothMaximalFunction μ α φ f x := by
+@@ -235,13 +210,13 @@ theorem grandMaximalFunction_smul (N : ℕ) (c : ℂ) (f : E → ℂ) (x : E) :
+ 
+ /-- The radial smooth maximal function is bounded by the nontangential smooth maximal function
+ for every positive aperture `α > 0`. -/
+-theorem smoothMaximalFunction_le_nontangential {α : ℝ} (hα : 0 < α) (φ : 𝓢(E, ℂ))
++theorem smoothMaximalFunction_le_nontangential {α : ℝ} (hα : 0 < α) (φ : E → ℂ)
+     (f : E → ℂ) (x : E) :
+     smoothMaximalFunction μ φ f x ≤ nontangentialSmoothMaximalFunction μ α φ f x :=
+   iSup_mono fun t => le_iSup_of_le ⟨x, by rw [dist_self]; exact mul_pos hα t.property⟩ le_rfl
+ 
+ /-- Monotonicity of `nontangentialSmoothMaximalFunction` in the aperture `α`. -/
+-theorem nontangentialSmoothMaximalFunction_mono {α β : ℝ} (hαβ : α ≤ β) (φ : 𝓢(E, ℂ))
++theorem nontangentialSmoothMaximalFunction_mono {α β : ℝ} (hαβ : α ≤ β) (φ : E → ℂ)
+     (f : E → ℂ) (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ f x ≤ nontangentialSmoothMaximalFunction μ β φ f x :=
+   iSup_mono fun t => iSup_le fun y =>
+@@ -252,6 +227,43 @@ theorem grandMaximalFunction_antitone {M N : ℕ} (hMN : M ≤ N) (f : E → ℂ
+     grandMaximalFunction μ N f x ≤ grandMaximalFunction μ M f x :=
+   biSup_mono fun _ hφ k hk m hm => hφ k (hk.trans hMN) m (hm.trans hMN)
+ 
++/-- `nontangentialSmoothMaximalFunction` is lower semicontinuous for every kernel `φ` and
++every function `f`, because the supremum over an open cone is a supremum of indicator-like
++open-ball functions. -/
++theorem lowerSemicontinuous_nontangentialSmoothMaximalFunction (α : ℝ) (φ f : E → ℂ) :
++    LowerSemicontinuous (nontangentialSmoothMaximalFunction μ α φ f) := by
++  refine lowerSemicontinuous_iSup fun t => ?_
++  rw [lowerSemicontinuous_iff_isOpen_preimage]
++  intro c
++  have hpre : (fun x : E => ⨆ y : {y : E // dist y x < α * t.val},
++      ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) y.val‖ₑ) ⁻¹' Ioi c =
++      ⋃ (y : E) (_ : c < ‖(dilationKernel t.val φ ⋆[lsmul ℂ ℂ, μ] f) y‖ₑ),
++        ball y (α * t.val) := by
++    ext x
++    simp only [mem_preimage, mem_Ioi, lt_iSup_iff, Subtype.exists, mem_iUnion, mem_ball]
++    exact ⟨fun ⟨y, hy, hc⟩ => ⟨y, hc, by rwa [dist_comm]⟩,
++      fun ⟨y, hc, hy⟩ => ⟨y, by rwa [dist_comm], hc⟩⟩
++  rw [hpre]
++  exact isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_ball
++
++/-- `nontangentialSmoothMaximalFunction` is Borel measurable for every kernel `φ` and
++every function `f`. -/
++theorem measurable_nontangentialSmoothMaximalFunction [OpensMeasurableSpace E]
++    (α : ℝ) (φ f : E → ℂ) :
++    Measurable (nontangentialSmoothMaximalFunction μ α φ f) :=
++  (lowerSemicontinuous_nontangentialSmoothMaximalFunction α φ f).measurable
++
++/-- `grandMaximalFunction` is lower semicontinuous for every function `f`. -/
++theorem lowerSemicontinuous_grandMaximalFunction (N : ℕ) (f : E → ℂ) :
++    LowerSemicontinuous (grandMaximalFunction μ N f) :=
++  lowerSemicontinuous_iSup fun φ => lowerSemicontinuous_iSup fun _ =>
++    lowerSemicontinuous_nontangentialSmoothMaximalFunction 1 φ f
++
++/-- `grandMaximalFunction` is Borel measurable for every function `f`. -/
++theorem measurable_grandMaximalFunction [OpensMeasurableSpace E] (N : ℕ) (f : E → ℂ) :
++    Measurable (grandMaximalFunction μ N f) :=
++  (lowerSemicontinuous_grandMaximalFunction N f).measurable
++
+ /-- **Pointwise comparison (2 ⇒ 3) for nontangential maximal functions.** For any Schwartz function
+ `φ` and order `N`, `M^*_{1, φ} f ≤ C(φ, N) * 𝓜_N f` where `C(φ, N)` is the maximum of
+ `SchwartzMap.seminorm ℝ k m φ` over `k, m ≤ N`. -/
+@@ -264,26 +276,30 @@ theorem nontangentialSmoothMaximalFunction_le_mul_grandMaximalFunction (N : ℕ)
+         (fun p => SchwartzMap.seminorm ℝ p.1 p.2 φ)) *
+         grandMaximalFunction μ N f x := by
+   set S : Finset (ℕ × ℕ) := Finset.range (N + 1) ×ˢ Finset.range (N + 1)
+-  have hSne : S.Nonempty := Finset.Nonempty.product
+-    ⟨0, Finset.mem_range.2 (Nat.succ_pos N)⟩ ⟨0, Finset.mem_range.2 (Nat.succ_pos N)⟩
+-  set C : ℝ := S.sup' hSne (fun p => SchwartzMap.seminorm ℝ p.1 p.2 φ)
+-  have h00_mem : (0, 0) ∈ S := Finset.mem_product.2
+-    ⟨Finset.mem_range.2 (Nat.succ_pos N), Finset.mem_range.2 (Nat.succ_pos N)⟩
+-  have hC0 : 0 ≤ C :=
+-    (apply_nonneg (SchwartzMap.seminorm ℝ 0 0) φ).trans
+-      (Finset.le_sup' (f := fun p : ℕ × ℕ => SchwartzMap.seminorm ℝ p.1 p.2 φ) h00_mem)
++  have hS : S.Nonempty := Finset.Nonempty.product ⟨0, Finset.mem_range.2 (Nat.succ_pos N)⟩
++    ⟨0, Finset.mem_range.2 (Nat.succ_pos N)⟩
++  set C : ℝ := S.sup' hS (fun p => SchwartzMap.seminorm ℝ p.1 p.2 φ)
++  have hC0 : 0 ≤ C := by
++    have h00 : (0, 0) ∈ S := Finset.mem_product.2
++      ⟨Finset.mem_range.2 (Nat.succ_pos N), Finset.mem_range.2 (Nat.succ_pos N)⟩
++    exact (apply_nonneg (SchwartzMap.seminorm ℝ 0 0) φ).trans
++      (Finset.le_sup' (f := fun p : ℕ × ℕ => SchwartzMap.seminorm ℝ p.1 p.2 φ) h00)
+   rcases eq_or_lt_of_le hC0 with hCzero | hCpos
+-  · -- When `C = 0`, `seminorm 0 0 φ = 0`, so `φ = 0`.
++  · -- If `C = 0`, then the `(0, 0)` seminorm is `0`, hence `φ = 0`.
++    have h00 : (0, 0) ∈ S := Finset.mem_product.2
++      ⟨Finset.mem_range.2 (Nat.succ_pos N), Finset.mem_range.2 (Nat.succ_pos N)⟩
++    have hs0 : SchwartzMap.seminorm ℝ 0 0 φ = 0 :=
++      le_antisymm
++        ((Finset.le_sup' (f := fun p : ℕ × ℕ => SchwartzMap.seminorm ℝ p.1 p.2 φ) h00).trans
++        hCzero.symm.le) (apply_nonneg _ _)
+     have hφ0 : (φ : E → ℂ) = 0 := by
+       ext z
+-      have h00 : SchwartzMap.seminorm ℝ 0 0 φ ≤ C :=
+-        Finset.le_sup' (f := fun p : ℕ × ℕ => SchwartzMap.seminorm ℝ p.1 p.2 φ) h00_mem
+-      have hle := SchwartzMap.norm_pow_mul_le_seminorm ℝ φ 0 z
+-      simp only [pow_zero, one_mul] at hle
+-      exact norm_le_zero_iff.1 (hle.trans (h00.trans_eq hCzero.symm))
++      have hz := SchwartzMap.norm_pow_mul_le_seminorm ℝ φ 0 z
++      rw [hs0, pow_zero, one_mul] at hz
++      exact norm_le_zero_iff.1 hz
+     simp [nontangentialSmoothMaximalFunction, hφ0]
+   · -- Normalize `ψ = C⁻¹ • φ ∈ schwartzUnitBall E N`.
+-    set ψ : 𝓢(E, ℂ) := C⁻¹ • φ
++    let ψ : 𝓢(E, ℂ) := C⁻¹ • φ
+     have hψ : ψ ∈ schwartzUnitBall E N := by
+       intro k hk m hm
+       rw [map_smul_eq_mul, Real.norm_of_nonneg (inv_nonneg.2 hCpos.le)]
+@@ -305,7 +321,8 @@ theorem nontangentialSmoothMaximalFunction_le_mul_grandMaximalFunction (N : ℕ)
+       simp only [nontangentialSmoothMaximalFunction, hφ_eq, dilationKernel_smul, smul_convolution,
+         Pi.smul_apply, eNorm_smul, hC_eNorm, ENNReal.mul_iSup]
+     rw [hnt]
+-    exact mul_le_mul_right (le_biSup (fun χ => nontangentialSmoothMaximalFunction μ 1 χ f x) hψ) _
++    exact mul_le_mul_right
++      (nontangentialSmoothMaximalFunction_le_grandMaximalFunction hψ f x) _
+ 
+ /-- **Pointwise comparison (2 ⇒ 3) for the radial smooth maximal function.** -/
+ theorem smoothMaximalFunction_le_mul_grandMaximalFunction (N : ℕ) (φ : 𝓢(E, ℂ))
+@@ -344,7 +361,7 @@ theorem exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : 
+     refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hA0)
+     exact Real.rpow_le_rpow_of_nonpos (by linarith [Set.mem_Ici.1 ha]) (by linarith)
+       (by linarith [Nat.cast_nonneg (α := ℝ) n])
+-  -- Pointwise majorization `‖φ z‖ₑ ≤ ρ ‖z‖` via the `(0, 0)` and `(n+1, 0)` Schwartz seminorms.
++  -- Pointwise majorization `‖φ z‖ₑ ≤ ρ ‖z‖` via the `(0, 0)` and `(n + 1, 0)` seminorms.
+   have hρ_bound : ∀ z : E, ‖φ z‖ₑ ≤ ρ ‖z‖ := fun z => by
+     rw [← ofReal_norm]
+     refine ENNReal.ofReal_le_ofReal ?_
+@@ -366,6 +383,7 @@ theorem exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : 
+           mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
+       _ = 2 ^ (n + 1) * (‖φ z‖ + ‖z‖ ^ (n + 1) * ‖φ z‖) := by ring
+       _ ≤ A := by dsimp only [A]; gcongr
++  -- Integrability of `(1 + ‖z‖)^{-(n + 1)}` gives finite mass for `ρ`, hence for its shift.
+   have hmass : ∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞ := by
+     have hint : Integrable (fun z : E => A * (1 + ‖z‖) ^ (-(n + 1 : ℝ))) μ :=
+       (integrable_one_add_norm (μ := μ) (r := (n + 1 : ℝ)) (by simp [n])).const_mul A
+@@ -373,61 +391,90 @@ theorem exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : 
+       mul_nonneg hA0 (Real.rpow_nonneg (by positivity) _))).1 hint.hasFiniteIntegral |>.ne
+   refine ⟨∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ,
+     lintegral_comp_max_sub_zero_ne_top hρ_anti ENNReal.ofReal_ne_top hmass α,
+-    fun hf x => iSup_eNorm_convolution_dilation_le_of_dist_lt hρ_anti
+-      (Eventually.of_forall hρ_bound) hf x α⟩
++    fun hf x => ?_⟩
++  have hdk (t : ℝ) : dilationKernel t (φ : E → ℂ) =
++      fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z) := funext (dilationKernel_def t φ)
++  simpa only [nontangentialSmoothMaximalFunction, hdk] using
++    iSup_eNorm_convolution_dilation_le_of_dist_lt hρ_anti
++      (Eventually.of_forall hρ_bound) hf x α
+ 
+ /-- **Dilation covariance of `smoothMaximalFunction`.** -/
+-theorem smoothMaximalFunction_dilationKernel (φ : 𝓢(E, ℂ)) (f : E → ℂ) {s : ℝ} (hs : 0 < s)
+-    (x : E) :
++theorem smoothMaximalFunction_dilationKernel (φ f : E → ℂ) {s : ℝ} (hs : 0 < s) (x : E) :
+     smoothMaximalFunction μ φ (dilationKernel s f) x =
+       ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ * smoothMaximalFunction μ φ f (s⁻¹ • x) := by
+-  simp only [smoothMaximalFunction, ENNReal.mul_iSup]
+-  refine le_antisymm (iSup_le fun t => ?_) (iSup_le fun u => ?_)
+-  · rw [convolution_dilationKernel_dilationKernel φ f hs x, eNorm_smul,
+-      Real.eNorm_of_nonneg (by positivity)]
+-    exact le_iSup_of_le ⟨t.val / s, div_pos t.property hs⟩ le_rfl
+-  · refine le_iSup_of_le ⟨u.val * s, mul_pos u.property hs⟩ ?_
++  have hs_pow : 0 < (s ^ finrank ℝ E)⁻¹ := by positivity
++  apply le_antisymm
++  · refine iSup_le fun t => ?_
+     rw [convolution_dilationKernel_dilationKernel φ f hs x, eNorm_smul,
+-      Real.eNorm_of_nonneg (by positivity), mul_div_cancel_right₀ _ hs.ne']
++      ← ofReal_norm, Real.norm_of_nonneg hs_pow.le]
++    exact mul_le_mul_right
++      (eNorm_convolution_dilationKernel_le_smoothMaximalFunction φ f (div_pos t.property hs) _) _
++  · rw [smoothMaximalFunction, ENNReal.mul_iSup]
++    refine iSup_le fun u => ?_
++    have hus : 0 < u.val * s := mul_pos u.property hs
++    have heq : (dilationKernel (u.val * s) φ ⋆[lsmul ℂ ℂ, μ] dilationKernel s f) x =
++        ((s ^ finrank ℝ E)⁻¹ : ℝ) •
++          (dilationKernel u.val φ ⋆[lsmul ℂ ℂ, μ] f) (s⁻¹ • x) := by
++      rw [convolution_dilationKernel_dilationKernel φ f hs x, mul_div_cancel_right₀ _ hs.ne']
++    have hnorm : ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ *
++        ‖(dilationKernel u.val φ ⋆[lsmul ℂ ℂ, μ] f) (s⁻¹ • x)‖ₑ =
++        ‖(dilationKernel (u.val * s) φ ⋆[lsmul ℂ ℂ, μ] dilationKernel s f) x‖ₑ := by
++      rw [heq, eNorm_smul, Real.eNorm_of_nonneg hs_pow.le]
++    rw [hnorm]
++    exact eNorm_convolution_dilationKernel_le_smoothMaximalFunction φ (dilationKernel s f) hus x
+ 
+ /-- **Dilation covariance of `nontangentialSmoothMaximalFunction`.** -/
+-theorem nontangentialSmoothMaximalFunction_dilationKernel (α : ℝ) (φ : 𝓢(E, ℂ)) (f : E → ℂ)
+-    {s : ℝ} (hs : 0 < s) (x : E) :
++theorem nontangentialSmoothMaximalFunction_dilationKernel (α : ℝ) (φ f : E → ℂ) {s : ℝ}
++    (hs : 0 < s) (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ (dilationKernel s f) x =
+       ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ *
+         nontangentialSmoothMaximalFunction μ α φ f (s⁻¹ • x) := by
+-  simp only [nontangentialSmoothMaximalFunction, ENNReal.mul_iSup]
+-  have hdist : ∀ y : E, dist (s⁻¹ • y) (s⁻¹ • x) = s⁻¹ * dist y x := fun y => by
+-    rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hs.le)]
+-  refine le_antisymm (iSup₂_le fun t y => ?_) (iSup₂_le fun u z => ?_)
+-  · rw [convolution_dilationKernel_dilationKernel φ f hs y.val, eNorm_smul,
+-      Real.eNorm_of_nonneg (by positivity)]
+-    have hy' : dist (s⁻¹ • y.val) (s⁻¹ • x) < α * (t.val / s) := by
+-      rw [hdist, ← mul_div_assoc, div_eq_mul_inv, mul_comm (α * t.val)]
++  have hs_pow : 0 < (s ^ finrank ℝ E)⁻¹ := by positivity
++  apply le_antisymm
++  · refine iSup₂_le fun t y => ?_
++    rw [convolution_dilationKernel_dilationKernel φ f hs y.val, eNorm_smul,
++      ← ofReal_norm, Real.norm_of_nonneg hs_pow.le]
++    have hdist : dist (s⁻¹ • y.val) (s⁻¹ • x) < α * (t.val / s) := by
++      rw [dist_smul₀, Real.norm_of_nonneg (inv_nonneg.2 hs.le),
++        show α * (t.val / s) = s⁻¹ * (α * t.val) by ring]
+       exact mul_lt_mul_of_pos_left y.property (inv_pos.2 hs)
+-    exact le_iSup₂_of_le ⟨t.val / s, div_pos t.property hs⟩ ⟨s⁻¹ • y.val, hy'⟩ le_rfl
+-  · have hz' : dist (s • z.val) x < α * (u.val * s) := by
+-      have h1 : dist z.val (s⁻¹ • x) = s⁻¹ * dist (s • z.val) x := by
+-        rw [← hdist, inv_smul_smul₀ hs.ne']
+-      have h2 := mul_lt_mul_of_pos_left (h1 ▸ z.property) hs
+-      rw [← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul] at h2
+-      linarith
+-    refine le_iSup₂_of_le ⟨u.val * s, mul_pos u.property hs⟩ ⟨s • z.val, hz'⟩ ?_
+-    rw [convolution_dilationKernel_dilationKernel φ f hs (s • z.val), eNorm_smul,
+-      Real.eNorm_of_nonneg (by positivity), mul_div_cancel_right₀ _ hs.ne',
+-      inv_smul_smul₀ hs.ne']
++    exact mul_le_mul_right
++      (eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction φ f
++        (div_pos t.property hs) hdist) _
++  · rw [nontangentialSmoothMaximalFunction, ENNReal.mul_iSup]
++    refine iSup_le fun u => ?_
++    rw [ENNReal.mul_iSup]
++    refine iSup_le fun w => ?_
++    have hus : 0 < u.val * s := mul_pos u.property hs
++    have hdist : dist (s • w.val) x < α * (u.val * s) := by
++      have h1 : dist (s • w.val) x = s * dist w.val (s⁻¹ • x) := by
++        calc dist (s • w.val) x = dist (s • w.val) (s • (s⁻¹ • x)) := by
++              rw [smul_inv_smul₀ hs.ne']
++          _ = s * dist w.val (s⁻¹ • x) := by rw [dist_smul₀, Real.norm_of_nonneg hs.le]
++      rw [h1, show α * (u.val * s) = s * (α * u.val) by ring]
++      exact mul_lt_mul_of_pos_left w.property hs
++    have heq : (dilationKernel (u.val * s) φ ⋆[lsmul ℂ ℂ, μ] dilationKernel s f) (s • w.val) =
++        ((s ^ finrank ℝ E)⁻¹ : ℝ) •
++          (dilationKernel u.val φ ⋆[lsmul ℂ ℂ, μ] f) w.val := by
++      rw [convolution_dilationKernel_dilationKernel φ f hs (s • w.val),
++        mul_div_cancel_right₀ _ hs.ne', inv_smul_smul₀ hs.ne']
++    have hnorm : ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ *
++        ‖(dilationKernel u.val φ ⋆[lsmul ℂ ℂ, μ] f) w.val‖ₑ =
++        ‖(dilationKernel (u.val * s) φ ⋆[lsmul ℂ ℂ, μ] dilationKernel s f) (s • w.val)‖ₑ := by
++      rw [heq, eNorm_smul, Real.eNorm_of_nonneg hs_pow.le]
++    rw [hnorm]
++    exact eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction φ
++      (dilationKernel s f) hus hdist
+ 
+ /-- **Dilation covariance of `grandMaximalFunction`.** -/
+ theorem grandMaximalFunction_dilationKernel (N : ℕ) (f : E → ℂ) {s : ℝ} (hs : 0 < s) (x : E) :
+     grandMaximalFunction μ N (dilationKernel s f) x =
+       ENNReal.ofReal (s ^ finrank ℝ E)⁻¹ * grandMaximalFunction μ N f (s⁻¹ • x) := by
+-  simp only [grandMaximalFunction, ENNReal.mul_iSup]
+-  congr 1; ext φ; congr 1; ext _
+-  exact nontangentialSmoothMaximalFunction_dilationKernel 1 φ f hs x
++  simp only [grandMaximalFunction, nontangentialSmoothMaximalFunction_dilationKernel 1 _ f hs x,
++    ENNReal.mul_iSup]
+ 
+ /-- **`L¹`-dilation invariance of `smoothMaximalFunction`.** -/
+-theorem lintegral_smoothMaximalFunction_dilationKernel (φ : 𝓢(E, ℂ)) (f : E → ℂ) {s : ℝ}
+-    (hs : 0 < s) :
++theorem lintegral_smoothMaximalFunction_dilationKernel (φ f : E → ℂ) {s : ℝ} (hs : 0 < s) :
+     ∫⁻ x, smoothMaximalFunction μ φ (dilationKernel s f) x ∂μ =
+       ∫⁻ x, smoothMaximalFunction μ φ f x ∂μ := by
+   simp_rw [smoothMaximalFunction_dilationKernel φ f hs]
+@@ -446,134 +493,95 @@ theorem lintegral_grandMaximalFunction_dilationKernel (N : ℕ) (f : E → ℂ)
+     ← ENNReal.ofReal_mul (by positivity), abs_of_pos (by positivity),
+     inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
+ 
+-/-- Pointwise convergence of convolutions `(k ⋆ f_j) y → (k ⋆ f) y` when `k` is bounded and
+-`f_j → f` in `L¹(μ)`. -/
+-private theorem tendsto_eNorm_convolution_of_tendsto_lintegral {k : E → ℂ} {M : ℝ}
+-    (hk_meas : AEStronglyMeasurable k μ) (hk : ∀ z, ‖k z‖ ≤ M)
++/-- `smoothMaximalFunction` is lower semicontinuous for a continuous bounded kernel `φ` and
++an integrable function `f`. -/
++theorem lowerSemicontinuous_smoothMaximalFunction {φ : E → ℂ} {M : ℝ} (hφ_cont : Continuous φ)
++    (hφ_bd : ∀ z, ‖φ z‖ ≤ M) {f : E → ℂ} (hf : Integrable f μ) :
++    LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
++  refine lowerSemicontinuous_iSup fun t => ?_
++  have htpos := t.property
++  have hcont : Continuous (dilationKernel t.val φ) := by
++    rw [show dilationKernel t.val φ = fun z => (t.val ^ finrank ℝ E)⁻¹ • φ (t.val⁻¹ • z) from
++      funext (dilationKernel_def t.val φ)]
++    exact (hφ_cont.comp (continuous_const_smul t.val⁻¹)).const_smul ((t.val ^ finrank ℝ E)⁻¹ : ℝ)
++  have hbd : ∀ z, ‖dilationKernel t.val φ z‖ ≤ (t.val ^ finrank ℝ E)⁻¹ * M := fun z => by
++    rw [dilationKernel_def, norm_smul,
++      Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg htpos.le _))]
++    exact mul_le_mul_of_nonneg_left (hφ_bd _) (by positivity)
++  exact (continuous_eNorm.comp
++    (continuous_convolution_of_continuous_norm_le_of_integrable (lsmul ℂ ℂ) hcont hbd hf))
++    |>.lowerSemicontinuous
++
++/-- `smoothMaximalFunction` is Borel measurable for a continuous bounded kernel `φ` and
++an integrable function `f`. -/
++theorem measurable_smoothMaximalFunction {φ : E → ℂ} {M : ℝ} (hφ_cont : Continuous φ)
++    (hφ_bd : ∀ z, ‖φ z‖ ≤ M) {f : E → ℂ} (hf : Integrable f μ) :
++    Measurable (smoothMaximalFunction μ φ f) :=
++  (lowerSemicontinuous_smoothMaximalFunction hφ_cont hφ_bd hf).measurable
++
++/-- **Pointwise lower semicontinuity of `smoothMaximalFunction`** under `L¹` convergence for
++any essentially bounded kernel `φ`. -/
++theorem smoothMaximalFunction_le_liminf {φ : E → ℂ} {M : ℝ}
++    (hφ_meas : AEStronglyMeasurable φ μ) (hφ_bd : ∀ᵐ z ∂μ, ‖φ z‖ ≤ M)
+     {f : ℕ → E → ℂ} {g : E → ℂ} (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+-    (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) (y : E) :
+-    Tendsto (fun j => ‖(k ⋆[lsmul ℂ ℂ, μ] f j) y‖ₑ) atTop (nhds ‖(k ⋆[lsmul ℂ ℂ, μ] g) y‖ₑ) := by
+-  have hk_enorm : ∀ z, ‖k z‖ₑ ≤ ENNReal.ofReal M := fun z => by
+-    rw [← eNorm_norm, Real.eNorm_of_nonneg (norm_nonneg _)]; exact ENNReal.ofReal_le_ofReal (hk z)
+-  have hconv_ex : ∀ h : E → ℂ, Integrable h μ → ConvolutionExistsAt k h y (lsmul ℂ ℂ) μ := by
+-    intro h hh
+-    refine ⟨hk_meas.convolution_integrand_snd _ hh.aestronglyMeasurable y, ?_⟩
+-    have hbound : ∫⁻ z, ‖(lsmul ℂ ℂ (k z)) (h (y - z))‖ₑ ∂μ ≤
+-        ENNReal.ofReal M * ∫⁻ z, ‖h z‖ₑ ∂μ := by
+-      calc ∫⁻ z, ‖(lsmul ℂ ℂ (k z)) (h (y - z))‖ₑ ∂μ
+-          = ∫⁻ z, ‖k z‖ₑ * ‖h (y - z)‖ₑ ∂μ := by simp
+-        _ ≤ ∫⁻ z, ENNReal.ofReal M * ‖h (y - z)‖ₑ ∂μ :=
+-            lintegral_mono fun z => mul_le_mul_left (hk_enorm z) _
+-        _ = ENNReal.ofReal M * ∫⁻ z, ‖h (y - z)‖ₑ ∂μ :=
+-            lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+-        _ = ENNReal.ofReal M * ∫⁻ z, ‖h z‖ₑ ∂μ := by
+-            rw [lintegral_sub_left_eq_self (fun z => ‖h z‖ₑ) y]
+-    exact lt_of_le_of_lt hbound (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh.2)
+-  -- Bound `‖(k ⋆ f j) y - (k ⋆ g) y‖ₑ ≤ M * ∫⁻ ‖f j - g‖ₑ → 0`.
+-  have hdiff : Tendsto (fun j => ‖(k ⋆[lsmul ℂ ℂ, μ] f j) y - (k ⋆[lsmul ℂ ℂ, μ] g) y‖ₑ)
+-      atTop (nhds 0) := by
+-    have hmul : Tendsto (fun j => ENNReal.ofReal M * ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0) := by
+-      simpa using ENNReal.Tendsto.const_mul (a := ENNReal.ofReal M) htend
+-        (Or.inr ENNReal.ofReal_ne_top)
+-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul
+-      (fun _ => zero_le) fun j => ?_
+-    rw [convolution_def, convolution_def, ← integral_sub (hconv_ex (f j) (hf j)) (hconv_ex g hg)]
+-    calc ‖∫ z, ((lsmul ℂ ℂ (k z)) (f j (y - z)) - (lsmul ℂ ℂ (k z)) (g (y - z))) ∂μ‖ₑ
+-        ≤ ∫⁻ z, ‖(lsmul ℂ ℂ (k z)) (f j (y - z)) - (lsmul ℂ ℂ (k z)) (g (y - z))‖ₑ ∂μ :=
+-          eNorm_integral_le_lintegral_eNorm _
+-      _ = ∫⁻ z, ‖k z‖ₑ * ‖f j (y - z) - g (y - z)‖ₑ ∂μ := by simp [← mul_sub]
+-      _ ≤ ∫⁻ z, ENNReal.ofReal M * ‖f j (y - z) - g (y - z)‖ₑ ∂μ :=
+-          lintegral_mono fun z => mul_le_mul_left (hk_enorm z) _
+-      _ = ENNReal.ofReal M * ∫⁻ z, ‖f j (y - z) - g (y - z)‖ₑ ∂μ :=
+-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+-      _ = ENNReal.ofReal M * ∫⁻ z, ‖f j z - g z‖ₑ ∂μ := by
+-          rw [lintegral_sub_left_eq_self (fun z => ‖f j z - g z‖ₑ) y]
+-  have hnorm_tend : Tendsto (fun j => (k ⋆[lsmul ℂ ℂ, μ] f j) y) atTop
+-      (nhds ((k ⋆[lsmul ℂ ℂ, μ] g) y)) := by
+-    rw [Metric.tendsto_atTop]
+-    intro ε hε
+-    have hev := (ENNReal.tendsto_nhds_zero.1 hdiff) (ENNReal.ofReal (ε / 2))
+-      (ENNReal.ofReal_pos.2 (half_pos hε))
+-    rw [Filter.eventually_atTop] at hev
+-    obtain ⟨J, hJ⟩ := hev
+-    refine ⟨J, fun j hj => ?_⟩
+-    rw [dist_eq_norm]
+-    have hle := hJ j hj
+-    rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (half_pos hε).le] at hle
+-    linarith
+-  exact (continuous_eNorm.tendsto _).comp hnorm_tend
+-
+-/-- **Pointwise lower semicontinuity of `smoothMaximalFunction`** under `L¹` convergence. -/
+-theorem smoothMaximalFunction_le_liminf (φ : 𝓢(E, ℂ)) {f : ℕ → E → ℂ} {g : E → ℂ}
+-    (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) (x : E) :
+     smoothMaximalFunction μ φ g x ≤ liminf (fun j => smoothMaximalFunction μ φ (f j) x) atTop := by
+   refine iSup_le fun t => ?_
+-  have htpos := t.property
+-  have hk_meas : AEStronglyMeasurable (dilationKernel t.val (φ : E → ℂ)) μ :=
+-    ((φ.continuous.comp (continuous_const_smul t.val⁻¹)).const_smul _).aestronglyMeasurable
+-  have hk_bd : ∀ z, ‖dilationKernel t.val (φ : E → ℂ) z‖ ≤
+-      (t.val ^ finrank ℝ E)⁻¹ * SchwartzMap.seminorm ℝ 0 0 φ := fun z => by
+-    simp only [dilationKernel, norm_smul,
+-      Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg htpos.le _))]
+-    have h0 := SchwartzMap.norm_pow_mul_le_seminorm ℝ φ 0 (t.val⁻¹ • z)
+-    simp only [pow_zero, one_mul] at h0
+-    exact mul_le_mul_of_nonneg_left h0 (by positivity)
+-  have ht := tendsto_eNorm_convolution_of_tendsto_lintegral hk_meas hk_bd hf hg htend x
++  have ht := tendsto_eNorm_convolution_dilationKernel hφ_meas hφ_bd t.property
++    (Eventually.of_forall hf) hg htend x
+   rw [← ht.liminf_eq]
+-  exact liminf_le_liminf (Eventually.of_forall fun j => le_iSup_of_le t le_rfl)
++  exact liminf_le_liminf (Eventually.of_forall fun j =>
++    eNorm_convolution_dilationKernel_le_smoothMaximalFunction φ (f j) t.property x)
+ 
+ /-- **Pointwise lower semicontinuity of `nontangentialSmoothMaximalFunction`** under `L¹`
+-convergence. -/
+-theorem nontangentialSmoothMaximalFunction_le_liminf (α : ℝ) (φ : 𝓢(E, ℂ)) {f : ℕ → E → ℂ}
+-    {g : E → ℂ} (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
++convergence for any essentially bounded kernel `φ`. -/
++theorem nontangentialSmoothMaximalFunction_le_liminf (α : ℝ) {φ : E → ℂ} {M : ℝ}
++    (hφ_meas : AEStronglyMeasurable φ μ) (hφ_bd : ∀ᵐ z ∂μ, ‖φ z‖ ≤ M)
++    {f : ℕ → E → ℂ} {g : E → ℂ} (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) (x : E) :
+     nontangentialSmoothMaximalFunction μ α φ g x ≤
+       liminf (fun j => nontangentialSmoothMaximalFunction μ α φ (f j) x) atTop := by
+   refine iSup₂_le fun t y => ?_
+-  have htpos := t.property
+-  have hk_meas : AEStronglyMeasurable (dilationKernel t.val (φ : E → ℂ)) μ :=
+-    ((φ.continuous.comp (continuous_const_smul t.val⁻¹)).const_smul _).aestronglyMeasurable
+-  have hk_bd : ∀ z, ‖dilationKernel t.val (φ : E → ℂ) z‖ ≤
+-      (t.val ^ finrank ℝ E)⁻¹ * SchwartzMap.seminorm ℝ 0 0 φ := fun z => by
+-    simp only [dilationKernel, norm_smul,
+-      Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg htpos.le _))]
+-    have h0 := SchwartzMap.norm_pow_mul_le_seminorm ℝ φ 0 (t.val⁻¹ • z)
+-    simp only [pow_zero, one_mul] at h0
+-    exact mul_le_mul_of_nonneg_left h0 (by positivity)
+-  have ht := tendsto_eNorm_convolution_of_tendsto_lintegral hk_meas hk_bd hf hg htend y.val
++  have ht := tendsto_eNorm_convolution_dilationKernel hφ_meas hφ_bd t.property
++    (Eventually.of_forall hf) hg htend y.val
+   rw [← ht.liminf_eq]
+-  exact liminf_le_liminf (Eventually.of_forall fun j => le_iSup₂_of_le t y le_rfl)
++  exact liminf_le_liminf (Eventually.of_forall fun j =>
++    eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction φ (f j)
++      t.property y.property)
+ 
+ /-- **Pointwise lower semicontinuity of `grandMaximalFunction`** under `L¹` convergence. -/
+ theorem grandMaximalFunction_le_liminf (N : ℕ) {f : ℕ → E → ℂ} {g : E → ℂ}
+     (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) (x : E) :
+     grandMaximalFunction μ N g x ≤ liminf (fun j => grandMaximalFunction μ N (f j) x) atTop :=
+-  iSup₂_le fun φ hφ =>
+-    (nontangentialSmoothMaximalFunction_le_liminf 1 φ hf hg htend x).trans
+-      (liminf_le_liminf (Eventually.of_forall fun j =>
+-        le_biSup (fun ψ => nontangentialSmoothMaximalFunction μ 1 ψ (f j) x) hφ))
++  iSup₂_le fun φ hφ => by
++    have hbd : ∀ᵐ z ∂μ, ‖φ z‖ ≤ SchwartzMap.seminorm ℝ 0 0 φ := Eventually.of_forall fun z => by
++      simpa only [pow_zero, one_mul] using SchwartzMap.norm_pow_mul_le_seminorm ℝ φ 0 z
++    exact (nontangentialSmoothMaximalFunction_le_liminf 1 φ.continuous.aestronglyMeasurable hbd
++      hf hg htend x).trans (liminf_le_liminf (Eventually.of_forall fun j =>
++        nontangentialSmoothMaximalFunction_le_grandMaximalFunction hφ (f j) x))
+ 
+-/-- **`L¹` lower semicontinuity of `smoothMaximalFunction`** via Fatou's lemma (§3.3). -/
+-theorem lintegral_smoothMaximalFunction_le_liminf (φ : 𝓢(E, ℂ)) {f : ℕ → E → ℂ} {g : E → ℂ}
++/-- **`L¹` lower semicontinuity of `smoothMaximalFunction`** via Fatou's lemma. -/
++theorem lintegral_smoothMaximalFunction_le_liminf {φ : E → ℂ} {M : ℝ} (hφ_cont : Continuous φ)
++    (hφ_bd : ∀ z, ‖φ z‖ ≤ M) {f : ℕ → E → ℂ} {g : E → ℂ}
+     (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+-    (hmeas : ∀ j, AEMeasurable (smoothMaximalFunction μ φ (f j)) μ)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) :
+     ∫⁻ x, smoothMaximalFunction μ φ g x ∂μ ≤
+       liminf (fun j => ∫⁻ x, smoothMaximalFunction μ φ (f j) x ∂μ) atTop :=
+-  (lintegral_mono fun x => smoothMaximalFunction_le_liminf φ hf hg htend x).trans
+-    (lintegral_liminf_le' hmeas)
++  (lintegral_mono fun x =>
++    smoothMaximalFunction_le_liminf hφ_cont.aestronglyMeasurable (Eventually.of_forall hφ_bd)
++      hf hg htend x).trans
++    (lintegral_liminf_le' fun j =>
++      (measurable_smoothMaximalFunction hφ_cont hφ_bd (hf j)).aemeasurable)
+ 
+-/-- **`L¹` lower semicontinuity of `grandMaximalFunction`** via Fatou's lemma (§3.3). -/
++/-- **`L¹` lower semicontinuity of `grandMaximalFunction`** via Fatou's lemma. -/
+ theorem lintegral_grandMaximalFunction_le_liminf (N : ℕ) {f : ℕ → E → ℂ} {g : E → ℂ}
+     (hf : ∀ j, Integrable (f j) μ) (hg : Integrable g μ)
+-    (hmeas : ∀ j, AEMeasurable (grandMaximalFunction μ N (f j)) μ)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂μ) atTop (nhds 0)) :
+     ∫⁻ x, grandMaximalFunction μ N g x ∂μ ≤
+       liminf (fun j => ∫⁻ x, grandMaximalFunction μ N (f j) x ∂μ) atTop :=
+   (lintegral_mono fun x => grandMaximalFunction_le_liminf N hf hg htend x).trans
+-    (lintegral_liminf_le' hmeas)
++    (lintegral_liminf_le' fun j => (measurable_grandMaximalFunction N (f j)).aemeasurable)
+ 
+ end SmoothAndGrandHaar
+ 
+@@ -593,67 +601,95 @@ theorem euclideanPoissonKernel_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
+       ((2 * ((n + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹ *
+         (1 + ‖x‖ ^ 2) ^ (-((n + 1 : ℝ) / 2)) : ℝ) : ℂ) := (rfl)
+ 
++/-- The Euclidean Poisson kernel is continuous. -/
++theorem continuous_euclideanPoissonKernel (n : ℕ) : Continuous (euclideanPoissonKernel n) := by
++  refine Complex.continuous_ofReal.comp (continuous_const.mul ?_)
++  exact (continuous_const.add (continuous_norm.pow 2)).rpow_const fun z =>
++    Or.inl (by positivity : (0 : ℝ) < 1 + ‖z‖ ^ 2).ne'
++
++/-- The Euclidean Poisson kernel is uniformly bounded by its value at `0`. -/
++theorem norm_euclideanPoissonKernel_le (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
++    ‖euclideanPoissonKernel n x‖ ≤
++      2 * ((n + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹ := by
++  rw [euclideanPoissonKernel_def, Complex.norm_real,
++    Real.norm_of_nonneg (mul_nonneg (by positivity) (Real.rpow_nonneg (by positivity) _))]
++  have hle : (1 + ‖x‖ ^ 2) ^ (-((n + 1 : ℝ) / 2)) ≤ 1 :=
++    Real.rpow_le_one_of_one_le_of_nonpos (by linarith [sq_nonneg ‖x‖])
++      (by linarith [Nat.cast_nonneg (α := ℝ) n])
++  nlinarith [show (0 : ℝ) ≤ 2 * ((n + 1 : ℝ) *
++    volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹ by positivity]
++
+ /-- The **Poisson maximal function** `P^* f x = ⨆ t > 0, ‖(P_t ⋆ f) x‖ₑ` on
+ `EuclideanSpace ℝ (Fin n)`. -/
+ def poissonMaximalFunction (f : EuclideanSpace ℝ (Fin n) → ℂ)
+     (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
+-  ⨆ t : {t : ℝ // 0 < t},
+-    ‖(dilationKernel t.val (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) x‖ₑ
++  smoothMaximalFunction volume (euclideanPoissonKernel n) f x
+ 
+-/-- Definition of `poissonMaximalFunction`. -/
++/-- `poissonMaximalFunction` is `smoothMaximalFunction` specialized to
++`euclideanPoissonKernel n`. -/
+ theorem poissonMaximalFunction_def (f : EuclideanSpace ℝ (Fin n) → ℂ)
+     (x : EuclideanSpace ℝ (Fin n)) :
+     poissonMaximalFunction f x =
+-      ⨆ t : {t : ℝ // 0 < t},
+-        ‖(dilationKernel t.val (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) x‖ₑ := (rfl)
++      smoothMaximalFunction volume (euclideanPoissonKernel n) f x := (rfl)
++
++/-- Every admissible Poisson convolution is bounded by `poissonMaximalFunction`. -/
++theorem eNorm_convolution_dilationKernel_le_poissonMaximalFunction
++    (f : EuclideanSpace ℝ (Fin n) → ℂ) {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin n)) :
++    ‖(dilationKernel t (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) x‖ₑ ≤
++      poissonMaximalFunction f x :=
++  eNorm_convolution_dilationKernel_le_smoothMaximalFunction (euclideanPoissonKernel n) f ht x
++
++/-- Upper-bound characterization of `poissonMaximalFunction`. -/
++theorem poissonMaximalFunction_le_iff {f : EuclideanSpace ℝ (Fin n) → ℂ}
++    {x : EuclideanSpace ℝ (Fin n)} {C : ℝ≥0∞} :
++    poissonMaximalFunction f x ≤ C ↔
++      ∀ t : ℝ, 0 < t →
++        ‖(dilationKernel t (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) x‖ₑ ≤ C :=
++  smoothMaximalFunction_le_iff
+ 
+ /-- The **nontangential Poisson maximal function** of aperture `α` on
+ `EuclideanSpace ℝ (Fin n)`. -/
+ def nontangentialPoissonMaximalFunction (α : ℝ) (f : EuclideanSpace ℝ (Fin n) → ℂ)
+     (x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
+-  ⨆ (t : {t : ℝ // 0 < t}) (y : {y : EuclideanSpace ℝ (Fin n) // dist y x < α * t.val}),
+-    ‖(dilationKernel t.val (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) y.val‖ₑ
++  nontangentialSmoothMaximalFunction volume α (euclideanPoissonKernel n) f x
+ 
+-/-- Definition of `nontangentialPoissonMaximalFunction`. -/
++/-- `nontangentialPoissonMaximalFunction` is `nontangentialSmoothMaximalFunction` specialized
++to `euclideanPoissonKernel n`. -/
+ theorem nontangentialPoissonMaximalFunction_def (α : ℝ) (f : EuclideanSpace ℝ (Fin n) → ℂ)
+     (x : EuclideanSpace ℝ (Fin n)) :
+     nontangentialPoissonMaximalFunction α f x =
+-      ⨆ (t : {t : ℝ // 0 < t}) (y : {y : EuclideanSpace ℝ (Fin n) // dist y x < α * t.val}),
+-        ‖(dilationKernel t.val (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) y.val‖ₑ := (rfl)
+-
+-/-- The Poisson maximal function of `0` is `0`. -/
+-@[simp]
+-theorem poissonMaximalFunction_zero (x : EuclideanSpace ℝ (Fin n)) :
+-    poissonMaximalFunction (0 : EuclideanSpace ℝ (Fin n) → ℂ) x = 0 := by
+-  simp [poissonMaximalFunction]
+-
+-/-- The nontangential Poisson maximal function of `0` is `0`. -/
+-@[simp]
+-theorem nontangentialPoissonMaximalFunction_zero (α : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+-    nontangentialPoissonMaximalFunction α (0 : EuclideanSpace ℝ (Fin n) → ℂ) x = 0 := by
+-  simp [nontangentialPoissonMaximalFunction]
+-
+-/-- Positive homogeneity of `poissonMaximalFunction`. -/
+-@[simp]
+-theorem poissonMaximalFunction_smul (c : ℂ) (f : EuclideanSpace ℝ (Fin n) → ℂ)
+-    (x : EuclideanSpace ℝ (Fin n)) :
+-    poissonMaximalFunction (c • f) x = ‖c‖ₑ * poissonMaximalFunction f x := by
+-  simp only [poissonMaximalFunction, convolution_smul, Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
+-
+-/-- Positive homogeneity of `nontangentialPoissonMaximalFunction`. -/
+-theorem nontangentialPoissonMaximalFunction_smul (α : ℝ) (c : ℂ)
+-    (f : EuclideanSpace ℝ (Fin n) → ℂ) (x : EuclideanSpace ℝ (Fin n)) :
+-    nontangentialPoissonMaximalFunction α (c • f) x =
+-      ‖c‖ₑ * nontangentialPoissonMaximalFunction α f x := by
+-  simp only [nontangentialPoissonMaximalFunction, convolution_smul, Pi.smul_apply, eNorm_smul,
+-    ENNReal.mul_iSup]
+-
+-/-- The radial Poisson maximal function is bounded by the nontangential Poisson maximal function
+-for every positive aperture `α > 0`. -/
+-theorem poissonMaximalFunction_le_nontangential {α : ℝ} (hα : 0 < α)
+-    (f : EuclideanSpace ℝ (Fin n) → ℂ) (x : EuclideanSpace ℝ (Fin n)) :
+-    poissonMaximalFunction f x ≤ nontangentialPoissonMaximalFunction α f x :=
+-  iSup_mono fun t => le_iSup_of_le ⟨x, by rw [dist_self]; exact mul_pos hα t.property⟩ le_rfl
++      nontangentialSmoothMaximalFunction volume α (euclideanPoissonKernel n) f x := (rfl)
++
++/-- Every admissible nontangential Poisson convolution is bounded by
++`nontangentialPoissonMaximalFunction`. -/
++theorem eNorm_convolution_dilationKernel_le_nontangentialPoissonMaximalFunction {α : ℝ}
++    (f : EuclideanSpace ℝ (Fin n) → ℂ) {t : ℝ} (ht : 0 < t)
++    {x y : EuclideanSpace ℝ (Fin n)} (hy : dist y x < α * t) :
++    ‖(dilationKernel t (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) y‖ₑ ≤
++      nontangentialPoissonMaximalFunction α f x :=
++  eNorm_convolution_dilationKernel_le_nontangentialSmoothMaximalFunction
++    (euclideanPoissonKernel n) f ht hy
++
++/-- Upper-bound characterization of `nontangentialPoissonMaximalFunction`. -/
++theorem nontangentialPoissonMaximalFunction_le_iff {α : ℝ} {f : EuclideanSpace ℝ (Fin n) → ℂ}
++    {x : EuclideanSpace ℝ (Fin n)} {C : ℝ≥0∞} :
++    nontangentialPoissonMaximalFunction α f x ≤ C ↔
++      ∀ t : ℝ, 0 < t → ∀ y : EuclideanSpace ℝ (Fin n), dist y x < α * t →
++        ‖(dilationKernel t (euclideanPoissonKernel n) ⋆[lsmul ℂ ℂ, volume] f) y‖ₑ ≤ C :=
++  nontangentialSmoothMaximalFunction_le_iff
++
++/-- `poissonMaximalFunction` is lower semicontinuous for any integrable `f`. -/
++theorem lowerSemicontinuous_poissonMaximalFunction {f : EuclideanSpace ℝ (Fin n) → ℂ}
++    (hf : Integrable f volume) :
++    LowerSemicontinuous (poissonMaximalFunction f) :=
++  lowerSemicontinuous_smoothMaximalFunction (continuous_euclideanPoissonKernel n)
++    (norm_euclideanPoissonKernel_le n) hf
++
++/-- `poissonMaximalFunction` is Borel measurable for any integrable `f`. -/
++theorem measurable_poissonMaximalFunction {f : EuclideanSpace ℝ (Fin n) → ℂ}
++    (hf : Integrable f volume) :
++    Measurable (poissonMaximalFunction f) :=
++  (lowerSemicontinuous_poissonMaximalFunction hf).measurable
+ 
+ /-- **Hardy–Littlewood majorization for the nontangential Poisson maximal function.** -/
+ theorem exists_nontangentialPoissonMaximalFunction_le_mul_maximalFunction (n : ℕ) (α : ℝ) :
+@@ -686,211 +722,129 @@ theorem exists_nontangentialPoissonMaximalFunction_le_mul_maximalFunction (n : 
+       mul_nonneg hc0 (Real.rpow_nonneg (by positivity) _))).1 hint.hasFiniteIntegral |>.ne
+   refine ⟨∫⁻ z : EuclideanSpace ℝ (Fin n), ρ (max (‖z‖ - α) 0) ∂volume,
+     lintegral_comp_max_sub_zero_ne_top hρ_anti ENNReal.ofReal_ne_top hmass α,
+-    fun hf x => iSup_eNorm_convolution_dilation_le_of_dist_lt hρ_anti
+-      (Eventually.of_forall hρ_bound) hf x α⟩
+-
+-/-- **Dilation covariance of `poissonMaximalFunction`.** -/
+-theorem poissonMaximalFunction_dilationKernel (f : EuclideanSpace ℝ (Fin n) → ℂ) {s : ℝ}
+-    (hs : 0 < s) (x : EuclideanSpace ℝ (Fin n)) :
+-    poissonMaximalFunction (dilationKernel s f) x =
+-      ENNReal.ofReal (s ^ n)⁻¹ * poissonMaximalFunction f (s⁻¹ • x) := by
+-  have hfin : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
+-  simp only [poissonMaximalFunction, ENNReal.mul_iSup]
+-  refine le_antisymm (iSup_le fun t => ?_) (iSup_le fun u => ?_)
+-  · rw [convolution_dilationKernel_dilationKernel (euclideanPoissonKernel n) f hs x, hfin,
+-      eNorm_smul, Real.eNorm_of_nonneg (by positivity)]
+-    exact le_iSup_of_le ⟨t.val / s, div_pos t.property hs⟩ le_rfl
+-  · refine le_iSup_of_le ⟨u.val * s, mul_pos u.property hs⟩ ?_
+-    rw [convolution_dilationKernel_dilationKernel (euclideanPoissonKernel n) f hs x, hfin,
+-      eNorm_smul, Real.eNorm_of_nonneg (by positivity), mul_div_cancel_right₀ _ hs.ne']
+-
+-/-- **`L¹`-dilation invariance of `poissonMaximalFunction`.** -/
+-theorem lintegral_poissonMaximalFunction_dilationKernel (f : EuclideanSpace ℝ (Fin n) → ℂ)
+-    {s : ℝ} (hs : 0 < s) :
+-    ∫⁻ x, poissonMaximalFunction (dilationKernel s f) x ∂volume =
+-      ∫⁻ x, poissonMaximalFunction f x ∂volume := by
+-  have hfin : finrank ℝ (EuclideanSpace ℝ (Fin n)) = n := finrank_euclideanSpace_fin
+-  simp_rw [poissonMaximalFunction_dilationKernel f hs]
+-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+-    Measure.lintegral_comp_inv_smul volume (poissonMaximalFunction f) hs.ne', hfin, ← mul_assoc,
+-    ← ENNReal.ofReal_mul (by positivity), abs_of_pos (by positivity),
+-    inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one, one_mul]
+-
+-/-- **Pointwise lower semicontinuity of `poissonMaximalFunction`** under `L¹` convergence. -/
+-theorem poissonMaximalFunction_le_liminf {f : ℕ → EuclideanSpace ℝ (Fin n) → ℂ}
+-    {g : EuclideanSpace ℝ (Fin n) → ℂ} (hf : ∀ j, Integrable (f j) volume)
+-    (hg : Integrable g volume)
+-    (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂volume) atTop (nhds 0))
+-    (x : EuclideanSpace ℝ (Fin n)) :
+-    poissonMaximalFunction g x ≤ liminf (fun j => poissonMaximalFunction (f j) x) atTop := by
+-  set c : ℝ := 2 * ((n + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1))⁻¹
+-  have hc0 : 0 ≤ c := by positivity
+-  refine iSup_le fun t => ?_
+-  have htpos := t.property
+-  have hPcont : Continuous (euclideanPoissonKernel n) :=
+-    Complex.continuous_ofReal.comp <| continuous_const.mul <|
+-      (continuous_const.add (continuous_norm.pow 2)).rpow_const fun z =>
+-        Or.inl (by positivity : (0 : ℝ) < 1 + ‖z‖ ^ 2).ne'
+-  have hk_meas : AEStronglyMeasurable (dilationKernel t.val (euclideanPoissonKernel n)) volume :=
+-    ((hPcont.comp (continuous_const_smul t.val⁻¹)).const_smul _).aestronglyMeasurable
+-  have hk_bd : ∀ z, ‖dilationKernel t.val (euclideanPoissonKernel n) z‖ ≤
+-      (t.val ^ finrank ℝ (EuclideanSpace ℝ (Fin n)))⁻¹ * c := fun z => by
+-    rw [dilationKernel, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (pow_nonneg htpos.le _)),
+-      euclideanPoissonKernel_def, Complex.norm_real,
+-      Real.norm_of_nonneg (mul_nonneg hc0 (Real.rpow_nonneg (by positivity) _))]
+-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (pow_nonneg htpos.le _))
+-    have hle1 : (1 + ‖t.val⁻¹ • z‖ ^ 2) ^ (-((n + 1 : ℝ) / 2)) ≤ 1 := by
+-      calc (1 + ‖t.val⁻¹ • z‖ ^ 2) ^ (-((n + 1 : ℝ) / 2))
+-          ≤ (1 : ℝ) ^ (-((n + 1 : ℝ) / 2)) :=
+-            Real.rpow_le_rpow_of_nonpos zero_lt_one (by nlinarith [sq_nonneg ‖t.val⁻¹ • z‖])
+-              (by linarith [Nat.cast_nonneg (α := ℝ) n])
+-        _ = 1 := Real.one_rpow _
+-    exact mul_le_of_le_one_right hc0 hle1
+-  have ht := tendsto_eNorm_convolution_of_tendsto_lintegral hk_meas hk_bd hf hg htend x
+-  rw [← ht.liminf_eq]
+-  exact liminf_le_liminf (Eventually.of_forall fun j => le_iSup_of_le t le_rfl)
+-
+-/-- **`L¹` lower semicontinuity of `poissonMaximalFunction`** via Fatou's lemma (§3.3). -/
++    fun hf x => ?_⟩
++  have hdk (t : ℝ) : dilationKernel t (euclideanPoissonKernel n) =
++      fun z => (t ^ finrank ℝ (EuclideanSpace ℝ (Fin n)))⁻¹ •
++        euclideanPoissonKernel n (t⁻¹ • z) := funext (dilationKernel_def t _)
++  simpa only [nontangentialPoissonMaximalFunction_def, nontangentialSmoothMaximalFunction,
++    hdk] using
++    iSup_eNorm_convolution_dilation_le_of_dist_lt hρ_anti
++      (Eventually.of_forall hρ_bound) hf x α
++
++/-- **`L¹` lower semicontinuity of `poissonMaximalFunction`** via Fatou's lemma. -/
+ theorem lintegral_poissonMaximalFunction_le_liminf {f : ℕ → EuclideanSpace ℝ (Fin n) → ℂ}
+     {g : EuclideanSpace ℝ (Fin n) → ℂ} (hf : ∀ j, Integrable (f j) volume)
+     (hg : Integrable g volume)
+-    (hmeas : ∀ j, AEMeasurable (poissonMaximalFunction (f j)) volume)
+     (htend : Tendsto (fun j => ∫⁻ z, ‖f j z - g z‖ₑ ∂volume) atTop (nhds 0)) :
+     ∫⁻ x, poissonMaximalFunction g x ∂volume ≤
+       liminf (fun j => ∫⁻ x, poissonMaximalFunction (f j) x ∂volume) atTop :=
+-  (lintegral_mono fun x => poissonMaximalFunction_le_liminf hf hg htend x).trans
+-    (lintegral_liminf_le' hmeas)
+-
+-/-- Divergence of `∫⁻_{t ≥ 1} (a * t⁻¹) dt` for `a > 0`. -/
+-private theorem lintegral_Ici_one_mul_inv_eq_top {a : ℝ} (ha : 0 < a) :
+-    ∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (a * t⁻¹) ∂volume = ∞ := by
+-  by_contra hne
+-  have hfin : ∀ N : ℕ, 1 ≤ N → ENNReal.ofReal (a * Real.log N) ≤
+-      ∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (a * t⁻¹) ∂volume := by
+-    intro N hN
+-    have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+-    have hint : IntervalIntegrable (fun t : ℝ => a * t⁻¹) volume 1 N :=
+-      (continuousOn_const.mul (continuousOn_id.inv₀ fun t ht => by
+-        rw [uIcc_of_le hN1] at ht; simp only [id_eq]; linarith [ht.1])).intervalIntegrable
+-    have hval : ∫ t in (1 : ℝ)..N, a * t⁻¹ = a * Real.log N := by
+-      rw [intervalIntegral.integral_const_mul,
+-        integral_inv_of_pos zero_lt_one (lt_of_lt_of_le zero_lt_one hN1), div_one]
+-    rw [← hval, intervalIntegral.integral_of_le hN1,
+-      ofReal_integral_eq_lintegral_ofReal hint.1
+-        (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht =>
+-          mul_nonneg ha.le (inv_nonneg.2 (by linarith [ht.1])))]
+-    exact lintegral_mono_set fun _ ht => ht.1.le
+-  set M : ℝ := (∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (a * t⁻¹) ∂volume).toReal
+-  have hM : ∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (a * t⁻¹) ∂volume = ENNReal.ofReal M :=
+-    (ENNReal.ofReal_toReal hne).symm
+-  obtain ⟨N, hN⟩ := exists_nat_gt (Real.exp (M / a) + 1)
+-  have hN1 : 1 ≤ N := by
+-    have : (1 : ℝ) < N := lt_trans (by linarith [Real.exp_pos (M / a)]) hN
+-    exact_mod_cast this.le
+-  have hle := hfin N hN1
+-  rw [hM, ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg] at hle
+-  have hlog : M / a < Real.log N := by
+-    rw [Real.lt_log_iff_exp_lt (by exact_mod_cast Nat.pos_of_ne_zero (by omega))]
+-    linarith
+-  have : M < a * Real.log N := by
+-    have h1 := mul_lt_mul_of_pos_left hlog ha
+-    rwa [mul_div_cancel₀ _ ha.ne'] at h1
+-  linarith
+-
+-/-- Volume and compactness of the shifted unit interval `{z | (x - z) 0 ∈ [0, 1]}` in `ℝ¹`. -/
+-private theorem volume_and_isCompact_shifted_Icc (x : EuclideanSpace ℝ (Fin 1)) :
+-    volume.real {z : EuclideanSpace ℝ (Fin 1) | (x - z) 0 ∈ Icc (0 : ℝ) 1} = 1 ∧
+-      IsCompact {z : EuclideanSpace ℝ (Fin 1) | (x - z) 0 ∈ Icc (0 : ℝ) 1} := by
+-  set S : Set (EuclideanSpace ℝ (Fin 1)) := {z | (x - z) 0 ∈ Icc (0 : ℝ) 1}
+-  let e : ℝ ≃ᵐ EuclideanSpace ℝ (Fin 1) :=
+-    (MeasurableEquiv.funUnique (Fin 1) ℝ).symm.trans (MeasurableEquiv.toLp 2 (Fin 1 → ℝ))
+-  have hmp : MeasurePreserving e volume volume :=
+-    (PiLp.volume_preserving_toLp (Fin 1)).comp (volume_preserving_funUnique (Fin 1) ℝ).symm
+-  refine ⟨?_, ?_⟩
+-  · have heq : S = e.symm ⁻¹' Icc (x 0 - 1) (x 0) := by
+-      ext z
+-      simp only [S, mem_preimage, mem_ofPred_eq, mem_Icc, e, MeasurableEquiv.trans_symm,
+-        MeasurableEquiv.trans_apply, MeasurableEquiv.symm_symm, MeasurableEquiv.funUnique_apply,
+-        MeasurableEquiv.toLp_symm_apply, PiLp.sub_apply, Fin.default_eq_zero]
+-      exact ⟨fun h => ⟨by linarith, by linarith⟩, fun h => ⟨by linarith, by linarith⟩⟩
+-    rw [Measure.real, heq, hmp.symm.measure_preimage_emb e.symm.measurableEmbedding,
+-      Real.volume_Icc]
+-    simp
+-  · have heq : S = (fun t : ℝ => WithLp.toLp 2 (fun _ : Fin 1 => t)) '' Icc (x 0 - 1) (x 0) := by
+-      ext z
+-      simp only [S, mem_image, mem_ofPred_eq, mem_Icc, PiLp.sub_apply]
+-      constructor
+-      · intro hz
+-        refine ⟨z 0, ⟨by linarith, by linarith⟩, ?_⟩
+-        ext i; fin_cases i; rfl
+-      · rintro ⟨t, ⟨ht1, ht2⟩, rfl⟩
+-        exact ⟨by linarith, by linarith⟩
+-    rw [heq]
+-    exact isCompact_Icc.image
+-      ((PiLp.continuous_toLp 2 (fun _ : Fin 1 => ℝ)).comp (continuous_pi fun _ => continuous_id))
+-
+-/-- Pointwise `1 / x` lower bound for `P^*(1_{[0, 1]})` on `x ≥ 1`. -/
++  lintegral_smoothMaximalFunction_le_liminf (continuous_euclideanPoissonKernel n)
++    (norm_euclideanPoissonKernel_le n) hf hg htend
++
++/-- Rewrite the 1D Poisson convolution `(P_{x 0} ⋆ 1_{[0, 1]}) x` as a real set integral over
++`S = {z | z 0 ∈ [x 0 - 1, x 0]}`. -/
++private theorem convolution_euclideanPoissonKernel_indicator_Icc_eq
++    (x : EuclideanSpace ℝ (Fin 1)) :
++    (dilationKernel (x 0) (euclideanPoissonKernel 1) ⋆[lsmul ℂ ℂ, volume]
++      Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
++        (fun _ => (1 : ℂ))) x =
++      ((∫ z in EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1) ⁻¹' Icc (x 0 - 1) (x 0),
++        (x 0)⁻¹ * (2 * ((1 + 1 : ℝ) *
++          volume.real (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹ *
++          (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-(1 : ℝ))) ∂volume : ℝ) : ℂ) := by
++  set f : EuclideanSpace ℝ (Fin 1) → ℂ :=
++    Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1} (fun _ => (1 : ℂ))
++  set S : Set (EuclideanSpace ℝ (Fin 1)) :=
++    EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1) ⁻¹' Icc (x 0 - 1) (x 0)
++  set c : ℝ := 2 * ((1 + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹
++  let g : EuclideanSpace ℝ (Fin 1) → ℝ := fun z =>
++    (x 0)⁻¹ * (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-(1 : ℝ)))
++  have hS_meas : MeasurableSet S :=
++    measurableSet_Icc.preimage (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.measurable
++  have hS_iff : ∀ z : EuclideanSpace ℝ (Fin 1), z ∈ S ↔ (x - z) 0 ∈ Icc (0 : ℝ) 1 := fun z => by
++    simp only [S, mem_preimage, PiLp.proj_apply, mem_Icc, PiLp.sub_apply]
++    exact ⟨fun ⟨_, _⟩ => ⟨by linarith, by linarith⟩, fun ⟨_, _⟩ => ⟨by linarith, by linarith⟩⟩
++  rw [convolution_def, ← integral_indicator hS_meas]
++  trans (∫ z, ((S.indicator g z : ℝ) : ℂ) ∂volume)
++  swap
++  · exact integral_ofReal
++  congr 1; ext z
++  by_cases hz : z ∈ S
++  · have hf1 : f (x - z) = 1 :=
++      Set.indicator_of_mem (s := {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1})
++        ((hS_iff z).1 hz) _
++    rw [Set.indicator_of_mem hz, lsmul_apply, hf1, smul_eq_mul, mul_one, dilationKernel_def,
++      euclideanPoissonKernel_def, finrank_euclideanSpace_fin, pow_one,
++      Complex.real_smul, ← Complex.ofReal_mul]
++    congr 1
++    simp only [g, c]
++    norm_num
++  · have hf0 : f (x - z) = 0 :=
++      Set.indicator_of_notMem (s := {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1})
++        (mt (hS_iff z).2 hz) _
++    simp [Set.indicator_of_notMem hz, hf0]
++
++/-- Lower bound `P^*(1_{[0, 1]})(x) ≥ (c_1 / 2) * (x 0)⁻¹` for `x 0 ≥ 1` on `ℝ¹`. -/
+ private theorem poissonMaximalFunction_indicator_Icc_ge {x : EuclideanSpace ℝ (Fin 1)}
+     (hx : 1 ≤ x 0) :
+-    ENNReal.ofReal ((2 * ((1 + 1 : ℝ) *
+-      volume.real (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹) / 2 * (x 0)⁻¹) ≤
++    ENNReal.ofReal
++      (2 * ((1 + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹ / 2 *
++        (x 0)⁻¹) ≤
+       poissonMaximalFunction
+         (Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
+           (fun _ => (1 : ℂ))) x := by
+-  set f : EuclideanSpace ℝ (Fin 1) → ℂ :=
+-    Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1} (fun _ => (1 : ℂ))
++  set S : Set (EuclideanSpace ℝ (Fin 1)) :=
++    EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1) ⁻¹' Icc (x 0 - 1) (x 0)
+   set c : ℝ := 2 * ((1 + 1 : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin 2)) 1))⁻¹
++  let g : EuclideanSpace ℝ (Fin 1) → ℝ := fun z =>
++    (x 0)⁻¹ * (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-(1 : ℝ)))
+   have hc0 : 0 ≤ c := by positivity
+   have hxpos : 0 < x 0 := lt_of_lt_of_le zero_lt_one hx
+-  refine le_trans ?_ (le_iSup_of_le ⟨x 0, hxpos⟩ le_rfl)
+-  rw [convolution_def]
+-  -- Evaluate the convolution at scale `t = x 0` on `S = {z | (x - z) 0 ∈ [0, 1]}`.
+-  set S : Set (EuclideanSpace ℝ (Fin 1)) := {z | (x - z) 0 ∈ Icc (0 : ℝ) 1}
+-  obtain ⟨hvolS, hScomp⟩ := volume_and_isCompact_shifted_Icc x
+-  have hre : c / 2 * (x 0)⁻¹ ≤
+-      (∫ z : EuclideanSpace ℝ (Fin 1),
+-        (lsmul ℂ ℂ (dilationKernel (x 0) (euclideanPoissonKernel 1) z))
+-          (f (x - z)) ∂volume).re := by
+-    have hint_eq : ∀ z : EuclideanSpace ℝ (Fin 1),
+-        (lsmul ℂ ℂ (dilationKernel (x 0) (euclideanPoissonKernel 1) z)) (f (x - z)) =
+-          ((S.indicator (fun z => (x 0)⁻¹ *
+-            (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-((1 + 1 : ℝ) / 2)))) z : ℝ) : ℂ) := fun z => by
+-      by_cases hz : z ∈ S
+-      · rw [Set.indicator_of_mem hz]; dsimp only [f]; rw [Set.indicator_of_mem (hz : x - z ∈ _)]
+-        simp [dilationKernel, euclideanPoissonKernel_def, c, Complex.real_smul, Real.rpow_neg_one]
+-      · rw [Set.indicator_of_notMem hz]; dsimp only [f]
+-        rw [Set.indicator_of_notMem (hz : x - z ∉ _), map_zero, Complex.ofReal_zero]
+-    simp_rw [hint_eq]
+-    rw [integral_complex_ofReal, Complex.ofReal_re, integral_indicator hScomp.measurableSet]
+-    have hpt : ∀ z ∈ S, c / 2 * (x 0)⁻¹ ≤
+-        (x 0)⁻¹ * (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-((1 + 1 : ℝ) / 2))) := fun z hz => by
+-      have hxz : 0 ≤ x 0 - z 0 ∧ x 0 - z 0 ≤ 1 := hz
+-      have hnorm : ‖(x 0)⁻¹ • z‖ ≤ 1 := by
+-        rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hxpos.le), EuclideanSpace.norm_eq,
+-          Fin.sum_univ_one, Real.sqrt_sq (norm_nonneg _), Real.norm_eq_abs, inv_mul_le_iff₀ hxpos,
+-          mul_one, abs_le]
+-        exact ⟨by linarith, by linarith⟩
+-      have hpow : (2 : ℝ)⁻¹ ≤ (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-((1 + 1 : ℝ) / 2)) := by
+-        rw [(by norm_num : -((1 + 1 : ℝ) / 2) = -1), Real.rpow_neg_one]
+-        exact inv_anti₀ (by positivity) (by nlinarith [norm_nonneg ((x 0)⁻¹ • z)])
+-      nlinarith [inv_pos.2 hxpos, mul_le_mul_of_nonneg_left hpow hc0]
+-    have hint_S : IntegrableOn (fun z : EuclideanSpace ℝ (Fin 1) =>
+-          (x 0)⁻¹ * (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-((1 + 1 : ℝ) / 2)))) S volume :=
+-      (continuous_const.mul <| continuous_const.mul <|
+-        (continuous_const.add ((continuous_const_smul (x 0)⁻¹).norm.pow 2)).rpow_const
+-          fun z => Or.inl (by positivity : (0 : ℝ) < 1 + ‖(x 0)⁻¹ • z‖ ^ 2).ne').continuousOn
+-        |>.integrableOn_compact hScomp
+-    calc c / 2 * (x 0)⁻¹ = volume.real S * (c / 2 * (x 0)⁻¹) := by rw [hvolS, one_mul]
+-      _ = ∫ _ in S, (c / 2 * (x 0)⁻¹) ∂volume := (setIntegral_const _).symm
+-      _ ≤ ∫ z in S, (x 0)⁻¹ * (c * (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-((1 + 1 : ℝ) / 2))) ∂volume :=
+-          setIntegral_mono_on (integrableOn_const (hs := hScomp.measure_lt_top.ne)) hint_S
+-            hScomp.measurableSet hpt
+-  rw [← ofReal_norm]
+-  exact ENNReal.ofReal_le_ofReal (hre.trans (Complex.re_le_norm _))
+-
+-/-- **Non-integrability check (§3.1):** On `ℝ = EuclideanSpace ℝ (Fin 1)`, the indicator
+-`f = 1_{[0, 1]}` has `P^* f ∉ L¹`, because for `x 0 ≥ 1` we have
+-`P_{x 0} ⋆ f (x) ≥ c / (2 * x 0)`, whose integral over `[1, ∞)` diverges. -/
++  have hS_meas : MeasurableSet S :=
++    measurableSet_Icc.preimage (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.measurable
++  have hS_vol : volume S = 1 := by
++    rw [(volume_preserving_euclideanSpace_proj (ι := Fin 1) 0).measure_preimage
++      measurableSet_Icc.nullMeasurableSet, Real.volume_Icc]; simp
++  refine le_trans ?_ (eNorm_convolution_dilationKernel_le_poissonMaximalFunction _ hxpos x)
++  rw [convolution_euclideanPoissonKernel_indicator_Icc_eq x, ← ofReal_norm, Complex.norm_real]
++  -- On `S`, `0 ≤ z 0 ≤ x 0`, so `‖(x 0)⁻¹ • z‖ ≤ 1` and `g z ≥ c / 2 * (x 0)⁻¹`.
++  have hg_ge : ∀ z ∈ S, c / 2 * (x 0)⁻¹ ≤ g z := fun z (hz : z 0 ∈ Icc (x 0 - 1) (x 0)) => by
++    have hznorm : ‖z‖ ≤ x 0 := by
++      rw [EuclideanSpace.norm_eq]
++      simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, Real.norm_eq_abs,
++        Real.sqrt_sq_eq_abs, abs_of_nonneg (by linarith [hz.1] : 0 ≤ z 0)]
++      exact hz.2
++    have hscaled : ‖(x 0)⁻¹ • z‖ ≤ 1 := by
++      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hxpos.le)]
++      exact (mul_le_mul_of_nonneg_left hznorm (inv_nonneg.2 hxpos.le)).trans_eq
++        (inv_mul_cancel₀ hxpos.ne')
++    have hinv : (2 : ℝ)⁻¹ ≤ (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-(1 : ℝ)) := by
++      rw [Real.rpow_neg_one]
++      exact inv_anti₀ (by positivity) (by nlinarith [norm_nonneg ((x 0)⁻¹ • z)])
++    calc c / 2 * (x 0)⁻¹ = (x 0)⁻¹ * (c * (2 : ℝ)⁻¹) := by ring
++      _ ≤ g z :=
++        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hinv hc0) (inv_nonneg.2 hxpos.le)
++  have hg_int : IntegrableOn g S volume :=
++    Integrable.mono' (integrableOn_const (C := (x 0)⁻¹ * c) (by rw [hS_vol]; simp))
++      ((continuous_const.mul (continuous_const.mul
++        ((continuous_const.add ((continuous_const_smul (x 0)⁻¹).norm.pow 2)).rpow_const
++          fun z => Or.inl (by positivity : (0 : ℝ) < 1 + ‖(x 0)⁻¹ • z‖ ^ 2).ne')))
++        |>.aestronglyMeasurable.restrict)
++      (Eventually.of_forall fun z => by
++        rw [Real.norm_of_nonneg (mul_nonneg (inv_nonneg.2 hxpos.le)
++          (mul_nonneg hc0 (Real.rpow_nonneg (by positivity) _)))]
++        have hle : (1 + ‖(x 0)⁻¹ • z‖ ^ 2) ^ (-(1 : ℝ)) ≤ 1 :=
++          Real.rpow_le_one_of_one_le_of_nonpos (by linarith [sq_nonneg ‖(x 0)⁻¹ • z‖]) (by norm_num)
++        exact mul_le_mul_of_nonneg_left (by nlinarith) (inv_nonneg.2 hxpos.le))
++  have hint_ge : c / 2 * (x 0)⁻¹ ≤ ∫ z in S, g z ∂volume := by
++    calc c / 2 * (x 0)⁻¹ = ∫ _ in S, (c / 2 * (x 0)⁻¹) ∂volume := by
++          rw [setIntegral_const, Measure.real, hS_vol, ENNReal.toReal_one, smul_eq_mul, one_mul]
++      _ ≤ ∫ z in S, g z ∂volume :=
++          setIntegral_mono_on (integrableOn_const (by rw [hS_vol]; simp)) hg_int hS_meas hg_ge
++  exact ENNReal.ofReal_le_ofReal (by rwa [Real.norm_of_nonneg (le_trans (by positivity) hint_ge)])
++
++/-- On `ℝ¹`, the indicator `1_{[0, 1]}` has non-integrable Poisson maximal
++function, `∫⁻ P^*(1_{[0, 1]}) = ∞`, witnessing `1_{[0, 1]} ∉ H¹(ℝ)` despite `1_{[0, 1]} ∈ L¹(ℝ)`. -/
+ theorem lintegral_poissonMaximalFunction_indicator_Icc_eq_top :
+     ∫⁻ x : EuclideanSpace ℝ (Fin 1),
+       poissonMaximalFunction (Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
+@@ -901,25 +855,23 @@ theorem lintegral_poissonMaximalFunction_indicator_Icc_eq_top :
+       ENNReal.toReal_pos (Metric.measure_ball_pos volume _ zero_lt_one).ne'
+         isBounded_ball.measure_lt_top.ne
+     positivity
+-  let e : ℝ ≃ᵐ EuclideanSpace ℝ (Fin 1) :=
+-    (MeasurableEquiv.funUnique (Fin 1) ℝ).symm.trans (MeasurableEquiv.toLp 2 (Fin 1 → ℝ))
+-  have hmp : MeasurePreserving e volume volume :=
+-    (PiLp.volume_preserving_toLp (Fin 1)).comp (volume_preserving_funUnique (Fin 1) ℝ).symm
++  let π : EuclideanSpace ℝ (Fin 1) → ℝ := EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)
+   have hge : ∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (c / 2 * t⁻¹) ∂volume ≤
+       ∫⁻ x : EuclideanSpace ℝ (Fin 1),
+         poissonMaximalFunction (Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
+           (fun _ => (1 : ℂ))) x ∂volume := by
+     calc ∫⁻ t in Ici (1 : ℝ), ENNReal.ofReal (c / 2 * t⁻¹) ∂volume
+-        ≤ ∫⁻ t in Ici (1 : ℝ), poissonMaximalFunction
+-            (Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
+-              (fun _ => (1 : ℂ))) (e t) ∂volume :=
+-          setLIntegral_mono' measurableSet_Ici fun t ht =>
+-            poissonMaximalFunction_indicator_Icc_ge (x := e t) ht
+-      _ ≤ ∫⁻ t : ℝ, poissonMaximalFunction
++        = ∫⁻ x in π ⁻¹' Ici (1 : ℝ), ENNReal.ofReal (c / 2 * (π x)⁻¹) ∂volume :=
++          ((volume_preserving_euclideanSpace_proj (ι := Fin 1) 0).setLIntegral_comp_preimage_emb
++            (measurableEmbedding_euclideanSpace_proj 0) _ _).symm
++      _ ≤ ∫⁻ x in π ⁻¹' Ici (1 : ℝ), poissonMaximalFunction
+             (Set.indicator {y : EuclideanSpace ℝ (Fin 1) | y 0 ∈ Icc (0 : ℝ) 1}
+-              (fun _ => (1 : ℂ))) (e t) ∂volume := setLIntegral_le_lintegral _ _
+-      _ = _ := hmp.lintegral_comp_emb e.measurableEmbedding _
+-  exact top_unique ((lintegral_Ici_one_mul_inv_eq_top (half_pos hc_pos)) ▸ hge)
++              (fun _ => (1 : ℂ))) x ∂volume :=
++          setLIntegral_mono' (measurableSet_Ici.preimage
++            (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.measurable) fun x hx =>
++            poissonMaximalFunction_indicator_Icc_ge hx
++      _ ≤ _ := setLIntegral_le_lintegral _ _
++  exact top_unique ((lintegral_Ici_mul_inv_eq_top (half_pos hc_pos) zero_lt_one) ▸ hge)
+ 
+ end Poisson
+ 
+diff --git a/TauCeti/MeasureTheory/Integral/MaximalFunction/Nontangential.lean b/TauCeti/MeasureTheory/Integral/MaximalFunction/Nontangential.lean
+index 7179f4d07f6..662a94ecd3b 100644
+--- a/TauCeti/MeasureTheory/Integral/MaximalFunction/Nontangential.lean
++++ b/TauCeti/MeasureTheory/Integral/MaximalFunction/Nontangential.lean
+@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
+ module
+ 
+ public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
+--- Proof-only: the dilation law `MeasureTheory.Measure.lintegral_comp_inv_smul`.
++-- Proof-only: dilation scaling of `lintegral` and `AntitoneOn.comp_max_sub_zero`.
+ import TauCeti.MeasureTheory.Integral.Dilation
++import TauCeti.Order.Monotone.Basic
+ 
+ /-!
+ # Nontangential bounds for radially decreasing kernels
+@@ -29,8 +30,6 @@ nontangential cone `dist y x ≤ α * ε`:
+ 
+ ## Main declarations
+ 
+-* `TauCeti.antitoneOn_comp_max_sub_zero`: shifting a radially nonincreasing profile preserves
+-  monotonicity on `[0, ∞)`.
+ * `TauCeti.lintegral_comp_max_sub_zero_le`, `TauCeti.lintegral_comp_max_sub_zero_ne_top`:
+   mass bound and finiteness for the shifted radial profile `z ↦ ρ (max (‖z‖ - α) 0)`.
+ * `TauCeti.lintegral_eNorm_dilation_mul_le_of_dist_le`: nontangential `lintegral` convolution
+@@ -57,11 +56,6 @@ namespace TauCeti
+ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
+ 
+-/-- Shifting a radially nonincreasing profile outward by `α` preserves monotonicity on `[0, ∞)`. -/
+-theorem antitoneOn_comp_max_sub_zero (hρ : AntitoneOn ρ (Ici 0)) (α : ℝ) :
+-    AntitoneOn (fun r => ρ (max (r - α) 0)) (Ici 0) := fun _ _ _ _ hab =>
+-  hρ (le_max_right _ _) (le_max_right _ _) (max_le_max_right 0 (sub_le_sub_right hab α))
+-
+ /-- **Mass bound for a shifted radial profile.** For a profile `ρ` that is nonincreasing on
+ `[0, ∞)` and any `α : ℝ`, the integral of `z ↦ ρ (max (‖z‖ - α) 0)` is at most
+ `ρ 0 * μ (closedBall 0 (2 * α)) + 2ⁿ * ∫⁻ z, ρ ‖z‖ ∂μ`, where `n = finrank ℝ E`. -/
+@@ -134,7 +128,7 @@ theorem lintegral_eNorm_dilation_mul_le_of_dist_le {G : Type*} [NormedAddCommGro
+     congr 1; ext w; congr 2; abel_nf
+   have hρε : AntitoneOn (fun s => c * ρ (max (ε⁻¹ * s - α) 0)) (Ici 0) :=
+     fun a ha b hb hab => mul_le_mul_right
+-      (antitoneOn_comp_max_sub_zero hρ α (mul_nonneg hε' ha) (mul_nonneg hε' hb)
++      (hρ.comp_max_sub_zero α (mul_nonneg hε' ha) (mul_nonneg hε' hb)
+         (mul_le_mul_of_nonneg_left hab hε')) c
+   -- By the triangle inequality and `dist y x ≤ α * ε`, the shifted kernel is dominated by `hρε`.
+   have hk_shift : ∀ᵐ w ∂μ,
+diff --git a/TauCeti/MeasureTheory/Measure/Lebesgue/WhitneyDecomposition.lean b/TauCeti/MeasureTheory/Measure/Lebesgue/WhitneyDecomposition.lean
+deleted file mode 100644
+index 348e94d9764..00000000000
+--- a/TauCeti/MeasureTheory/Measure/Lebesgue/WhitneyDecomposition.lean
++++ /dev/null
+@@ -1,1055 +0,0 @@
+-/-
+-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+-Released under Apache 2.0 license as described in the file LICENSE.
+-Authors: The Tau Ceti contributors
+--/
+-module
+-
+-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
+-public import Mathlib.Topology.MetricSpace.HausdorffDistance
+-public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+-public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+--- Proof-only: `norm_iteratedFDerivWithin_mul_le` and `norm_iteratedFDerivWithin_comp_le`.
+-import Mathlib.Analysis.Calculus.ContDiff.Bounds
+-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+-import Mathlib.Analysis.Calculus.Deriv.ZPow
+--- Proof-only: Euclidean norm and `Set.ncard` bounds.
+-import Mathlib.Data.Set.Card
+-
+-/-!
+-# Whitney decomposition of open subsets of Euclidean space
+-
+-Every proper open subset `O ⊊ EuclideanSpace ℝ ι` (for a nonempty finite index type `ι` of
+-cardinality `n`) admits a **Whitney decomposition** into pairwise disjoint dyadic cubes
+-`Q(k, m)` whose side lengths `2 ^ k` are comparable to their Euclidean distance to `Oᶜ`:
+-
+-* `2 * √n * 2 ^ k ≤ dist x y` for all `x ∈ Q(k, m)` and `y ∈ Oᶜ`
+-  (`TauCeti.IsWhitneyCube.two_mul_sqrt_le_dist`),
+-* `Metric.infDist x Oᶜ ≤ 6 * √n * 2 ^ k` for all `x ∈ Q(k, m)`
+-  (`TauCeti.IsWhitneyCube.infDist_le_six_mul_sqrt`).
+-
+-The cubes `Q(k, m)` are the maximal dyadic cubes satisfying the lower distance bound
+-(`TauCeti.IsWhitneyCube`). They are pairwise disjoint (`TauCeti.pairwiseDisjoint_isWhitneyCube`),
+-partition `O` (`TauCeti.biUnion_isWhitneyCube_eq`), and their concentric `(9 / 8)`-expansions
+-`expandedDyadicCube (9 / 8) k m` still lie in `O` (`TauCeti.IsWhitneyCube.expanded_subset`)
+-with comparable scales whenever two expansions intersect
+-(`TauCeti.IsWhitneyCube.abs_sub_le_two_of_expanded_inter`) and bounded overlap: at most
+-`5 * 3 ^ n` expanded cubes contain any given point (`TauCeti.ncard_isWhitneyCube_expanded_mem_le`),
+-and at most `5 * 6 ^ n` expanded cubes meet any given expanded Whitney cube
+-(`TauCeti.IsWhitneyCube.ncard_expanded_inter_le`).
+-
+-From these cubes we construct a smooth **Whitney partition of unity**
+-`TauCeti.whitneyPartitionOfUnity` subordinated to `{expandedDyadicCube (9 / 8) k m}`
+-(`TauCeti.contDiff_whitneyPartitionOfUnity`, `TauCeti.hasSum_whitneyPartitionOfUnity`), with
+-derivative bounds `‖D^d φ_q x‖ ≤ C(ι, d) * (2 ^ k)⁻¹ ^ d` independent of `O` and `q`
+-(`TauCeti.exists_norm_iteratedFDeriv_whitneyPartitionOfUnity_le`).
+-
+-## Main declarations
+-
+-* `TauCeti.euclideanDyadicCube`, `TauCeti.dyadicCubeCentre`, `TauCeti.expandedDyadicCube`:
+-  Euclidean dyadic cubes, their centres, and their concentric open expansions.
+-* `TauCeti.IsWhitneyCandidate`, `TauCeti.IsWhitneyCube`: the Whitney distance condition and
+-  maximality.
+-* `TauCeti.IsWhitneyCube.expanded_subset`, `TauCeti.pairwiseDisjoint_isWhitneyCube`,
+-  `TauCeti.biUnion_isWhitneyCube_eq`: covering and disjointness.
+-* `TauCeti.IsWhitneyCube.two_mul_sqrt_le_dist`, `TauCeti.IsWhitneyCube.infDist_le_six_mul_sqrt`:
+-  two-sided distance bounds.
+-* `TauCeti.IsWhitneyCube.abs_sub_le_two_of_expanded_inter`,
+-  `TauCeti.ncard_isWhitneyCube_expanded_mem_le`,
+-  `TauCeti.IsWhitneyCube.ncard_expanded_inter_le`: comparable scales and bounded overlap.
+-* `TauCeti.whitneyRawBump`, `TauCeti.whitneyBumpSum`, `TauCeti.whitneyPartitionOfUnity`:
+-  the smooth Whitney partition of unity and its `hasSum`, support, and `iteratedFDeriv` bounds.
+-
+-## References
+-
+-* E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Princeton
+-  University Press, 1970, Chapter VI, §1, Theorem 1.
+-* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+-  Integrals*, Princeton University Press, 1993, Chapter III, §2.
+--/
+-
+-public noncomputable section
+-
+-open Metric Set
+-
+-namespace TauCeti
+-
+-variable {ι : Type*}
+-
+-/-- The dyadic cube `Q(k, m)` viewed as a subset of `EuclideanSpace ℝ ι`. -/
+-def euclideanDyadicCube (k : ℤ) (m : ι → ℤ) : Set (EuclideanSpace ℝ ι) :=
+-  WithLp.ofLp ⁻¹' dyadicCube k m
+-
+-/-- Membership in `euclideanDyadicCube k m` is membership of the underlying tuple in
+-`dyadicCube k m`. -/
+-@[simp]
+-theorem mem_euclideanDyadicCube {k : ℤ} {m : ι → ℤ} {x : EuclideanSpace ℝ ι} :
+-    x ∈ euclideanDyadicCube k m ↔ WithLp.ofLp x ∈ dyadicCube k m := Iff.rfl
+-
+-/-- The centre of the dyadic cube `Q(k, m)` in `EuclideanSpace ℝ ι`. -/
+-def dyadicCubeCentre (k : ℤ) (m : ι → ℤ) : EuclideanSpace ℝ ι :=
+-  WithLp.toLp 2 fun i => ((m i : ℝ) + 2⁻¹) * 2 ^ k
+-
+-/-- Coordinate formula for the centre of a dyadic cube. -/
+-@[simp]
+-theorem dyadicCubeCentre_apply (k : ℤ) (m : ι → ℤ) (i : ι) :
+-    dyadicCubeCentre k m i = ((m i : ℝ) + 2⁻¹) * 2 ^ k := (rfl)
+-
+-/-- The centre of `Q(k, m)` belongs to `euclideanDyadicCube k m`. -/
+-theorem dyadicCubeCentre_mem_euclideanDyadicCube (k : ℤ) (m : ι → ℤ) :
+-    dyadicCubeCentre k m ∈ euclideanDyadicCube k m :=
+-  centre_mem_dyadicCube k m
+-
+-/-- The concentric open expansion `c Q(k, m)` of side length `c * 2 ^ k` around the centre of
+-`Q(k, m)`. -/
+-def expandedDyadicCube (c : ℝ) (k : ℤ) (m : ι → ℤ) : Set (EuclideanSpace ℝ ι) :=
+-  {x | ∀ i, |x i - dyadicCubeCentre k m i| < (c / 2) * 2 ^ k}
+-
+-/-- Membership in an expanded dyadic cube is a coordinatewise distance bound from the centre. -/
+-@[simp]
+-theorem mem_expandedDyadicCube {c : ℝ} {k : ℤ} {m : ι → ℤ} {x : EuclideanSpace ℝ ι} :
+-    x ∈ expandedDyadicCube c k m ↔
+-      ∀ i, |x i - dyadicCubeCentre k m i| < (c / 2) * 2 ^ k := Iff.rfl
+-
+-/-- An expanded dyadic cube is open in finite dimension. -/
+-theorem isOpen_expandedDyadicCube [Finite ι] (c : ℝ) (k : ℤ) (m : ι → ℤ) :
+-    IsOpen (expandedDyadicCube c k m) := by
+-  have heq : expandedDyadicCube c k m =
+-      ⋂ i : ι, {x : EuclideanSpace ℝ ι | |x i - dyadicCubeCentre k m i| < (c / 2) * 2 ^ k} := by
+-    ext x; simp
+-  rw [heq]
+-  exact isOpen_iInter_of_finite fun i => isOpen_lt
+-    (continuous_abs.comp ((EuclideanSpace.proj i).continuous.sub continuous_const)) continuous_const
+-
+-/-- For `c > 1`, `euclideanDyadicCube k m ⊆ expandedDyadicCube c k m`. -/
+-theorem euclideanDyadicCube_subset_expandedDyadicCube {c : ℝ} (hc : 1 < c) (k : ℤ) (m : ι → ℤ) :
+-    euclideanDyadicCube k m ⊆ expandedDyadicCube c k m := by
+-  intro x hx i
+-  rw [mem_euclideanDyadicCube, dyadicCube_eq_pi] at hx
+-  have ⟨hlo, hhi⟩ := hx i (mem_univ i)
+-  have _ : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  rw [dyadicCubeCentre_apply, abs_lt]
+-  constructor <;> nlinarith
+-
+-section WhitneyBasic
+-
+-variable [Fintype ι]
+-
+-/-- A dyadic cube `Q(k, m)` is a **Whitney candidate** for `O` if every point of `Q(k, m)` is
+-at Euclidean distance at least `2 * √n * 2 ^ k` from `Oᶜ`. -/
+-def IsWhitneyCandidate (O : Set (EuclideanSpace ℝ ι)) (k : ℤ) (m : ι → ℤ) : Prop :=
+-  ∀ x ∈ euclideanDyadicCube k m, ∀ y ∈ Oᶜ,
+-    2 * √(Fintype.card ι) * 2 ^ k ≤ dist x y
+-
+-/-- Definition of `IsWhitneyCandidate`. -/
+-theorem isWhitneyCandidate_def (O : Set (EuclideanSpace ℝ ι)) (k : ℤ) (m : ι → ℤ) :
+-    IsWhitneyCandidate O k m ↔
+-      ∀ x ∈ euclideanDyadicCube k m, ∀ y ∈ Oᶜ,
+-        2 * √(Fintype.card ι) * 2 ^ k ≤ dist x y := Iff.rfl
+-
+-/-- A dyadic cube `Q(k, m)` is a **Whitney cube** for `O` if it is a Whitney candidate whose
+-dyadic parent `Q(k + 1, m / 2)` is not a Whitney candidate. -/
+-def IsWhitneyCube (O : Set (EuclideanSpace ℝ ι)) (k : ℤ) (m : ι → ℤ) : Prop :=
+-  IsWhitneyCandidate O k m ∧ ¬ IsWhitneyCandidate O (k + 1) (fun i => m i / 2)
+-
+-/-- Definition of `IsWhitneyCube`. -/
+-theorem isWhitneyCube_def (O : Set (EuclideanSpace ℝ ι)) (k : ℤ) (m : ι → ℤ) :
+-    IsWhitneyCube O k m ↔
+-      IsWhitneyCandidate O k m ∧ ¬ IsWhitneyCandidate O (k + 1) (fun i => m i / 2) := Iff.rfl
+-
+-/-- Every dyadic subcube of a Whitney candidate is again a Whitney candidate. -/
+-theorem IsWhitneyCandidate.of_subset {O : Set (EuclideanSpace ℝ ι)} {j k : ℤ} {m m' : ι → ℤ}
+-    (h : IsWhitneyCandidate O k m') (hjk : j ≤ k)
+-    (hsub : dyadicCube j m ⊆ dyadicCube k m') : IsWhitneyCandidate O j m := by
+-  intro x hx y hy
+-  have hpow : (2 : ℝ) ^ j ≤ 2 ^ k := zpow_le_zpow_right₀ one_le_two hjk
+-  have hle : 2 * √(Fintype.card ι) * 2 ^ j ≤ 2 * √(Fintype.card ι) * 2 ^ k :=
+-    mul_le_mul_of_nonneg_left hpow (by positivity)
+-  exact hle.trans (h x (hsub hx) y hy)
+-
+-/-- Lower distance bound for a Whitney cube: `2 * √n * 2 ^ k ≤ dist x y` for `x ∈ Q(k, m)` and
+-`y ∈ Oᶜ`. -/
+-theorem IsWhitneyCube.two_mul_sqrt_le_dist {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ}
+-    (hq : IsWhitneyCube O k m) {x : EuclideanSpace ℝ ι} (hx : x ∈ euclideanDyadicCube k m)
+-    {y : EuclideanSpace ℝ ι} (hy : y ∈ Oᶜ) :
+-    2 * √(Fintype.card ι) * 2 ^ k ≤ dist x y :=
+-  hq.1 x hx y hy
+-
+-/-- **Disjointness of Whitney cubes.** Distinct Whitney cubes for `O` are disjoint. -/
+-theorem pairwiseDisjoint_isWhitneyCube (O : Set (EuclideanSpace ℝ ι)) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2}.PairwiseDisjoint
+-      (fun p => euclideanDyadicCube p.1 p.2) := by
+-  have key : ∀ p q : ℤ × (ι → ℤ), IsWhitneyCube O p.1 p.2 → IsWhitneyCube O q.1 q.2 →
+-      p.1 ≤ q.1 → p ≠ q → Disjoint (euclideanDyadicCube p.1 p.2) (euclideanDyadicCube q.1 q.2) := by
+-    intro p q hp hq hle hne
+-    rcases dyadicCube_subset_or_disjoint hle p.2 q.2 with hsub | hdisj
+-    · exfalso
+-      rcases lt_or_eq_of_le hle with hlt | heq
+-      · -- Since `p.1 + 1 ≤ q.1`, the parent of `p` is contained in `q`, so it is a candidate.
+-        obtain ⟨x, hx⟩ := dyadicCube_nonempty p.1 p.2
+-        have hpar_sub : dyadicCube (p.1 + 1) (fun i => p.2 i / 2) ⊆ dyadicCube q.1 q.2 := by
+-          have hxm : dyadicIndex p.1 x = p.2 := mem_dyadicCube.1 hx
+-          have hxp : x ∈ dyadicCube (p.1 + 1) (fun i => p.2 i / 2) := by
+-            rw [mem_dyadicCube, dyadicIndex_add_one, hxm]
+-          have hxq : x ∈ dyadicCube q.1 q.2 := hsub hx
+-          simpa [mem_dyadicCube.1 hxq] using dyadicCube_subset_dyadicCube hlt hxp
+-        exact hp.2 (hq.1.of_subset hlt hpar_sub)
+-      · rw [heq] at hsub
+-        have hm : p.2 = q.2 := by
+-          by_contra hm
+-          exact (dyadicCube_nonempty q.1 p.2).ne_empty
+-            ((disjoint_dyadicCube.2 hm).eq_bot_of_le hsub)
+-        exact hne (Prod.ext heq hm)
+-    · exact hdisj.preimage WithLp.ofLp
+-  intro p hp q hq hne
+-  rcases le_total p.1 q.1 with hle | hle
+-  · exact key p q hp hq hle hne
+-  · exact (key q p hq hp hle hne.symm).symm
+-
+-/-- At any fixed level `k`, the set of cubes `Q(k, m)` whose `(9 / 8)`-expansion contains `x`
+-is finite and has cardinality at most `3 ^ n`. -/
+-private theorem expanded_mem_at_level_subset [DecidableEq ι] (k : ℤ) (x : EuclideanSpace ℝ ι) :
+-    {m : ι → ℤ | x ∈ expandedDyadicCube (9 / 8) k m} ⊆
+-      (Fintype.piFinset fun i => Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1) :
+-        Set (ι → ℤ)) := by
+-  intro m hm
+-  simp only [Finset.mem_coe, Fintype.mem_piFinset, Finset.mem_Icc]
+-  intro i
+-  have hi := hm i
+-  rw [dyadicCubeCentre_apply, abs_lt] at hi
+-  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  have hmul : (x i / 2 ^ k) * 2 ^ k = x i := div_mul_cancel₀ (x i) h2.ne'
+-  have hlo : x i / 2 ^ k - 17 / 16 < (m i : ℝ) := by nlinarith
+-  have hhi : (m i : ℝ) < x i / 2 ^ k + 1 / 16 := by nlinarith
+-  have hfl := Int.floor_le (x i / 2 ^ k)
+-  have hlt := Int.lt_floor_add_one (x i / 2 ^ k)
+-  have h1 : ((⌊x i / 2 ^ k⌋ - 2 : ℤ) : ℝ) < (m i : ℝ) := by push_cast; linarith
+-  have h2' : (m i : ℝ) < ((⌊x i / 2 ^ k⌋ + 2 : ℤ) : ℝ) := by push_cast; linarith
+-  have h1' : ⌊x i / 2 ^ k⌋ - 2 < m i := Int.cast_lt.1 h1
+-  have h2'' : m i < ⌊x i / 2 ^ k⌋ + 2 := Int.cast_lt.1 h2'
+-  omega
+-
+-/-- At any fixed level `k`, at most `3 ^ n` expanded cubes `(9 / 8) Q(k, m)` contain a given
+-point `x`. -/
+-theorem ncard_expanded_mem_at_level_le (k : ℤ) (x : EuclideanSpace ℝ ι) :
+-    {m : ι → ℤ | x ∈ expandedDyadicCube (9 / 8) k m}.ncard ≤ 3 ^ Fintype.card ι := by
+-  classical
+-  let F : Finset (ι → ℤ) :=
+-    Fintype.piFinset fun i => Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)
+-  calc {m : ι → ℤ | x ∈ expandedDyadicCube (9 / 8) k m}.ncard
+-      ≤ (F : Set (ι → ℤ)).ncard :=
+-        Set.ncard_le_ncard (expanded_mem_at_level_subset k x) F.finite_toSet
+-    _ = F.card := Set.ncard_coe_finset F
+-    _ = ∏ i : ι, (Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)).card :=
+-        Fintype.card_piFinset _
+-    _ = 3 ^ Fintype.card ι := by
+-        have h3 : ∀ a : ℤ, a + 1 + 1 - (a - 1) = 3 := fun _ => by omega
+-        simp [Int.card_Icc, h3]
+-
+-end WhitneyBasic
+-
+-section WhitneyNonempty
+-
+-variable [Fintype ι] [Nonempty ι]
+-
+-/-- Euclidean distance from any point of `expandedDyadicCube c k m` to the centre is bounded by
+-`(c / 2) * √(Fintype.card ι) * 2 ^ k` for `c > 0`. -/
+-theorem dist_dyadicCubeCentre_lt_of_mem_expanded {c : ℝ} (hc : 0 < c) {k : ℤ} {m : ι → ℤ}
+-    {x : EuclideanSpace ℝ ι} (hx : x ∈ expandedDyadicCube c k m) :
+-    dist x (dyadicCubeCentre k m) < (c / 2) * √(Fintype.card ι) * 2 ^ k := by
+-  have _ : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+-  rw [EuclideanSpace.dist_eq]
+-  have hsum : ∑ i : ι, dist (x i) (dyadicCubeCentre k m i) ^ 2 <
+-      Fintype.card ι * ((c / 2) * 2 ^ k) ^ 2 := by
+-    calc ∑ i : ι, dist (x i) (dyadicCubeCentre k m i) ^ 2
+-        < ∑ _i : ι, ((c / 2) * 2 ^ k) ^ 2 := by
+-          refine Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ => ?_
+-          rw [Real.dist_eq]
+-          exact sq_lt_sq' (by linarith [hx i, abs_nonneg (x i - dyadicCubeCentre k m i)]) (hx i)
+-      _ = Fintype.card ι * ((c / 2) * 2 ^ k) ^ 2 := by simp
+-  calc √(∑ i : ι, dist (x i) (dyadicCubeCentre k m i) ^ 2)
+-      < √(Fintype.card ι * ((c / 2) * 2 ^ k) ^ 2) :=
+-        Real.sqrt_lt_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _) hsum
+-    _ = √(Fintype.card ι) * ((c / 2) * 2 ^ k) := by
+-        rw [Real.sqrt_mul hn.le, Real.sqrt_sq (by positivity)]
+-    _ = (c / 2) * √(Fintype.card ι) * 2 ^ k := by ring
+-
+-/-- Distance from any point of `expandedDyadicCube (9 / 8) k m` to `Oᶜ` is at least
+-`(23 / 16) * √n * 2 ^ k`. -/
+-theorem IsWhitneyCube.dist_ge_of_mem_expanded {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ}
+-    (hq : IsWhitneyCube O k m) {x : EuclideanSpace ℝ ι}
+-    (hx : x ∈ expandedDyadicCube (9 / 8) k m) {y : EuclideanSpace ℝ ι} (hy : y ∈ Oᶜ) :
+-    (23 / 16 : ℝ) * √(Fintype.card ι) * 2 ^ k ≤ dist x y := by
+-  have hc := hq.two_mul_sqrt_le_dist (dyadicCubeCentre_mem_euclideanDyadicCube k m) hy
+-  have hxc := dist_dyadicCubeCentre_lt_of_mem_expanded (by norm_num) hx
+-  have htri := dist_triangle (dyadicCubeCentre k m) x y
+-  rw [dist_comm (dyadicCubeCentre k m) x] at htri
+-  linarith
+-
+-/-- The concentric `(9 / 8)`-expansion of every Whitney cube for `O` is contained in `O`. -/
+-theorem IsWhitneyCube.expanded_subset {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ}
+-    (hq : IsWhitneyCube O k m) : expandedDyadicCube (9 / 8) k m ⊆ O := by
+-  intro x hx
+-  by_contra hxO
+-  have hge := hq.dist_ge_of_mem_expanded hx hxO
+-  rw [dist_self] at hge
+-  have hpos : (0 : ℝ) < (23 / 16 : ℝ) * √(Fintype.card ι) * 2 ^ k := by
+-    have : (0 : ℝ) < √(Fintype.card ι) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+-    have : (0 : ℝ) < (2 : ℝ) ^ k := zpow_pos two_pos k
+-    positivity
+-  linarith
+-
+-/-- Every Whitney cube for `O` is contained in `O`. -/
+-theorem IsWhitneyCube.subset {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ}
+-    (hq : IsWhitneyCube O k m) : euclideanDyadicCube k m ⊆ O :=
+-  (euclideanDyadicCube_subset_expandedDyadicCube (by norm_num) k m).trans hq.expanded_subset
+-
+-/-- Upper distance bound for a Whitney cube: every `x ∈ Q(k, m)` satisfies
+-`∃ y ∈ Oᶜ, dist x y < 6 * √n * 2 ^ k`. -/
+-theorem IsWhitneyCube.exists_dist_lt_six_mul_sqrt {O : Set (EuclideanSpace ℝ ι)} {k : ℤ}
+-    {m : ι → ℤ} (hq : IsWhitneyCube O k m) {x : EuclideanSpace ℝ ι}
+-    (hx : x ∈ euclideanDyadicCube k m) :
+-    ∃ y ∈ Oᶜ, dist x y < 6 * √(Fintype.card ι) * 2 ^ k := by
+-  -- The parent cube `Q(k + 1, m / 2)` fails `IsWhitneyCandidate`.
+-  have hnot := hq.2
+-  simp only [isWhitneyCandidate_def, not_forall, not_le] at hnot
+-  obtain ⟨x', hx', y, hy, hdist⟩ := hnot
+-  have hparent : x ∈ euclideanDyadicCube (k + 1) (fun i => m i / 2) := by
+-    rw [mem_euclideanDyadicCube, mem_dyadicCube, dyadicIndex_add_one, mem_dyadicCube.1 hx]
+-  have hxx' : dist x x' < 2 ^ (k + 1) * √(Fintype.card ι) :=
+-    dist_toLp_lt_of_mem_dyadicCube hparent hx'
+-  refine ⟨y, hy, (dist_triangle x x' y).trans_lt ?_⟩
+-  rw [zpow_add_one₀ two_ne_zero] at hxx' hdist
+-  linarith
+-
+-/-- For every `x` in a Whitney cube `Q(k, m)` of `O`, the distance to `Oᶜ` is at most
+-`6 * √n * 2 ^ k`. -/
+-theorem IsWhitneyCube.infDist_le_six_mul_sqrt {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ}
+-    (hq : IsWhitneyCube O k m) {x : EuclideanSpace ℝ ι} (hx : x ∈ euclideanDyadicCube k m) :
+-    Metric.infDist x Oᶜ ≤ 6 * √(Fintype.card ι) * 2 ^ k := by
+-  obtain ⟨y, hy, hlt⟩ := hq.exists_dist_lt_six_mul_sqrt hx
+-  exact (Metric.infDist_le_dist_of_mem hy).trans hlt.le
+-
+-/-- **Covering by Whitney cubes.** Every proper open subset `O` of `EuclideanSpace ℝ ι` is the
+-union of its Whitney cubes. -/
+-theorem biUnion_isWhitneyCube_eq {O : Set (EuclideanSpace ℝ ι)} (hO : IsOpen O)
+-    (hOc : Oᶜ.Nonempty) :
+-    (⋃ (p : ℤ × (ι → ℤ)) (_ : IsWhitneyCube O p.1 p.2), euclideanDyadicCube p.1 p.2) = O := by
+-  ext x
+-  simp only [mem_iUnion, exists_prop]
+-  refine ⟨fun ⟨p, hp, hx⟩ => hp.subset hx, fun hxO => ?_⟩
+-  -- Pick `r > 0` with `ball x r ⊆ O` and a point `y₀ ∈ Oᶜ`.
+-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hO x hxO
+-  obtain ⟨y₀, hy₀⟩ := hOc
+-  have hsqrt : (0 : ℝ) < √(Fintype.card ι) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+-  -- For sufficiently small `j`, `Q(j, dyadicIndex j x)` is a Whitney candidate.
+-  obtain ⟨j₀, hj₀⟩ : ∃ j₀ : ℤ, 3 * √(Fintype.card ι) * 2 ^ j₀ ≤ r := by
+-    obtain ⟨N, hN⟩ := exists_nat_gt (3 * √(Fintype.card ι) / r)
+-    refine ⟨-(N : ℤ), ?_⟩
+-    have hpow : (N : ℝ) < 2 ^ N := mod_cast Nat.lt_two_pow_self
+-    have h2N : (2 : ℝ) ^ (-(N : ℤ)) = ((2 : ℝ) ^ N)⁻¹ := by rw [zpow_neg, zpow_natCast]
+-    rw [h2N, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+-    nlinarith [hr, (div_lt_iff₀ hr).1 hN]
+-  have hcand_j₀ : IsWhitneyCandidate O j₀ (dyadicIndex j₀ (WithLp.ofLp x)) := by
+-    intro z hz y hy
+-    have hxz : dist x z < 2 ^ j₀ * √(Fintype.card ι) :=
+-      dist_toLp_lt_of_mem_dyadicCube (mem_dyadicCube_dyadicIndex j₀ (WithLp.ofLp x)) hz
+-    have hxy : r ≤ dist x y := by
+-      by_contra hlt
+-      exact hy (hball (by simpa [Metric.mem_ball, dist_comm] using not_le.1 hlt))
+-    linarith [dist_triangle x z y]
+-  -- Every candidate cube containing `x` has level bounded above by `dist x y₀`.
+-  obtain ⟨k₁, hk₁⟩ : ∃ k₁ : ℤ, dist x y₀ < 2 * √(Fintype.card ι) * 2 ^ k₁ := by
+-    obtain ⟨N, hN⟩ := exists_nat_gt (dist x y₀ / (2 * √(Fintype.card ι)))
+-    refine ⟨(N : ℤ), ?_⟩
+-    have hpow : (N : ℝ) < 2 ^ N := mod_cast Nat.lt_two_pow_self
+-    rw [zpow_natCast]
+-    nlinarith [(div_lt_iff₀ (by positivity)).1 hN]
+-  have hbdd : ∀ k : ℤ, IsWhitneyCandidate O k (dyadicIndex k (WithLp.ofLp x)) → k ≤ k₁ := by
+-    intro k hk
+-    by_contra hgt
+-    have hle := hk x (mem_dyadicCube_dyadicIndex k (WithLp.ofLp x)) y₀ hy₀
+-    have hpow : (2 : ℝ) ^ k₁ ≤ 2 ^ k := zpow_le_zpow_right₀ one_le_two (le_of_not_ge hgt)
+-    have : 2 * √(Fintype.card ι) * 2 ^ k₁ ≤ 2 * √(Fintype.card ι) * 2 ^ k :=
+-      mul_le_mul_of_nonneg_left hpow (by positivity)
+-    linarith
+-  -- Take the greatest level `k` for which `Q(k, dyadicIndex k x)` is a candidate.
+-  obtain ⟨k, hk, hmax⟩ := Int.exists_greatest_of_bdd ⟨k₁, fun k hk => hbdd k hk⟩ ⟨j₀, hcand_j₀⟩
+-  refine ⟨(k, dyadicIndex k (WithLp.ofLp x)), ⟨hk, ?_⟩,
+-    mem_dyadicCube_dyadicIndex k (WithLp.ofLp x)⟩
+-  intro hpar
+-  rw [← dyadicIndex_add_one] at hpar
+-  linarith [hmax (k + 1) hpar]
+-
+-/-- **Comparable scales.** If the `(9 / 8)`-expansions of two Whitney cubes `Q(k₁, m₁)` and
+-`Q(k₂, m₂)` intersect, then `|k₁ - k₂| ≤ 2`. -/
+-theorem IsWhitneyCube.abs_sub_le_two_of_expanded_inter {O : Set (EuclideanSpace ℝ ι)}
+-    {k₁ k₂ : ℤ} {m₁ m₂ : ι → ℤ} (h₁ : IsWhitneyCube O k₁ m₁) (h₂ : IsWhitneyCube O k₂ m₂)
+-    (hinter : (expandedDyadicCube (9 / 8) k₁ m₁ ∩ expandedDyadicCube (9 / 8) k₂ m₂).Nonempty) :
+-    |k₁ - k₂| ≤ 2 := by
+-  have one_side : ∀ {j₁ j₂ : ℤ} {n₁ n₂ : ι → ℤ},
+-      IsWhitneyCube O j₁ n₁ → IsWhitneyCube O j₂ n₂ →
+-      (expandedDyadicCube (9 / 8) j₁ n₁ ∩ expandedDyadicCube (9 / 8) j₂ n₂).Nonempty →
+-      j₁ - j₂ ≤ 2 := by
+-    intro j₁ j₂ n₁ n₂ hj₁ hj₂ ⟨x, hx₁, hx₂⟩
+-    obtain ⟨y, hy, hcy⟩ := hj₂.exists_dist_lt_six_mul_sqrt
+-      (dyadicCubeCentre_mem_euclideanDyadicCube j₂ n₂)
+-    have hge := hj₁.dist_ge_of_mem_expanded hx₁ hy
+-    have hxc := dist_dyadicCubeCentre_lt_of_mem_expanded (by norm_num) hx₂
+-    have hxy : dist x y < (105 / 16 : ℝ) * √(Fintype.card ι) * 2 ^ j₂ := by
+-      linarith [dist_triangle x (dyadicCubeCentre j₂ n₂) y]
+-    have hsqrt : (0 : ℝ) < √(Fintype.card ι) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+-    have hpow : (23 : ℝ) * 2 ^ j₁ < 105 * 2 ^ j₂ := by nlinarith
+-    by_contra hgt
+-    have h3 : (3 : ℤ) ≤ j₁ - j₂ := by omega
+-    have h2 : (8 : ℝ) ≤ (2 : ℝ) ^ (j₁ - j₂) := by
+-      calc (8 : ℝ) = (2 : ℝ) ^ (3 : ℤ) := by norm_num
+-        _ ≤ (2 : ℝ) ^ (j₁ - j₂) := zpow_le_zpow_right₀ one_le_two h3
+-    have hmul : (8 : ℝ) * 2 ^ j₂ ≤ 2 ^ j₁ := by
+-      have := mul_le_mul_of_nonneg_right h2 (zpow_pos (two_pos : (0 : ℝ) < 2) j₂).le
+-      rwa [← zpow_add₀ two_ne_zero, sub_add_cancel] at this
+-    linarith [zpow_pos (two_pos : (0 : ℝ) < 2) j₂]
+-  rw [abs_le]
+-  exact ⟨by linarith [one_side h₂ h₁ (by rwa [inter_comm])], one_side h₁ h₂ hinter⟩
+-
+-/-- Finite box containing all Whitney cubes whose `(9 / 8)`-expansion contains `x`, given one
+-witness `(k₀, m₀)`. -/
+-private theorem isWhitneyCube_expanded_mem_subset [DecidableEq ι]
+-    {O : Set (EuclideanSpace ℝ ι)} {x : EuclideanSpace ℝ ι} {k₀ : ℤ} {m₀ : ι → ℤ}
+-    (hk₀ : IsWhitneyCube O k₀ m₀) (hx₀ : x ∈ expandedDyadicCube (9 / 8) k₀ m₀) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2 ∧ x ∈ expandedDyadicCube (9 / 8) p.1 p.2} ⊆
+-      (((Finset.Icc (k₀ - 2) (k₀ + 2)).biUnion fun k =>
+-        (Fintype.piFinset fun i =>
+-          Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)).image (Prod.mk k)) :
+-        Set (ℤ × (ι → ℤ))) := by
+-  rintro ⟨k, m⟩ ⟨hk, hxm⟩
+-  have hdiff := hk.abs_sub_le_two_of_expanded_inter hk₀ ⟨x, hxm, hx₀⟩
+-  rw [abs_le] at hdiff
+-  simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_image]
+-  refine ⟨k, ⟨by omega, by omega⟩, m, ?_, rfl⟩
+-  exact Finset.mem_coe.1 (expanded_mem_at_level_subset k x hxm)
+-
+-/-- **Bounded overlap at a point.** For any `x`, the set of Whitney cubes whose `(9 / 8)`-expansion
+-contains `x` is finite. -/
+-theorem finite_isWhitneyCube_expanded_mem (O : Set (EuclideanSpace ℝ ι)) (x : EuclideanSpace ℝ ι) :
+-    {p : ℤ × (ι → ℤ) |
+-      IsWhitneyCube O p.1 p.2 ∧ x ∈ expandedDyadicCube (9 / 8) p.1 p.2}.Finite := by
+-  classical
+-  by_cases hne : {p : ℤ × (ι → ℤ) |
+-      IsWhitneyCube O p.1 p.2 ∧ x ∈ expandedDyadicCube (9 / 8) p.1 p.2}.Nonempty
+-  · obtain ⟨⟨k₀, m₀⟩, hk₀, hx₀⟩ := hne
+-    exact (Finset.finite_toSet _).subset (isWhitneyCube_expanded_mem_subset hk₀ hx₀)
+-  · rw [not_nonempty_iff_eq_empty.1 hne]
+-    exact finite_empty
+-
+-/-- **Pointwise overlap bound.** At most `5 * 3 ^ n` expanded Whitney cubes `(9 / 8) Q`
+-contain any given point `x`. -/
+-theorem ncard_isWhitneyCube_expanded_mem_le (O : Set (EuclideanSpace ℝ ι))
+-    (x : EuclideanSpace ℝ ι) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2 ∧ x ∈ expandedDyadicCube (9 / 8) p.1 p.2}.ncard ≤
+-      5 * 3 ^ Fintype.card ι := by
+-  classical
+-  by_cases hne : {p : ℤ × (ι → ℤ) |
+-      IsWhitneyCube O p.1 p.2 ∧ x ∈ expandedDyadicCube (9 / 8) p.1 p.2}.Nonempty
+-  · obtain ⟨⟨k₀, m₀⟩, hk₀, hx₀⟩ := hne
+-    let B : Finset (ℤ × (ι → ℤ)) := (Finset.Icc (k₀ - 2) (k₀ + 2)).biUnion fun k =>
+-      (Fintype.piFinset fun i =>
+-        Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)).image (Prod.mk k)
+-    calc _ ≤ (B : Set _).ncard :=
+-          Set.ncard_le_ncard (isWhitneyCube_expanded_mem_subset hk₀ hx₀) B.finite_toSet
+-      _ = B.card := Set.ncard_coe_finset B
+-      _ ≤ ∑ k ∈ Finset.Icc (k₀ - 2) (k₀ + 2),
+-            ((Fintype.piFinset fun i : ι =>
+-              Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)).image (Prod.mk k)).card :=
+-          Finset.card_biUnion_le
+-      _ ≤ ∑ k ∈ Finset.Icc (k₀ - 2) (k₀ + 2),
+-            (Fintype.piFinset fun i : ι =>
+-              Finset.Icc (⌊x i / 2 ^ k⌋ - 1) (⌊x i / 2 ^ k⌋ + 1)).card :=
+-          Finset.sum_le_sum fun _ _ => Finset.card_image_le
+-      _ = 5 * 3 ^ Fintype.card ι := by
+-          simp [Fintype.card_piFinset, Int.card_Icc,
+-            (by intro a; omega : ∀ a : ℤ, a + 1 + 1 - (a - 1) = 3),
+-            (by omega : k₀ + 2 + 1 - (k₀ - 2) = 5)]
+-  · rw [not_nonempty_iff_eq_empty.1 hne, Set.ncard_empty]
+-    exact Nat.zero_le _
+-
+-/-- Finite box containing all Whitney cubes whose `(9 / 8)`-expansion meets
+-`expandedDyadicCube (9 / 8) k₀ m₀`. -/
+-private theorem isWhitneyCube_expanded_inter_subset [DecidableEq ι]
+-    {O : Set (EuclideanSpace ℝ ι)} {k₀ : ℤ} {m₀ : ι → ℤ} (hq₀ : IsWhitneyCube O k₀ m₀) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2 ∧
+-      (expandedDyadicCube (9 / 8) p.1 p.2 ∩ expandedDyadicCube (9 / 8) k₀ m₀).Nonempty} ⊆
+-      (((Finset.Icc (k₀ - 2) (k₀ + 2)).biUnion fun k =>
+-        (Fintype.piFinset fun i =>
+-          Finset.Icc (⌊((m₀ i : ℝ) + 2⁻¹) * 2 ^ (k₀ - k) - 2⁻¹⌋ - 2)
+-            (⌊((m₀ i : ℝ) + 2⁻¹) * 2 ^ (k₀ - k) - 2⁻¹⌋ + 3)).image (Prod.mk k)) :
+-        Set (ℤ × (ι → ℤ))) := by
+-  rintro ⟨k, m⟩ ⟨hq, ⟨x, hxm, hxm₀⟩⟩
+-  have hdiff := hq.abs_sub_le_two_of_expanded_inter hq₀ ⟨x, hxm, hxm₀⟩
+-  rw [abs_le] at hdiff
+-  simp only [Finset.mem_coe, Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_image,
+-    Fintype.mem_piFinset]
+-  refine ⟨k, ⟨by omega, by omega⟩, m, fun i => ?_, rfl⟩
+-  set u : ℝ := ((m₀ i : ℝ) + 2⁻¹) * 2 ^ (k₀ - k) - 2⁻¹
+-  have h1 := hxm i; have h2 := hxm₀ i
+-  rw [dyadicCubeCentre_apply, abs_lt] at h1 h2
+-  have h2k : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  have hpow : (2 : ℝ) ^ (k₀ - k) ≤ 4 := by
+-    calc (2 : ℝ) ^ (k₀ - k) ≤ (2 : ℝ) ^ (2 : ℤ) := zpow_le_zpow_right₀ one_le_two (by omega)
+-      _ = 4 := by norm_num
+-  have h2k₀ : (2 : ℝ) ^ k₀ = 2 ^ (k₀ - k) * 2 ^ k := by
+-    rw [← zpow_add₀ two_ne_zero, sub_add_cancel]
+-  have hdiff_c : |((m i : ℝ) - u) * 2 ^ k| < 3 * 2 ^ k := by
+-    have heq : ((m i : ℝ) - u) * 2 ^ k =
+-        ((m i : ℝ) + 2⁻¹) * 2 ^ k - ((m₀ i : ℝ) + 2⁻¹) * 2 ^ k₀ := by
+-      simp only [u, h2k₀]; ring
+-    rw [heq, abs_lt]
+-    constructor <;> nlinarith
+-  rw [abs_mul, abs_of_pos h2k] at hdiff_c
+-  have habs : |(m i : ℝ) - u| < 3 := by nlinarith
+-  rw [abs_lt] at habs
+-  have hfl := Int.floor_le u
+-  have hlt := Int.lt_floor_add_one u
+-  have hlo : ⌊u⌋ - 3 < m i := (Int.cast_lt (R := ℝ)).1 (by push_cast; linarith)
+-  have hhi : m i < ⌊u⌋ + 4 := (Int.cast_lt (R := ℝ)).1 (by push_cast; linarith)
+-  omega
+-
+-/-- **Neighbourhood overlap finiteness.** For any Whitney cube `Q(k₀, m₀)`, the set of Whitney
+-cubes whose `(9 / 8)`-expansion meets `expandedDyadicCube (9 / 8) k₀ m₀` is finite. -/
+-theorem IsWhitneyCube.finite_expanded_inter {O : Set (EuclideanSpace ℝ ι)} {k₀ : ℤ} {m₀ : ι → ℤ}
+-    (hq₀ : IsWhitneyCube O k₀ m₀) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2 ∧
+-      (expandedDyadicCube (9 / 8) p.1 p.2 ∩ expandedDyadicCube (9 / 8) k₀ m₀).Nonempty}.Finite := by
+-  classical
+-  exact (Finset.finite_toSet _).subset (isWhitneyCube_expanded_inter_subset hq₀)
+-
+-/-- **Neighbourhood overlap cardinality.** At most `5 * 6 ^ n` expanded Whitney cubes meet any
+-given expanded Whitney cube `(9 / 8) Q(k₀, m₀)`. -/
+-theorem IsWhitneyCube.ncard_expanded_inter_le {O : Set (EuclideanSpace ℝ ι)} {k₀ : ℤ} {m₀ : ι → ℤ}
+-    (hq₀ : IsWhitneyCube O k₀ m₀) :
+-    {p : ℤ × (ι → ℤ) | IsWhitneyCube O p.1 p.2 ∧
+-      (expandedDyadicCube (9 / 8) p.1 p.2 ∩ expandedDyadicCube (9 / 8) k₀ m₀).Nonempty}.ncard ≤
+-      5 * 6 ^ Fintype.card ι := by
+-  classical
+-  let u (k : ℤ) (i : ι) : ℝ := ((m₀ i : ℝ) + 2⁻¹) * 2 ^ (k₀ - k) - 2⁻¹
+-  let B : Finset (ℤ × (ι → ℤ)) := (Finset.Icc (k₀ - 2) (k₀ + 2)).biUnion fun k =>
+-    (Fintype.piFinset fun i => Finset.Icc (⌊u k i⌋ - 2) (⌊u k i⌋ + 3)).image (Prod.mk k)
+-  calc _ ≤ (B : Set _).ncard :=
+-        Set.ncard_le_ncard (isWhitneyCube_expanded_inter_subset hq₀) B.finite_toSet
+-    _ = B.card := Set.ncard_coe_finset B
+-    _ ≤ ∑ k ∈ Finset.Icc (k₀ - 2) (k₀ + 2),
+-          ((Fintype.piFinset fun i : ι =>
+-            Finset.Icc (⌊u k i⌋ - 2) (⌊u k i⌋ + 3)).image (Prod.mk k)).card :=
+-        Finset.card_biUnion_le
+-    _ ≤ ∑ k ∈ Finset.Icc (k₀ - 2) (k₀ + 2),
+-          (Fintype.piFinset fun i : ι =>
+-            Finset.Icc (⌊u k i⌋ - 2) (⌊u k i⌋ + 3)).card :=
+-        Finset.sum_le_sum fun _ _ => Finset.card_image_le
+-    _ = 5 * 6 ^ Fintype.card ι := by
+-        simp [Fintype.card_piFinset, Int.card_Icc,
+-          (by intro a; omega : ∀ a : ℤ, a + 3 + 1 - (a - 2) = 6),
+-          (by omega : k₀ + 2 + 1 - (k₀ - 2) = 5)]
+-
+-section PartitionOfUnity
+-
+-/-- The standard one-dimensional smooth bump equal to `1` on `[-1/2, 1/2]` and supported in
+-`[-17/32, 17/32] ⊆ (-9/16, 9/16)`. -/
+-private def whitneyBump1D : ContDiffBump (0 : ℝ) :=
+-  ⟨2⁻¹, 17 / 32, by norm_num, by norm_num⟩
+-
+-/-- The unit-cube smooth bump `z ↦ ∏ i, b (z i)` on `EuclideanSpace ℝ ι`, equal to `1` on
+-`[-1/2, 1/2]ⁿ` and supported in `[-17/32, 17/32]ⁿ ⊆ (-9/16, 9/16)ⁿ`. -/
+-private def whitneyUnitBump (z : EuclideanSpace ℝ ι) : ℝ :=
+-  ∏ i : ι, whitneyBump1D (z i)
+-
+-omit [Nonempty ι] in
+-private theorem contDiff_whitneyUnitBump :
+-    ContDiff ℝ (⊤ : ℕ∞) (whitneyUnitBump (ι := ι)) :=
+-  contDiff_prod fun i _ => whitneyBump1D.contDiff.comp (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff
+-
+-omit [Nonempty ι] in
+-private theorem whitneyUnitBump_nonneg (z : EuclideanSpace ℝ ι) : 0 ≤ whitneyUnitBump z :=
+-  Finset.prod_nonneg fun _ _ => whitneyBump1D.nonneg
+-
+-omit [Nonempty ι] in
+-private theorem whitneyUnitBump_eq_one {z : EuclideanSpace ℝ ι} (hz : ∀ i, |z i| ≤ 2⁻¹) :
+-    whitneyUnitBump z = 1 :=
+-  Finset.prod_eq_one fun i _ =>
+-    whitneyBump1D.one_of_mem_closedBall (by simpa [whitneyBump1D, Real.dist_eq] using hz i)
+-
+-omit [Nonempty ι] in
+-private theorem whitneyUnitBump_eq_zero_of_exists_gt {z : EuclideanSpace ℝ ι}
+-    {i : ι} (hi : 17 / 32 ≤ |z i|) : whitneyUnitBump z = 0 := by
+-  refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+-  exact Function.notMem_support.1 fun h => by
+-    rw [whitneyBump1D.support_eq] at h
+-    simp only [whitneyBump1D, Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at h
+-    linarith
+-
+-omit [Nonempty ι] in
+-private theorem tsupport_whitneyUnitBump_subset :
+-    tsupport (whitneyUnitBump (ι := ι)) ⊆ {z | ∀ i, |z i| ≤ 17 / 32} := by
+-  have hcl : IsClosed {z : EuclideanSpace ℝ ι | ∀ i, |z i| ≤ 17 / 32} := by
+-    have heq : {z : EuclideanSpace ℝ ι | ∀ i, |z i| ≤ 17 / 32} =
+-        ⋂ i : ι, {z : EuclideanSpace ℝ ι | |z i| ≤ 17 / 32} := by ext z; simp
+-    rw [heq]
+-    exact isClosed_iInter fun i =>
+-      isClosed_le (continuous_abs.comp (EuclideanSpace.proj i).continuous) continuous_const
+-  refine closure_minimal (fun z hz i => ?_) hcl
+-  by_contra hgt
+-  exact hz (whitneyUnitBump_eq_zero_of_exists_gt (le_of_not_ge hgt))
+-
+-omit [Nonempty ι] in
+-private theorem exists_norm_iteratedFDeriv_whitneyUnitBump_le (d : ℕ) :
+-    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : EuclideanSpace ℝ ι, ‖iteratedFDeriv ℝ d whitneyUnitBump z‖ ≤ M := by
+-  have hcomp : IsCompact (tsupport (whitneyUnitBump (ι := ι))) := by
+-    refine Metric.isCompact_of_isClosed_isBounded (isClosed_tsupport _) ?_
+-    refine (Metric.isBounded_closedBall (x := (0 : EuclideanSpace ℝ ι))
+-      (r := (17 / 32 : ℝ) * √(Fintype.card ι))).subset fun z hz => ?_
+-    have hzi := tsupport_whitneyUnitBump_subset hz
+-    rw [Metric.mem_closedBall, dist_zero_right, EuclideanSpace.norm_eq]
+-    calc √(∑ i : ι, ‖z i‖ ^ 2)
+-        ≤ √(∑ _i : ι, (17 / 32 : ℝ) ^ 2) := Real.sqrt_le_sqrt <| Finset.sum_le_sum fun i _ => by
+-          rw [Real.norm_eq_abs]
+-          exact pow_le_pow_left₀ (abs_nonneg _) (hzi i) 2
+-      _ = √((Fintype.card ι : ℝ) * (17 / 32 : ℝ) ^ 2) := by simp
+-      _ = (17 / 32 : ℝ) * √(Fintype.card ι) := by
+-          rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq (by norm_num)]; ring
+-  have hcont : Continuous (fun z : EuclideanSpace ℝ ι => ‖iteratedFDeriv ℝ d whitneyUnitBump z‖) :=
+-    (contDiff_whitneyUnitBump.continuous_iteratedFDeriv (by simp)).norm
+-  obtain ⟨M, hM⟩ := hcomp.exists_bound_of_continuousOn hcont.continuousOn
+-  refine ⟨max M 0, le_max_right _ _, fun z => ?_⟩
+-  by_cases hz : z ∈ tsupport (whitneyUnitBump (ι := ι))
+-  · have := hM z hz
+-    rw [Real.norm_of_nonneg (norm_nonneg _)] at this
+-    exact this.trans (le_max_left _ _)
+-  · have hev : whitneyUnitBump =ᶠ[nhds z] (0 : EuclideanSpace ℝ ι → ℝ) :=
+-      Filter.eventually_of_mem ((isClosed_tsupport _).isOpen_compl.mem_nhds hz) fun y hy =>
+-        image_eq_zero_of_notMem_tsupport hy
+-    rw [(hev.iteratedFDeriv ℝ d).self_of_nhds]
+-    have hz0 : iteratedFDeriv ℝ d (0 : EuclideanSpace ℝ ι → ℝ) z = 0 := by cases d <;> simp
+-    rw [hz0, norm_zero]
+-    exact le_max_right _ _
+-
+-/-- The unnormalized smooth bump adapted to the dyadic cube `Q(k, m)`, equal to `1` on `Q(k, m)`
+-and supported inside `expandedDyadicCube (9 / 8) k m`. -/
+-private def whitneyRawBump (k : ℤ) (m : ι → ℤ) (x : EuclideanSpace ℝ ι) : ℝ :=
+-  whitneyUnitBump (((2 : ℝ) ^ k)⁻¹ • (x - dyadicCubeCentre k m))
+-
+-omit [Nonempty ι] in
+-/-- `whitneyRawBump k m` is smooth. -/
+-private theorem contDiff_whitneyRawBump (k : ℤ) (m : ι → ℤ) :
+-    ContDiff ℝ (⊤ : ℕ∞) (whitneyRawBump k m) :=
+-  contDiff_whitneyUnitBump.comp ((contDiff_id.sub contDiff_const).const_smul _)
+-
+-omit [Nonempty ι] in
+-/-- `whitneyRawBump k m` is nonnegative. -/
+-private theorem whitneyRawBump_nonneg (k : ℤ) (m : ι → ℤ) (x : EuclideanSpace ℝ ι) :
+-    0 ≤ whitneyRawBump k m x :=
+-  whitneyUnitBump_nonneg _
+-
+-omit [Nonempty ι] in
+-/-- `whitneyRawBump k m` equals `1` on `euclideanDyadicCube k m`. -/
+-private theorem whitneyRawBump_eq_one_of_mem {k : ℤ} {m : ι → ℤ} {x : EuclideanSpace ℝ ι}
+-    (hx : x ∈ euclideanDyadicCube k m) : whitneyRawBump k m x = 1 := by
+-  refine whitneyUnitBump_eq_one fun i => ?_
+-  rw [mem_euclideanDyadicCube, dyadicCube_eq_pi] at hx
+-  have ⟨hlo, hhi⟩ := hx i (mem_univ i)
+-  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  simp only [PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul, dyadicCubeCentre_apply, abs_mul,
+-    abs_of_pos (inv_pos.2 h2)]
+-  rw [inv_mul_le_iff₀ h2, abs_le]
+-  constructor <;> linarith
+-
+-omit [Nonempty ι] in
+-/-- The topological support of `whitneyRawBump k m` is contained in
+-`expandedDyadicCube (9 / 8) k m`. -/
+-private theorem tsupport_whitneyRawBump_subset (k : ℤ) (m : ι → ℤ) :
+-    tsupport (whitneyRawBump k m) ⊆ expandedDyadicCube (9 / 8) k m := by
+-  have hcl : IsClosed {x : EuclideanSpace ℝ ι | ∀ i, |x i - dyadicCubeCentre k m i| ≤
+-      (17 / 32 : ℝ) * 2 ^ k} := by
+-    have heq : {x : EuclideanSpace ℝ ι | ∀ i, |x i - dyadicCubeCentre k m i| ≤
+-        (17 / 32 : ℝ) * 2 ^ k} =
+-        ⋂ i : ι, {x : EuclideanSpace ℝ ι | |x i - dyadicCubeCentre k m i| ≤
+-          (17 / 32 : ℝ) * 2 ^ k} := by ext x; simp
+-    rw [heq]
+-    exact isClosed_iInter fun i =>
+-      isClosed_le (continuous_abs.comp ((EuclideanSpace.proj i).continuous.sub continuous_const))
+-        continuous_const
+-  have hsub : tsupport (whitneyRawBump k m) ⊆
+-      {x : EuclideanSpace ℝ ι | ∀ i, |x i - dyadicCubeCentre k m i| ≤ (17 / 32 : ℝ) * 2 ^ k} := by
+-    refine closure_minimal (fun x hx i => ?_) hcl
+-    by_contra hgt
+-    have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-    refine hx (whitneyUnitBump_eq_zero_of_exists_gt (i := i) ?_)
+-    simp only [PiLp.smul_apply, PiLp.sub_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 h2)]
+-    rw [le_inv_mul_iff₀ h2]
+-    linarith
+-  intro x hx i
+-  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+-  have := hsub hx i
+-  linarith
+-
+-omit [Nonempty ι] in
+-/-- Derivative scaling for `whitneyRawBump k m`. -/
+-private theorem norm_iteratedFDeriv_whitneyRawBump (d : ℕ) (k : ℤ) (m : ι → ℤ)
+-    (x : EuclideanSpace ℝ ι) :
+-    ‖iteratedFDeriv ℝ d (whitneyRawBump k m) x‖ =
+-      ((2 : ℝ) ^ k)⁻¹ ^ d *
+-        ‖iteratedFDeriv ℝ d whitneyUnitBump (((2 : ℝ) ^ k)⁻¹ • (x - dyadicCubeCentre k m))‖ := by
+-  have h2 : (0 : ℝ) < ((2 : ℝ) ^ k)⁻¹ := inv_pos.2 (zpow_pos two_pos k)
+-  have hsub : iteratedFDeriv ℝ d (whitneyRawBump k m) x =
+-      iteratedFDeriv ℝ d (fun z => whitneyUnitBump (((2 : ℝ) ^ k)⁻¹ • z))
+-        (x - dyadicCubeCentre k m) :=
+-    iteratedFDeriv_comp_sub (f := fun z => whitneyUnitBump (((2 : ℝ) ^ k)⁻¹ • z))
+-      d (dyadicCubeCentre k m) x
+-  rw [hsub,
+-    iteratedFDeriv_comp_const_smul (a := ((2 : ℝ) ^ k)⁻¹)
+-      (contDiff_whitneyUnitBump.of_le (by simp))]
+-  simp only [norm_smul, Real.norm_of_nonneg (pow_nonneg h2.le d)]
+-
+-/-- The sum of all unnormalized Whitney bumps for `O`. -/
+-def whitneyBumpSum (O : Set (EuclideanSpace ℝ ι)) (x : EuclideanSpace ℝ ι) : ℝ :=
+-  ∑' q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}, whitneyRawBump q.val.1 q.val.2 x
+-
+-/-- The **Whitney smooth partition of unity** for `O`, normalized by `whitneyBumpSum O`. -/
+-def whitneyPartitionOfUnity (O : Set (EuclideanSpace ℝ ι))
+-    (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) (x : EuclideanSpace ℝ ι) : ℝ :=
+-  whitneyRawBump q.val.1 q.val.2 x / whitneyBumpSum O x
+-
+-/-- On the expanded cube `expandedDyadicCube (9 / 8) k₀ m₀`, `whitneyBumpSum O` equals a finite
+-sum over the Whitney cubes whose `(9 / 8)`-expansions meet `expandedDyadicCube (9 / 8) k₀ m₀`. -/
+-private theorem whitneyBumpSum_eq_sum_inter {O : Set (EuclideanSpace ℝ ι)} {k₀ : ℤ} {m₀ : ι → ℤ}
+-    (hq₀ : IsWhitneyCube O k₀ m₀) :
+-    ∃ s : Finset {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2},
+-      ⟨(k₀, m₀), hq₀⟩ ∈ s ∧
+-      s.card ≤ 5 * 6 ^ Fintype.card ι ∧
+-      (∀ q ∈ s, |q.val.1 - k₀| ≤ 2) ∧
+-      (∀ x ∈ expandedDyadicCube (9 / 8) k₀ m₀,
+-        ∀ q ∉ s, whitneyRawBump q.val.1 q.val.2 x = 0) ∧
+-      ∀ x ∈ expandedDyadicCube (9 / 8) k₀ m₀,
+-        whitneyBumpSum O x = ∑ q ∈ s, whitneyRawBump q.val.1 q.val.2 x := by
+-  classical
+-  have hfin : {q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2} |
+-      (expandedDyadicCube (9 / 8) q.val.1 q.val.2 ∩
+-        expandedDyadicCube (9 / 8) k₀ m₀).Nonempty}.Finite := by
+-    refine Set.Finite.of_finite_image (f := Subtype.val) ?_ Subtype.val_injective.injOn
+-    refine hq₀.finite_expanded_inter.subset ?_
+-    rintro _ ⟨q, hq, rfl⟩
+-    exact ⟨q.property, hq⟩
+-  have hzero : ∀ x ∈ expandedDyadicCube (9 / 8) k₀ m₀,
+-      ∀ q ∉ hfin.toFinset, whitneyRawBump q.val.1 q.val.2 x = 0 := by
+-    intro x hx q hq
+-    rw [Set.Finite.mem_toFinset] at hq
+-    by_contra hne
+-    exact hq ⟨x, tsupport_whitneyRawBump_subset q.val.1 q.val.2 (subset_tsupport _ hne), hx⟩
+-  refine ⟨hfin.toFinset, ?_, ?_, ?_, hzero, fun x hx => tsum_eq_sum (hzero x hx)⟩
+-  · rw [Set.Finite.mem_toFinset]
+-    exact ⟨dyadicCubeCentre k₀ m₀,
+-      euclideanDyadicCube_subset_expandedDyadicCube (by norm_num) k₀ m₀
+-        (dyadicCubeCentre_mem_euclideanDyadicCube k₀ m₀),
+-      euclideanDyadicCube_subset_expandedDyadicCube (by norm_num) k₀ m₀
+-        (dyadicCubeCentre_mem_euclideanDyadicCube k₀ m₀)⟩
+-  · let S : Set {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2} := hfin.toFinset
+-    have hcard : S.ncard ≤ 5 * 6 ^ Fintype.card ι := by
+-      rw [← Set.ncard_image_of_injective S Subtype.val_injective]
+-      refine (Set.ncard_le_ncard ?_ hq₀.finite_expanded_inter).trans hq₀.ncard_expanded_inter_le
+-      rintro _ ⟨q, hq, rfl⟩
+-      rw [Finset.mem_coe, Set.Finite.mem_toFinset] at hq
+-      exact ⟨q.property, hq⟩
+-    rwa [Set.ncard_coe_finset] at hcard
+-  · intro q hq
+-    rw [Set.Finite.mem_toFinset] at hq
+-    exact q.property.abs_sub_le_two_of_expanded_inter hq₀ hq
+-
+-/-- For any `x ∈ O` in a proper open set `O`, `1 ≤ whitneyBumpSum O x`. -/
+-theorem one_le_whitneyBumpSum {O : Set (EuclideanSpace ℝ ι)} (hO : IsOpen O) (hOc : Oᶜ.Nonempty)
+-    {x : EuclideanSpace ℝ ι} (hx : x ∈ O) : 1 ≤ whitneyBumpSum O x := by
+-  have hcov := biUnion_isWhitneyCube_eq hO hOc
+-  rw [← hcov, mem_iUnion] at hx
+-  obtain ⟨⟨k₀, m₀⟩, hx⟩ := hx
+-  rw [mem_iUnion] at hx
+-  obtain ⟨hq₀, hxm₀⟩ := hx
+-  obtain ⟨s, hmem, _, _, _, hsum⟩ := whitneyBumpSum_eq_sum_inter hq₀
+-  have hxexp := euclideanDyadicCube_subset_expandedDyadicCube (c := 9 / 8) (by norm_num) k₀ m₀ hxm₀
+-  rw [hsum x hxexp]
+-  calc (1 : ℝ) = whitneyRawBump k₀ m₀ x := (whitneyRawBump_eq_one_of_mem hxm₀).symm
+-    _ ≤ ∑ q ∈ s, whitneyRawBump q.val.1 q.val.2 x :=
+-        Finset.single_le_sum (fun q _ => whitneyRawBump_nonneg q.val.1 q.val.2 x) hmem
+-
+-omit [Nonempty ι] in
+-/-- Each function in the Whitney partition of unity is nonnegative. -/
+-theorem whitneyPartitionOfUnity_nonneg (O : Set (EuclideanSpace ℝ ι))
+-    (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) (x : EuclideanSpace ℝ ι) :
+-    0 ≤ whitneyPartitionOfUnity O q x :=
+-  div_nonneg (whitneyRawBump_nonneg q.val.1 q.val.2 x)
+-    (tsum_nonneg fun r => whitneyRawBump_nonneg r.val.1 r.val.2 x)
+-
+-omit [Nonempty ι] in
+-/-- The topological support of `whitneyPartitionOfUnity O q` is contained in
+-`expandedDyadicCube (9 / 8) q.val.1 q.val.2`. -/
+-theorem tsupport_whitneyPartitionOfUnity_subset (O : Set (EuclideanSpace ℝ ι))
+-    (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) :
+-    tsupport (whitneyPartitionOfUnity O q) ⊆ expandedDyadicCube (9 / 8) q.val.1 q.val.2 := by
+-  refine (closure_mono fun x hx => ?_).trans (tsupport_whitneyRawBump_subset q.val.1 q.val.2)
+-  intro hzero
+-  exact hx (by simp [whitneyPartitionOfUnity, hzero])
+-
+-/-- Outside `O`, every function in the Whitney partition of unity vanishes. -/
+-theorem whitneyPartitionOfUnity_eq_zero_of_notMem {O : Set (EuclideanSpace ℝ ι)}
+-    (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) {x : EuclideanSpace ℝ ι} (hx : x ∉ O) :
+-    whitneyPartitionOfUnity O q x = 0 :=
+-  image_eq_zero_of_notMem_tsupport fun hmem =>
+-    hx (q.property.expanded_subset (tsupport_whitneyPartitionOfUnity_subset O q hmem))
+-
+-/-- **Partition of unity property.** For every `x ∈ O`, the Whitney partition of unity sums to
+-`1` at `x`. -/
+-theorem hasSum_whitneyPartitionOfUnity {O : Set (EuclideanSpace ℝ ι)} (hO : IsOpen O)
+-    (hOc : Oᶜ.Nonempty) {x : EuclideanSpace ℝ ι} (hx : x ∈ O) :
+-    HasSum (fun q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2} =>
+-      whitneyPartitionOfUnity O q x) 1 := by
+-  have hcov := biUnion_isWhitneyCube_eq hO hOc
+-  rw [← hcov, mem_iUnion] at hx
+-  obtain ⟨⟨k₀, m₀⟩, hx⟩ := hx
+-  rw [mem_iUnion] at hx
+-  obtain ⟨hq₀, hxm₀⟩ := hx
+-  obtain ⟨s, _, _, _, hzero, hsum⟩ := whitneyBumpSum_eq_sum_inter hq₀
+-  have hxexp := euclideanDyadicCube_subset_expandedDyadicCube (c := 9 / 8) (by norm_num) k₀ m₀ hxm₀
+-  have hSpos : (0 : ℝ) < whitneyBumpSum O x :=
+-    lt_of_lt_of_le zero_lt_one (one_le_whitneyBumpSum hO hOc (hq₀.subset hxm₀))
+-  have hsum1 : ∑ q ∈ s, whitneyPartitionOfUnity O q x = 1 := by
+-    simp only [whitneyPartitionOfUnity, ← Finset.sum_div, ← hsum x hxexp, div_self hSpos.ne']
+-  rw [← hsum1]
+-  exact hasSum_sum_of_ne_finset_zero fun q hq => by
+-    simp [whitneyPartitionOfUnity, hzero x hxexp q hq]
+-
+-/-- `whitneyBumpSum O` is smooth on the expanded cube `expandedDyadicCube (9 / 8) k₀ m₀`. -/
+-private theorem contDiffOn_whitneyBumpSum {O : Set (EuclideanSpace ℝ ι)} {k₀ : ℤ} {m₀ : ι → ℤ}
+-    (hq₀ : IsWhitneyCube O k₀ m₀) :
+-    ContDiffOn ℝ (⊤ : ℕ∞) (whitneyBumpSum O) (expandedDyadicCube (9 / 8) k₀ m₀) := by
+-  obtain ⟨s, _, _, _, _, hsum⟩ := whitneyBumpSum_eq_sum_inter hq₀
+-  have hcd : ContDiff ℝ (⊤ : ℕ∞) (fun y => ∑ q ∈ s, whitneyRawBump q.val.1 q.val.2 y) :=
+-    ContDiff.sum fun q _ => contDiff_whitneyRawBump q.val.1 q.val.2
+-  exact hcd.contDiffOn.congr fun x hx => hsum x hx
+-
+-/-- Every function in the Whitney partition of unity is smooth on all of `EuclideanSpace ℝ ι`. -/
+-theorem contDiff_whitneyPartitionOfUnity {O : Set (EuclideanSpace ℝ ι)} (hO : IsOpen O)
+-    (hOc : Oᶜ.Nonempty) (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) :
+-    ContDiff ℝ (⊤ : ℕ∞) (whitneyPartitionOfUnity O q) := by
+-  rw [contDiff_iff_contDiffAt]
+-  intro x
+-  by_cases hx : x ∈ expandedDyadicCube (9 / 8) q.val.1 q.val.2
+-  · have hopen := isOpen_expandedDyadicCube (9 / 8) q.val.1 q.val.2
+-    have hS : ContDiffAt ℝ (⊤ : ℕ∞) (whitneyBumpSum O) x :=
+-      (contDiffOn_whitneyBumpSum q.property).contDiffAt (hopen.mem_nhds hx)
+-    have hne : whitneyBumpSum O x ≠ 0 :=
+-      (lt_of_lt_of_le zero_lt_one
+-        (one_le_whitneyBumpSum hO hOc (q.property.expanded_subset hx))).ne'
+-    exact (contDiff_whitneyRawBump q.val.1 q.val.2).contDiffAt.div hS hne
+-  · have hnot : x ∉ tsupport (whitneyPartitionOfUnity O q) :=
+-      fun h => hx (tsupport_whitneyPartitionOfUnity_subset O q h)
+-    have hev : whitneyPartitionOfUnity O q =ᶠ[nhds x] (0 : EuclideanSpace ℝ ι → ℝ) :=
+-      Filter.eventually_of_mem ((isClosed_tsupport _).isOpen_compl.mem_nhds hnot) fun y hy =>
+-        image_eq_zero_of_notMem_tsupport hy
+-    exact contDiffAt_const.congr_of_eventuallyEq hev
+-
+-/-- Explicit formula for the `d`-th derivative of `t ↦ t⁻¹` on `(0, ∞)`. -/
+-private theorem iteratedDerivWithin_inv_Ioi (d : ℕ) {t : ℝ} (ht : t ∈ Ioi (0 : ℝ)) :
+-    iteratedDerivWithin d (fun s : ℝ => s⁻¹) (Ioi 0) t =
+-      (-1 : ℝ) ^ d * (d.factorial : ℝ) * t ^ (-(d + 1 : ℤ)) := by
+-  induction d generalizing t with
+-  | zero => simp
+-  | succ d ih =>
+-    rw [iteratedDerivWithin_succ]
+-    have heq : EqOn (iteratedDerivWithin d (fun s : ℝ => s⁻¹) (Ioi 0))
+-        (fun s : ℝ => (-1 : ℝ) ^ d * (d.factorial : ℝ) * s ^ (-(d + 1 : ℤ))) (Ioi 0) :=
+-      fun s hs => ih hs
+-    rw [derivWithin_congr heq (ih ht), derivWithin_of_isOpen isOpen_Ioi ht]
+-    have hderiv := (hasDerivAt_zpow (-(d + 1 : ℤ)) t (Or.inl ht.ne')).const_mul
+-      ((-1 : ℝ) ^ d * (d.factorial : ℝ))
+-    rw [hderiv.deriv]
+-    have hpow : (-(d + 1 : ℤ) - 1) = -((d + 1 : ℕ) + 1 : ℤ) := by omega
+-    rw [hpow, Nat.factorial_succ, pow_succ]
+-    push_cast
+-    ring
+-
+-/-- For `t ≥ 1`, `‖iteratedFDerivWithin ℝ d (·⁻¹) (Ioi 0) t‖ ≤ d!`. -/
+-private theorem norm_iteratedFDerivWithin_inv_Ioi_le (d : ℕ) {t : ℝ} (ht : 1 ≤ t) :
+-    ‖iteratedFDerivWithin ℝ d (fun s : ℝ => s⁻¹) (Ioi (0 : ℝ)) t‖ ≤ (d.factorial : ℝ) := by
+-  rw [norm_iteratedFDerivWithin_eq_norm_iteratedDerivWithin,
+-    iteratedDerivWithin_inv_Ioi d (lt_of_lt_of_le zero_lt_one ht),
+-    Real.norm_eq_abs, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+-    abs_of_nonneg (Nat.cast_nonneg _),
+-    abs_of_pos (zpow_pos (lt_of_lt_of_le zero_lt_one ht) _)]
+-  have hzle : t ^ (-(d + 1 : ℤ)) ≤ 1 :=
+-    (zpow_le_zpow_right₀ ht (by omega : -(d + 1 : ℤ) ≤ 0)).trans_eq (zpow_zero t)
+-  exact mul_le_of_le_one_right (Nat.cast_nonneg _) hzle
+-
+-omit [Nonempty ι] in
+-/-- Iterated Fréchet derivative of a finite sum of `whitneyRawBump`s. -/
+-private theorem iteratedFDeriv_sum_whitneyRawBump {O : Set (EuclideanSpace ℝ ι)}
+-    (t : Finset {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) (j : ℕ) (x : EuclideanSpace ℝ ι) :
+-    iteratedFDeriv ℝ j (fun y => ∑ r ∈ t, whitneyRawBump r.val.1 r.val.2 y) x =
+-      ∑ r ∈ t, iteratedFDeriv ℝ j (whitneyRawBump r.val.1 r.val.2) x := by
+-  classical
+-  induction t using Finset.induction with
+-  | empty => cases j <;> simp
+-  | @insert a t ha ih =>
+-    have hfn : (fun y => ∑ r ∈ insert a t, whitneyRawBump r.val.1 r.val.2 y) =
+-        whitneyRawBump a.val.1 a.val.2 + fun y => ∑ r ∈ t, whitneyRawBump r.val.1 r.val.2 y := by
+-      ext y; exact Finset.sum_insert ha
+-    have hcd_t : ContDiff ℝ (⊤ : ℕ∞) (fun y => ∑ r ∈ t, whitneyRawBump r.val.1 r.val.2 y) :=
+-      ContDiff.sum fun r _ => contDiff_whitneyRawBump r.val.1 r.val.2
+-    rw [hfn, iteratedFDeriv_add_apply
+-      ((contDiff_whitneyRawBump a.val.1 a.val.2).of_le (by simp)).contDiffAt
+-      (hcd_t.of_le (by simp)).contDiffAt, ih, Finset.sum_insert ha]
+-
+-/-- Derivative bound for `whitneyBumpSum O` on `expandedDyadicCube (9 / 8) k m`. -/
+-private theorem norm_iteratedFDerivWithin_whitneyBumpSum_le
+-    {M : ℕ → ℝ} (hM0 : ∀ d, 0 ≤ M d)
+-    (hM : ∀ d z, ‖iteratedFDeriv ℝ d (whitneyUnitBump (ι := ι)) z‖ ≤ M d)
+-    {O : Set (EuclideanSpace ℝ ι)} {k : ℤ} {m : ι → ℤ} (hq : IsWhitneyCube O k m)
+-    {x : EuclideanSpace ℝ ι} (hx : x ∈ expandedDyadicCube (9 / 8) k m) (j : ℕ) :
+-    ‖iteratedFDerivWithin ℝ j (whitneyBumpSum O) (expandedDyadicCube (9 / 8) k m) x‖ ≤
+-      (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j := by
+-  set U := expandedDyadicCube (9 / 8) k m
+-  have hUopen : IsOpen U := isOpen_expandedDyadicCube (9 / 8) k m
+-  obtain ⟨s, _, hscard, hsk, _, hsum⟩ := whitneyBumpSum_eq_sum_inter hq
+-  have hev : whitneyBumpSum O =ᶠ[nhds x] fun y =>
+-      ∑ r ∈ s, whitneyRawBump r.val.1 r.val.2 y :=
+-    Filter.eventually_of_mem (hUopen.mem_nhds hx) fun y hy => hsum y hy
+-  rw [iteratedFDerivWithin_of_isOpen j hUopen hx, (hev.iteratedFDeriv ℝ j).self_of_nhds,
+-    iteratedFDeriv_sum_whitneyRawBump s j x]
+-  -- Each overlapping cube has `k' ≥ k - 2`, so `(2 ^ k')⁻¹ ≤ 4 * (2 ^ k)⁻¹`.
+-  have hterm : ∀ r ∈ s,
+-      ‖iteratedFDeriv ℝ j (whitneyRawBump r.val.1 r.val.2) x‖ ≤
+-        4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j := by
+-    intro r hr
+-    rw [norm_iteratedFDeriv_whitneyRawBump]
+-    have hdiff := (abs_le.1 (hsk r hr)).1
+-    have hpow_le : ((2 : ℝ) ^ r.val.1)⁻¹ ≤ 4 * ((2 : ℝ) ^ k)⁻¹ := by
+-      have hk_le : (2 : ℝ) ^ k ≤ 4 * (2 : ℝ) ^ r.val.1 := by
+-        have h1 : (2 : ℝ) ^ (k - r.val.1) ≤ 4 :=
+-          (zpow_le_zpow_right₀ one_le_two (by omega : k - r.val.1 ≤ 2)).trans_eq (by norm_num)
+-        have h2 := mul_le_mul_of_nonneg_right h1 (zpow_pos (two_pos : (0 : ℝ) < 2) r.val.1).le
+-        rwa [← zpow_add₀ two_ne_zero, sub_add_cancel] at h2
+-      rw [inv_le_iff_one_le_mul₀ (zpow_pos two_pos r.val.1), mul_assoc,
+-        inv_mul_eq_div, ← mul_div_assoc, one_le_div (zpow_pos two_pos k)]
+-      linarith
+-    have hpowj : ((2 : ℝ) ^ r.val.1)⁻¹ ^ j ≤ 4 ^ j * ((2 : ℝ) ^ k)⁻¹ ^ j := by
+-      simpa [mul_pow] using pow_le_pow_left₀ (by positivity) hpow_le j
+-    calc ((2 : ℝ) ^ r.val.1)⁻¹ ^ j * ‖iteratedFDeriv ℝ j whitneyUnitBump _‖
+-        ≤ (4 ^ j * ((2 : ℝ) ^ k)⁻¹ ^ j) * M j :=
+-          mul_le_mul hpowj (hM j _) (norm_nonneg _) (by positivity)
+-      _ = 4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j := by ring
+-  have hcard_r : (s.card : ℝ) ≤ 5 * 6 ^ Fintype.card ι := by exact_mod_cast hscard
+-  have hnonneg : 0 ≤ (4 : ℝ) ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j := by have := hM0 j; positivity
+-  calc ‖∑ r ∈ s, iteratedFDeriv ℝ j (whitneyRawBump r.val.1 r.val.2) x‖
+-      ≤ ∑ r ∈ s, ‖iteratedFDeriv ℝ j (whitneyRawBump r.val.1 r.val.2) x‖ := norm_sum_le _ _
+-    _ ≤ ∑ _r ∈ s, (4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j) := Finset.sum_le_sum hterm
+-    _ = (s.card : ℝ) * (4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j) := by simp
+-    _ ≤ (5 * 6 ^ Fintype.card ι : ℝ) * (4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j) :=
+-        mul_le_mul_of_nonneg_right hcard_r hnonneg
+-    _ = (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ j * M j * ((2 : ℝ) ^ k)⁻¹ ^ j := by ring
+-
+-/-- Derivative bound for `(whitneyBumpSum O)⁻¹` on `expandedDyadicCube (9 / 8) k m` via
+-Faà di Bruno (`norm_iteratedFDerivWithin_comp_le`). -/
+-private theorem norm_iteratedFDerivWithin_inv_whitneyBumpSum_le
+-    {M : ℕ → ℝ} (hM0 : ∀ d, 0 ≤ M d)
+-    (hM : ∀ d z, ‖iteratedFDeriv ℝ d (whitneyUnitBump (ι := ι)) z‖ ≤ M d)
+-    {O : Set (EuclideanSpace ℝ ι)} (hO : IsOpen O) (hOc : Oᶜ.Nonempty)
+-    {k : ℤ} {m : ι → ℤ} (hq : IsWhitneyCube O k m)
+-    {x : EuclideanSpace ℝ ι} (hx : x ∈ expandedDyadicCube (9 / 8) k m) {j d : ℕ} (hjd : j ≤ d) :
+-    ‖iteratedFDerivWithin ℝ j (fun y => (whitneyBumpSum O y)⁻¹)
+-        (expandedDyadicCube (9 / 8) k m) x‖ ≤
+-      (j.factorial : ℝ) * (d.factorial : ℝ) *
+-        (max 1 (∑ r ∈ Finset.range (d + 1), (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ r * M r) *
+-          ((2 : ℝ) ^ k)⁻¹) ^ j := by
+-  set U := expandedDyadicCube (9 / 8) k m
+-  set K : ℝ := max 1 (∑ r ∈ Finset.range (d + 1), (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ r * M r)
+-  have hK1 : 1 ≤ K := le_max_left _ _
+-  have hmaps : MapsTo (whitneyBumpSum O) U (Ioi (0 : ℝ)) := fun y hy =>
+-    lt_of_lt_of_le zero_lt_one (one_le_whitneyBumpSum hO hOc (hq.expanded_subset hy))
+-  have hinv_cd : ContDiffOn ℝ (⊤ : ℕ∞) (fun s : ℝ => s⁻¹) (Ioi (0 : ℝ)) :=
+-    contDiffOn_id.inv fun s hs => ne_of_gt hs
+-  refine norm_iteratedFDerivWithin_comp_le hinv_cd (contDiffOn_whitneyBumpSum hq)
+-    (by simp) isOpen_Ioi.uniqueDiffOn (isOpen_expandedDyadicCube (9 / 8) k m).uniqueDiffOn
+-    hmaps hx ?_ ?_
+-  · intro i hij
+-    refine (norm_iteratedFDerivWithin_inv_Ioi_le i
+-      (one_le_whitneyBumpSum hO hOc (hq.expanded_subset hx))).trans ?_
+-    exact_mod_cast Nat.factorial_le (hij.trans hjd)
+-  · intro i hi1 hij
+-    have h1 := norm_iteratedFDerivWithin_whitneyBumpSum_le hM0 hM hq hx i
+-    have h2 : (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ i * M i ≤ K :=
+-      (Finset.single_le_sum (f := fun r => (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ r * M r)
+-        (fun r _ => by have := hM0 r; positivity)
+-        (Finset.mem_range.2 (by omega))).trans (le_max_right _ _)
+-    have hKi : K ≤ K ^ i := by simpa using pow_le_pow_right₀ hK1 hi1
+-    rw [mul_pow]
+-    exact h1.trans (mul_le_mul_of_nonneg_right (h2.trans hKi) (by positivity))
+-
+-/-- **Derivative bounds for the Whitney partition of unity.** For every derivative order `d : ℕ`,
+-there exists a constant `C ≥ 0` depending only on `ι` and `d` (independent of the open set
+-`O` and the cube `q`) such that `‖D^d (φ_q) x‖ ≤ C * (2 ^ k)⁻¹ ^ d` for all `x`. -/
+-theorem exists_norm_iteratedFDeriv_whitneyPartitionOfUnity_le (d : ℕ) :
+-    ∃ C : ℝ, 0 ≤ C ∧
+-      ∀ (O : Set (EuclideanSpace ℝ ι)), IsOpen O → Oᶜ.Nonempty →
+-        ∀ (q : {p : ℤ × (ι → ℤ) // IsWhitneyCube O p.1 p.2}) (x : EuclideanSpace ℝ ι),
+-          ‖iteratedFDeriv ℝ d (whitneyPartitionOfUnity O q) x‖ ≤ C * ((2 : ℝ) ^ q.val.1)⁻¹ ^ d := by
+-  choose M hM0 hM using exists_norm_iteratedFDeriv_whitneyUnitBump_le (ι := ι)
+-  set K : ℝ := max 1 (∑ r ∈ Finset.range (d + 1), (5 * 6 ^ Fintype.card ι : ℝ) * 4 ^ r * M r)
+-  have hK0 : 0 ≤ K := zero_le_one.trans (le_max_left _ _)
+-  have hC0 : 0 ≤ ∑ i ∈ Finset.range (d + 1),
+-      (d.choose i : ℝ) * M i * (((d - i).factorial : ℝ) * (d.factorial : ℝ) * K ^ (d - i)) :=
+-    Finset.sum_nonneg fun i _ => by have := hM0 i; positivity
+-  refine ⟨_, hC0, fun O hO hOc q x => ?_⟩
+-  set U := expandedDyadicCube (9 / 8) q.val.1 q.val.2
+-  by_cases hx : x ∈ U
+-  · -- Inside `U`, apply the Leibniz rule to `whitneyRawBump * (whitneyBumpSum O)⁻¹`.
+-    have hUopen : IsOpen U := isOpen_expandedDyadicCube (9 / 8) q.val.1 q.val.2
+-    have hdiv_eq : whitneyPartitionOfUnity O q =
+-        fun y => whitneyRawBump q.val.1 q.val.2 y * (whitneyBumpSum O y)⁻¹ := by
+-      ext y; exact div_eq_mul_inv _ _
+-    rw [hdiv_eq, ← iteratedFDerivWithin_of_isOpen d hUopen hx]
+-    refine (norm_iteratedFDerivWithin_mul_le (n := d)
+-      (contDiff_whitneyRawBump q.val.1 q.val.2).contDiffOn
+-      ((contDiffOn_id.inv (s := Ioi (0 : ℝ)) fun _ hs => ne_of_gt hs).comp
+-        (contDiffOn_whitneyBumpSum q.property) fun _ hy => lt_of_lt_of_le zero_lt_one
+-          (one_le_whitneyBumpSum hO hOc (q.property.expanded_subset hy)))
+-      hUopen.uniqueDiffOn hx (by simp)).trans ?_
+-    rw [Finset.sum_mul]
+-    refine Finset.sum_le_sum fun i hi => ?_
+-    have hid : i ≤ d := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+-    have hraw_i : ‖iteratedFDerivWithin ℝ i (whitneyRawBump q.val.1 q.val.2) U x‖ ≤
+-        M i * ((2 : ℝ) ^ q.val.1)⁻¹ ^ i := by
+-      rw [iteratedFDerivWithin_of_isOpen i hUopen hx, norm_iteratedFDeriv_whitneyRawBump, mul_comm]
+-      exact mul_le_mul_of_nonneg_right (hM i _) (by positivity)
+-    have hinv_i := norm_iteratedFDerivWithin_inv_whitneyBumpSum_le hM0 hM hO hOc q.property hx
+-      (Nat.sub_le d i)
+-    rw [mul_pow] at hinv_i
+-    calc (d.choose i : ℝ) * ‖iteratedFDerivWithin ℝ i (whitneyRawBump q.val.1 q.val.2) U x‖ *
+-          ‖iteratedFDerivWithin ℝ (d - i) (fun y => (whitneyBumpSum O y)⁻¹) U x‖
+-        ≤ (d.choose i : ℝ) * (M i * ((2 : ℝ) ^ q.val.1)⁻¹ ^ i) *
+-          (((d - i).factorial : ℝ) * (d.factorial : ℝ) *
+-            (K ^ (d - i) * ((2 : ℝ) ^ q.val.1)⁻¹ ^ (d - i))) := by have := hM0 i; gcongr
+-      _ = (d.choose i : ℝ) * M i * (((d - i).factorial : ℝ) * (d.factorial : ℝ) * K ^ (d - i)) *
+-            (((2 : ℝ) ^ q.val.1)⁻¹ ^ i * ((2 : ℝ) ^ q.val.1)⁻¹ ^ (d - i)) := by ring
+-      _ = _ := by rw [← pow_add, Nat.add_sub_of_le hid]
+-  · -- Outside `U`, `whitneyPartitionOfUnity O q` vanishes on a neighborhood of `x`.
+-    have hev : whitneyPartitionOfUnity O q =ᶠ[nhds x] (0 : EuclideanSpace ℝ ι → ℝ) :=
+-      Filter.eventually_of_mem
+-        ((isClosed_tsupport _).isOpen_compl.mem_nhds fun h =>
+-          hx (tsupport_whitneyPartitionOfUnity_subset O q h))
+-        fun _ hy => image_eq_zero_of_notMem_tsupport hy
+-    have hzero : iteratedFDeriv ℝ d (0 : EuclideanSpace ℝ ι → ℝ) x = 0 := by cases d <;> simp
+-    rw [(hev.iteratedFDeriv ℝ d).self_of_nhds, hzero, norm_zero]
+-    positivity
+-
+-end PartitionOfUnity
+-
+-end WhitneyNonempty
+-
+-end TauCeti
+diff --git a/TauCeti/Order/Monotone/Basic.lean b/TauCeti/Order/Monotone/Basic.lean
+index 7e8ab37e56c..6c432bc56f8 100644
+--- a/TauCeti/Order/Monotone/Basic.lean
++++ b/TauCeti/Order/Monotone/Basic.lean
+@@ -11,6 +11,7 @@ public import Mathlib.Logic.Function.Basic
+ public import Mathlib.Logic.Pairwise
+ public import Mathlib.Order.Bounds.Basic
+ public import Mathlib.Order.Interval.Set.Basic
++public import Mathlib.Algebra.Order.Group.Defs
+ public import Mathlib.Order.Monotone.Defs
+ import Mathlib.Order.SuccPred.IntervalSucc
+ import Mathlib.Order.SuccPred.Nat
+@@ -104,6 +105,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and
+   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
+ * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
+   strictly monotone on `s ∩ Ici a` with `a ∈ s`, then `f a < f x` for all `x ∈ s` with `x ≠ a`.
++* `AntitoneOn.comp_max_sub_zero`: shifting an antitone function on `[0, ∞)` outward by `a` preserves
++  antitonicity on `[0, ∞)`.
+ * `TauCeti.le_of_forall_le_eq_of_forall_ge_eq`: if `f = c` on `Iic a` and `f = d` on `Ici b`
+   with `c ≠ d`, then `a ≤ b`.
+ -/
+@@ -281,6 +284,12 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
+   have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
+   rw [key a, key b]
+ 
++/-- Shifting a function antitone on `[0, ∞)` outward by `a` preserves antitonicity on `[0, ∞)`. -/
++theorem AntitoneOn.comp_max_sub_zero {α β : Type*} [AddCommGroup α] [LinearOrder α]
++    [IsOrderedAddMonoid α] [Preorder β] {f : α → β} (hf : AntitoneOn f (Ici 0)) (a : α) :
++    AntitoneOn (fun r => f (max (r - a) 0)) (Ici 0) := fun _ _ _ _ hab =>
++  hf (le_max_right _ _) (le_max_right _ _) (max_le_max_right 0 (sub_le_sub_right hab a))
++
+ namespace TauCeti
+ 
+ /-- If `f` is antitone on `s ∩ (-∞, a]` and monotone on `s ∩ [a, ∞)` with `a ∈ s`, then `f`

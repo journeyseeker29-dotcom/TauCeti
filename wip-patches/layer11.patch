@@ -1,0 +1,405 @@
+diff --git a/TauCeti/Analysis/Complex/PowerSeries/Approximation.lean b/TauCeti/Analysis/Complex/PowerSeries/Approximation.lean
+index fdfe061ce93..102d2e6df32 100644
+--- a/TauCeti/Analysis/Complex/PowerSeries/Approximation.lean
++++ b/TauCeti/Analysis/Complex/PowerSeries/Approximation.lean
+@@ -21,7 +21,11 @@ its Taylor series at `c`. These partial sums are polynomial in `z - c`, hence en
+ function is uniformly approximated on `closedBall c r` by entire functions. For a scalar entire
+ function `f : ℂ → ℂ`, its Taylor series at `0` has infinite radius of convergence, giving uniform
+ approximation by `Polynomial ℂ` on every bounded set `K ⊆ ℂ`
+-(`Differentiable.exists_polynomial_norm_sub_lt`).
++(`Differentiable.exists_polynomial_norm_sub_lt`). Combining the two, a scalar function
++holomorphic on `ball c s` is uniformly approximated by `Polynomial ℂ` on `closedBall c r` for
++`r < s` (`DifferentiableOn.exists_polynomial_norm_sub_lt`). The polynomials are the Taylor
++partial sums `FormalMultilinearSeries.partialSumPoly`, evaluated by
++`FormalMultilinearSeries.eval_partialSumPoly`.
+ 
+ This is the disc case of Runge's approximation theorem. It is the correction step in the
+ solution of the inhomogeneous Cauchy–Riemann equation on a disc by exhaustion, where local
+@@ -73,17 +77,17 @@ theorem DifferentiableOn.exists_differentiable_norm_sub_lt {h : ℂ → W} {c :
+       linarith [show ‖z - c‖ ≤ r by simpa [dist_eq_norm] using hz]
+     simpa [dist_eq_norm] using hN (z - c) (by simpa using hz')
+ 
+-/-- The degree-`< n` partial sum of a complex formal power series centred at `c`, as a polynomial
+-in `Polynomial ℂ`. -/
+-noncomputable def FormalMultilinearSeries.partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
+-    (c : ℂ) (n : ℕ) : Polynomial ℂ :=
++/-- The degree-`< n` partial sum of a scalar formal power series centred at `c`, as a polynomial
++in `𝕜[X]`. -/
++noncomputable def FormalMultilinearSeries.partialSumPoly {𝕜 : Type*} [NontriviallyNormedField 𝕜]
++    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (c : 𝕜) (n : ℕ) : Polynomial 𝕜 :=
+   ∑ k ∈ Finset.range n, Polynomial.C (p.coeff k) * (Polynomial.X - Polynomial.C c) ^ k
+ 
+ /-- Evaluating `FormalMultilinearSeries.partialSumPoly p c n` at `z` agrees with the partial sum
+ `p.partialSum n (z - c)`. -/
+ @[simp]
+-theorem FormalMultilinearSeries.eval_partialSumPoly (p : FormalMultilinearSeries ℂ ℂ ℂ)
+-    (c : ℂ) (n : ℕ) (z : ℂ) :
++theorem FormalMultilinearSeries.eval_partialSumPoly {𝕜 : Type*} [NontriviallyNormedField 𝕜]
++    (p : FormalMultilinearSeries 𝕜 𝕜 𝕜) (c : 𝕜) (n : ℕ) (z : 𝕜) :
+     (p.partialSumPoly c n).eval z = p.partialSum n (z - c) := by
+   rw [partialSumPoly, ← Polynomial.coe_evalRingHom]
+   simp only [map_sum, map_mul, map_pow, map_sub, Polynomial.coe_evalRingHom,
+@@ -113,25 +117,10 @@ theorem Differentiable.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} (hf : Dif
+ theorem DifferentiableOn.exists_polynomial_norm_sub_lt {f : ℂ → ℂ} {c : ℂ} {r s : ℝ}
+     (hf : DifferentiableOn ℂ f (ball c s)) (hrs : r < s) {ε : ℝ} (hε : 0 < ε) :
+     ∃ p : Polynomial ℂ, ∀ z ∈ closedBall c r, ‖f z - p.eval z‖ < ε := by
+-  by_cases hr : r < 0
+-  · exact ⟨0, fun z hz ↦ absurd hz (by simp [hr])⟩
+-  have hr0 : 0 ≤ r := not_lt.mp hr
+-  set t : ℝ≥0 := ⟨(r + s) / 2, by linarith⟩
+-  have ht_coe : (t : ℝ) = (r + s) / 2 := rfl
+-  have ht_pos : 0 < t := by exact_mod_cast (show 0 < (r + s) / 2 by linarith)
+-  have ht_lt_s : (t : ℝ) < s := by rw [ht_coe]; linarith
+-  have hdiffCont : DiffContOnCl ℂ f (ball c t) :=
+-    (hf.mono (closedBall_subset_ball ht_lt_s)).diffContOnCl_ball Set.Subset.rfl
+-  have hfps : HasFPowerSeriesOnBall f (cauchyPowerSeries f c t) c t :=
+-    hdiffCont.hasFPowerSeriesOnBall ht_pos
+-  set r' : ℝ≥0 := ⟨(r + (t : ℝ)) / 2, by positivity⟩
+-  have hr'_coe : (r' : ℝ) = (r + (t : ℝ)) / 2 := rfl
+-  have hr_lt_r' : r < (r' : ℝ) := by rw [hr'_coe]; linarith
+-  have hr'_lt_t : (r' : ENNReal) < (t : ENNReal) := by
+-    have hlt : (r' : ℝ) < (t : ℝ) := by rw [hr'_coe]; linarith
+-    exact_mod_cast hlt
+-  obtain ⟨N, hN⟩ := (Metric.tendstoUniformlyOn_iff.1
+-    (hfps.tendstoUniformlyOn' hr'_lt_t) ε hε).exists
+-  refine ⟨(cauchyPowerSeries f c t).partialSumPoly c N, fun z hz ↦ ?_⟩
+-  rw [FormalMultilinearSeries.eval_partialSumPoly]
+-  simpa [dist_eq_norm] using hN z (closedBall_subset_ball hr_lt_r' hz)
++  -- Approximate `f` by an entire function, then that entire function by a polynomial.
++  obtain ⟨P, hP, hfP⟩ := hf.exists_differentiable_norm_sub_lt hrs (half_pos hε)
++  obtain ⟨p, hPp⟩ := hP.exists_polynomial_norm_sub_lt isBounded_closedBall (half_pos hε)
++  refine ⟨p, fun z hz ↦ ?_⟩
++  calc ‖f z - p.eval z‖ ≤ ‖f z - P z‖ + ‖P z - p.eval z‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
++    _ < ε / 2 + ε / 2 := add_lt_add (hfP z hz) (hPp z hz)
++    _ = ε := add_halves ε
+diff --git a/TauCeti/Analysis/InnerProductSpace/Coercive.lean b/TauCeti/Analysis/InnerProductSpace/Coercive.lean
+index 61f9ae3772f..372be8644e8 100644
+--- a/TauCeti/Analysis/InnerProductSpace/Coercive.lean
++++ b/TauCeti/Analysis/InnerProductSpace/Coercive.lean
+@@ -44,6 +44,19 @@ quadratic form at a vector is at least the fourth power of its norm
+ These facts supply the invertibility and spectral half-plane steps in
+ Lyapunov arguments comparing positive spectral subspaces.
+ 
++For an operator `A` with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`, the same argument
++gives `RCLike.re z * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫`
++(`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply`), so `z • 1 - A` is invertible
++for `0 < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`, and
++`ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`) with resolvent norm at most
++`(RCLike.re z)⁻¹` (`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos`).
++The adjoint again has nonpositive numerical range
++(`ContinuousLinearMap.re_inner_adjoint_nonpos`), and the spectrum lies in the closed left
++half-plane (`ContinuousLinearMap.spectrum_subset_re_nonpos_of_re_inner_nonpos`). On a complex
++Hilbert space, `q(A)` is therefore invertible for every polynomial `q` without roots there
++(`ContinuousLinearMap.isUnit_aeval_of_re_inner_nonpos`). These are the inputs to the Cayley
++transform and rational von Neumann inequality for such operators.
++
+ For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
+ `a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
+ (`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
+@@ -185,6 +198,16 @@ theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
+     IsUnit ((1 : E →L[𝕜] E) - A) := by
+   simpa using isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (z := (1 : 𝕜)) (by simp)
+ 
++/-- If `A` has nonpositive numerical range on a Hilbert space, its spectrum lies in the closed
++left half-plane `{z : 𝕜 | RCLike.re z ≤ 0}`. -/
++theorem spectrum_subset_re_nonpos_of_re_inner_nonpos [CompleteSpace E] {A : E →L[𝕜] E}
++    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
++    spectrum 𝕜 A ⊆ {z : 𝕜 | RCLike.re z ≤ 0} := by
++  intro z hz
++  by_contra hlt
++  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
++  exact hz (isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
++
+ /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
+ complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
+ this solves `N x = v`. When `E` is complete, so that `N` is invertible, `x` is the component in `K`
+@@ -443,16 +466,6 @@ theorem le_re_of_mem_spectrum_of_coercive (N : E →L[ℂ] E) {c : ℝ}
+   rw [spectrum.mem_iff] at hz
+   exact hz (by simpa [Algebra.algebraMap_eq_smul_one] using hunit.neg)
+ 
+-/-- If `A` has nonpositive numerical range on a complex Hilbert space, its spectrum lies in the
+-closed left half-plane `{z : ℂ | z.re ≤ 0}`. -/
+-theorem spectrum_subset_re_nonpos_of_re_inner_nonpos {A : E →L[ℂ] E}
+-    (hA : ∀ x : E, (⟪A x, x⟫_ℂ).re ≤ 0) :
+-    spectrum ℂ A ⊆ {z : ℂ | z.re ≤ 0} := by
+-  intro z hz
+-  by_contra hlt
+-  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+-  exact hz (isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
+-
+ /-- If `A` has nonpositive numerical range on a complex Hilbert space and `q : Polynomial ℂ` has
+ no roots in `{z : ℂ | z.re ≤ 0}`, then `Polynomial.aeval A q` is invertible. -/
+ theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
+@@ -461,7 +474,7 @@ theorem isUnit_aeval_of_re_inner_nonpos {A : E →L[ℂ] E}
+     IsUnit (Polynomial.aeval (R := ℂ) A q) := by
+   rw [← spectrum.zero_notMem_iff ℂ, spectrum.map_polynomial_aeval]
+   rintro ⟨z, hz, hqz⟩
+-  exact hq z (spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
++  exact hq z (by simpa using spectrum_subset_re_nonpos_of_re_inner_nonpos hA hz) hqz
+ 
+ /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
+ half-plane bound, with the square-root similarity made explicit in the constant. -/
+diff --git a/TauCeti/Analysis/InnerProductSpace/Contraction/Cayley.lean b/TauCeti/Analysis/InnerProductSpace/Contraction/Cayley.lean
+index 5549d4d8a5d..bf430e0e76b 100644
+--- a/TauCeti/Analysis/InnerProductSpace/Contraction/Cayley.lean
++++ b/TauCeti/Analysis/InnerProductSpace/Contraction/Cayley.lean
+@@ -55,37 +55,37 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+ 
+ section Cayley
+ 
++variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
++
+ /-- The Cayley transform `TauCeti.cayleyCoord 1 (-A) = (1 + A) * Ring.inverse (1 - A)` of a
+ bounded operator `A` with nonpositive numerical range is a contraction. -/
+ -- nolint: placement (Hilbert-space contraction theorem intentionally lives in Contraction/Cayley)
+-theorem norm_cayleyCoord_one_neg_le_one {A : H →L[ℂ] H}
+-    (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) :
+-    ‖cayleyCoord (1 : H →L[ℂ] H) (-A)‖ ≤ 1 := by
+-  by_cases hu : IsUnit ((1 : H →L[ℂ] H) - A)
++theorem norm_cayleyCoord_one_neg_le_one {A : E →L[𝕜] E}
++    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
++    ‖cayleyCoord (1 : E →L[𝕜] E) (-A)‖ ≤ 1 := by
++  by_cases hu : IsUnit ((1 : E →L[𝕜] E) - A)
+   · refine opNorm_le_bound _ zero_le_one fun y => ?_
+     rw [one_mul]
+-    set x : H := Ring.inverse ((1 : H →L[ℂ] H) - A) y
+-    have hxy : ((1 : H →L[ℂ] H) - A) x = y := apply_ringInverse_apply hu y
+-    have hVy : cayleyCoord (1 : H →L[ℂ] H) (-A) y = ((1 : H →L[ℂ] H) + A) x := by
++    set x : E := Ring.inverse ((1 : E →L[𝕜] E) - A) y
++    have hxy : ((1 : E →L[𝕜] E) - A) x = y := apply_ringInverse_apply hu y
++    have hVy : cayleyCoord (1 : E →L[𝕜] E) (-A) y = ((1 : E →L[𝕜] E) + A) x := by
+       rw [cayleyCoord_neg, mul_def, comp_apply]
+     rw [hVy, ← hxy]
+-    have hadd : ‖((1 : H →L[ℂ] H) + A) x‖ ^ 2 =
+-        ‖x‖ ^ 2 + 2 * (⟪A x, x⟫_ℂ).re + ‖A x‖ ^ 2 := by
+-      have h := norm_add_sq (𝕜 := ℂ) (A x) x
+-      simp only [RCLike.re_to_complex] at h
++    have hadd : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 =
++        ‖x‖ ^ 2 + 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
++      have h := norm_add_sq (𝕜 := 𝕜) (A x) x
+       rw [add_apply, one_def, id_apply, add_comm]
+       linarith
+-    have hsub : ‖((1 : H →L[ℂ] H) - A) x‖ ^ 2 =
+-        ‖x‖ ^ 2 - 2 * (⟪A x, x⟫_ℂ).re + ‖A x‖ ^ 2 := by
+-      have h := norm_sub_sq (𝕜 := ℂ) x (A x)
+-      simp only [RCLike.re_to_complex] at h
+-      have hre : (⟪x, A x⟫_ℂ).re = (⟪A x, x⟫_ℂ).re := by
+-        rw [← inner_conj_symm, Complex.conj_re]
++    have hsub : ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 =
++        ‖x‖ ^ 2 - 2 * RCLike.re ⟪A x, x⟫_𝕜 + ‖A x‖ ^ 2 := by
++      have h := norm_sub_sq (𝕜 := 𝕜) x (A x)
++      have hre : RCLike.re ⟪x, A x⟫_𝕜 = RCLike.re ⟪A x, x⟫_𝕜 := by
++        rw [← inner_conj_symm, RCLike.conj_re]
+       rw [sub_apply, one_def, id_apply]
+       linarith
+-    have hsq : ‖((1 : H →L[ℂ] H) + A) x‖ ^ 2 ≤ ‖((1 : H →L[ℂ] H) - A) x‖ ^ 2 := by
++    have hsq : ‖((1 : E →L[𝕜] E) + A) x‖ ^ 2 ≤ ‖((1 : E →L[𝕜] E) - A) x‖ ^ 2 := by
+       linarith [hA x]
+-    nlinarith [norm_nonneg (((1 : H →L[ℂ] H) + A) x), norm_nonneg (((1 : H →L[ℂ] H) - A) x)]
++    nlinarith [norm_nonneg (((1 : E →L[𝕜] E) + A) x), norm_nonneg (((1 : E →L[𝕜] E) - A) x)]
+   · rw [cayleyCoord_neg, Ring.inverse_non_unit _ hu, mul_zero, norm_zero]
+     exact zero_le_one
+ 
+@@ -248,6 +248,18 @@ private theorem exists_discAlgebra_cayleyRational {p q : ℂ[X]}
+       extend_aeval_coord Q hζ, extend_aeval_coord P hζ]
+     exact div_mul_cancel₀ _ (hQ_ne ζ hζ)
+ 
++/-- The closed left half-plane `{z : ℂ | z.re ≤ 0}` is unbounded. -/
++private theorem not_isBounded_setOf_re_nonpos : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ 0} := by
++  intro hb
++  obtain ⟨R, hR⟩ := hb.subset_ball 0
++  have hmem : (-((max R 0 + 1 : ℝ) : ℂ)) ∈ {z : ℂ | z.re ≤ 0} := by
++    simp only [Set.mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
++    linarith [le_max_right R 0]
++  have hlt : ‖(-((max R 0 + 1 : ℝ) : ℂ))‖ < R := by
++    simpa [mem_ball, dist_eq_norm] using hR hmem
++  rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (by linarith [le_max_right R 0])] at hlt
++  linarith [le_max_left R 0]
++
+ /-- **Von Neumann's inequality for rational functions of operators with nonpositive numerical
+ range.** Let `A : H →L[ℂ] H` be a bounded operator on a complex Hilbert space with
+ `∀ x, (⟪A x, x⟫_ℂ).re ≤ 0`, and let `p, q : ℂ[X]` be complex polynomials such that `q` has no
+@@ -264,18 +276,9 @@ theorem norm_aeval_mul_ringInverse_le_of_re_inner_nonpos
+   have hq0 : q ≠ 0 := by
+     rintro rfl
+     exact hq 0 (by simp) (by simp)
+-  have hunbdd : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ 0} := by
+-    intro hb
+-    obtain ⟨R, hR⟩ := hb.subset_ball 0
+-    have hmem : (-((max R 0 + 1 : ℝ) : ℂ)) ∈ {z : ℂ | z.re ≤ 0} := by
+-      simp only [Set.mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
+-      linarith [le_max_right R 0]
+-    have hlt : ‖(-((max R 0 + 1 : ℝ) : ℂ))‖ < R := by
+-      simpa [mem_ball, dist_eq_norm] using hR hmem
+-    rw [norm_neg, Complex.norm_real, Real.norm_of_nonneg (by linarith [le_max_right R 0])] at hlt
+-    linarith [le_max_left R 0]
+   have hdeg : p.natDegree ≤ q.natDegree :=
+-    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 hunbdd fun z hz => hc z hz
++    Polynomial.natDegree_le_of_forall_norm_eval_div_le hq0 not_isBounded_setOf_re_nonpos
++      fun z hz => hc z hz
+   obtain ⟨G, hG_bound, hG_mul⟩ := exists_discAlgebra_cayleyRational hdeg hq hc
+   set V : H →L[ℂ] H := cayleyCoord (1 : H →L[ℂ] H) (-A)
+   have hV : ‖V‖ ≤ 1 := norm_cayleyCoord_one_neg_le_one hA
+diff --git a/TauCeti/Analysis/Polynomial/AtInfinity.lean b/TauCeti/Analysis/Polynomial/AtInfinity.lean
+index f8600398987..e0731eac1eb 100644
+--- a/TauCeti/Analysis/Polynomial/AtInfinity.lean
++++ b/TauCeti/Analysis/Polynomial/AtInfinity.lean
+@@ -19,8 +19,11 @@ import TauCeti.MeasureTheory.Integral.Asymptotics
+ /-!
+ # Complex polynomials at infinity
+ 
+-A monic complex polynomial `P` of degree `m` satisfies `P z / z ^ m → 1` as `z → ∞` in the
+-cocompact filter of `ℂ`, which is uniform in the argument of `z`. For every complex polynomial,
++A polynomial `P` over a normed field satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
++`Bornology.cobounded`; consequently, if `‖p z / q z‖` is bounded on an unbounded set then
++`p.natDegree ≤ q.natDegree`. As a corollary, a monic complex polynomial `P` of degree `m`
++satisfies `P z / z ^ m → 1` as `z → ∞` in the cocompact filter of `ℂ`, which is uniform in the
++argument of `z`. For every complex polynomial,
+ `‖P'‖² / (1 + ‖P‖²)²` is integrable and square integrable on the plane, and when `P` is
+ nonconstant `(1 + ‖P‖²)⁻¹` is square integrable: the first function and the square of the second
+ decay like `‖z‖ ^ (-4)` or faster at infinity, while `(1 + ‖P‖²)⁻¹` itself decays only like
+@@ -31,6 +34,9 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
+ 
+ ## Main results
+ 
++* `Polynomial.tendsto_eval_div_pow_natDegree_cobounded`: `P z / z ^ P.natDegree → P.leadingCoeff`.
++* `Polynomial.natDegree_le_of_forall_norm_eval_div_le`: a bounded quotient `p / q` on an
++  unbounded set forces `p.natDegree ≤ q.natDegree`.
+ * `Polynomial.Monic.tendsto_eval_div_pow_natDegree_cocompact`: `P z / z ^ m → 1`.
+ * `Polynomial.integrable_norm_derivative_eval_sq_div_one_add_norm_eval_sq_sq`:
+   `‖P'‖² / (1 + ‖P‖²)²` is integrable.
+@@ -77,18 +83,18 @@ open Asymptotics Filter MeasureTheory Topology
+ 
+ variable {P : Polynomial ℂ}
+ 
+-/-- Every complex polynomial `P` satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
+-`Bornology.cobounded ℂ`. -/
+-theorem tendsto_eval_div_pow_natDegree_cobounded (P : Polynomial ℂ) :
+-    Tendsto (fun z : ℂ ↦ P.eval z / z ^ P.natDegree)
+-      (Bornology.cobounded ℂ) (𝓝 P.leadingCoeff) := by
+-  have heq : (fun z : ℂ ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded ℂ]
+-      fun z : ℂ ↦ P.leadingCoeff * z ^ P.natDegree / z ^ P.natDegree :=
++/-- Every polynomial `P` over a normed field `𝕜` satisfies
++`P z / z ^ P.natDegree → P.leadingCoeff` along `Bornology.cobounded 𝕜`. -/
++theorem tendsto_eval_div_pow_natDegree_cobounded {𝕜 : Type*} [NormedField 𝕜] (P : Polynomial 𝕜) :
++    Tendsto (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree)
++      (Bornology.cobounded 𝕜) (𝓝 P.leadingCoeff) := by
++  have heq : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
++      fun z : 𝕜 ↦ P.leadingCoeff * z ^ P.natDegree / z ^ P.natDegree :=
+     Polynomial.isEquivalent_cobounded_leading_monomial.div .refl
+-  have heq' : (fun z : ℂ ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded ℂ]
+-      Function.const ℂ P.leadingCoeff := by
++  have heq' : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
++      Function.const 𝕜 P.leadingCoeff := by
+     refine heq.trans (Filter.EventuallyEq.isEquivalent ?_)
+-    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ)] with z hz
++    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜)] with z hz
+     exact mul_div_cancel_right₀ _ (pow_ne_zero _ hz)
+   exact heq'.tendsto_const
+ 
+@@ -99,10 +105,10 @@ theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
+   simpa [hP.leadingCoeff, Metric.cobounded_eq_cocompact] using
+     tendsto_eval_div_pow_natDegree_cobounded P
+ 
+-/-- If `p, q : Polynomial ℂ` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is bounded on an unbounded
+-set `S ⊆ ℂ`, then `p.natDegree ≤ q.natDegree`. -/
+-theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q ≠ 0)
+-    {S : Set ℂ} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
++/-- If `p, q : Polynomial 𝕜` over a normed field `𝕜` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is
++bounded on an unbounded set `S ⊆ 𝕜`, then `p.natDegree ≤ q.natDegree`. -/
++theorem natDegree_le_of_forall_norm_eval_div_le {𝕜 : Type*} [NormedField 𝕜] {p q : Polynomial 𝕜}
++    (hq : q ≠ 0) {S : Set 𝕜} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
+     (hc : ∀ z ∈ S, ‖p.eval z / q.eval z‖ ≤ c) :
+     p.natDegree ≤ q.natDegree := by
+   by_cases hp : p = 0
+@@ -111,23 +117,23 @@ theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q 
+   push Not at hlt
+   have hlead_p : 0 < ‖p.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hp)
+   have hlead_q : 0 < ‖q.leadingCoeff‖ := norm_pos_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr hq)
+-  have hconst : Tendsto (fun z : ℂ ↦
++  have hconst : Tendsto (fun z : 𝕜 ↦
+       ‖p.eval z / z ^ p.natDegree‖ / ‖q.eval z / z ^ q.natDegree‖)
+-      (Bornology.cobounded ℂ) (𝓝 (‖p.leadingCoeff‖ / ‖q.leadingCoeff‖)) :=
++      (Bornology.cobounded 𝕜) (𝓝 (‖p.leadingCoeff‖ / ‖q.leadingCoeff‖)) :=
+     (tendsto_eval_div_pow_natDegree_cobounded p).norm.div
+       (tendsto_eval_div_pow_natDegree_cobounded q).norm hlead_q.ne'
+-  have hpow_top : Tendsto (fun z : ℂ ↦ ‖z‖ ^ (p.natDegree - q.natDegree))
+-      (Bornology.cobounded ℂ) atTop :=
++  have hpow_top : Tendsto (fun z : 𝕜 ↦ ‖z‖ ^ (p.natDegree - q.natDegree))
++      (Bornology.cobounded 𝕜) atTop :=
+     (tendsto_pow_atTop (Nat.sub_ne_zero_of_lt hlt)).comp tendsto_norm_cobounded_atTop
+-  have hratio : Tendsto (fun z : ℂ ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded ℂ) atTop := by
++  have hratio : Tendsto (fun z : 𝕜 ↦ ‖p.eval z / q.eval z‖) (Bornology.cobounded 𝕜) atTop := by
+     refine (hconst.pos_mul_atTop (div_pos hlead_p hlead_q) hpow_top).congr' ?_
+-    have hqz : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z ≠ 0 := by
+-      have hq_ne : ∀ᶠ z : ℂ in Bornology.cobounded ℂ, q.eval z / z ^ q.natDegree ≠ 0 :=
++    have hqz : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z ≠ 0 := by
++      have hq_ne : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z / z ^ q.natDegree ≠ 0 :=
+         (tendsto_eval_div_pow_natDegree_cobounded q).eventually_ne
+           (Polynomial.leadingCoeff_ne_zero.mpr hq)
+       filter_upwards [hq_ne] with z hzd hq0
+       exact hzd (by simp [hq0])
+-    filter_upwards [Bornology.eventually_ne_cobounded (0 : ℂ), hqz] with z hz hqz
++    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜), hqz] with z hz hqz
+     rw [norm_div, norm_div, norm_div, norm_pow, norm_pow]
+     have hpow : ‖z‖ ^ p.natDegree = ‖z‖ ^ q.natDegree * ‖z‖ ^ (p.natDegree - q.natDegree) := by
+       rw [← pow_add, add_tsub_cancel_of_le hlt.le]
+@@ -135,23 +141,23 @@ theorem natDegree_le_of_forall_norm_eval_div_le {p q : Polynomial ℂ} (hq : q 
+     have hzn : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz
+     have hqn : ‖q.eval z‖ ≠ 0 := norm_ne_zero_iff.mpr hqz
+     field_simp [hzn, hqn]
+-  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : ℂ)).eventually_iff.mp
++  obtain ⟨r, -, hr⟩ := (Metric.hasBasis_cobounded_compl_closedBall (0 : 𝕜)).eventually_iff.mp
+     (hratio.eventually (eventually_gt_atTop c))
+-  refine hS ((Metric.isBounded_closedBall (x := (0 : ℂ)) (r := r)).subset fun z hz ↦ ?_)
++  refine hS ((Metric.isBounded_closedBall (x := (0 : 𝕜)) (r := r)).subset fun z hz ↦ ?_)
+   by_contra hnot
+   exact not_lt.mpr (hc z hz) (hr hnot)
+ 
+ -- Polynomial growth bounds at infinity: `‖z‖ ^ m ≤ c ‖P z‖` for `m ≥ 1`, and
+ -- `‖A z‖ ≤ c ‖z‖ ^ (deg A)`, `‖B z‖ ≤ c ‖z‖ ^ (deg B)`.
+-private theorem exists_eventually_norm_bounds (hm : 0 < P.natDegree) (A B : Polynomial ℂ) :
+-    ∃ c : ℝ, 0 < c ∧ ∀ᶠ z : ℂ in cocompact ℂ, 1 ≤ ‖z‖ ∧ ‖z‖ ^ P.natDegree ≤ c * ‖P.eval z‖ ∧
++private theorem exists_eventually_norm_bounds (hm : 0 < P.natDegree) (A B : Polynomial 𝕜) :
++    ∃ c : ℝ, 0 < c ∧ ∀ᶠ z : 𝕜 in cocompact 𝕜, 1 ≤ ‖z‖ ∧ ‖z‖ ^ P.natDegree ≤ c * ‖P.eval z‖ ∧
+       ‖A.eval z‖ ≤ c * ‖z‖ ^ A.natDegree ∧ ‖B.eval z‖ ≤ c * ‖z‖ ^ B.natDegree := by
+   have hP : P ≠ 0 := Polynomial.ne_zero_of_natDegree_gt hm
+-  have hlow : (fun z : ℂ ↦ z ^ P.natDegree) =O[cocompact ℂ] P.eval := by
++  have hlow : (fun z : 𝕜 ↦ z ^ P.natDegree) =O[cocompact 𝕜] P.eval := by
+     have he := (Polynomial.isEquivalent_cobounded_leading_monomial (P := P)).symm.isBigO
+     rw [Metric.cobounded_eq_cocompact] at he
+     exact (isBigO_self_const_mul (Polynomial.leadingCoeff_ne_zero.mpr hP) _ _).trans he
+-  have hup (Q : Polynomial ℂ) : Q.eval =O[cocompact ℂ] fun z : ℂ ↦ z ^ Q.natDegree := by
++  have hup (Q : Polynomial 𝕜) : Q.eval =O[cocompact 𝕜] fun z : 𝕜 ↦ z ^ Q.natDegree := by
+     have h := Polynomial.isBigO_cobounded_pow_natDegree Q
+     rwa [Metric.cobounded_eq_cocompact] at h
+   obtain ⟨c₁, hc₁⟩ := hlow.bound
+@@ -169,13 +175,13 @@ private theorem exists_eventually_norm_bounds (hm : 0 < P.natDegree) (A B : Poly
+ -- The decay `‖A‖ ‖B‖ / (1 + ‖P‖²) ^ n ≤ K (1 + ‖z‖) ^ (-j)` at infinity, when
+ -- `deg A + deg B + j ≤ 2 m n`. For `m = 0` the polynomials `A`, `B` are constant and `j = 0`.
+ private theorem exists_eventually_norm_eval_mul_norm_eval_div_mul_le {n j : ℕ}
+-    {A B : Polynomial ℂ} (h : A.natDegree + B.natDegree + j ≤ 2 * P.natDegree * n) :
+-    ∃ K : ℝ, ∀ᶠ z : ℂ in cocompact ℂ,
++    {A B : Polynomial 𝕜} (h : A.natDegree + B.natDegree + j ≤ 2 * P.natDegree * n) :
++    ∃ K : ℝ, ∀ᶠ z : 𝕜 in cocompact 𝕜,
+       ‖A.eval z‖ * ‖B.eval z‖ / (1 + ‖P.eval z‖ ^ 2) ^ n * (1 + ‖z‖) ^ j ≤ K := by
+   rcases Nat.eq_zero_or_pos P.natDegree with h0 | hm
+   · simp only [h0, mul_zero, zero_mul, nonpos_iff_eq_zero, add_eq_zero] at h
+     obtain ⟨⟨hA, hB⟩, rfl⟩ := h
+-    have hconst {Q : Polynomial ℂ} (hQ : Q.natDegree = 0) (z : ℂ) : Q.eval z = Q.eval 0 := by
++    have hconst {Q : Polynomial 𝕜} (hQ : Q.natDegree = 0) (z : 𝕜) : Q.eval z = Q.eval 0 := by
+       rw [eq_C_of_natDegree_eq_zero hQ, eval_C, eval_C]
+     refine ⟨‖A.eval 0‖ * ‖B.eval 0‖, .of_forall fun z ↦ ?_⟩
+     rw [pow_zero, mul_one, hconst hA, hconst hB]
+@@ -221,9 +227,9 @@ private theorem exists_eventually_norm_eval_mul_norm_eval_div_mul_le {n j : ℕ}
+ 
+ -- A nonnegative continuous function on the plane with `f z (1 + ‖z‖) ^ 4 ≤ K` at infinity is
+ -- integrable: it is `O((1 + ‖z‖) ^ (-4))` and `4 > 2`.
+-private theorem integrable_of_eventually_mul_one_add_norm_pow_four_le {f : ℂ → ℝ} {K : ℝ}
++private theorem integrable_of_eventually_mul_one_add_norm_pow_four_le {f : 𝕜 → ℝ} {K : ℝ}
+     (hf : Continuous f) (hf0 : ∀ z, 0 ≤ f z)
+-    (hb : ∀ᶠ z in cocompact ℂ, f z * (1 + ‖z‖) ^ 4 ≤ K) : Integrable f := by
++    (hb : ∀ᶠ z in cocompact 𝕜, f z * (1 + ‖z‖) ^ 4 ≤ K) : Integrable f := by
+   refine hf.locallyIntegrable.integrable_of_isBigO_one_add_norm_rpow_neg (r := 4)
+     (by simp [Complex.finrank_real_complex]; norm_num) (IsBigO.of_bound K ?_)
+   filter_upwards [hb] with z hz
