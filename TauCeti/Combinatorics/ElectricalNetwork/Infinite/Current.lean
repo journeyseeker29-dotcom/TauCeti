@@ -189,6 +189,30 @@ theorem IsUnitFlowToInfty.midpoint {N : ElectricalNetwork V} (hlf : N.IsLocallyF
     rw [hdiv, ← finsum_mul, finsum_add_distrib hfinθ hfinη, hθ.strength, hη.strength]
     norm_num
 
+/-- A network supporting a unit flow to infinity has an infinite vertex type. -/
+theorem IsUnitFlowToInfty.infinite {N : ElectricalNetwork V} {a : V}
+    {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) : Infinite V := by
+  classical
+  by_contra hnot
+  have _ : Finite V := not_infinite_iff_finite.1 hnot
+  have _ : Fintype V := Fintype.ofFinite V
+  have h0 : ∑ x : V, ∑ y : V, θ x y = 0 := by
+    have hswap : ∑ x : V, ∑ y : V, θ x y = -∑ x : V, ∑ y : V, θ x y :=
+      calc ∑ x : V, ∑ y : V, θ x y
+          = ∑ y : V, ∑ x : V, θ x y := Finset.sum_comm
+        _ = ∑ y : V, ∑ x : V, -θ y x :=
+            Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun x _ => hθ.antisymm x y
+        _ = -∑ x : V, ∑ y : V, θ x y := by simp [Finset.sum_neg_distrib]
+    linarith
+  have h1 : ∑ x : V, ∑ y : V, θ x y = 1 := by
+    have hrow : ∀ x : V, ∑ y : V, θ x y = if x = a then 1 else 0 := fun x => by
+      rw [← finsum_eq_sum_of_fintype]
+      by_cases hx : x = a
+      · subst hx; simp only [↓reduceIte]; exact hθ.strength
+      · simp only [hx, ↓reduceIte]; exact hθ.node x hx
+    simp [hrow]
+  linarith
+
 /-! ### Thomson's bound at infinity -/
 
 /-- The restriction of a flow `θ` on `V` to the wired network `N.wired S`. -/

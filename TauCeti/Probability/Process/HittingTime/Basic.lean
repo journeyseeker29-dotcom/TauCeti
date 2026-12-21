@@ -322,3 +322,70 @@ theorem Set.MapsTo.hittingAfter_comp_le {ι Ω α β : Type*} [ConditionallyComp
       (fun ω ↦ Function.hittingAfter (u · ω) s n) := by
   rw [MeasureTheory.hittingAfter_comp]
   exact fun ω ↦ Function.hittingAfter_set_antitone (u · ω) n hf.subset_preimage
+
+/-- Decomposition of `Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1` (when
+`ω 0 = a ∉ B`) by the first exit time `m + 1`. -/
+theorem Function.hittingAfter_lt_hittingAfter_singleton_one_iff {α : Type*} {a : α} {B : Set α}
+    (haB : a ∉ B) {ω : ℕ → α} (h0 : ω 0 = a) :
+    Function.hittingAfter ω B 0 < Function.hittingAfter ω {a} 1 ↔
+      ∃ m : ℕ, (∀ k : Fin (m + 1), ω k.val ∉ B ∧ (0 < k.val → ω k.val ≠ a)) ∧ ω (m + 1) ∈ B := by
+  constructor
+  · intro hlt
+    have hne : Function.hittingAfter ω B 0 ≠ ⊤ := hlt.ne_top
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 hne
+    have hn_eq : Function.hittingAfter ω B 0 = (n : WithTop ℕ) := hn.symm
+    have hmem : ω n ∈ B := by
+      have h := Function.hittingAfter_mem_of_ne_top hne
+      rw [hn_eq] at h
+      exact h
+    have hn0 : n ≠ 0 := fun h => haB (h0 ▸ h ▸ hmem)
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
+    refine ⟨m, fun k => ⟨?_, fun hk0 hka => ?_⟩, hmem⟩
+    · exact Function.notMem_of_lt_hittingAfter (Nat.zero_le _)
+        (by rw [hn_eq]; exact WithTop.coe_lt_coe.2 k.isLt)
+    · have hle : Function.hittingAfter ω {a} 1 ≤ (k.val : WithTop ℕ) :=
+        Function.hittingAfter_le_of_mem hk0 hka
+      have hlt' : ((m + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter ω {a} 1 := by
+        rwa [← hn_eq]
+      exact not_lt.2 (hle.trans (WithTop.coe_le_coe.2 k.isLt.le)) hlt'
+  · rintro ⟨m, hpre, hexit⟩
+    have hB_le : Function.hittingAfter ω B 0 ≤ ((m + 1 : ℕ) : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le _) hexit
+    refine lt_of_le_of_lt hB_le ?_
+    rw [← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff]
+    rintro ⟨k, ⟨hk1, hkle⟩, hka⟩
+    rcases hkle.eq_or_lt with rfl | hlt
+    · exact haB (hka ▸ hexit)
+    · exact (hpre ⟨k, hlt⟩).2 hk1 hka
+
+/-- Any discrete-time path that exits every member of a monotone exhaustion `S` before hitting
+`A` after time `m` never hits `A` after time `m`. -/
+theorem Function.iInter_hittingAfter_compl_lt_subset_eq_top {α : Type*} {S : ℕ → Set α}
+    (hmono : Monotone S) (hcov : ∀ x, ∃ n, x ∈ S n) (A : Set α) (m : ℕ) :
+    (⋂ n, {ω : ℕ → α | Function.hittingAfter ω (S n)ᶜ 0 < Function.hittingAfter ω A m}) ⊆
+      {ω | Function.hittingAfter ω A m = ⊤} := by
+  intro ω hω
+  by_contra hne
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hne
+  have hpref : ∀ r : ℕ, ∃ n, ∀ i ≤ r, ω i ∈ S n := fun r => by
+    induction r with
+    | zero =>
+      obtain ⟨n, hn⟩ := hcov (ω 0)
+      exact ⟨n, fun i hi => by simp [Nat.le_zero.1 hi, hn]⟩
+    | succ r ih =>
+      obtain ⟨n₁, hn₁⟩ := ih
+      obtain ⟨n₂, hn₂⟩ := hcov (ω (r + 1))
+      refine ⟨max n₁ n₂, fun i hi => ?_⟩
+      rcases Nat.le_succ_iff.1 hi with hle | rfl
+      · exact hmono (le_max_left _ _) (hn₁ i hle)
+      · exact hmono (le_max_right _ _) hn₂
+  obtain ⟨n, hn⟩ := hpref k
+  have hlt : Function.hittingAfter ω (S n)ᶜ 0 < (k : WithTop ℕ) := by
+    have h := Set.mem_iInter.1 hω n
+    dsimp only [Set.mem_ofPred_eq] at h
+    rwa [← hk] at h
+  have hge : (k : WithTop ℕ) < Function.hittingAfter ω (S n)ᶜ 0 := by
+    rw [← not_le, Nat.cast_withTop, Function.hittingAfter_le_iff]
+    rintro ⟨i, ⟨_, hik⟩, hiS⟩
+    exact hiS (hn i hik)
+  exact not_lt.2 hge.le hlt
