@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import Mathlib.Probability.Moments.IntegrableExpMul
+import TauCeti.MeasureTheory.Integral.JohnNirenberg.Doubling
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
@@ -1328,30 +1328,14 @@ private theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_l
       ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ (C₀ + 1 : ℝ≥0) * μ B :=
     (hJN hf hfM (div_mul_cancel₀ A (NNReal.coe_ne_zero.2 hM0.ne')).le x₀ r).trans
       (by gcongr; exact_mod_cast le_self_add)
-  -- Pointwise, `‖v‖ ^ p ≤ (p / σ) ^ p exp (σ ‖v‖) = K M ^ p exp (σ ‖v‖)`.
-  have hpt (x : EuclideanSpace ℝ ι) : ‖f x - c‖ₑ ^ p ≤
-      ENNReal.ofReal (K * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - c‖ hp.le hσ.ne'
-    rw [abs_norm, abs_of_pos hσ] at h
-    have hpσ : p / σ = p / A * M := by
-      simp only [σ]
-      field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
-    rwa [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg] at h
-  rw [setLAverage_eq]
-  refine ENNReal.div_le_of_le_mul ?_
-  calc ∫⁻ x in B, ‖f x - c‖ₑ ^ p ∂μ
-      ≤ ∫⁻ x in B, ENNReal.ofReal (K * (M : ℝ) ^ p) *
-          ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ := lintegral_mono hpt
-    _ ≤ ENNReal.ofReal (K * (M : ℝ) ^ p) * ((C₀ + 1 : ℝ≥0) * μ B) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        gcongr
-    _ = (K.toNNReal * (C₀ + 1) : ℝ≥0) * (M : ℝ≥0∞) ^ p * μ B := by
-        rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le,
-          ENNReal.ofReal_coe_nnreal, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
-        ring
+  refine (setLAverage_enorm_rpow_le_of_setLIntegral_exp_mul_norm_le hσ hint hp).trans_eq ?_
+  have hpσ : p / σ = p / A * M := by
+    simp only [σ]
+    field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
+  rw [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg, ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le, ENNReal.ofReal_coe_nnreal,
+    ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
+  ring
 
 /-- **The John–Nirenberg inequality in `Lᵖ` form.** For every exponent `0 < p` there is a
 constant `C`, depending only on the dimension `n ≥ 1` and on `p`, such that the following holds
@@ -1368,26 +1352,8 @@ theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_mul_bmoSeminorm_rpow {p 
           C * bmoSeminorm f μ ^ p := by
   obtain ⟨C, hC0, hC⟩ := exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le
     (ι := ι) hp
-  refine ⟨C, fun {E} _ _ _ μ _ f hf x₀ r => ?_⟩
-  rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-  · rw [htop, ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.coe_ne_zero.2 hC0.ne')]
-    exact le_top
-  -- For finite `‖f‖_{BMO} = m`, apply the bound with `M = m + ε` and let `ε → 0`.
-  set m := (bmoSeminorm f μ).toNNReal
-  have hm : bmoSeminorm f μ = m := (ENNReal.coe_toNNReal htop).symm
-  have hlim : Tendsto (fun ε : ℝ≥0 => (C : ℝ≥0∞) * ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p) (𝓝[>] 0)
-      (𝓝 (C * (m : ℝ≥0∞) ^ p)) := by
-    have hc : Continuous fun ε : ℝ≥0 => ((m + ε : ℝ≥0) : ℝ≥0∞) ^ p :=
-      ENNReal.continuous_rpow_const.comp
-        (ENNReal.continuous_coe.comp (continuous_const.add continuous_id))
-    have h := hc.tendsto 0
-    rw [add_zero] at h
-    exact (ENNReal.Tendsto.const_mul h (Or.inr ENNReal.coe_ne_top)).mono_left nhdsWithin_le_nhds
-  rw [hm]
-  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε hε => hC hf
-    (add_pos_of_nonneg_of_pos zero_le hε) ?_ x₀ r)
-  rw [hm]
-  exact_mod_cast le_self_add
+  exact ⟨C, fun hf x₀ r => le_mul_rpow_of_forall_nnreal_le hp
+    (ENNReal.coe_ne_zero.2 hC0.ne') ENNReal.coe_ne_top fun M hM0 hfM => hC hf hM0 hfM x₀ r⟩
 
 /-- **Functions of bounded mean oscillation are locally in every `Lᵖ`, `p < ∞`.** On
 `ℝⁿ = EuclideanSpace ℝ ι`, `n ≥ 1`, with an additive Haar measure, a function of bounded mean
@@ -1395,30 +1361,8 @@ oscillation lies in `Lᵖ` of every ball for every finite exponent `p`. -/
 theorem MemBMO.memLp_restrict_ball [CompleteSpace E]
     {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure] {f : EuclideanSpace ℝ ι → E}
     (hf : MemBMO f μ) {p : ℝ≥0∞} (hp : p ≠ ∞) (x₀ : EuclideanSpace ℝ ι) (r : ℝ) :
-    MemLp f p (μ.restrict (ball x₀ r)) := by
-  have hfm : AEStronglyMeasurable f (μ.restrict (ball x₀ r)) :=
-    hf.locallyIntegrable.aestronglyMeasurable.restrict
-  rcases eq_or_ne p 0 with rfl | hp0
-  · refine memLp_zero_iff.2 ⟨hfm, (measure_mono (Set.subset_univ _)).trans_lt ?_⟩
-    rw [Measure.restrict_apply_univ]
-    exact measure_ball_lt_top
-  have hB : μ (ball x₀ r) ≠ ∞ := measure_ball_lt_top.ne
-  have : IsFiniteMeasure (μ.restrict (ball x₀ r)) := isFiniteMeasure_restrict.2 hB
-  set c := ⨍ y in ball x₀ r, f y ∂μ
-  -- `f - c` lies in `Lᵖ(B)` by the `Lᵖ` form of the John–Nirenberg inequality.
-  have hsub : MemLp (fun x => f x - c) p (μ.restrict (ball x₀ r)) := by
-    refine (memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp
-      (hfm.sub aestronglyMeasurable_const)).2 ?_
-    obtain ⟨C, hC⟩ := exists_setLAverage_enorm_sub_setAverage_rpow_le_mul_bmoSeminorm_rpow
-      (ι := ι) (ENNReal.toReal_pos hp0 hp)
-    rw [← measure_mul_setLAverage _ hB]
-    exact ENNReal.mul_lt_top hB.lt_top ((hC hf.locallyIntegrable x₀ r).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hf.bmoSeminorm_ne_top)))
-  convert hsub.add (memLp_const c) using 1
-  ext x
-  simp
-
+    MemLp f p (μ.restrict (ball x₀ r)) :=
+  hf.memLp_restrict_ball_of_isDoubling (isDoubling_of_isAddHaarMeasure μ) hp x₀ r
 end Lp
 
 end EuclideanBall
