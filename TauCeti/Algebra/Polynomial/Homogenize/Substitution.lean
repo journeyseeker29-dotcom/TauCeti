@@ -239,6 +239,20 @@ theorem reflect_homogSubst (p : R[X]) (n : ℕ) (a b c d : R) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
+/-- At a point `x` where the second linear form `M₁₀ x + M₁₁` vanishes, the substitution
+evaluates to `p.coeff n * (M₀₀ x + M₀₁) ^ n`: only the degree-`n` coefficient survives. -/
+theorem eval_homogSubst_of_mul_add_eq_zero (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
+    {x : R} (hx : M 1 0 * x + M 1 1 = 0) :
+    (p.homogSubst n M).eval x = p.coeff n * (M 0 0 * x + M 0 1) ^ n := by
+  have h : (fun i => aeval x
+      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
+      ![M 0 0 * x + M 0 1, M 1 0 * x + M 1 1] := by
+    ext i
+    fin_cases i <;> simp
+  rw [homogSubst_eq_aeval, ← coe_aeval_eq_eval, ← AlgHom.comp_apply, MvPolynomial.comp_aeval, h,
+    aeval_homogenize_of_eq_zero p n _ (by simpa using hx)]
+  simp
+
 section CommRing
 
 variable {R : Type*} [CommRing R]
