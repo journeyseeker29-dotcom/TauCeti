@@ -69,6 +69,11 @@ It is a stopping time once the entrance events after `n` are measurable at their
 * `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: at times `j` with `n ≤ j ≤ k`,
   the process stopped at its hitting time after `n` of norms above `a` is bounded in norm by the
   maximum of `a` and its stopped value at `k`.
+* `Function.hittingAfter_lt_hittingAfter_iff`: on well-founded time, entering `B` after `m`
+  strictly before entering `A` after `n` decomposes by the first entrance time into `B`.
+* `Function.iInter_hittingAfter_compl_lt_subset_eq_top`: a discrete-time path that exits every
+  member of a directed cover of the state space before hitting `A` after time `m` never hits `A`
+  after time `m`.
 -/
 
 public section
@@ -322,3 +327,61 @@ theorem Set.MapsTo.hittingAfter_comp_le {ι Ω α β : Type*} [ConditionallyComp
       (fun ω ↦ Function.hittingAfter (u · ω) s n) := by
   rw [MeasureTheory.hittingAfter_comp]
   exact fun ω ↦ Function.hittingAfter_set_antitone (u · ω) n hf.subset_preimage
+
+/-- On well-founded time, a path enters `B` after time `m` strictly before entering `A` after
+time `n` if and only if there is a first entrance time `t ≥ m` into `B` such that the path avoids
+`B` on `[m, t)` and avoids `A` on `[n, t]`. -/
+theorem Function.hittingAfter_lt_hittingAfter_iff {ι α : Type*}
+    [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι]
+    {ω : ι → α} {A B : Set α} {m n : ι} :
+    Function.hittingAfter ω B m < Function.hittingAfter ω A n ↔
+      ∃ t, m ≤ t ∧ ω t ∈ B ∧ (∀ k ∈ Set.Ico m t, ω k ∉ B) ∧ ∀ k ∈ Set.Icc n t, ω k ∉ A := by
+  constructor
+  · intro hlt
+    have hne : Function.hittingAfter ω B m ≠ ⊤ := hlt.ne_top
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hne
+    have hmem : ω t ∈ B := by
+      simpa [← ht] using Function.hittingAfter_mem_of_ne_top hne
+    refine ⟨t, WithTop.coe_le_coe.1 (ht.symm ▸ Function.start_le_hittingAfter ω B m), hmem,
+      fun k hk ↦ Function.notMem_of_lt_hittingAfter hk.1 (ht ▸ WithTop.coe_lt_coe.2 hk.2),
+      fun k hk hkA ↦ ?_⟩
+    exact not_lt.2 ((Function.hittingAfter_le_of_mem hk.1 hkA).trans
+      (WithTop.coe_le_coe.2 hk.2)) (ht.symm ▸ hlt)
+  · rintro ⟨t, hmt, hmem, -, hnotA⟩
+    refine lt_of_le_of_lt (Function.hittingAfter_le_of_mem hmt hmem) (lt_of_not_ge fun hle ↦ ?_)
+    have hne : Function.hittingAfter ω A n ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top hle
+    obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hne
+    have hkA : ω k ∈ A := by
+      simpa [← hk] using Function.hittingAfter_mem_of_ne_top hne
+    exact hnotA k ⟨WithTop.coe_le_coe.1 (hk.symm ▸ Function.start_le_hittingAfter ω A n),
+      WithTop.coe_le_coe.1 (hk.symm ▸ hle)⟩ hkA
+
+/-- If `S` is a directed family of sets covering `α`, then any discrete-time path that exits every
+`S i` after time `l` strictly before hitting `A` after time `m` never hits `A` after time `m`. -/
+theorem Function.iInter_hittingAfter_compl_lt_subset_eq_top {ι α : Type*} {S : ι → Set α}
+    (hdir : Directed (· ⊆ ·) S) (hcov : ∀ x, ∃ i, x ∈ S i) (A : Set α) (l m : ℕ) :
+    (⋂ i, {ω : ℕ → α | Function.hittingAfter ω (S i)ᶜ l < Function.hittingAfter ω A m}) ⊆
+      {ω | Function.hittingAfter ω A m = ⊤} := by
+  intro ω hω
+  by_contra hne
+  obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hne
+  have hpref : ∀ r : ℕ, ∃ i, ∀ j ≤ r, ω j ∈ S i := fun r ↦ by
+    induction r with
+    | zero =>
+      obtain ⟨i, hi⟩ := hcov (ω 0)
+      exact ⟨i, fun j hj ↦ Nat.le_zero.1 hj ▸ hi⟩
+    | succ r ih =>
+      obtain ⟨i₁, hi₁⟩ := ih
+      obtain ⟨i₂, hi₂⟩ := hcov (ω (r + 1))
+      obtain ⟨i, h₁, h₂⟩ := hdir i₁ i₂
+      refine ⟨i, fun j hj ↦ ?_⟩
+      rcases Nat.le_succ_iff.1 hj with hle | rfl
+      · exact h₁ (hi₁ j hle)
+      · exact h₂ hi₂
+  obtain ⟨i, hi⟩ := hpref k
+  have hlt : Function.hittingAfter ω (S i)ᶜ l < (k : WithTop ℕ) := by
+    simpa [← hk] using Set.mem_iInter.1 hω i
+  have hle : Function.hittingAfter ω (S i)ᶜ l ≤ (k : WithTop ℕ) := hlt.le
+  rw [Nat.cast_withTop, Function.hittingAfter_le_iff] at hle
+  obtain ⟨j, ⟨_, hjk⟩, hjS⟩ := hle
+  exact hjS (hi j hjk)
