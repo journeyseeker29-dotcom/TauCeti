@@ -11,9 +11,8 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.RandomWalk
 # Restriction of an electrical network to a connected component
 
 Given an electrical network `N : ElectricalNetwork V` and a base vertex `a : V`, we define the
-restriction `N.component a` to the connected component `{x : V // N.graph.Reachable a x}` of `a`.
-This is the first step towards T. Lyons's criterion for transience (Lyons–Peres Theorem 2.11),
-where restricting to `N.component a` removes the global connectedness assumption.
+restriction `N.component a` to the connected component `{x : V // N.graph.Reachable a x}` of `a`
+and show that it inherits local finiteness, is connected, and preserves vertex weights.
 
 ## Main definitions
 
@@ -55,9 +54,14 @@ theorem component_cond (a : V) (x y : {x : V // N.graph.Reachable a x}) :
 
 /-- Local finiteness is inherited by `N.component a`. -/
 theorem IsLocallyFinite.component {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFinite) (a : V) : (N.component a).IsLocallyFinite :=
-  (N.component a).isLocallyFinite_def.2 fun x =>
-    (N.isLocallyFinite_def.1 hlf x.val).preimage Subtype.val_injective.injOn
+    (hlf : N.IsLocallyFinite) (a : V) : (N.component a).IsLocallyFinite := by
+  rw [isLocallyFinite_def]
+  intro x
+  have hsupp : Function.support ((N.component a).cond x) =
+      Subtype.val ⁻¹' Function.support (N.cond x.val) := by
+    ext y; simp only [Function.mem_support, Set.mem_preimage, component_cond]
+  rw [hsupp]
+  exact (N.isLocallyFinite_def.1 hlf x.val).preimage Subtype.val_injective.injOn
 
 /-- The graph of `N.component a` is connected. -/
 theorem component_connected (a : V) : (N.component a).graph.Connected := by
@@ -69,15 +73,14 @@ theorem component_connected (a : V) : (N.component a).graph.Connected := by
     | @cons s t r hst q' ihq =>
       have ht : N.graph.Reachable a t := hy.trans hst.reachable
       have hadj : (N.component a).graph.Adj ⟨s, hy⟩ ⟨t, ht⟩ := by
-        rw [graph_adj]
+        rw [graph_adj, component_cond]
         have h := N.graph_adj.1 hst
         exact ⟨fun hEq => h.1 (congrArg Subtype.val hEq), h.2⟩
       exact hadj.reachable.trans (ihq ht)
   have hreach : ∀ x : {x : V // N.graph.Reachable a x},
       (N.component a).graph.Reachable ⟨a, .refl a⟩ x := fun ⟨x, hx⟩ =>
     let ⟨p⟩ := hx; hwalk a x (.refl a) p
-  have _ : Nonempty {x : V // N.graph.Reachable a x} := ⟨⟨a, .refl a⟩⟩
-  exact ⟨fun x y => (hreach x).symm.trans (hreach y)⟩
+  exact { preconnected := fun x y => (hreach x).symm.trans (hreach y), nonempty := ⟨⟨a, .refl a⟩⟩ }
 
 /-- The vertex weight in `N.component a` equals the vertex weight in `N`. -/
 theorem component_vertexWeight (a : V) (x : {x : V // N.graph.Reachable a x}) :
