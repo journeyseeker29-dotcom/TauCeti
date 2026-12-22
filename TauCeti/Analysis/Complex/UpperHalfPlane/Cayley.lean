@@ -107,8 +107,10 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   `Complex.cayley_inverseCayleyCoord`) and agrees with the complex expression on the unit circle
   (`Complex.ofReal_inverseCayleyCoord`), where it is `w ↦ -Im w / (1 - Re w)`
   (`Complex.inverseCayleyCoord_eq_neg_im_div`).
-* `Complex.re_sub_one_div_add_one_nonpos_of_norm_le_one`: the map `ζ ↦ (ζ - 1) / (ζ + 1)` sends
-  the closed unit disc into the closed left half-plane `{z | z.re ≤ 0}`.
+* `Complex.re_sub_one_div_add_one`, `Complex.re_sub_one_div_add_one_nonpos_of_norm_le_one`:
+  the exact real-part formula `((ζ - 1) / (ζ + 1)).re = (‖ζ‖ ^ 2 - 1) / normSq (ζ + 1)` and the
+  consequence that `ζ ↦ (ζ - 1) / (ζ + 1)` sends the closed unit disc into `{z | z.re ≤ 0}`
+  (with junk value `0` at `ζ = -1`).
 
 The real inverse coordinate API is adapted from Kitware DKPS
 `ForTauCeti/Analysis/InnerProductSpace/LinearPMap/SpectralMeasure/Construction.lean`
@@ -809,19 +811,21 @@ theorem inverseCayleyCoord_eq_neg_im_div {w : ℂ} (hw : ‖w‖ = 1) :
   · field_simp
     linear_combination w.im * hre
 
+/-- Real part of the Cayley map `ζ ↦ (ζ - 1) / (ζ + 1)` (valid for all `ζ : ℂ`, with junk value
+`0` at `ζ = -1`). -/
+theorem re_sub_one_div_add_one (ζ : ℂ) :
+    ((ζ - 1) / (ζ + 1)).re = (‖ζ‖ ^ 2 - 1) / Complex.normSq (ζ + 1) := by
+  rw [Complex.div_re, ← add_div]
+  congr 1
+  simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.sub_im, Complex.add_im,
+    Complex.one_im, sub_zero, add_zero, Complex.sq_norm, Complex.normSq_apply]
+  ring
+
 /-- The Cayley map `ζ ↦ (ζ - 1) / (ζ + 1)` sends the closed unit disc into the closed left
 half-plane `{z : ℂ | z.re ≤ 0}` (with the junk value `0` at `ζ = -1`). -/
 theorem re_sub_one_div_add_one_nonpos_of_norm_le_one {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
     ((ζ - 1) / (ζ + 1)).re ≤ 0 := by
-  by_cases hζ1 : ζ + 1 = 0
-  · simp [hζ1]
-  rw [Complex.div_re]
-  have hnum : (ζ - 1).re * (ζ + 1).re + (ζ - 1).im * (ζ + 1).im = ‖ζ‖ ^ 2 - 1 := by
-    simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.sub_im, Complex.add_im,
-      Complex.one_im, sub_zero, add_zero, Complex.sq_norm, Complex.normSq_apply]
-    ring
-  have hden : 0 < Complex.normSq (ζ + 1) := Complex.normSq_pos.mpr hζ1
-  rw [← add_div, hnum]
-  exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [norm_nonneg ζ]) hden.le
+  rw [re_sub_one_div_add_one]
+  exact div_nonpos_of_nonpos_of_nonneg (by nlinarith [norm_nonneg ζ]) (Complex.normSq_nonneg _)
 
 end Complex

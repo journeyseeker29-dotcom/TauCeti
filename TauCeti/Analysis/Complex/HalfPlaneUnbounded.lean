@@ -78,10 +78,8 @@ theorem exists_lt_re_and_lt_norm (c R : ℝ) : ∃ z : ℂ, c < z.re ∧ R < ‖
   exists_lt_apply_and_lt_norm Complex.reLm_ne_zero c R
 
 /-- Every closed left half-plane `{z : ℂ | z.re ≤ c}` is unbounded. -/
-theorem not_isBounded_setOf_re_le (c : ℝ) : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ c} := by
-  intro hb
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.mp hb
-  obtain ⟨z, hz, hRz⟩ := exists_re_lt_and_lt_norm c R
-  exact (hR z (Set.mem_ofPred.mpr hz.le)).not_gt hRz
+theorem not_isBounded_setOf_re_le (c : ℝ) : ¬ Bornology.IsBounded {z : ℂ | z.re ≤ c} :=
+  fun hb => not_isBounded_halfSpace_lt Complex.reLm_ne_zero c
+    (hb.subset fun _ h => Set.mem_ofPred.mpr (le_of_lt (Set.mem_ofPred.mp h)))
 
 end TauCeti
