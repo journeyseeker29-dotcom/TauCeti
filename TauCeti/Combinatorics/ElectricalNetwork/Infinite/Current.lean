@@ -34,7 +34,9 @@ variable {V : Type*} (N : ElectricalNetwork V)
 /-! ### Unit flows to infinity -/
 
 /-- A unit flow from `a` to infinity: an antisymmetric function on pairs, vanishing where the
-conductance vanishes, with net outflow `1` at `a` and `0` at every other vertex. -/
+conductance vanishes, with net outflow `1` at `a` and `0` at every other vertex.
+Intended for locally finite networks (see `IsUnitFlowToInfty.finite_support`); on a row with
+infinite support, `∑ᶠ` defaults to `0`. -/
 structure IsUnitFlowToInfty (a : V) (θ : V → V → ℝ) : Prop where
   /-- Reversing a pair reverses the flow. -/
   antisymm : ∀ x y, θ x y = -θ y x
