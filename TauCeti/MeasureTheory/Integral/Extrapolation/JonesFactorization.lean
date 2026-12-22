@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
+public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average.Zero
 
@@ -17,11 +17,11 @@ factorization of `A_p` weights.
 
 ## Main declarations
 
-* `TauCeti.setLAverage_mul_rpow_one_sub_le`: if `⨍⁻_B v ≤ C * v` a.e. on `B` with
-  `0 < ⨍⁻_B v < ∞`, `C ≠ ∞` and `1 < r`, then
-  `⨍⁻_B u * v ^ (1 - r) ≤ (⨍⁻_B u) * ((⨍⁻_B v) ^ (1 - r) * C ^ (r - 1))`.
 * `TauCeti.ae_eq_top_of_setLAverage_eq_top`: if `⨍⁻_B v = ∞` and `⨍⁻_B v ≤ C * v` a.e. on `B`
   with `C ≠ ∞`, then `v = ∞` a.e. on `B`.
+* `TauCeti.setLAverage_mul_rpow_one_sub_le`: if `⨍⁻_B v ≤ C * v` a.e. on `B` with
+  `⨍⁻_B v ≠ 0`, `C ≠ ∞` and `1 < r`, then
+  `⨍⁻_B u * v ^ (1 - r) ≤ (⨍⁻_B u) * ((⨍⁻_B v) ^ (1 - r) * C ^ (r - 1))`.
 * `TauCeti.reverse_jones_cancel_algebra`: the exponent cancellation combining both bounds into
   the constant `C₀ * C₁ ^ (p - 1)`.
 
@@ -35,25 +35,42 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Metric Set Filter
+open MeasureTheory Set
 open scoped ENNReal NNReal
 
 section ReverseJones
 
-variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-  {μ : Measure X}
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
+/-- If `⨍⁻_B v = ∞` and `⨍⁻_B v ≤ C * v` a.e. on `B` with `C ≠ ∞`, then `v = ∞` a.e.
+on `B`. -/
+theorem ae_eq_top_of_setLAverage_eq_top {B : Set X} {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {v : X → ℝ≥0∞} (htop : ⨍⁻ z in B, v z ∂μ = ∞)
+    (hB_ae : ∀ᵐ z ∂(μ.restrict B), ⨍⁻ z in B, v z ∂μ ≤ C * v z) :
+    ∀ᵐ z ∂(μ.restrict B), v z = ∞ := by
+  filter_upwards [hB_ae] with z hz
+  rw [htop, top_le_iff] at hz
+  by_contra hzt; exact ENNReal.mul_ne_top hC hzt hz
+
 /-- Bound `⨍⁻ z in B, u z * v z ^ (1 - r) ∂μ` when `(⨍⁻_B v) ≤ C * v` a.e. on `B`
-with `0 < ⨍⁻_B v < ∞` and `1 < r`. -/
+with `⨍⁻_B v ≠ 0`, `C ≠ ∞`, and `1 < r`. -/
 theorem setLAverage_mul_rpow_one_sub_le {B : Set X} {r : ℝ} (hr : 1 < r)
     {C : ℝ≥0∞} (hC : C ≠ ∞) {u v : X → ℝ≥0∞}
-    (hv0 : ⨍⁻ z in B, v z ∂μ ≠ 0) (hvtop : ⨍⁻ z in B, v z ∂μ ≠ ∞)
+    (hv0 : ⨍⁻ z in B, v z ∂μ ≠ 0)
     (hB_ae : ∀ᵐ z ∂(μ.restrict B), ⨍⁻ z in B, v z ∂μ ≤ C * v z) :
     ⨍⁻ z in B, u z * v z ^ (1 - r) ∂μ ≤
       (⨍⁻ z in B, u z ∂μ) * ((⨍⁻ z in B, v z ∂μ) ^ (1 - r) * C ^ (r - 1)) := by
   set a := ⨍⁻ z in B, v z ∂μ
-  have hμB0 : μ B ≠ 0 := fun h0 ↦ hv0 (by rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div])
+  by_cases hvtop : a = ∞
+  · have htop_ae : ∀ᵐ z ∂(μ.restrict B), v z = ∞ :=
+      ae_eq_top_of_setLAverage_eq_top hC hvtop hB_ae
+    have hzero : ∀ᵐ z ∂(μ.restrict B), u z * v z ^ (1 - r) = 0 := by
+      filter_upwards [htop_ae] with z hz
+      rw [hz, ENNReal.top_rpow_of_neg (by linarith), mul_zero]
+    rw [laverage_congr hzero, laverage_zero]
+    exact zero_le
+  have hμB0 : μ B ≠ 0 := fun h0 ↦
+    hv0 (by dsimp only [a]; rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div])
   have : (ae (μ.restrict B)).NeBot := ae_neBot.mpr (by simp [hμB0])
   have hC0 : C ≠ 0 := by
     obtain ⟨z, hz⟩ := hB_ae.exists
@@ -74,17 +91,6 @@ theorem setLAverage_mul_rpow_one_sub_le {B : Set X} {r : ℝ} (hr : 1 < r)
     _ = (⨍⁻ z in B, u z ∂μ) * (a ^ (1 - r) * C ^ (r - 1)) := by
         rw [setLAverage_eq, setLAverage_eq, lintegral_mul_const' _ _ hconst_top,
           ENNReal.div_eq_inv_mul, ← mul_assoc, ← ENNReal.div_eq_inv_mul]
-
-omit [PseudoMetricSpace X] [OpensMeasurableSpace X] in
-/-- If `⨍⁻_B v = ∞` and `⨍⁻_B v ≤ C * v` a.e. on `B` with `C ≠ ∞`, then `v = ∞` a.e.
-on `B`. -/
-theorem ae_eq_top_of_setLAverage_eq_top {B : Set X} {C : ℝ≥0∞} (hC : C ≠ ∞)
-    {v : X → ℝ≥0∞} (htop : ⨍⁻ z in B, v z ∂μ = ∞)
-    (hB_ae : ∀ᵐ z ∂(μ.restrict B), ⨍⁻ z in B, v z ∂μ ≤ C * v z) :
-    ∀ᵐ z ∂(μ.restrict B), v z = ∞ := by
-  filter_upwards [hB_ae] with z hz
-  rw [htop, top_le_iff] at hz
-  by_contra hzt; exact ENNReal.mul_ne_top hC hzt hz
 
 /-- Algebraic cancellation in the reverse direction of Jones's factorization: for Hölder
 conjugate `p, q` and `a₀, a₁ ∉ {0, ∞}`, the averaged bounds combine to `C₀ * C₁ ^ (p - 1)`. -/
