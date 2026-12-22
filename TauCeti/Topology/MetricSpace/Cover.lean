@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Cover
-import Mathlib.Order.Zorn
 import Mathlib.Order.Preorder.PairwiseChain
 
 /-!
@@ -30,7 +29,7 @@ spaces of homogeneous type (Christ 1990, Theorem 11; Hytönen–Kairema 2012, Th
   Colloq. Math. 126 (2012), 1–33, Theorem 2.2.
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped NNReal
