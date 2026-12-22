@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
-# Davies–Gaffney off-diagonal estimates for complex divergence-form operators
+# Exponential-weight and pointwise coercivity lemmas for Davies–Gaffney estimates
 
 Foundational exponential-weight bounds, integral representation of the scaled Kato form, and
 pointwise weighted coercivity estimates with decay rate `c = √λ / (4 Λ)`
@@ -21,7 +21,8 @@ pointwise weighted coercivity estimates with decay rate `c = √λ / (4 Λ)`
 
 * P. Auscher et al., *The solution of the Kato square root problem for second order elliptic
   operators on `ℝⁿ`*, Ann. of Math. 156 (2002), 633–654, §2.
-* E. B. Davies, *Uniformly elliptic operators with measurable coefficients*, J. Funct. Anal. 132.
+* E. B. Davies, *Uniformly elliptic operators with measurable coefficients*, J. Funct. Anal. 132
+  (1995), 141–169.
 -/
 
 public section
@@ -46,30 +47,40 @@ theorem daviesGaffneyRate_def (lam Lam : ℝ) :
 theorem daviesGaffneyRate_pos {lam Lam : ℝ} (hlam : 0 < lam) (hLam : 0 < Lam) :
     0 < daviesGaffneyRate lam Lam := div_pos (Real.sqrt_pos.mpr hlam) (by positivity)
 
-/-- Smoothness, global bounds, and gradient identity for `ψ x = exp (2 α φ x)` when `φ` is smooth,
-bounded above by `M`, and satisfies `‖∇φ‖ ≤ 1`. -/
-theorem exp_two_mul_smooth_bounds {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
-    {M α : ℝ} (hα : 0 ≤ α) (hφ_le : ∀ x, φ x ≤ M) (hgradφ : ∀ x, ‖_root_.gradient φ x‖ ≤ 1) :
-    let ψ : EuclideanSpace ℝ ι → ℝ := fun x => Real.exp (2 * α * φ x)
-    let B : ℝ := max 1 (2 * α) * Real.exp (2 * α * M)
-    ContDiff ℝ (⊤ : ℕ∞) ψ ∧ 0 ≤ B ∧ (∀ x, |ψ x| ≤ B) ∧ (∀ x, ‖_root_.gradient ψ x‖ ≤ B) ∧
-      (∀ x, _root_.gradient ψ x = (2 * α * ψ x) • _root_.gradient φ x) := by
-  intro ψ B
-  have hB : 0 ≤ B := mul_nonneg (le_trans zero_le_one (le_max_left _ _)) (Real.exp_nonneg _)
-  have hgrad : ∀ x, _root_.gradient ψ x = (2 * α * ψ x) • _root_.gradient φ x := fun x => by
-    have hfd : HasFDerivAt ψ ((2 * α * ψ x) • fderiv ℝ φ x) x := by
-      simpa [ψ, smul_smul, mul_comm, mul_left_comm, mul_assoc] using
-        ((hφ.differentiable (by simp) x).hasFDerivAt.const_mul (2 * α)).exp
-    rw [gradient, hfd.fderiv, map_smul, gradient]
-  refine ⟨(contDiff_const.mul hφ).exp, hB, fun x => ?_, fun x => ?_, hgrad⟩
-  · rw [abs_of_pos (Real.exp_pos _)]
-    exact (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hφ_le x) (by positivity))).trans <| by
-      simpa using mul_le_mul_of_nonneg_right (le_max_left 1 (2 * α)) (Real.exp_nonneg (2 * α * M))
-  · rw [hgrad x, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    calc 2 * α * Real.exp (2 * α * φ x) * ‖_root_.gradient φ x‖
-        ≤ 2 * α * Real.exp (2 * α * M) * 1 := by have := hφ_le x; have := hgradφ x; gcongr
-      _ ≤ B := by
-          rw [mul_one]; exact mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_nonneg _)
+/-- Smoothness of the exponential weight `x ↦ exp (2 α φ x)` for smooth `φ`. -/
+theorem contDiff_exp_two_mul {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (α : ℝ) :
+    ContDiff ℝ (⊤ : ℕ∞) (fun x => Real.exp (2 * α * φ x)) :=
+  (contDiff_const.mul hφ).exp
+
+/-- Gradient identity for `x ↦ exp (2 α φ x)` when `φ` is smooth. -/
+theorem gradient_exp_two_mul {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+    (α : ℝ) (x : EuclideanSpace ℝ ι) :
+    _root_.gradient (fun y => Real.exp (2 * α * φ y)) x =
+      (2 * α * Real.exp (2 * α * φ x)) • _root_.gradient φ x := by
+  have hfd : HasFDerivAt (fun y => Real.exp (2 * α * φ y))
+      ((2 * α * Real.exp (2 * α * φ x)) • fderiv ℝ φ x) x := by
+    simpa [smul_smul, mul_comm, mul_left_comm, mul_assoc] using
+      ((hφ.differentiable (by simp) x).hasFDerivAt.const_mul (2 * α)).exp
+  rw [gradient, hfd.fderiv, map_smul, gradient]
+
+omit [Fintype ι] in
+/-- Global bound on `|exp (2 α φ x)|` when `φ ≤ M` and `0 ≤ α`. -/
+theorem abs_exp_two_mul_le {φ : EuclideanSpace ℝ ι → ℝ} {M α : ℝ} (hα : 0 ≤ α)
+    (hφ_le : ∀ x, φ x ≤ M) (x : EuclideanSpace ℝ ι) :
+    |Real.exp (2 * α * φ x)| ≤ Real.exp (2 * α * M) := by
+  rw [abs_of_pos (Real.exp_pos _)]
+  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (hφ_le x) (by positivity))
+
+/-- Global gradient norm bound for `x ↦ exp (2 α φ x)` when `φ ≤ M` and `‖∇φ‖ ≤ 1`. -/
+theorem norm_gradient_exp_two_mul_le {φ : EuclideanSpace ℝ ι → ℝ} (hφ : ContDiff ℝ (⊤ : ℕ∞) φ)
+    {M α : ℝ} (hα : 0 ≤ α) (hφ_le : ∀ x, φ x ≤ M) (hgradφ : ∀ x, ‖_root_.gradient φ x‖ ≤ 1)
+    (x : EuclideanSpace ℝ ι) :
+    ‖_root_.gradient (fun y => Real.exp (2 * α * φ y)) x‖ ≤
+      2 * α * Real.exp (2 * α * M) := by
+  rw [gradient_exp_two_mul hφ α x, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  calc 2 * α * Real.exp (2 * α * φ x) * ‖_root_.gradient φ x‖
+      ≤ 2 * α * Real.exp (2 * α * M) * 1 := by have := hφ_le x; have := hgradφ x; gcongr
+    _ = 2 * α * Real.exp (2 * α * M) := mul_one _
 
 /-- Integrability of `exp (2 α φ x) * ‖g x‖ ^ 2` for `g ∈ L²` and measurable `φ ≤ M`. -/
 theorem integrable_exp_mul_norm_sq {F : Type*} [NormedAddCommGroup F]
@@ -83,9 +94,9 @@ theorem integrable_exp_mul_norm_sq {F : Type*} [NormedAddCommGroup F]
   rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_nonneg _) (sq_nonneg _))]
   exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by nlinarith [hφ_le x])) (sq_nonneg _)
 
-/-- AM-GM bound for the Davies–Gaffney cross term with `α = daviesGaffneyRate lam Lam / t`:
-`2 α Λ t² a b ≤ (λ / 4) t² a² + (1 / 4) b²`. -/
-theorem cross_term_am_gm {lam Lam t a b : ℝ} (hlam : 0 ≤ lam) :
+/-- Quadratic upper bound for the Davies–Gaffney cross term with
+`α = daviesGaffneyRate lam Lam / t`: `2 α Λ t² a b ≤ (λ / 4) t² a² + (1 / 4) b²`. -/
+theorem two_mul_daviesGaffneyRate_div_mul_le {lam Lam t a b : ℝ} (hlam : 0 ≤ lam) :
     2 * (daviesGaffneyRate lam Lam / t) * Lam * t ^ 2 * a * b ≤
       (lam / 4) * t ^ 2 * a ^ 2 + (1 / 4) * b ^ 2 := by
   by_cases h0 : Lam = 0 ∨ t = 0
@@ -120,15 +131,17 @@ theorem re_scaledForm_eq_integral (hA : IsUniformlyEllipticComplex A lam Lam) (t
       (Complex.reCLM.integrable_comp h1)]
   congr 1
 
-/-- Pointwise weighted Kato form lower bound at a single point `x`. -/
-theorem pointwise_weighted_kato_bound {M : Matrix ι ι ℂ} {lam Lam ψ α : ℝ} (hψ : 0 ≤ ψ) (hα : 0 ≤ α)
+/-- Pointwise weighted coercivity lower bound for an accretive bounded matrix `M`. -/
+theorem sub_le_re_inner_toEuclideanLin_weighted {M : Matrix ι ι ℂ} {lam Lam ψ α : ℝ}
+    (hψ : 0 ≤ ψ) (hα : 0 ≤ α)
     (hacc : ∀ ξ : EuclideanSpace ℂ ι, lam * ‖ξ‖ ^ 2 ≤ (⟪Matrix.toEuclideanLin M ξ, ξ⟫_ℂ).re)
     (hbdd : ∀ ξ ζ : EuclideanSpace ℂ ι, ‖⟪Matrix.toEuclideanLin M ξ, ζ⟫_ℂ‖ ≤ Lam * ‖ξ‖ * ‖ζ‖)
     {g : EuclideanSpace ℝ ι} (hg : ‖g‖ ≤ 1) (gu : EuclideanSpace ℂ ι) (ux : ℂ) :
     lam * ψ * ‖gu‖ ^ 2 - 2 * α * Lam * ψ * ‖gu‖ * ‖ux‖ ≤
       (⟪Matrix.toEuclideanLin M gu,
         (ψ : ℂ) • gu + ux • EuclideanSpace.ofRealCLM ((2 * α * ψ) • g)⟫_ℂ).re := by
-  by_cases hgu : gu = 0; · simp [hgu]
+  by_cases hgu : gu = 0
+  · simp [hgu]
   have hLam : 0 ≤ Lam := by
     nlinarith [hbdd gu gu, norm_nonneg (⟪Matrix.toEuclideanLin M gu, gu⟫_ℂ),
       sq_pos_of_pos (norm_pos_iff.mpr hgu)]
