@@ -12,15 +12,15 @@ public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 # Tent space `T¹₂`–`T^∞₂` duality: stopping-time layers
 
 Foundational stopping-time sets, ball density outside enlarged tents, and localized `L²` layer
-bound for Coifman–Meyer–Stein `T¹₂`–`T^∞₂` duality on a doubling metric measure space
-`(X, d, μ)` (`IsDoubling μ D`):
+bound for Coifman–Meyer–Stein `T¹₂`–`T^∞₂` duality on a metric measure space `(X, d, μ)`:
 
-* `TauCeti.Carleson.measure_ball_le_two_mul_diff_of_not_mem_tent`
+* `TauCeti.Carleson.measure_ball_le_two_mul_diff_of_notMem_tent`: ball density outside enlarged
+  tents (no doubling assumption needed).
 * `TauCeti.Carleson.areaLevel`, `TauCeti.Carleson.enlargedAreaLevel`,
   `TauCeti.Carleson.areaTent`, `TauCeti.Carleson.antitone_areaLevel`,
-  `TauCeti.Carleson.antitone_areaTent`
-* `TauCeti.Carleson.tentSpace_duality_layer_F_bound` (under `IsDoubling μ D`,
-  `IsLocallyFiniteMeasure μ`, and `μ.IsOpenPosMeasure`)
+  `TauCeti.Carleson.antitone_areaTent`: dyadic stopping-time sets and tents.
+* `TauCeti.Carleson.setLIntegral_areaTent_diff_le`: localized `L²` layer bound under
+  `IsDoubling μ D`, `IsLocallyFiniteMeasure μ`, and `μ.IsOpenPosMeasure`.
 
 ## References
 
@@ -41,16 +41,19 @@ section Duality
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X}
 
-/-- Density property outside the enlarged tent: if `p ∉ tent {M_u(1_O) > 1/2}`, `0 < p.2`,
+/-- Density property outside the enlarged tent: if `p ∉ tent {M_u(1_O) > 1/2}`
 and `μ (ball p.1 p.2) ≠ ∞`, then `μ (ball p.1 p.2) ≤ 2 * μ (ball p.1 p.2 \ O)`. -/
-theorem measure_ball_le_two_mul_diff_of_not_mem_tent
-    {O : Set X} (hO : MeasurableSet O) {p : X × ℝ} (hp : 0 < p.2)
+theorem measure_ball_le_two_mul_diff_of_notMem_tent
+    {O : Set X} (hO : MeasurableSet O) {p : X × ℝ}
     (hfin : μ (ball p.1 p.2) ≠ ∞)
     (hnot : p ∉ tent {x : X | (1 / 2 : ℝ≥0∞) <
       uncenteredMaximalFunction μ (O.indicator (fun _ => (1 : ℝ≥0∞))) x}) :
     μ (ball p.1 p.2) ≤ 2 * μ (ball p.1 p.2 \ O) := by
   rcases eq_or_ne (μ (ball p.1 p.2)) 0 with h0 | hpos
   · simp [h0]
+  have hp : 0 < p.2 := by
+    by_contra hle
+    exact hpos (by simp [ball_eq_empty.2 (not_lt.1 hle)])
   obtain ⟨x, hxball, hxnot⟩ := not_subset.1 fun hs => hnot (mem_tent.2 ⟨hp, hs⟩)
   have havg : μ (ball p.1 p.2 ∩ O) / μ (ball p.1 p.2) ≤ 1 / 2 := by
     have h1 := setLAverage_le_uncenteredMaximalFunction μ (O.indicator (fun _ => (1 : ℝ≥0∞))) hxball
@@ -110,7 +113,7 @@ theorem antitone_areaTent {F : X × ℝ → E₁} : Antitone (areaTent μ F) :=
     · simp [hz]
 
 /-- Localized `L²` bound for `F` on `areaTent μ F k \ areaTent μ F (k + 1)`. -/
-theorem tentSpace_duality_layer_F_bound
+theorem setLIntegral_areaTent_diff_le
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
     {F : X × ℝ → E₁} (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ)) (k : ℤ) :
     ∫⁻ p in areaTent μ F k \ areaTent μ F (k + 1), ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
@@ -123,10 +126,10 @@ theorem tentSpace_duality_layer_F_bound
   have hΩ_meas : ∀ j : ℤ, MeasurableSet (Ω j) := fun j =>
     measurableSet_lt measurable_const (measurable_uncenteredMaximalFunction μ _)
   have h1 := setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq hD hF
-    ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))) fun p hp hpos => by
+    ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))) fun p hp _ => by
       have hEq : ball p.1 p.2 ∩ (Ω k \ O (k + 1)) = ball p.1 p.2 \ O (k + 1) := by
         ext x; exact ⟨fun ⟨a, _, c⟩ => ⟨a, c⟩, fun ⟨a, c⟩ => ⟨a, (mem_tent.1 hp.1).2 a, c⟩⟩
-      exact hEq ▸ measure_ball_le_two_mul_diff_of_not_mem_tent (hO_meas (k + 1)) hpos
+      exact hEq ▸ measure_ball_le_two_mul_diff_of_notMem_tent (hO_meas (k + 1))
         (hD.measure_ball_ne_top p.1 p.2) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), lusinAreaFunctional μ F x ^ 2 ∂μ ≤
       ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) :=
