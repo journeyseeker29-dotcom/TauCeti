@@ -145,6 +145,49 @@ theorem IsIntConvexSeq.supportingLine_le (hh : IsIntConvexSeq h) {p : ℤ} (hp :
   convert this using 3
   ring
 
+/-- Raising a finite height of a convex two-sided sequence keeps it convex, provided the new
+height stays below the average of its two neighbours whenever both are finite. -/
+theorem IsIntConvexSeq.update_of_le (hh : IsIntConvexSeq h) {n : ℤ} (hn : h n ≠ ⊤) {y : ℝ}
+    (hy : (h n).untop₀ ≤ y)
+    (havg : h (n - 1) ≠ ⊤ → h (n + 1) ≠ ⊤ →
+      2 * y ≤ (h (n - 1)).untop₀ + (h (n + 1)).untop₀) :
+    IsIntConvexSeq (Function.update h n (y : WithTop ℝ)) := by
+  have hdom : {m | Function.update h n (y : WithTop ℝ) m ≠ ⊤} = {m | h m ≠ ⊤} := by
+    ext m
+    rcases eq_or_ne m n with rfl | hm
+    · simp [hn]
+    · simp [Function.update_of_ne hm]
+  refine ⟨hdom ▸ hh.ordConnected, fun m hm hm₂ => ?_⟩
+  by_cases h₀ : m = n
+  · -- The left height is raised.
+    subst n
+    rw [Function.update_of_ne (by omega : m + 2 ≠ m)] at hm₂
+    rw [Function.update_self, Function.update_of_ne (by omega : m + 1 ≠ m),
+      Function.update_of_ne (by omega : m + 2 ≠ m), WithTop.untop₀_coe]
+    linarith [hh.two_mul_le m hn hm₂]
+  by_cases h₁ : m + 1 = n
+  · -- The middle height is raised.
+    subst n
+    rw [Function.update_of_ne h₀] at hm
+    rw [Function.update_of_ne (by omega : m + 2 ≠ m + 1)] at hm₂
+    rw [Function.update_self, Function.update_of_ne h₀,
+      Function.update_of_ne (by omega : m + 2 ≠ m + 1), WithTop.untop₀_coe]
+    have e₁ : m + 1 - 1 = m := by omega
+    have e₂ : m + 1 + 1 = m + 2 := by omega
+    rw [e₁, e₂] at havg
+    exact havg hm hm₂
+  by_cases h₂ : m + 2 = n
+  · -- The right height is raised.
+    subst n
+    rw [Function.update_of_ne h₀] at hm
+    rw [Function.update_self, Function.update_of_ne h₀, Function.update_of_ne h₁,
+      WithTop.untop₀_coe]
+    linarith [hh.two_mul_le m hm hn]
+  rw [Function.update_of_ne h₀] at hm
+  rw [Function.update_of_ne h₂] at hm₂
+  rw [Function.update_of_ne h₀, Function.update_of_ne h₁, Function.update_of_ne h₂]
+  exact hh.two_mul_le m hm hm₂
+
 /-! ### Admissibility -/
 
 /-- A two-sided height sequence is admissible if it has a real affine lower bound on all of
