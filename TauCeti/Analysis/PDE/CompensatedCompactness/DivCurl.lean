@@ -37,8 +37,9 @@ theorem tsupport_const_mul_dilate_subset {E : Type*} [SeminormedAddCommGroup E] 
     tsupport (fun y => c * φ (t⁻¹ • (x - y))) ⊆ ball x t := by
   have hpre : tsupport (fun y => c * φ (t⁻¹ • (x - y))) ⊆
       (fun y : E => t⁻¹ • (x - y)) ⁻¹' tsupport φ :=
-    closure_minimal (fun y hy => subset_tsupport φ fun h0 => hy (by simp [h0]))
-      ((isClosed_tsupport φ).preimage (continuous_const.smul (continuous_const.sub continuous_id)))
+    (tsupport_mul_subset_right (f := fun _ : E => c) (g := fun y => φ (t⁻¹ • (x - y)))).trans
+      (tsupport_comp_subset_preimage φ
+        (continuous_const.smul (continuous_const.sub continuous_id)))
   intro y hy
   have hmem := hsupp (hpre hy)
   rw [mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le),
@@ -57,7 +58,7 @@ theorem norm_gradient_dilate_profile_le {φ : E → ℝ} (x : E) {t : ℝ} (ht :
     have h1 : HasFDerivAt (fun z : E => t⁻¹ • (x - z)) ((-t⁻¹) • ContinuousLinearMap.id ℝ E) y := by
       have hsub : HasFDerivAt (fun z : E => x - z) (-ContinuousLinearMap.id ℝ E) y := by
         simpa using (hasFDerivAt_const x y).fun_sub (hasFDerivAt_id y)
-      simpa [neg_smul, smul_neg] using hsub.const_smul t⁻¹
+      simpa [Pi.smul_def, neg_smul, smul_neg] using hsub.const_smul t⁻¹
     have hfd : HasFDerivAt (fun z => t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - z)))
         (t ^ (-(finrank ℝ E : ℝ)) • ((fderiv ℝ φ (t⁻¹ • (x - y))).comp
           ((-t⁻¹) • ContinuousLinearMap.id ℝ E))) y := (hφ.hasFDerivAt.comp y h1).const_mul _
@@ -112,7 +113,7 @@ theorem integral_mul_inner_gradient_eq_neg_of_isSolenoidalOn [MeasurableSpace E]
 
 /-- Ball-integral estimate obtained by integrating a dilated `C¹` profile against `⟪V, ∇ π⟫` by
 parts for a globally solenoidal vector field `V` and subtracting any constant `c : ℝ`. -/
-theorem enorm_integral_dilate_inner_gradient_le [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+theorem eNorm_integral_dilate_inner_gradient_le [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
     {V : E → E} (hVdiv : IsSolenoidalOn μ ⊤ V) {π : E → ℝ} (hπ : ContDiff ℝ 1 π)
     {φ : E → ℝ} (hφ : ContDiff ℝ 1 φ) (hsupp : tsupport φ ⊆ ball 0 1)
     {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) (x : E) {t : ℝ} (ht : 0 < t) (c : ℝ) :
