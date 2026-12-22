@@ -25,7 +25,8 @@ define the vertex weight `N.vertexWeight x = ∑ᶠ y, N.cond x y`, the transiti
 
 ## References
 
-* R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016, §2.1.
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
+  §2.1.
 -/
 
 public section
@@ -39,7 +40,8 @@ variable {V : Type*} (N : ElectricalNetwork V)
 
 /-! ### Vertex weight and the random walk kernel -/
 
-/-- The weight `c(x) = ∑ᶠ y, N.cond x y` of a vertex in a possibly infinite electrical network. -/
+/-- The weight `c(x) = ∑ᶠ y, N.cond x y` of a vertex in a possibly infinite electrical network.
+Intended for locally finite networks; returns `0` when `N.cond x` has infinite support. -/
 noncomputable def vertexWeight (x : V) : ℝ :=
   ∑ᶠ y, N.cond x y
 
@@ -106,12 +108,13 @@ theorem randomWalkPMF_apply {N : ElectricalNetwork V} {x : V}
   rw [randomWalkPMF, dite_eq_left ⟨h0, htop⟩, PMF.normalize_apply, hsum,
     ENNReal.ofReal_div_of_pos hx, div_eq_mul_inv, mul_comm]
 
-/-- On a locally finite network, the transition PMF from a zero-weight vertex is the point mass at
-that vertex. -/
-theorem randomWalkPMF_of_vertexWeight_eq_zero {N : ElectricalNetwork V} (hlf : N.IsLocallyFinite)
-    {x : V} (hx : N.vertexWeight x = 0) : N.randomWalkPMF x = PMF.pure x := by
+/-- At a zero-weight vertex whose conductance row has finite support, the transition PMF is the
+point mass at that vertex. -/
+theorem randomWalkPMF_of_vertexWeight_eq_zero {N : ElectricalNetwork V} {x : V}
+    (hfin : (Function.support (N.cond x)).Finite) (hx : N.vertexWeight x = 0) :
+    N.randomWalkPMF x = PMF.pure x := by
   have hsum : ∑' z, ENNReal.ofReal (N.cond x z) = 0 := by
-    rw [tsum_ofReal_cond_eq_ofReal_vertexWeight hlf x, hx, ENNReal.ofReal_zero]
+    rw [tsum_ofReal_cond_eq_ofReal_vertexWeight_of_finite hfin, hx, ENNReal.ofReal_zero]
   simp [randomWalkPMF, hsum]
 
 variable [MeasurableSpace V] [Countable V] [MeasurableSingletonClass V]
@@ -135,10 +138,10 @@ theorem randomWalk_apply_singleton {N : ElectricalNetwork V} {x : V}
     N.randomWalk x {y} = ENNReal.ofReal (N.cond x y / N.vertexWeight x) := by
   rw [randomWalk, Kernel.ofPMF_apply_singleton, randomWalkPMF_apply hx]
 
-/-- On a locally finite network, from a zero-weight vertex the walk stays put. -/
-theorem randomWalk_apply_of_vertexWeight_eq_zero {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFinite) {x : V} (hx : N.vertexWeight x = 0) :
+/-- From a zero-weight vertex whose conductance row has finite support, the walk stays put. -/
+theorem randomWalk_apply_of_vertexWeight_eq_zero {N : ElectricalNetwork V} {x : V}
+    (hfin : (Function.support (N.cond x)).Finite) (hx : N.vertexWeight x = 0) :
     N.randomWalk x = Measure.dirac x := by
-  rw [randomWalk_apply, randomWalkPMF_of_vertexWeight_eq_zero hlf hx, PMF.toMeasure_pure]
+  rw [randomWalk_apply, randomWalkPMF_of_vertexWeight_eq_zero hfin hx, PMF.toMeasure_pure]
 
 end TauCeti.ElectricalNetwork
