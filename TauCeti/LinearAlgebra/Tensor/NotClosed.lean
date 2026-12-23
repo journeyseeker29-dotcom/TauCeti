@@ -86,7 +86,8 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
     hinj (by simp only [hmul]; grind [limitCoeff])
   -- Hence `1` is a sum of nilpotents.
   have h1 : (1 : F) = ∑ i, A z i * B o i * C o i := by simp [h, limitCoeff, ho, hz]
-  refine not_isNilpotent_one (h1 ▸ isNilpotent_sum fun i _ ↦ (Commute.all _ _).isNilpotent_mul_right ⟨2, ?_⟩)
+  refine not_isNilpotent_one (h1 ▸ isNilpotent_sum fun i _ ↦
+    (Commute.all _ _).isNilpotent_mul_right ⟨2, ?_⟩)
   calc (A z i * B o i) ^ 2 = A o i * B z i * (A z i * B o i) := by rw [congrFun h₁₀ i, sq]
     _ = A z i * B z i * (A o i * B o i) := by ring
     _ = 0 := by rw [congrFun h₁₁ i, Pi.zero_apply, mul_zero]
