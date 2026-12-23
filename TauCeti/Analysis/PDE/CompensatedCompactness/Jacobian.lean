@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Cofactor
 public import TauCeti.Analysis.PDE.CompensatedCompactness.DivCurl
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.InnerProductSpace.Trace
-import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Coord
 
 /-!
 # The Coifman–Lions–Meyer–Semmes Jacobian estimate

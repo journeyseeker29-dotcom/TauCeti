@@ -57,7 +57,7 @@ theorem norm_gradient_dilate_profile_le {φ : E → ℝ} (x : E) {t : ℝ} (ht :
     have h1 : HasFDerivAt (fun z : E => t⁻¹ • (x - z)) ((-t⁻¹) • ContinuousLinearMap.id ℝ E) y := by
       have hsub : HasFDerivAt (fun z : E => x - z) (-ContinuousLinearMap.id ℝ E) y := by
         simpa using (hasFDerivAt_const x y).fun_sub (hasFDerivAt_id y)
-      simpa [neg_smul, smul_neg] using hsub.const_smul t⁻¹
+      simpa [neg_smul, smul_neg] using hsub.fun_const_smul t⁻¹
     have hfd : HasFDerivAt (fun z => t ^ (-(finrank ℝ E : ℝ)) * φ (t⁻¹ • (x - z)))
         (t ^ (-(finrank ℝ E : ℝ)) • ((fderiv ℝ φ (t⁻¹ • (x - y))).comp
           ((-t⁻¹) • ContinuousLinearMap.id ℝ E))) y := (hφ.hasFDerivAt.comp y h1).const_mul _
