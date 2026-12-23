@@ -78,7 +78,7 @@ theorem AEMeasurable.rpow_lintegral_le_weighted {α : Type*} [MeasurableSpace α
   obtain ⟨g, hgm, hgf, hgeq⟩ := exists_measurable_le_lintegral_eq μ f
   have h := hw.rpow_lintegral_mul_le_weighted hgm.aemeasurable
     (aemeasurable_const (b := (1 : ℝ≥0∞))) (hw'.mono fun x hx hgx ↦ hx fun hf ↦
-      hgx (by rw [nonpos_iff_eq_zero.1 (hf ▸ hgf x), zero_mul])) hp
+      hgx (by rw [nonpos_iff_eq_zero.1 ((hgf x).trans_eq hf), zero_mul])) hp
   simp only [mul_one, ENNReal.one_rpow, one_mul] at h
   calc (∫⁻ x, f x ∂μ) ^ p
       ≤ (∫⁻ x, g x ^ p * w x ∂μ) * (∫⁻ x, w x ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := hgeq ▸ h
