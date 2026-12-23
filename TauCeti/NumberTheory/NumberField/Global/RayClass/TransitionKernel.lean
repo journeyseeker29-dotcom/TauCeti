@@ -196,7 +196,7 @@ private noncomputable def extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * �
     (hcop : IsCoprime I 𝔪.finitePart) : (𝓞 K ⧸ I)ˣ →* (𝓞 K ⧸ 𝔫.finitePart)ˣ :=
   (unitsCongrEq (finitePart_ofIdeal_mul hfin)).toMonoidHom.comp
     (IsCoprime.extendResidueUnit (𝔮 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin))
-      (𝔣 := 𝔪) hcop)
+      (𝔣 := 𝔪) ((Modulus.ofIdeal_finitePart I _).symm ▸ hcop))
 
 private theorem finiteUnitsMap_unitsCongrEq {𝔞 𝔟 𝔠 : Modulus K}
     (h : 𝔞.finitePart = 𝔟.finitePart) (ha : 𝔠.finitePart ∣ 𝔞.finitePart)
@@ -204,7 +204,8 @@ private theorem finiteUnitsMap_unitsCongrEq {𝔞 𝔟 𝔠 : Modulus K}
     finiteUnitsMap hb (unitsCongrEq h a) = finiteUnitsMap ha a := by
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔞.finitePart)
   refine Units.ext ?_
-  rw [coe_finiteUnitsMap, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx, Ideal.quotEquivOfEq_mk]
+  rw [coe_finiteUnitsMap, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx, Ideal.quotEquivOfEq_mk,
+    Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
 
 private theorem map_factor_unitsCongrEq {𝔞 : Modulus K} (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (h : 𝔞.finitePart = 𝔫.finitePart) (hI : I ∣ 𝔞.finitePart)
@@ -214,8 +215,8 @@ private theorem map_factor_unitsCongrEq {𝔞 : Modulus K} (hfin : 𝔫.finitePa
       finiteUnitsMap hI a := by
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔞.finitePart)
   refine Units.ext ?_
-  rw [Units.coe_map, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx, Ideal.quotEquivOfEq_mk]
-  rfl
+  rw [Units.coe_map, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx, Ideal.quotEquivOfEq_mk,
+    Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
 
 private theorem finiteUnitsMap_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
