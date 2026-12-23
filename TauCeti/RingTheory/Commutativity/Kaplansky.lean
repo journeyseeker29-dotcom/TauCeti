@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.JacobsonNoether
 import TauCeti.FieldTheory.RadicalExtension
 import TauCeti.RingTheory.Commutativity.PeriodicCommutator
@@ -76,7 +77,7 @@ theorem mul_comm_of_pow_mem_center {D : Type*} [DivisionRing D]
     exact hx' (IsPurelyInseparable.inseparable _ x'
       ((isSeparable_map_iff L.val Subtype.val_injective).1 hsep))
   -- Otherwise the nonzero central elements have finite order, hence so has every `y ≠ 0`.
-  have : NeZero p := ⟨hp.ne_zero⟩
+  have : Fact p.Prime := ⟨hp⟩
   refine hcomm (mul_comm_of_pow_eq_self fun y ↦ ?_)
   obtain rfl | hy := eq_or_ne y 0
   · exact ⟨2, le_rfl, by simp⟩
