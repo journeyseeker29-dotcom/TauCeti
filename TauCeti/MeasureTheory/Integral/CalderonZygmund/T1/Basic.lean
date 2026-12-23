@@ -232,8 +232,7 @@ variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ
 theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
   ⟨fun f g _ _ _ ↦ by simp⟩
 
-/-- Multiplication by a function `b`, that is `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal
-kernel `0`: the predicate determines `B` only up to such forms. -/
+/-- Multiplication by `b`, i.e. `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal kernel `0`. -/
 theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) :
     HasOffDiagKernel B 0 μ := by
   refine ⟨fun f g _ _ hdisj ↦ ?_⟩
@@ -246,8 +245,7 @@ theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, 
 /-- Scaling a bilinear form scales its off-diagonal kernel. -/
 theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
-  simp_rw [LinearMap.smul_apply, smul_eq_mul, Pi.smul_apply, smul_eq_mul, mul_assoc,
-    integral_const_mul]
+  simp_rw [LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
   rw [h.eq_integral f g hf hg hdisj]
   simp_rw [mul_assoc]
 
@@ -255,11 +253,16 @@ theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B
 theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
   simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K] using h.smul (-1 : ℂ)
 
-/-- The transpose `B.flip` of a bilinear form with an off-diagonal continuous kernel `K` has
-off-diagonal kernel `(x, y) ↦ K y x`. -/
-theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
-    [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (h : HasOffDiagKernel B K μ)
+/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
+@[simp]
+theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
+  ⟨fun h ↦ by simpa using h.neg, neg⟩
+
+variable [OpensMeasurableSpace V] [SecondCountableTopology V]
+  [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+
+/-- If `K` is continuous off the diagonal, the transpose `B.flip` has kernel `(x, y) ↦ K y x`. -/
+theorem flip (h : HasOffDiagKernel B K μ)
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
@@ -267,14 +270,17 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
   have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK g.continuous
     f.continuous hg hf hdisj.symm
   rw [integral_integral_swap hint]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
-  ring
+  exact integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ by ring))
 
-/-- The sum of two bilinear forms with off-diagonal continuous kernels has the sum of their
-kernels. -/
-theorem add [OpensMeasurableSpace V] [SecondCountableTopology V]
-    [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+/-- If `K` is continuous off the diagonal, `flip` and swapping `K` preserve `HasOffDiagKernel`. -/
+theorem flip_iff (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
+  have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
+    hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
+  ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
+
+/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ + B₂` has off-diagonal kernel `K₁ + K₂`. -/
+theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
     (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
     (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel (B₁ + B₂) (K₁ + K₂) μ := by
@@ -289,14 +295,10 @@ theorem add [OpensMeasurableSpace V] [SecondCountableTopology V]
   refine integral_congr_ae ?_
   filter_upwards [hint₁.prod_right_ae, hint₂.prod_right_ae] with x hx₁ hx₂
   rw [← integral_add hx₁ hx₂]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  simp [Pi.add_apply, add_mul]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ by simp [add_mul])
 
-/-- The difference of two bilinear forms with off-diagonal continuous kernels has the difference
-of their kernels. -/
-theorem sub [OpensMeasurableSpace V] [SecondCountableTopology V]
-    [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
+theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
     (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
     (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
     HasOffDiagKernel (B₁ - B₂) (K₁ - K₂) μ := by
