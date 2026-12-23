@@ -212,7 +212,7 @@ theorem induce_reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (S : 
 theorem connected_graph_induce_supp (C : N.graph.ConnectedComponent) :
     (N.induce C.supp).graph.Connected := by
   rw [graph_induce]
-  exact C.connected_toSimpleGraph
+  exact C.maximal_connected_induce_supp.prop
 
 /-- Conductance between a vertex in a connected component of `N.graph` and a vertex outside it is
 `0`. -/
