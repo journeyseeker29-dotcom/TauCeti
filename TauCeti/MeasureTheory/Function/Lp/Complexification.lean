@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Complexification
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Complexify
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -34,6 +36,10 @@ The equivalence is not isometric for `p ≠ 2`: the `L²` complexification carri
 (`MeasureTheory.Lp.norm_complexificationEquiv_two`,
 `MeasureTheory.Lp.norm_complexificationEquiv_symm_two`).
 
+In the same way, `L²(μ; ℂⁿ)` is the complexification of `L²(μ; ℝⁿ)`, with real and imaginary parts
+taken componentwise. This is recorded as the complex-linear isometric equivalence
+`MeasureTheory.Lp.complexificationEuclideanEquiv`.
+
 ## Main declarations
 
 * `MeasureTheory.Lp.complexificationEquiv`: the equivalence
@@ -43,6 +49,15 @@ The equivalence is not isometric for `p ≠ 2`: the `L²` complexification carri
 * `MeasureTheory.Lp.reCLM_compLp_complexificationEquiv` and
   `MeasureTheory.Lp.imCLM_compLp_complexificationEquiv`: the real and imaginary parts of the image
   of `f + i g` are `f` and `g`.
+* `MeasureTheory.Lp.complexificationEuclideanEquiv`: the isometric equivalence
+  `WithLp 2 (Complexification (L²(μ; ℝⁿ))) ≃ₗᵢ[ℂ] L²(μ; ℂⁿ)`.
+* `MeasureTheory.Lp.complexificationEuclideanEquiv_apply`,
+  `MeasureTheory.Lp.complexificationEuclideanEquiv_symm_apply` and
+  `MeasureTheory.Lp.coeFn_complexificationEuclideanEquiv`: it sends `f + i g` to `f + i g`, as an
+  element of `L²` and almost everywhere, and its inverse takes the real and imaginary parts.
+* `MeasureTheory.Lp.reCLM_compLp_complexificationEuclideanEquiv` and
+  `MeasureTheory.Lp.imCLM_compLp_complexificationEuclideanEquiv`: the real and imaginary parts of
+  the image of `f + i g` are `f` and `g`.
 -/
 
 public section
@@ -223,5 +238,131 @@ omit [Fact (1 ≤ p)] in
 theorem norm_complexificationEquiv_symm_two (F : Lp ℂ 2 μ) :
     ‖(complexificationEquiv 2 μ).symm F‖ = ‖F‖ := by
   rw [← norm_complexificationEquiv_two, ContinuousLinearEquiv.apply_symm_apply]
+
+end MeasureTheory.Lp
+
+/-! ### Euclidean-space-valued functions -/
+
+namespace MeasureTheory.Lp
+
+section Euclidean
+
+open EuclideanSpace
+
+variable {α κ : Type*} {_ : MeasurableSpace α} {μ : Measure α} [Fintype κ]
+
+/-- The complex-linear map `f + i g ↦ f + i g` from the `L²` complexification of `L²(μ; ℝⁿ)` to
+`L²(μ; ℂⁿ)`. -/
+private def ofEuclideanComplexificationₗ :
+    WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ)) →ₗ[ℂ] Lp (EuclideanSpace ℂ κ) 2 μ where
+  toFun z := ofRealCLM.compLpL 2 μ z.ofLp.re + Complex.I • ofRealCLM.compLpL 2 μ z.ofLp.im
+  map_add' z w := by
+    simp only [ofLp_add, Complexification.add_re, Complexification.add_im, map_add, smul_add]
+    abel
+  map_smul' c z := by
+    simp only [ofLp_smul, Complexification.smul_re, Complexification.smul_im, map_sub, map_add,
+      map_smul, RingHom.id_apply]
+    conv_rhs => rw [← Complex.re_add_im c]
+    match_scalars <;> simp only [Complex.coe_algebraMap]
+    · ring
+    · linear_combination (-(c.im : ℂ)) * Complex.I_sq
+
+/-- The value of `f + i g ↦ f + i g`, with `compLp` rather than `compLpL`. -/
+private theorem ofEuclideanComplexificationₗ_apply
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    ofEuclideanComplexificationₗ z =
+      ofRealCLM.compLp z.ofLp.re + Complex.I • ofRealCLM.compLp z.ofLp.im := by
+  simp only [ofEuclideanComplexificationₗ, LinearMap.coe_mk, AddHom.coe_mk,
+    ContinuousLinearMap.compLpL_apply]
+
+/-- `F ↦ Re F + i Im F` is a left inverse of `f + i g ↦ f + i g`. -/
+private theorem toLp_compLp_ofEuclideanComplexificationₗ
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    toLp 2 ⟨reCLM.compLp (ofEuclideanComplexificationₗ z),
+      imCLM.compLp (ofEuclideanComplexificationₗ z)⟩ = z := by
+  refine ofLp_injective 2 (Complexification.ext ?_ ?_)
+  -- In each coordinate, expand `i • g` and compose the coordinate maps.
+  · rw [ofEuclideanComplexificationₗ_apply, ← ContinuousLinearMap.compLpL_apply, map_add,
+      ContinuousLinearMap.reCLM_compLpL_smul]
+    simp
+  · rw [ofEuclideanComplexificationₗ_apply, ← ContinuousLinearMap.compLpL_apply imCLM, map_add,
+      ContinuousLinearMap.imCLM_compLpL_smul]
+    simp
+
+/-- `f + i g ↦ f + i g` is a left inverse of `F ↦ Re F + i Im F`. -/
+private theorem ofEuclideanComplexificationₗ_toLp_compLp (F : Lp (EuclideanSpace ℂ κ) 2 μ) :
+    ofEuclideanComplexificationₗ (toLp 2 ⟨reCLM.compLp F, imCLM.compLp F⟩) = F := by
+  simpa only [ofEuclideanComplexificationₗ_apply, ContinuousLinearMap.compLpL_apply] using
+    ContinuousLinearMap.ofRealCLM_compLpL_reCLM_add_I_smul F
+
+/-- The map `f + i g ↦ f + i g` preserves norms. -/
+private theorem norm_ofEuclideanComplexificationₗ
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    ‖ofEuclideanComplexificationₗ z‖ = ‖z‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ofEuclideanComplexificationₗ_apply,
+    ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq, complexification_norm_sq_eq]
+
+variable (μ) in
+/-- **`L²(μ; ℂⁿ)` is the complexification of `L²(μ; ℝⁿ)`**: the complex-linear isometric equivalence
+from the `L²` complexification of `L²(μ; ℝⁿ)` to `L²(μ; ℂⁿ)` sending `f + i g` to the complex
+function `f + i g`. Its inverse takes the componentwise real and imaginary parts. It is the
+vector-valued counterpart of `MeasureTheory.Lp.complexificationEquiv` at `p = 2`. -/
+def complexificationEuclideanEquiv :
+    WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ)) ≃ₗᵢ[ℂ]
+      Lp (EuclideanSpace ℂ κ) 2 μ where
+  toLinearEquiv :=
+    { ofEuclideanComplexificationₗ with
+      invFun := fun F ↦ toLp 2 ⟨reCLM.compLp F, imCLM.compLp F⟩
+      left_inv := toLp_compLp_ofEuclideanComplexificationₗ
+      right_inv := ofEuclideanComplexificationₗ_toLp_compLp }
+  norm_map' := norm_ofEuclideanComplexificationₗ
+
+/-- `MeasureTheory.Lp.complexificationEuclideanEquiv` sends `f + i g` to `f + i g`. -/
+theorem complexificationEuclideanEquiv_apply
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    complexificationEuclideanEquiv μ z =
+      ofRealCLM.compLp z.ofLp.re + Complex.I • ofRealCLM.compLp z.ofLp.im :=
+  ofEuclideanComplexificationₗ_apply z
+
+/-- The inverse of `MeasureTheory.Lp.complexificationEuclideanEquiv` takes the componentwise real
+and imaginary parts. -/
+@[simp]
+theorem complexificationEuclideanEquiv_symm_apply (F : Lp (EuclideanSpace ℂ κ) 2 μ) :
+    (complexificationEuclideanEquiv μ).symm F = toLp 2 ⟨reCLM.compLp F, imCLM.compLp F⟩ :=
+  (rfl)
+
+/-- The image of `f + i g` under `MeasureTheory.Lp.complexificationEuclideanEquiv` is the function
+`x ↦ f x + i g x`. -/
+theorem coeFn_complexificationEuclideanEquiv
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    complexificationEuclideanEquiv μ z =ᵐ[μ]
+      fun x ↦ ofRealCLM (z.ofLp.re x) + Complex.I • ofRealCLM (z.ofLp.im x) := by
+  rw [complexificationEuclideanEquiv_apply]
+  filter_upwards [Lp.coeFn_add (ofRealCLM.compLp z.ofLp.re)
+      (Complex.I • ofRealCLM.compLp z.ofLp.im),
+    Lp.coeFn_smul Complex.I (ofRealCLM.compLp z.ofLp.im),
+    ofRealCLM.coeFn_compLp z.ofLp.re, ofRealCLM.coeFn_compLp z.ofLp.im] with x h₁ h₂ h₃ h₄
+  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply]
+  rw [h₃, h₄]
+
+/-- The real part of the image of `f + i g` under
+`MeasureTheory.Lp.complexificationEuclideanEquiv` is `f`. -/
+@[simp]
+theorem reCLM_compLp_complexificationEuclideanEquiv
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    reCLM.compLp (complexificationEuclideanEquiv μ z) = z.ofLp.re := by
+  have h := congrArg (fun w ↦ w.ofLp.re) ((complexificationEuclideanEquiv μ).symm_apply_apply z)
+  simpa only [complexificationEuclideanEquiv_symm_apply, ofLp_toLp] using h
+
+/-- The imaginary part of the image of `f + i g` under
+`MeasureTheory.Lp.complexificationEuclideanEquiv` is `g`. -/
+@[simp]
+theorem imCLM_compLp_complexificationEuclideanEquiv
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ))) :
+    imCLM.compLp (complexificationEuclideanEquiv μ z) = z.ofLp.im := by
+  have h := congrArg (fun w ↦ w.ofLp.im) ((complexificationEuclideanEquiv μ).symm_apply_apply z)
+  simpa only [complexificationEuclideanEquiv_symm_apply, ofLp_toLp] using h
+
+end Euclidean
 
 end MeasureTheory.Lp

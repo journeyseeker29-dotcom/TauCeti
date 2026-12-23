@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Sobolev.W1p.Zero
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Complexify
 
 /-!
@@ -131,40 +130,18 @@ end ComplexW12
 
 end General
 
-namespace ComplexW12
-
-/-- The `ℂ`-linear extension of a real-linear map `g` to the `L²` complexification sends `x + i y`
-to `g x + i g y`. -/
-private theorem lift_comp_linearEquiv_apply {X Q : Type*} [AddCommGroup X] [Module ℝ X]
-    [AddCommMonoid Q] [Module ℝ Q] [Module ℂ Q] [IsScalarTower ℝ ℂ Q] (g : X →ₗ[ℝ] Q)
-    (z : WithLp 2 (Complexification X)) :
-    ((Complexification.isBaseChange X).lift g ∘ₗ
-      (WithLp.linearEquiv 2 ℂ (Complexification X)).toLinearMap) z =
-      g z.ofLp.re + Complex.I • g z.ofLp.im := by
-  have h (x : X) : (Complexification.isBaseChange X).lift g (Complexification.ofReal x) = g x := by
-    simpa only [Complexification.ofRealLm_apply] using
-      (Complexification.isBaseChange X).lift_eq g x
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv]
-  conv_lhs => rw [← Complexification.re_add_I_smul_im z.ofLp]
-  rw [map_add, map_smul, h, h]
-
 section Euclidean
 
 variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
   {Ω : Opens (EuclideanSpace ℝ ι)}
 
+namespace ComplexW12
+
 /-- The `L²(Ω; ℂ^ι)` weak gradient `∇(u + i v) = ∇u + i ∇v` of a complex Sobolev function on an
-open subset of `ℝ^ι`, as a continuous `ℂ`-linear map. It is the complexified real gradient
-followed by the isometric `ℂ`-linear extension of the inclusion `L²(Ω; ℝ^ι) → L²(Ω; ℂ^ι)`. -/
+open subset of `ℝ^ι`, as a continuous `ℂ`-linear map. -/
 def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) :=
-  (LinearIsometry.toContinuousLinearMap
-    { toLinearMap := (Complexification.isBaseChange (Lp (EuclideanSpace ℝ ι) 2 (μ.restrict Ω))).lift
-          (EuclideanSpace.ofRealCLM.compLpₗ 2 (μ.restrict Ω)) ∘ₗ
-        (WithLp.linearEquiv 2 ℂ _).toLinearMap
-      norm_map' z := by
-        rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), lift_comp_linearEquiv_apply]
-        simp only [ContinuousLinearMap.compLpₗ_apply, WithLp.complexification_norm_sq_eq,
-          ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq] }).comp
+  (Lp.complexificationEuclideanEquiv
+      (μ.restrict Ω)).toContinuousLinearEquiv.toContinuousLinearMap.comp
     (W1p.gradient (mu := μ) (Omega := Ω) (p := 2)).complexifyL2
 
 /-- Defining equation for `ComplexW12.gradient`: in `L²(Ω; ℂ^ι)`, the weak gradient of `u` is
@@ -172,44 +149,34 @@ def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restr
 theorem gradient_def (u : ComplexW12 μ Ω) :
     gradient u = EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.re) +
       Complex.I • EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.im) := by
-  rw [gradient, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometry.coe_mk, lift_comp_linearEquiv_apply]
-  -- Read off the real and imaginary parts of the complexified real gradient.
-  simp only [ContinuousLinearMap.compLpₗ_apply, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply]
+  rw [gradient, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Lp.complexificationEuclideanEquiv_apply]
+  simp only [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
 
 /-- The real part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is `W1p.gradient u.ofLp.re`. -/
 @[simp]
 theorem reCLM_compLp_gradient (u : ComplexW12 μ Ω) :
     EuclideanSpace.reCLM.compLp (gradient u) = W1p.gradient u.ofLp.re := by
-  rw [← ContinuousLinearMap.compLpL_apply, gradient_def, map_add,
-    ContinuousLinearMap.reCLM_compLpL_smul]
-  -- `Re (f + i g) = f`, since `f` and `g` are real.
-  simp
+  simpa only [gradient_def, Lp.complexificationEuclideanEquiv_apply] using
+    Lp.reCLM_compLp_complexificationEuclideanEquiv
+      (WithLp.toLp 2 ⟨W1p.gradient u.ofLp.re, W1p.gradient u.ofLp.im⟩)
 
 /-- The imaginary part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is `W1p.gradient u.ofLp.im`. -/
 @[simp]
 theorem imCLM_compLp_gradient (u : ComplexW12 μ Ω) :
     EuclideanSpace.imCLM.compLp (gradient u) = W1p.gradient u.ofLp.im := by
-  rw [← ContinuousLinearMap.compLpL_apply, gradient_def, map_add,
-    ContinuousLinearMap.imCLM_compLpL_smul]
-  -- `Im (f + i g) = g`, since `f` and `g` are real.
-  simp
+  simpa only [gradient_def, Lp.complexificationEuclideanEquiv_apply] using
+    Lp.imCLM_compLp_complexificationEuclideanEquiv
+      (WithLp.toLp 2 ⟨W1p.gradient u.ofLp.re, W1p.gradient u.ofLp.im⟩)
 
 /-- Pointwise a.e. formula for `ComplexW12.gradient`. -/
 theorem gradient_apply_ae (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
       gradient u x = EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.re x) +
         Complex.I • EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.im x) := by
-  rw [gradient_def]
-  filter_upwards [Lp.coeFn_add (EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.re))
-      (Complex.I • EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.im)),
-    Lp.coeFn_smul Complex.I (EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.im)),
-    EuclideanSpace.ofRealCLM.coeFn_compLp (W1p.gradient u.ofLp.re),
-    EuclideanSpace.ofRealCLM.coeFn_compLp (W1p.gradient u.ofLp.im)] with x hadd hsmul hre him
-  -- The class of a sum or multiple is a.e. the pointwise one.
-  rw [hadd, Pi.add_apply, hsmul, Pi.smul_apply]
-  rw [hre, him]
+  filter_upwards [Lp.coeFn_complexificationEuclideanEquiv
+    (WithLp.toLp 2 ⟨W1p.gradient u.ofLp.re, W1p.gradient u.ofLp.im⟩)] with x hx
+  simpa only [gradient_def, Lp.complexificationEuclideanEquiv_apply] using hx
 
 /-- Squared `L²` norm of `ComplexW12.gradient u`. -/
 theorem norm_gradient_sq (u : ComplexW12 μ Ω) :
@@ -225,8 +192,8 @@ theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : ComplexW12 μ Ω) :
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
   ring
 
-end Euclidean
-
 end ComplexW12
+
+end Euclidean
 
 end TauCeti
