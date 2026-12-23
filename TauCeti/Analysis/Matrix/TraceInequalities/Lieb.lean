@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Kronecker
 public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.OperatorMean
 import TauCeti.Analysis.Matrix.FunctionalCalculus
-import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
+import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow.Basic
 import TauCeti.Analysis.Matrix.OperatorPerspective
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Rpow
