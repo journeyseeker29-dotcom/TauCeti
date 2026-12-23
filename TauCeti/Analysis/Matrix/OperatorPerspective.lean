@@ -140,13 +140,12 @@ theorem isOperatorConvexOn_mul_comp_inv_iff :
       opMean f D C = opMean (fun x ↦ x * f x⁻¹) C D :=
     opMean_swap f hC.isStrictlyPositive hD.isStrictlyPositive
   rw [isOperatorConvexOn_Ioi_iff_opMean, isOperatorConvexOn_Ioi_iff_opMean]
-  constructor <;> intro h n C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht
-  · rw [hs (hC₀.one_sub_smul_add_smul hC₁ ht) (hD₀.one_sub_smul_add_smul hD₁ ht), hs hC₀ hD₀,
-      hs hC₁ hD₁]
-    exact h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
-  · rw [← hs (hD₀.one_sub_smul_add_smul hD₁ ht) (hC₀.one_sub_smul_add_smul hC₁ ht), ← hs hD₀ hC₀,
-      ← hs hD₁ hC₁]
-    exact h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
+  constructor <;> intro h n C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht <;>
+    have h := h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht <;>
+    have hC := hC₀.one_sub_smul_add_smul hC₁ ht <;>
+    have hD := hD₀.one_sub_smul_add_smul hD₁ ht
+  · rwa [hs hC hD, hs hC₀ hD₀, hs hC₁ hD₁]
+  · rwa [← hs hD hC, ← hs hD₀ hC₀, ← hs hD₁ hC₁]
 
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 

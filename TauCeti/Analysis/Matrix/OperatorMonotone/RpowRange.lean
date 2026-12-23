@@ -17,9 +17,8 @@ import TauCeti.Analysis.Matrix.OperatorPerspective
 # The operator monotone and the operator convex powers
 
 This file determines the exponents `r` for which `t ↦ t ^ r` is operator monotone, and those for
-which it is operator convex, on the positive half-line: the ranges are `[0, 1]` and
-`[-1, 0] ∪ [1, 2]`. The scalar function is monotone for every `r ≥ 0` and convex for every
-`r ∉ (0, 1)`, so both notions are strictly stronger than their scalar versions.
+which it is operator convex, on the positive half-line. The scalar function is monotone for every
+`r ≥ 0` and convex for every `r ∉ (0, 1)`; the operator ranges are smaller.
 
 ## Main results
 
@@ -31,11 +30,11 @@ which it is operator convex, on the positive half-line: the ranges are `[0, 1]` 
 
 ## The argument
 
-An operator monotone function on a half-line is concave, which excludes `r > 1`. The Bendat–Sherman
-criterion turns operator monotonicity of `t ^ (r - 1)` into operator convexity of `t ^ r` for
-`r ∈ [1, 2]`. The transpose of `t ^ r` is `t ^ (1 - r)`, so the convex range is symmetric under
-`r ↦ 1 - r`, and only `r < -1` is left to exclude. There `-t ^ r` is operator concave and bounded
-below on `[1, ∞)`, hence operator monotone, and so is `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`.
+An operator monotone function on a half-line is concave, which excludes `r > 1`. For `r ∈ [1, 2]`,
+operator convexity comes from the Bendat–Sherman criterion and monotonicity of `t ^ (r - 1)`. The
+transpose of `t ^ r` is `t ^ (1 - r)`, so the convex range is symmetric under `r ↦ 1 - r`. If `t ^ r`
+were operator convex for some `r < -1`, then `-t ^ r`, which is bounded below on `[1, ∞)`, would be
+operator monotone there, and so would `t ^ (-r) = -(-t ^ r)⁻¹`.
 
 ## References
 
@@ -65,13 +64,11 @@ private theorem le_one_of_isOperatorMonotoneOn_rpow
 iff `0 ≤ r ≤ 1` (Bhatia, Theorem V.2.10). -/
 theorem isOperatorMonotoneOn_rpow_iff :
     IsOperatorMonotoneOn (fun x ↦ x ^ r) (Ioi 0) ↔ r ∈ Icc (0 : ℝ) 1 := by
-  refine ⟨fun h ↦ ⟨?_, le_one_of_isOperatorMonotoneOn_rpow
-    (h.mono fun x hx ↦ zero_lt_one.trans_le hx)⟩,
+  refine ⟨fun h ↦ ⟨not_lt.1 fun hr ↦ (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two hr).not_ge ?_,
+    le_one_of_isOperatorMonotoneOn_rpow (h.mono fun x hx ↦ zero_lt_one.trans_le hx)⟩,
     fun hr ↦ (isOperatorMonotoneOn_rpow hr).mono Ioi_subset_Ici_self⟩
-  by_contra! hr
-  have h12 := h.monotoneOn (mem_Ioi.2 one_pos) (mem_Ioi.2 two_pos) one_le_two
-  simp only [Real.one_rpow] at h12
-  exact (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two hr).not_ge h12
+  simpa only [Real.one_rpow] using
+    h.monotoneOn (mem_Ioi.2 one_pos) (mem_Ioi.2 two_pos) one_le_two
 
 /-- For `1 ≤ r ≤ 2`, the power `t ↦ t ^ r` is operator convex on `[0, ∞)`. -/
 theorem isOperatorConvexOn_rpow (hr : r ∈ Icc (1 : ℝ) 2) :
@@ -100,12 +97,11 @@ private theorem neg_one_le_of_isOperatorConvexOn_rpow
     (h : IsOperatorConvexOn (fun x ↦ x ^ r) (Ioi 0)) : -1 ≤ r := by
   by_contra! hr
   have hpos (x : ℝ) (hx : x ∈ Ici 1) : 0 < x := zero_lt_one.trans_le hx
-  -- on `[1, ∞)` the operator concave `-t ^ r` is at least `-1`, hence operator monotone
+  -- on `[1, ∞)`, `-t ^ r` is operator concave and at least `-1`; its negative inverse is `t ^ (-r)`
   have hneg : IsOperatorMonotoneOn (fun x ↦ -x ^ r) (Ici 1) :=
     (isOperatorConcaveOn_neg_iff.2 (h.mono hpos)).isOperatorMonotoneOn (IsUpperSet.Ici 1)
       ⟨-1, forall_mem_image.2 fun x hx ↦
         neg_le_neg (Real.rpow_le_one_of_one_le_of_nonpos hx (by linarith))⟩
-  -- and so is `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`
   have hinv := isOperatorMonotoneOn_neg_inv_Ioi.neg_comp_neg.comp hneg
     fun x hx ↦ by simpa using Real.rpow_pos_of_pos (hpos x hx) r
   have := le_one_of_isOperatorMonotoneOn_rpow (r := -r)
@@ -126,9 +122,8 @@ theorem isOperatorConvexOn_rpow_iff :
       one_half_pos (add_halves 1)).not_ge ((h.convexOn (convex_Ioi 0)).2 (mem_Ioi.2 one_pos)
         (mem_Ioi.2 two_pos) one_half_pos.le one_half_pos.le (add_halves 1))
   · rintro (hr | hr)
-    · have h : IsOperatorConvexOn (fun x ↦ x ^ (1 - r)) (Ioi 0) :=
-        (isOperatorConvexOn_rpow ⟨by linarith [hr.2], by linarith [hr.1]⟩).mono Ioi_subset_Ici_self
-      simpa only [sub_sub_cancel] using h.rpow_one_sub
+    · simpa only [sub_sub_cancel] using ((isOperatorConvexOn_rpow (r := 1 - r)
+        ⟨by linarith [hr.2], by linarith [hr.1]⟩).mono Ioi_subset_Ici_self).rpow_one_sub
     · exact (isOperatorConvexOn_rpow hr).mono Ioi_subset_Ici_self
 
 end TauCeti
