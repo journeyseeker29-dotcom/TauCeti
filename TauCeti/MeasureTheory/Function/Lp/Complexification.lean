@@ -281,7 +281,7 @@ private theorem ofEuclideanComplexificationₗ_apply :
 private theorem toLp_compLp_ofEuclideanComplexificationₗ :
     toLp 2 ⟨EuclideanSpace.reCLM.compLp (ofEuclideanComplexificationₗ z),
       EuclideanSpace.imCLM.compLp (ofEuclideanComplexificationₗ z)⟩ = z := by
-  refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;> simp only [ofLp_toLp]
+  refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;> dsimp only
   -- In each coordinate, expand `i • g` and compose the coordinate maps.
   · rw [← ContinuousLinearMap.compLpL_apply, ofEuclideanComplexificationₗ_apply, map_add,
       ContinuousLinearMap.reCLM_compLpL_smul]
@@ -311,8 +311,8 @@ def complexificationEuclideanEquiv :
     WithLp 2 (Complexification (Lp (EuclideanSpace ℝ κ) 2 μ)) ≃ₗᵢ[ℂ]
       Lp (EuclideanSpace ℂ κ) 2 μ where
   toLinearEquiv :=
-    { ofEuclideanComplexificationₗ with
-      invFun := fun F ↦ toLp 2 ⟨EuclideanSpace.reCLM.compLp F, EuclideanSpace.imCLM.compLp F⟩
+    { toLinearMap := ofEuclideanComplexificationₗ
+      invFun F := toLp 2 ⟨EuclideanSpace.reCLM.compLp F, EuclideanSpace.imCLM.compLp F⟩
       left_inv := toLp_compLp_ofEuclideanComplexificationₗ
       right_inv := ofEuclideanComplexificationₗ_toLp_compLp }
   norm_map' := norm_ofEuclideanComplexificationₗ
