@@ -186,8 +186,10 @@ private theorem coe_reduceMod {J : Ideal (𝓞 K)} (hJ : 𝔫.finitePart ≤ J)
 private theorem reduceMod_eq_finiteUnitsMap {𝔞 : Modulus K}
     (hJ : 𝔫.finitePart ≤ 𝔞.finitePart)
     (hd : 𝔞.finitePart ∣ 𝔫.finitePart) (a : (𝓞 K ⧸ 𝔫.finitePart)ˣ) :
-    reduceMod 𝔫 hJ a = finiteUnitsMap hd a :=
-  rfl
+    reduceMod 𝔫 hJ a = finiteUnitsMap hd a := by
+  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
+  refine Units.ext ?_
+  rw [coe_reduceMod, coe_finiteUnitsMap, ← hx, Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
 
 /-- Transport of residue units along an equality of finite parts of two moduli. -/
 private noncomputable def unitsCongrEq {𝔞 𝔟 : Modulus K} (h : 𝔞.finitePart = 𝔟.finitePart) :
@@ -306,7 +308,7 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
     (hcop : IsCoprime I 𝔪.finitePart) {a : (𝓞 K ⧸ 𝔫.finitePart)ˣ}
     (ha : finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1) :
     a = extendResidueUnitOfEq hfin hcop
-      (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a) := by
+      (Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a) := by
   have hb := unitsCongrEq_unitsCongrEq_symm (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin) a
   have key : (unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a =
       IsCoprime.extendResidueUnit (𝔮 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin))
@@ -315,8 +317,8 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
           (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a)) := by
     rw [IsCoprime.eq_extendResidueUnit_iff]
     constructor
-    · have h1 := reduceMod_unitsCongrEq (J := I) (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin).symm
-        (finitePart_ofIdeal_mul_le hfin) (hfin.trans_le Ideal.mul_le_left)
+    · have h1 := reduceMod_unitsCongrEq (J := I) (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)
+        (hfin.trans_le Ideal.mul_le_left) (finitePart_ofIdeal_mul_le hfin)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h1
       rw [reduceMod_eq_finiteUnitsMap _ (dvd_ofIdeal_mul_left hfin),
@@ -328,7 +330,7 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
         Ideal.quotEquivOfEq_mk,
         Ideal.quotEquivOfEq_mk]
     · have h2 := finiteUnitsMap_unitsCongrEq (𝔠 := 𝔪)
-        (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin).symm (dvd_ofIdeal_mul_right hfin)
+        (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin) (dvd_ofIdeal_mul_right hfin)
         (Dvd.intro_left I hfin.symm)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h2
@@ -337,8 +339,10 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
   calc a = unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a) := hb.symm
     _ = extendResidueUnitOfEq hfin hcop
-        (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a) := by
+        (Units.map
+          (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a) := by
       rw [key, extendResidueUnitOfEq_apply]
+      rfl
 
 /-- **The Chinese remainder theorem for the kernel of reduction of residue units.** If the finite
 part of `𝔫` is the product of `I` and the finite part of `𝔪`, the two being coprime, every unit
