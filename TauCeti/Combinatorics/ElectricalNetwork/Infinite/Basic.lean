@@ -62,6 +62,17 @@ theorem IsLocallyFiniteNetwork.finite_adj {N : ElectricalNetwork V} (hlf : N.IsL
     {y | N.graph.Adj x y}.Finite :=
   (hlf x).subset fun _ hy => (N.cond_pos_of_adj hy).ne'
 
+/-- Local finiteness is inherited by induced networks. -/
+theorem IsLocallyFiniteNetwork.induce {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (S : Set V) : (N.induce S).IsLocallyFiniteNetwork :=
+  fun x => (Function.support_comp_eq_preimage (N.cond x.val) (Subtype.val : S → V)).symm ▸
+    (hlf x.val).preimage Subtype.val_injective.injOn
+
+/-- Local finiteness is inherited by `N.component a`. -/
+theorem IsLocallyFiniteNetwork.component {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (a : V) : (N.component a).IsLocallyFiniteNetwork :=
+  hlf.induce _
+
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
 `∑ᶠ y ∉ S, N.cond x y`. This is the intended wiring only when `N` is locally finite
