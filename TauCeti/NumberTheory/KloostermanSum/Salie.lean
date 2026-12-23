@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.KloostermanSum.Basic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
