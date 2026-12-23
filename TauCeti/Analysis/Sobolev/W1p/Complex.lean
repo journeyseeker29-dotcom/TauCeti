@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Sobolev.W1p.Zero
@@ -23,6 +24,10 @@ complete) together with the `WithLp` / `Complexification` API for real and imagi
 `TauCeti.ComplexW12.value` is a continuous `ℂ`-linear map into `L²(Ω; ℂ)`. When `E` is
 finite-dimensional with its Borel σ-algebra, this value map is injective with dense range.
 
+On a Euclidean space `ℝ^ι` the weak gradient `∇(u + i v) = ∇u + i ∇v` is likewise a continuous
+`ℂ`-linear map `TauCeti.ComplexW12.gradient` into `L²(Ω; ℂ^ι)`, and
+`‖u‖² = ‖value u‖² + ‖gradient u‖²`.
+
 ## Main declarations
 
 * `TauCeti.ComplexW12`: the complex Sobolev space `W^{1,2}(Ω; ℂ)`.
@@ -32,6 +37,13 @@ finite-dimensional with its Borel σ-algebra, this value map is injective with d
   (`ComplexW12.reCLM_compLp_value`, `ComplexW12.imCLM_compLp_value`), pointwise a.e. formula
   (`ComplexW12.value_apply_ae`), squared-norm splitting (`ComplexW12.norm_value_sq`),
   injectivity (`ComplexW12.value_injective`), and dense range (`ComplexW12.denseRange_value`).
+* `TauCeti.ComplexW12.gradient`: the continuous `ℂ`-linear weak gradient
+  `ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)`, with defining equation
+  (`ComplexW12.gradient_def`), exact real/imaginary parts
+  (`ComplexW12.reCLM_compLp_gradient`, `ComplexW12.imCLM_compLp_gradient`), pointwise a.e. formula
+  (`ComplexW12.gradient_apply_ae`), and squared-norm splitting (`ComplexW12.norm_gradient_sq`).
+* `TauCeti.ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq`: the squared `W^{1,2}` norm is
+  the sum of the squared `L²` norms of the value and of the weak gradient.
 -/
 
 public section
@@ -41,6 +53,8 @@ noncomputable section
 open MeasureTheory TopologicalSpace
 
 namespace TauCeti
+
+section General
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [OpensMeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
@@ -112,5 +126,70 @@ theorem denseRange_value : DenseRange (value (μ := μ) (Ω := Ω)) := by
 end FiniteDimensional
 
 end ComplexW12
+
+end General
+
+section Euclidean
+
+variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
+  {Ω : Opens (EuclideanSpace ℝ ι)}
+
+namespace ComplexW12
+
+/-- The `L²(Ω; ℂ^ι)` weak gradient `∇(u + i v) = ∇u + i ∇v` of a complex Sobolev function on an
+open subset of `ℝ^ι`, as a continuous `ℂ`-linear map. -/
+def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) :=
+  (Lp.complexificationEuclideanEquiv
+      (μ.restrict Ω)).toContinuousLinearEquiv.toContinuousLinearMap.comp
+    (W1p.gradient (mu := μ) (Omega := Ω) (p := 2)).complexifyL2
+
+/-- Defining equation for `ComplexW12.gradient`. -/
+theorem gradient_def (u : ComplexW12 μ Ω) :
+    gradient u = Lp.complexificationEuclideanEquiv (μ.restrict Ω)
+      ((W1p.gradient (p := 2)).complexifyL2 u) :=
+  (rfl)
+
+/-- The real part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is `W1p.gradient u.ofLp.re`. -/
+@[simp]
+theorem reCLM_compLp_gradient (u : ComplexW12 μ Ω) :
+    EuclideanSpace.reCLM.compLp (gradient u) = W1p.gradient u.ofLp.re := by
+  simp only [gradient_def, Lp.reCLM_compLp_complexificationEuclideanEquiv,
+    ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
+
+/-- The imaginary part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is `W1p.gradient u.ofLp.im`. -/
+@[simp]
+theorem imCLM_compLp_gradient (u : ComplexW12 μ Ω) :
+    EuclideanSpace.imCLM.compLp (gradient u) = W1p.gradient u.ofLp.im := by
+  simp only [gradient_def, Lp.imCLM_compLp_complexificationEuclideanEquiv,
+    ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
+
+/-- Pointwise a.e. formula for `ComplexW12.gradient`. -/
+theorem gradient_apply_ae (u : ComplexW12 μ Ω) :
+    ∀ᵐ x ∂μ.restrict Ω,
+      gradient u x = EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.re x) +
+        Complex.I • EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.im x) := by
+  filter_upwards [Lp.coeFn_complexificationEuclideanEquiv
+    ((W1p.gradient (mu := μ) (Omega := Ω) (p := 2)).complexifyL2 u)] with x hx
+  simpa only [gradient_def, ContinuousLinearMap.ofLp_complexifyL2_apply,
+    ContinuousLinearMap.complexify_apply] using hx
+
+/-- Squared `L²` norm of `ComplexW12.gradient u`. -/
+theorem norm_gradient_sq (u : ComplexW12 μ Ω) :
+    ‖gradient u‖ ^ 2 = ‖W1p.gradient u.ofLp.re‖ ^ 2 + ‖W1p.gradient u.ofLp.im‖ ^ 2 := by
+  simp only [gradient_def, LinearIsometryEquiv.norm_map, WithLp.complexification_norm_sq_eq,
+    ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
+
+/-- The squared `W^{1,2}` norm of a complex Sobolev function is the sum of the squared `L²` norms
+of its value and of its weak gradient. -/
+theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : ComplexW12 μ Ω) :
+    ‖u‖ ^ 2 = ‖value u‖ ^ 2 + ‖gradient u‖ ^ 2 := by
+  rw [WithLp.complexification_norm_sq_eq, norm_value_sq, norm_gradient_sq,
+    W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.re,
+    W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
+  ring
+
+end ComplexW12
+
+end Euclidean
 
 end TauCeti
