@@ -106,12 +106,12 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
       rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
       convert right_ne_zero_of_mul h using 2
       push_cast; ring
+    have hn : (n + 1 : K) ≠ 0 := n.cast_add_one_ne_zero
     -- The powers of `ν`, with the factor `ν = n + 1` split off.
     have hν : (n + 1 : K) ^ n * ∏ i ∈ range (n + 1), (i + 1 : K) ^ (i + 1 - 2 * (n + 1) + 2 : ℤ) =
         (n + 1) * ((∏ i ∈ range n, (i + 1 : K) ^ (i + 1 - 2 * n + 2 : ℤ)) / n ! ^ 2) := by
       rw [prod_range_succ, mul_left_comm, mul_comm, ← prod_range_add_one_eq_factorial,
-        Nat.cast_prod, ← prod_pow, ← prod_div_distrib, ← zpow_natCast,
-        ← zpow_add₀ n.cast_add_one_ne_zero]
+        Nat.cast_prod, ← prod_pow, ← prod_div_distrib, ← zpow_natCast, ← zpow_add₀ hn]
       congr 1
       · convert zpow_one _ using 2; ring
       · refine prod_congr rfl fun i _ ↦ ?_
@@ -128,10 +128,10 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
       congr 1
       · push_cast; ring
       · exact prod_congr rfl fun i _ ↦ by push_cast; ring
-    have h2 : (2 : K) ^ (-(n * (n - 1)) : ℤ) = 2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1)) : ℤ) := by
-      rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]
-      push_cast; ring_nf
-    refine mul_left_cancel₀ (a := 2 ^ (2 * n) * (n + 1) ^ n) (by simp [n.cast_add_one_ne_zero]) ?_
+    have h2 : (2 : K) ^ (-(n * (n - 1) : ℤ)) =
+        2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1) : ℤ)) := by
+      rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]; push_cast; ring_nf
+    refine mul_left_cancel₀ (a := 2 ^ (2 * n) * (n + 1 : K) ^ n) (by simp [hn]) ?_
     rw [discr_jacobi_succ h h', ih h', h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.cast_add,
       Nat.cast_one, mul_assoc ((_ : K) ^ (_ : ℤ)),
