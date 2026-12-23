@@ -42,7 +42,8 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The entry at `(a, b, c)` of the limit tensor plus `t e₁ ⊗ e₁ ⊗ e₁`; the limit is `t = 0`. -/
+/-- The entry at `(a, b, c)` of `t e₁ ⊗ e₁ ⊗ e₁` plus the limit tensor
+`e₀ ⊗ e₀ ⊗ e₀ + e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₀ ⊗ e₁ + ∑ i ∈ Ico 2 r, eᵢ ⊗ eᵢ ⊗ eᵢ`. -/
 private def limitCoeff {F : Type*} [Zero F] [One F] (t : F) (r a b c : ℕ) : F :=
   if a = 1 ∧ b = 1 ∧ c = 1 then t
   else if (c < 2 ∧ a + b = c) ∨ (2 ≤ c ∧ c < r ∧ a = c ∧ b = c) then 1 else 0
@@ -78,8 +79,7 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
     rw [Matrix.mul_apply, Matrix.one_apply]
     simp only [D, of_apply, mul_comm (C c _) (A _ _ * B _ _), h]
     grind [limitCoeff]
-  have hinj {x y : Fin r → F} (hxy : C *ᵥ x = C *ᵥ y) : x = y := by
-    simpa [mulVec_mulVec, mul_eq_one_comm.1 hCD] using congrArg (D *ᵥ ·) hxy
+  have hinj := mulVec_injective_of_isUnit (.of_mul_eq_one D hCD)
   have h₁₁ : (fun i ↦ A o i * B o i) = 0 :=
     hinj (by simp only [hmul, mulVec_zero, funext_iff, Pi.zero_apply]; grind [limitCoeff])
   have h₁₀ : (fun i ↦ A o i * B z i) = fun i ↦ A z i * B o i :=
