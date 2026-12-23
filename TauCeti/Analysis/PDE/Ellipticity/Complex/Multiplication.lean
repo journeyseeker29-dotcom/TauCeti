@@ -28,7 +28,8 @@ instance of `MeasureTheory.Lp.operatorMultiplication`, and carries the pointwise
   essentially bounded field.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.mulLpL`: the operator `F ↦ A F` on `L²(μ; ℂ^ι)`, with
   its pointwise formula `mulLpL_apply_ae` and the bound `‖A F‖ ≤ Λ ‖F‖` (`norm_mulLpL_le`).
-* `TauCeti.PDE.IsUniformlyEllipticComplex.adjoint_mulLpL`: its adjoint is multiplication by `Aᴴ`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.adjoint_mulLpL`: its adjoint is multiplication by `Aᴴ`,
+  because the star of the symbol of `A` is the symbol of `Aᴴ` (`star_toLp_toEuclideanCLM`).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.mul_norm_sq_le_re_inner_mulLpL`: it is coercive, with
   `λ ‖F‖² ≤ Re ⟪A F, F⟫`.
 -/
@@ -77,20 +78,27 @@ theorem norm_mulLpL_apply_le (hA : IsUniformlyEllipticComplex μ A lam Lam)
     (F : Lp (EuclideanSpace ℂ ι) 2 μ) : ‖hA.mulLpL F‖ ≤ Lam * ‖F‖ :=
   hA.mulLpL.le_of_opNorm_le hA.norm_mulLpL_le F
 
-/-- Multiplication by `A` moves across the `L²` inner product as multiplication by `Aᴴ`. -/
-theorem inner_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam)
-    (F G : Lp (EuclideanSpace ℂ ι) 2 μ) :
-    ⟪hA.mulLpL F, G⟫_ℂ = ⟪F, hA.conjTranspose.mulLpL G⟫_ℂ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hA.mulLpL_apply_ae F, hA.conjTranspose.mulLpL_apply_ae G] with x hF hG
-  rw [hF, hG, ← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_right]
+/-- In `L^∞`, the star of the field of operators `A(x)` is the field of operators of `Aᴴ`. -/
+theorem star_toLp_toEuclideanCLM (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    star (hA.memLp_top_toEuclideanCLM.toLp _) =
+      hA.conjTranspose.memLp_top_toEuclideanCLM.toLp _ := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (hA.memLp_top_toEuclideanCLM.toLp _),
+    hA.memLp_top_toEuclideanCLM.coeFn_toLp,
+    hA.conjTranspose.memLp_top_toEuclideanCLM.coeFn_toLp] with x hstar hx hx'
+  rw [hstar, Pi.star_apply, hx, hx']
+  exact (ContinuousLinearMap.star_eq_adjoint _).trans (adjoint_toEuclideanCLM _)
 
 /-- The adjoint of multiplication by `A` is multiplication by `Aᴴ`. -/
 theorem adjoint_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam) :
     hA.mulLpL.adjoint = hA.conjTranspose.mulLpL := by
-  rw [(ContinuousLinearMap.eq_adjoint_iff _ _).2 hA.inner_mulLpL,
-    ContinuousLinearMap.adjoint_adjoint]
+  rw [mulLpL, mulLpL, Lp.adjoint_operatorMultiplication, star_toLp_toEuclideanCLM]
+
+/-- Multiplication by `A` moves across the `L²` inner product as multiplication by `Aᴴ`. -/
+theorem inner_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam)
+    (F G : Lp (EuclideanSpace ℂ ι) 2 μ) :
+    ⟪hA.mulLpL F, G⟫_ℂ = ⟪F, hA.conjTranspose.mulLpL G⟫_ℂ := by
+  rw [← hA.adjoint_mulLpL, ContinuousLinearMap.adjoint_inner_right]
 
 /-- Multiplication by `A` is coercive on `L²`, with the lower ellipticity constant `λ`. -/
 theorem mul_norm_sq_le_re_inner_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam)
