@@ -54,8 +54,7 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
   · simp [discr_of_degree_eq_one (degree_jacobi α β 1 h), ← C_1, -map_one]
   have hev : (jacobi (α + 1) (β + 1) n).eval 1 * (jacobi (α + 1) (β + 1) n).eval (-1) = (-1) ^ n *
       ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) := by
-    rw [eval_one_jacobi, eval_neg_one_jacobi, add_assoc α, add_assoc β, one_add_one_eq_two,
-      Rat.smul_def, Rat.smul_def]
+    simp only [eval_one_jacobi, eval_neg_one_jacobi, add_assoc, one_add_one_eq_two, Rat.smul_def]
     push_cast; ring
   have hder : C 2 * derivative (jacobi α β (n + 1)) =
       C (n + α + β + 2) * jacobi (α + 1) (β + 1) n := by
@@ -121,20 +120,18 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
     -- The other powers, with the factor `ν = 1` split off.
     have hs : ∏ i ∈ range (n + 1), ((i + 1 + α) ^ i * (i + 1 + β) ^ i *
         (n + 1 + (i + 1) + α + β) ^ (n - i)) = (n + α + β + 2) ^ n *
-          ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) *
-          ∏ i ∈ range n, ((i + 1 + (α + 1)) ^ i * (i + 1 + (β + 1)) ^ i *
-            (n + (i + 1) + (α + 1) + (β + 1)) ^ (n - (i + 1))) := by
-      rw [prod_range_succ', mul_comm, mul_assoc, Nat.sub_zero]
+          (((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) *
+            ∏ i ∈ range n, ((i + 1 + (α + 1)) ^ i * (i + 1 + (β + 1)) ^ i *
+              (n + (i + 1) + (α + 1) + (β + 1)) ^ (n - (i + 1)))) := by
+      rw [prod_range_succ', mul_comm, Nat.sub_zero]
       simp only [← eval_eq_smeval, TauCeti.ascPochhammer_eval_eq_prod_range, ← prod_mul_distrib]
       congr 1
       · push_cast; ring
       · exact prod_congr rfl fun i _ ↦ by push_cast; ring
-    have h2 : (2 : K) ^ (-(n * (n - 1) : ℤ)) =
-        2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1) : ℤ)) := by
+    have h2 : (2 : K) ^ (-(n * (n - 1)) : ℤ) = 2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1)) : ℤ) := by
       rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]
       push_cast; ring_nf
-    refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero (2 * n) two_ne_zero)
-      (pow_ne_zero n (n.cast_add_one_ne_zero (R := K)))) ?_
+    refine mul_left_cancel₀ (a := 2 ^ (2 * n) * (n + 1) ^ n) (by simp [n.cast_add_one_ne_zero]) ?_
     rw [discr_jacobi_succ h h', ih h', h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.cast_add,
       Nat.cast_one, mul_assoc ((_ : K) ^ (_ : ℤ)),
