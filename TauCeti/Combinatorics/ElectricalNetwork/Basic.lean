@@ -44,6 +44,8 @@ function alone, which is what the random walk and the voltage problem depend on.
 * `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
 * `TauCeti.ElectricalNetwork.graph_induce`: the graph of an induced network is the induced
   subgraph.
+* `TauCeti.ElectricalNetwork.cond_eq_zero_of_mem_supp_of_notMem`: conductance between a vertex in
+  a connected component of `N.graph` and one outside it is `0`.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex has weight zero exactly when it carries
   no edge and no loop.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
@@ -203,6 +205,14 @@ theorem induce_reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (S : 
     (N.reweight w).induce S = (N.induce S).reweight (fun e => w (e.map Subtype.val)) := by
   ext u v
   simp only [induce_cond, reweight_cond, Sym2.map_mk]
+
+/-- Conductance between a vertex in a connected component of `N.graph` and a vertex outside it is
+`0`. -/
+theorem cond_eq_zero_of_mem_supp_of_notMem {C : N.graph.ConnectedComponent} {x y : V}
+    (hx : x ∈ C.supp) (hy : y ∉ C.supp) : N.cond x y = 0 := by
+  refine (N.nonneg x y).antisymm' (not_lt.1 fun hc => hy ?_)
+  rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at hx ⊢
+  exact (SimpleGraph.ConnectedComponent.sound (N.reachable_of_cond_pos hc).symm).trans hx
 
 variable [Fintype V]
 
