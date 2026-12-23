@@ -68,12 +68,6 @@ theorem IsLocallyFiniteNetwork.induce {N : ElectricalNetwork V}
   fun x => ((hlf x.val).preimage Subtype.val_injective.injOn).subset fun y hy => by
     simpa only [Set.mem_preimage, Function.mem_support, induce_cond] using hy
 
-/-- Local finiteness is inherited by `N.component a`. -/
-theorem IsLocallyFiniteNetwork.component {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (a : V) : (N.component a).IsLocallyFiniteNetwork := by
-  rw [component_def]
-  exact hlf.induce _
-
 /-- The wired network of a finite set `S`: the vertices of `S` keep their conductances, and all
 vertices outside `S` are merged into one vertex `none`, joined to `x ∈ S` with conductance
 `∑ᶠ y ∉ S, N.cond x y`. This is the intended wiring only when `N` is locally finite

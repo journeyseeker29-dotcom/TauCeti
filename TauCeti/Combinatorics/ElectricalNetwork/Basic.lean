@@ -37,8 +37,6 @@ function alone, which is what the random walk and the voltage problem depend on.
 * `TauCeti.ElectricalNetwork.edgeCond`: the conductance of an unordered pair of vertices.
 * `TauCeti.ElectricalNetwork.reweight`: scale conductances by factors on unordered pairs.
 * `TauCeti.ElectricalNetwork.induce`: the induced electrical network on a set of vertices.
-* `TauCeti.ElectricalNetwork.component`: the restriction of a network to the connected component
-  of a vertex.
 * `SimpleGraph.unitNetwork`: the electrical network of a simple graph with unit conductances.
 
 ## Main results
@@ -46,9 +44,8 @@ function alone, which is what the random walk and the voltage problem depend on.
 * `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
 * `TauCeti.ElectricalNetwork.graph_induce`: the graph of an induced network is the induced
   subgraph.
-* `TauCeti.ElectricalNetwork.graph_component` and
-  `TauCeti.ElectricalNetwork.connected_graph_component`: the graph of `N.component a` is the
-  induced subgraph on the connected component of `a`, and is connected.
+* `TauCeti.ElectricalNetwork.connected_graph_induce_supp`: the induced network on a connected
+  component of `N.graph` has connected graph.
 * `TauCeti.ElectricalNetwork.cond_eq_zero_of_mem_supp_of_notMem`: conductance between a vertex in
   a connected component of `N.graph` and one outside it is `0`.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex has weight zero exactly when it carries
@@ -211,30 +208,11 @@ theorem induce_reweight (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) (S : 
   ext u v
   simp only [induce_cond, reweight_cond, Sym2.map_mk]
 
-/-- The restriction of `N` to the connected component of `a` in `N.graph`. -/
-def component (a : V) : ElectricalNetwork (N.graph.connectedComponentMk a).supp :=
-  N.induce (N.graph.connectedComponentMk a).supp
-
-/-- Unfolding lemma for `component`. -/
-theorem component_def (a : V) :
-    N.component a = N.induce (N.graph.connectedComponentMk a).supp := (rfl)
-
-/-- Conductances in `N.component a` agree with those in `N`. -/
-@[simp]
-theorem component_cond (a : V) (x y : (N.graph.connectedComponentMk a).supp) :
-    (N.component a).cond x y = N.cond x.val y.val :=
-  N.induce_cond _ x y
-
-/-- The graph of `N.component a` is the induced subgraph on the connected component of `a`. -/
-@[simp]
-theorem graph_component (a : V) :
-    (N.component a).graph = N.graph.induce (N.graph.connectedComponentMk a).supp := by
-  rw [component_def, graph_induce]
-
-/-- The graph of `N.component a` is connected. -/
-theorem connected_graph_component (a : V) : (N.component a).graph.Connected := by
-  rw [graph_component]
-  exact (N.graph.connectedComponentMk a).connected_toSimpleGraph
+/-- The induced network on a connected component of `N.graph` has connected graph. -/
+theorem connected_graph_induce_supp (C : N.graph.ConnectedComponent) :
+    (N.induce C.supp).graph.Connected := by
+  rw [graph_induce]
+  exact C.connected_toSimpleGraph
 
 /-- Conductance between a vertex in a connected component of `N.graph` and a vertex outside it is
 `0`. -/
