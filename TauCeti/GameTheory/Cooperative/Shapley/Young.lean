@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GameTheory.Cooperative.Shapley.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.GameTheory.Cooperative.Dividend
 import TauCeti.GameTheory.Cooperative.Shapley.Properties
 
@@ -58,7 +60,8 @@ private theorem eq_zero_of_sum_eq_zero_of_symmetric_of_marginal
   subst hn
   -- A player `i` outside some `T` with nonzero dividend has the same marginal contributions in
   -- the game `w`, whose nonzero dividends are those of `v` at the coalitions containing `i`.
-  have off (i : ι) (hi : ∃ T, dividend v T ≠ 0 ∧ i ∉ T) : δ v i = 0 := by
+  have off (i : ι) (hi : ¬∀ T, dividend v T ≠ 0 → i ∈ T) : δ v i = 0 := by
+    push Not at hi
     obtain ⟨T, hT, hiT⟩ := hi
     let w : Finset ι → ℝ := v - fun S ↦ v (S ∩ {i}ᶜ)
     have hw (S : Finset ι) : dividend w S = if i ∈ S then dividend v S else 0 := by
@@ -81,18 +84,17 @@ private theorem eq_zero_of_sum_eq_zero_of_symmetric_of_marginal
     · refine symm v hv i j fun S hiS hjS ↦ ?_
       rw [worth j hj _ (by simp [hij.symm, hjS]), worth i hi _ (by simp [hij, hiS])]
   ext i
-  by_cases hi : ∃ T, dividend v T ≠ 0 ∧ i ∉ T
+  by_cases hi : ∀ T, dividend v T ≠ 0 → i ∈ T
+  swap
   · exact off i hi
-  push_neg at hi
   -- Every payoff is `0` or `δ v i`, so the products `δ v i * δ v j` are nonnegative; their sum
   -- over `j` is zero, so the term `j = i` is zero.
   have hsum : ∑ j, δ v i * δ v j = 0 := by rw [← mul_sum, sum_eq v hv, mul_zero]
   refine mul_self_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j _ ↦ ?_).1 hsum i (mem_univ i))
-  by_cases hj : ∃ T, dividend v T ≠ 0 ∧ j ∉ T
-  · rw [off j hj, mul_zero]
-  · push_neg at hj
-    rw [← on i j hi hj]
+  by_cases hj : ∀ T, dividend v T ≠ 0 → j ∈ T
+  · rw [← on i j hi hj]
     exact mul_self_nonneg _
+  · rw [off j hj, mul_zero]
 
 /-- **Young's characterization of the Shapley value.** Let `ψ` assign a payoff vector to every
 set function on a finite player set, and suppose that on the games, the set functions `v` with
