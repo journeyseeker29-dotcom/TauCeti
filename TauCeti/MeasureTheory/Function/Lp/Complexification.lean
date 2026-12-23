@@ -318,9 +318,8 @@ theorem complexificationEuclideanEquiv_apply :
     complexificationEuclideanEquiv μ z =
       EuclideanSpace.ofRealCLM.compLp z.ofLp.re +
         Complex.I • EuclideanSpace.ofRealCLM.compLp z.ofLp.im := by
-  -- As for `complexificationEquiv`, the forward map is the underlying linear map by definition.
-  change ofEuclideanComplexificationₗ z = _
-  rw [ofEuclideanComplexificationₗ_apply]
+  simp only [complexificationEuclideanEquiv, LinearIsometryEquiv.coe_mk, LinearEquiv.coe_mk,
+    ofEuclideanComplexificationₗ_apply]
 
 /-- The inverse of `MeasureTheory.Lp.complexificationEuclideanEquiv` takes the componentwise real
 and imaginary parts. -/
