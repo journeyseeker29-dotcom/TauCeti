@@ -60,7 +60,7 @@ theorem exists_isLeast_isGreatest_isBalanced [DecidableEq ι] {v : Finset ι →
     simp [A, Pi.le_def, Matrix.mulVec, dotProduct]
   have hworth (w : Finset ι → ℝ) : ∑ S, w S * v S = -(-v ⬝ᵥ w) := by
     rw [neg_dotProduct, neg_neg, dotProduct_comm, dotProduct]
-  have htotal (x : ι → ℝ) : ∑ i, x i = -(1 ⬝ᵥ -x) := by simp
+  have htotal (x : ι → ℝ) : ∑ i, x i = -(1 ⬝ᵥ -x) := by simp [dotProduct]
   -- Paying every player the sum of all `|v S|` meets every demand.
   have hx₀ (S : Finset ι) : v S ≤ ∑ _i ∈ S, ∑ T, |v T| := by
     obtain rfl | ⟨j, hj⟩ := S.eq_empty_or_nonempty
@@ -69,7 +69,8 @@ theorem exists_isLeast_isGreatest_isBalanced [DecidableEq ι] {v : Finset ι →
         v S ≤ |v S| := le_abs_self _
         _ ≤ ∑ T, |v T| := single_le_sum (fun T _ ↦ abs_nonneg (v T)) (mem_univ S)
         _ ≤ ∑ _i ∈ S, ∑ T, |v T| :=
-          single_le_sum (f := fun _ ↦ ∑ T, |v T|) (fun _ _ ↦ by positivity) hj
+          single_le_sum (f := fun _ ↦ ∑ T, |v T|)
+            (fun _ _ ↦ sum_nonneg fun T _ ↦ abs_nonneg (v T)) hj
   have hone : IsBalanced (Pi.single univ 1 : Finset ι → ℝ) :=
     isBalanced_iff.mpr ⟨Pi.single_nonneg.mpr zero_le_one, fun i ↦ by simp [Pi.single_apply]⟩
   obtain ⟨⟨w, y, hw, hAw, hy, heq, hmin, hmax⟩, -⟩ := A.linearProgramming_duality 1 (-v)
@@ -108,7 +109,7 @@ example : IsLeast {t | ∃ x : Fin 3 → ℝ,
     · have h' : (2 : ℝ) ≤ S.card := by exact_mod_cast h
       rw [sum_const, nsmul_eq_mul]
       linarith
-    · positivity
+    · exact sum_nonneg fun _ _ ↦ by norm_num
   · rintro _ ⟨x, hx, rfl⟩
     have h₀ := hx {0, 1}
     have h₁ := hx {0, 2}
