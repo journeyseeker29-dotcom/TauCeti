@@ -17,6 +17,8 @@ duality on a doubling pseudometric measure space `(X, d, μ)`:
 
 * `TauCeti.Carleson.enlargedAreaLevel`: enlarged dyadic superlevel set of the Lusin area
   functional.
+* `TauCeti.Carleson.enlargedAreaLevel_def`, `mem_enlargedAreaLevel`,
+  `measurableSet_enlargedAreaLevel`: basic API for `enlargedAreaLevel`.
 * `TauCeti.Carleson.antitone_enlargedAreaLevel`: antitonicity of `enlargedAreaLevel μ F`.
 * `TauCeti.Carleson.setLIntegral_tent_enlargedAreaLevel_diff_le`: localized `L²` layer bound
   under `IsDoubling μ D`, `IsLocallyFiniteMeasure μ`, and `μ.IsOpenPosMeasure`.
@@ -44,23 +46,33 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 `{x | 1 / 2 < M_u(1_{2 ^ k < A(F)})(x)}` of the Lusin area functional. -/
 def enlargedAreaLevel (μ : Measure X) (F : X × ℝ → E₁) (k : ℤ) : Set X :=
   {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
-    (({y | (2 : ℝ≥0∞) ^ k < lusinAreaFunctional μ F y}).indicator (fun _ => (1 : ℝ≥0∞))) x}
+    (({y | (2 : ℝ≥0∞) ^ k < lusinAreaFunctional μ F y}).indicator (1 : X → ℝ)) x}
+
+/-- Unfolding lemma for `enlargedAreaLevel`. -/
+theorem enlargedAreaLevel_def (μ : Measure X) (F : X × ℝ → E₁) (k : ℤ) :
+    enlargedAreaLevel μ F k = {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
+      (({y | (2 : ℝ≥0∞) ^ k < lusinAreaFunctional μ F y}).indicator (1 : X → ℝ)) x} :=
+  (rfl)
+
+/-- Membership in `enlargedAreaLevel μ F k`. -/
+@[simp]
+theorem mem_enlargedAreaLevel {F : X × ℝ → E₁} {k : ℤ} {x : X} :
+    x ∈ enlargedAreaLevel μ F k ↔ (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
+      (({y | (2 : ℝ≥0∞) ^ k < lusinAreaFunctional μ F y}).indicator (1 : X → ℝ)) x :=
+  Iff.rfl
+
+/-- `enlargedAreaLevel μ F k` is measurable. -/
+theorem measurableSet_enlargedAreaLevel [OpensMeasurableSpace X] (F : X × ℝ → E₁) (k : ℤ) :
+    MeasurableSet (enlargedAreaLevel μ F k) :=
+  measurableSet_lt measurable_const (measurable_uncenteredMaximalFunction μ _)
 
 /-- The enlarged dyadic superlevel sets `enlargedAreaLevel μ F k` decrease in `k : ℤ`. -/
 theorem antitone_enlargedAreaLevel {F : X × ℝ → E₁} : Antitone (enlargedAreaLevel μ F) :=
-  fun _ k₂ hk _ hx => by
-    simp only [enlargedAreaLevel, Set.mem_ofPred_eq] at hx ⊢
-    refine lt_of_lt_of_le hx ?_
-    rw [uncenteredMaximalFunction_def]
-    refine iSup_le fun _ => iSup_le fun _ => iSup_le fun hy =>
-      le_trans ?_ (setLAverage_le_uncenteredMaximalFunction μ _ hy)
-    rw [setLAverage_eq, setLAverage_eq]
-    gcongr with z
-    by_cases hz : (2 : ℝ≥0∞) ^ k₂ < lusinAreaFunctional μ F z
-    · have hz1 : (2 : ℝ≥0∞) ^ _ < lusinAreaFunctional μ F z :=
-        (ENNReal.zpow_le_of_le one_le_two hk).trans_lt hz
-      simp [hz, hz1]
-    · simp [hz]
+  fun _ k₂ hk _ hx => mem_enlargedAreaLevel.2 <| (mem_enlargedAreaLevel.1 hx).trans_le <|
+    uncenteredMaximalFunction_mono_ae <| .of_forall fun z => by
+      by_cases hz : (2 : ℝ≥0∞) ^ k₂ < lusinAreaFunctional μ F z
+      · simp [hz, (ENNReal.zpow_le_of_le one_le_two hk).trans_lt hz]
+      · simp [hz]
 
 /-- Localized `L²` bound for `F` on
 `tent (enlargedAreaLevel μ F k) \ tent (enlargedAreaLevel μ F (k + 1))`. -/
@@ -77,8 +89,7 @@ theorem setLIntegral_tent_enlargedAreaLevel_diff_le
   set Ω := enlargedAreaLevel μ F
   have hO_meas : ∀ j : ℤ, MeasurableSet (O j) := fun j =>
     measurableSet_lt measurable_const (measurable_lusinAreaFunctional hF)
-  have hΩ_meas : ∀ j : ℤ, MeasurableSet (Ω j) := fun j =>
-    measurableSet_lt measurable_const (measurable_uncenteredMaximalFunction μ _)
+  have hΩ_meas : ∀ j : ℤ, MeasurableSet (Ω j) := measurableSet_enlargedAreaLevel F
   have h1 := setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq hD hF
     ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))) fun p hp _ => by
       have hEq : ball p.1 p.2 ∩ (Ω k \ O (k + 1)) = ball p.1 p.2 \ O (k + 1) := by
