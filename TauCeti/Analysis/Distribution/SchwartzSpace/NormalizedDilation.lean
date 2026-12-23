@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Calculus.BumpFunction.Translates
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # `L¹`-normalized dilates of Schwartz functions
@@ -19,9 +17,8 @@ and a scale `s ≠ 0`, this file defines the Schwartz function
 
 `x ↦ (s ^ n)⁻¹ • f (s⁻¹ • (x - y))`.
 
-At `y = 0` this is the dilate `f_s(x) = s⁻ⁿ f(x / s)` of Littlewood–Paley theory. In finite
-dimension its integral against an additive Haar measure is that of `f` when `s > 0`, and its `L¹`
-norm is that of `f` for every `s ≠ 0`.
+At `y = 0` this is the dilate `f_s(x) = s⁻ⁿ f(x / s)` of Littlewood–Paley theory. On a
+finite-dimensional `E` the factor `(s ^ n)⁻¹` makes the `L¹` norm independent of `s`.
 
 ## Main definitions
 
@@ -29,9 +26,9 @@ norm is that of `f` for every `s ≠ 0`.
 
 ## Main results
 
-* `SchwartzMap.tsupport_normalizedDilateAt_subset_closedBall`: its support.
-* `SchwartzMap.integral_normalizedDilateAt`, `SchwartzMap.integral_norm_normalizedDilateAt`: its
-  integral and its `L¹` norm.
+* `SchwartzMap.normalizedDilateAt_add`, `SchwartzMap.normalizedDilateAt_smul`: linearity in `f`.
+* `SchwartzMap.tsupport_normalizedDilateAt_subset_closedBall`: if `f` is supported in the closed
+  ball of radius `r` about `0`, its dilate is supported in that of radius `|s| * r` about `y`.
 
 ## References
 
@@ -85,18 +82,28 @@ theorem normalizedDilateAt_zero (y : E) {s : ℝ} (hs : s ≠ 0) :
   simp
 
 /-- The normalized dilate of a sum is the sum of the normalized dilates. -/
+@[simp]
 theorem normalizedDilateAt_add (f g : 𝓢(E, F)) (y : E) {s : ℝ} (hs : s ≠ 0) :
     (f + g).normalizedDilateAt y hs = f.normalizedDilateAt y hs + g.normalizedDilateAt y hs := by
   ext x
   simp [smul_add]
 
 /-- The normalized dilate of `-f` is the negative of that of `f`. -/
+@[simp]
 theorem normalizedDilateAt_neg (f : 𝓢(E, F)) (y : E) {s : ℝ} (hs : s ≠ 0) :
     (-f).normalizedDilateAt y hs = -f.normalizedDilateAt y hs := by
   ext x
   simp
 
+/-- The normalized dilate of a difference is the difference of the normalized dilates. -/
+@[simp]
+theorem normalizedDilateAt_sub (f g : 𝓢(E, F)) (y : E) {s : ℝ} (hs : s ≠ 0) :
+    (f - g).normalizedDilateAt y hs = f.normalizedDilateAt y hs - g.normalizedDilateAt y hs := by
+  ext x
+  simp [smul_sub]
+
 /-- Normalized dilation commutes with multiplication by scalars. -/
+@[simp]
 theorem normalizedDilateAt_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
     [SMulCommClass ℝ 𝕜 F] (c : 𝕜) (f : 𝓢(E, F)) (y : E) {s : ℝ} (hs : s ≠ 0) :
     (c • f).normalizedDilateAt y hs = c • f.normalizedDilateAt y hs := by
@@ -104,44 +111,24 @@ theorem normalizedDilateAt_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace �
   simp only [normalizedDilateAt_apply, _root_.smul_apply]
   exact smul_comm _ _ _
 
-/-- For `0 < s`, if `f` is supported in the closed ball of radius `r` about `0`, then its
-normalized dilate is supported in the closed ball of radius `s * r` about `y`. -/
+/-- If `f` is supported in the closed ball of radius `r` about `0`, then its normalized dilate at
+centre `y` and scale `s` is supported in the closed ball of radius `|s| * r` about `y`. -/
 theorem tsupport_normalizedDilateAt_subset_closedBall {f : 𝓢(E, F)} {r : ℝ}
-    (hf : tsupport f ⊆ closedBall 0 r) (y : E) {s : ℝ} (hs : 0 < s) :
-    tsupport (f.normalizedDilateAt y hs.ne') ⊆ closedBall y (s * r) := by
+    (hf : tsupport f ⊆ closedBall 0 r) (y : E) {s : ℝ} (hs : s ≠ 0) :
+    tsupport (f.normalizedDilateAt y hs) ⊆ closedBall y (|s| * r) := by
   rw [coe_normalizedDilateAt]
   refine (tsupport_smul_subset_right (fun _ : E ↦ (s ^ finrank ℝ E)⁻¹)
-    fun x ↦ f (s⁻¹ • (x - y))).trans ?_
-  exact TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hf hs y
+    fun x ↦ f (s⁻¹ • (x - y))).trans fun x hx ↦ ?_
+  have h : s⁻¹ • (x - y) ∈ closedBall (0 : E) r :=
+    hf (tsupport_comp_subset_preimage (f : E → F) (f := fun x : E ↦ s⁻¹ • (x - y))
+      (by fun_prop) hx)
+  rwa [← TauCeti.preimage_add_smul_closedBall y hs r, Set.mem_preimage, smul_inv_smul₀ hs,
+    add_sub_cancel] at h
 
 /-- The normalized dilates of a compactly supported Schwartz function are compactly supported. -/
 theorem hasCompactSupport_normalizedDilateAt {f : 𝓢(E, F)} (hf : HasCompactSupport f) (y : E)
     {s : ℝ} (hs : s ≠ 0) : HasCompactSupport (f.normalizedDilateAt y hs) := by
   rw [coe_normalizedDilateAt]
   exact (hf.comp_inv_smul_sub hs y).smul_left (f := fun _ : E ↦ (s ^ finrank ℝ E)⁻¹)
-
-section Integral
-
-open MeasureTheory
-
-variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
-  [μ.IsAddHaarMeasure]
-
-/-- For `0 < s`, the normalized dilate has the same integral as `f`. -/
-theorem integral_normalizedDilateAt (f : 𝓢(E, F)) (y : E) {s : ℝ} (hs : 0 < s) :
-    ∫ x, f.normalizedDilateAt y hs.ne' x ∂μ = ∫ x, f x ∂μ := by
-  simp only [normalizedDilateAt_apply]
-  rw [integral_sub_right_eq_self (μ := μ) (fun z : E ↦ (s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • z)) y]
-  exact TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul hs f
-
-/-- For `s ≠ 0`, the normalized dilate has the same `L¹` norm `∫ ‖f‖` as `f`. -/
-theorem integral_norm_normalizedDilateAt (f : 𝓢(E, F)) (y : E) {s : ℝ} (hs : s ≠ 0) :
-    ∫ x, ‖f.normalizedDilateAt y hs x‖ ∂μ = ∫ x, ‖f x‖ ∂μ := by
-  simp only [normalizedDilateAt_apply]
-  rw [integral_sub_right_eq_self (μ := μ)
-    (fun z : E ↦ ‖(s ^ finrank ℝ E)⁻¹ • f (s⁻¹ • z)‖) y]
-  exact TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul f hs
-
-end Integral
 
 end SchwartzMap
