@@ -120,7 +120,7 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
     -- The other powers, with the factor `ν = 1` split off.
     have hs : ∏ i ∈ range (n + 1), ((i + 1 + α) ^ i * (i + 1 + β) ^ i *
         (n + 1 + (i + 1) + α + β) ^ (n - i)) = (n + α + β + 2) ^ n *
-          (((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) *
+          ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2) *
             ∏ i ∈ range n, ((i + 1 + (α + 1)) ^ i * (i + 1 + (β + 1)) ^ i *
               (n + (i + 1) + (α + 1) + (β + 1)) ^ (n - (i + 1)))) := by
       rw [prod_range_succ', mul_comm, Nat.sub_zero]
@@ -146,11 +146,5 @@ public theorem discr_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
       ∏ ν ∈ Icc 1 n, ((ν : ℝ) ^ ((ν : ℤ) - 2 * n + 2) * (ν + α) ^ (ν - 1) *
         (ν + β) ^ (ν - 1) * (n + ν + α + β) ^ (n - ν)) :=
   discr_jacobi (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
-
-example {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
-    (jacobi α β n).discr = (2 : ℝ) ^ (-(n * (n - 1) : ℤ)) *
-      ∏ ν ∈ Finset.Icc 1 n, ((ν : ℝ) ^ ((ν : ℤ) - 2 * n + 2) * (ν + α) ^ (ν - 1) *
-        (ν + β) ^ (ν - 1) * (n + ν + α + β) ^ (n - ν)) :=
-  discr_jacobi_real (by linarith) n
 
 end Polynomial
