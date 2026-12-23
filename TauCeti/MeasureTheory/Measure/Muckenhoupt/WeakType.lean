@@ -126,7 +126,7 @@ theorem IsMuckenhouptA1.mul_meas_lt_uncenteredMaximalFunction_le
     calc t * (μ.withDensity w) (ball y (4 * r))
         ≤ ((D : ℝ≥0∞) ^ 2 * ⨍⁻ z in ball y (4 * r),
             (ball y r).indicator (fun z ↦ ‖f z‖ₑ) z ∂μ) *
-            (μ.withDensity w) (ball y (4 * r)) := 
+            (μ.withDensity w) (ball y (4 * r)) :=
           mul_le_mul' hle le_rfl
       _ = (D : ℝ≥0∞) ^ 2 * ((μ.withDensity w) (ball y (4 * r)) *
             ⨍⁻ z in ball y (4 * r), (ball y r).indicator (fun z ↦ ‖f z‖ₑ) z ∂μ) := by ring

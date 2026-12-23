@@ -173,9 +173,10 @@ theorem exists_lintegral_rpow_uncenteredMaximalFunction_le (D : ℝ≥0) {p : �
     (fun g hg r ↦ by
       rw [div_self hq0.ne', ENNReal.rpow_one]
       have hweak : r ^ q * ν {x | r < uncenteredMaximalFunction μ g x} ≤
-          A₀ * ∫⁻ x, ‖g x‖ₑ ^ q * w x ∂μ :=
-        (hwq.rpow_mul_meas_lt_uncenteredMaximalFunction_le hD ((hg.mono_ac hac).eNorm) r).trans
-          (by dsimp only [A₀]; gcongr)
+          A₀ * ∫⁻ x, ‖g x‖ₑ ^ q * w x ∂μ := by
+        refine (hwq.rpow_mul_meas_lt_uncenteredMaximalFunction_le hD g r).trans ?_
+        gcongr
+        exact mul_le_mul_right hK'w _
       refine hweak.trans_eq ?_
       congr 1
       rw [show ν = μ.withDensity w from rfl,
