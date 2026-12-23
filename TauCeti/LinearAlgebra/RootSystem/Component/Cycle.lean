@@ -84,7 +84,8 @@ of `σᵏC` at `σᵏx` is the cycle sum of `C` at `x`, for `x` fixed by the ret
   `RootPairing.Equiv.componentPairingEquiv_pow_weightEquiv_comp_componentReturn`,
   `RootPairing.Equiv.componentCycleMap_fixedSubmoduleCongr_pow`,
   `RootPairing.Base.map_componentBase_pow`: changing the starting component of a cycle by a power
-  of `σ` conjugates the return map, preserves the base and does not change the cycle sum.
+  of `σ` conjugates the return map, does not change the cycle sum and, when `σ` permutes the simple
+  roots of `b`, carries the component base of `C` to that of `σᵏC`.
 
 ## References
 
