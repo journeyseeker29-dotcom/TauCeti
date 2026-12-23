@@ -277,19 +277,6 @@ private theorem ofEuclideanComplexificationₗ_apply :
   simp only [ofEuclideanComplexificationₗ, LinearMap.coe_mk, AddHom.coe_mk,
     ContinuousLinearMap.compLpL_apply]
 
-/-- `F ↦ Re F + i Im F` is a left inverse of `f + i g ↦ f + i g`. -/
-private theorem toLp_compLp_ofEuclideanComplexificationₗ :
-    toLp 2 ⟨EuclideanSpace.reCLM.compLp (ofEuclideanComplexificationₗ z),
-      EuclideanSpace.imCLM.compLp (ofEuclideanComplexificationₗ z)⟩ = z := by
-  refine ofLp_injective 2 (Complexification.ext ?_ ?_) <;> dsimp only
-  -- In each coordinate, expand `i • g` and compose the coordinate maps.
-  · rw [← ContinuousLinearMap.compLpL_apply, ofEuclideanComplexificationₗ_apply, map_add,
-      ContinuousLinearMap.reCLM_compLpL_smul]
-    simp
-  · rw [← ContinuousLinearMap.compLpL_apply, ofEuclideanComplexificationₗ_apply, map_add,
-      ContinuousLinearMap.imCLM_compLpL_smul]
-    simp
-
 /-- `f + i g ↦ f + i g` is a left inverse of `F ↦ Re F + i Im F`. -/
 private theorem ofEuclideanComplexificationₗ_toLp_compLp (F : Lp (EuclideanSpace ℂ κ) 2 μ) :
     ofEuclideanComplexificationₗ (toLp 2
@@ -301,6 +288,14 @@ private theorem ofEuclideanComplexificationₗ_toLp_compLp (F : Lp (EuclideanSpa
 private theorem norm_ofEuclideanComplexificationₗ : ‖ofEuclideanComplexificationₗ z‖ = ‖z‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ofEuclideanComplexificationₗ_apply,
     ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq, complexification_norm_sq_eq]
+
+/-- `F ↦ Re F + i Im F` is a left inverse of `f + i g ↦ f + i g`: it is a right inverse, and
+`f + i g ↦ f + i g` is injective, since it preserves norms. -/
+private theorem toLp_compLp_ofEuclideanComplexificationₗ :
+    toLp 2 ⟨EuclideanSpace.reCLM.compLp (ofEuclideanComplexificationₗ z),
+      EuclideanSpace.imCLM.compLp (ofEuclideanComplexificationₗ z)⟩ = z :=
+  (AddMonoidHomClass.isometry_of_norm (ofEuclideanComplexificationₗ (κ := κ) (μ := μ))
+    norm_ofEuclideanComplexificationₗ).injective (ofEuclideanComplexificationₗ_toLp_compLp _)
 
 variable (μ) in
 /-- **`L²(μ; ℂⁿ)` is the complexification of `L²(μ; ℝⁿ)`**: the complex-linear isometric
