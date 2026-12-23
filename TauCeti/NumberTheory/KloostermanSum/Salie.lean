@@ -36,7 +36,7 @@ any commutative ring, and `ψ` can be trivial.
 
 * H. Salié, *Über die Kloostermanschen Summen S(u, v; q)*, Math. Z. 34 (1932), 91–109.
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53, 2004,
-  Lemma 12.4, for prime fields.
+  §12.4, Lemma 12.4, for prime fields.
 -/
 
 public section
@@ -62,9 +62,7 @@ private theorem sum_quadraticChar_pair_eq (hF : ringChar F ≠ 2) {t z u : F} (h
     have h2u : 2 * u ≠ 0 := mul_ne_zero (Ring.two_ne_zero hF) hu0
     rw [← h, pair_eq_singleton, sum_singleton]
     rw [← h, sub_self, mul_zero, mul_eq_zero, sub_eq_zero, add_eq_zero_iff_neg_eq] at hmul
-    rcases hmul with rfl | rfl
-    · rw [sub_self, quadraticChar_zero, zero_add, hη h2u (by ring)]
-    · rw [mul_neg, add_neg_cancel, quadraticChar_zero, add_zero, hη h2u (by ring)]
+    rcases hmul with rfl | rfl <;> simpa using hη (a := u) (b := 2 * u + 2 * u) h2u (by ring)
   -- Otherwise all four arguments have the same value of `η` as `u`.
   obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.mp (hmul ▸ mul_ne_zero hu0 (sub_ne_zero.mpr h))
   rw [sum_pair h, hη (a := t - u) (b := u) hz (by linear_combination -hu),
@@ -78,7 +76,6 @@ private theorem sum_quadraticChar_filter_eq (hF : ringChar F ≠ 2) (t c : F) :
       ∑ y with y ^ 2 = 4 * c, quadraticChar F (t - y) := by
   have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
   have h4 : (2 : F) * 2 ≠ 0 := mul_ne_zero h2 h2
-  have half (x : F) : ∃ w, 2 * w = x := ⟨x / 2, by field_simp⟩
   have hη {a b : F} (h : ¬IsSquare (a * b)) : quadraticChar F a + quadraticChar F b = 0 := by
     rw [← quadraticChar_neg_one_iff_not_isSquare, map_mul] at h
     rcases Int.mul_eq_neg_one_iff_eq_one_or_neg_one.mp h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;> omega
@@ -101,25 +98,19 @@ private theorem sum_quadraticChar_filter_eq (hF : ringChar F ≠ 2) (t c : F) :
     rcases em (∃ u, u ^ 2 + z ^ 2 = t * u) with ⟨u, hu⟩ | hroot
     · rw [hU hu, sum_quadraticChar_pair_eq hF hz hu]
     rw [filter_eq_empty_iff.mpr fun u _ hu ↦ hroot ⟨u, hu⟩, sum_empty, hη]
-    rintro ⟨d, hd⟩
-    obtain ⟨w, hw⟩ := half (t + d)
-    exact hroot ⟨w, mul_left_cancel₀ h4 (by linear_combination (2 * w - t + d) * hw - hd)⟩
-  · have hY (y : F) (hy : y ^ 2 = 4 * c) : False := by
-      obtain ⟨w, rfl⟩ := half y
-      exact hc ⟨w, mul_left_cancel₀ h4 (by linear_combination -hy)⟩
-    rw [filter_eq_empty_iff.mpr fun y _ ↦ hY y, sum_empty]
+    exact fun ⟨d, hd⟩ ↦ hroot ⟨(t + d) / 2, by field_simp; linear_combination -hd⟩
+  · rw [filter_eq_empty_iff.mpr fun y _ (hy : y ^ 2 = 4 * c) ↦
+      hc ⟨y / 2, by field_simp; linear_combination -hy⟩, sum_empty]
     rcases em (∃ u, u ^ 2 + c = t * u) with ⟨u, hu⟩ | hroot
     · rw [hU hu, sum_pair fun h ↦ hc ⟨u, by linear_combination hu - u * h⟩]
       exact hη fun h ↦ hc (by rwa [show u * (t - u) = c by linear_combination -hu] at h)
     · rw [filter_eq_empty_iff.mpr fun u _ hu ↦ hroot ⟨u, hu⟩, sum_empty]
 
-variable {R : Type*} [CommRing R]
-
 /-- **Salié's evaluation.** Let `F` be a finite field of odd characteristic, `η` its quadratic
 character, read in a commutative ring `R`, and `ψ` an additive character of `F` with values in `R`.
 For every `a` and every `b ≠ 0`, `K(η, ψ; a, b) = η(b) g(η, ψ) ∑_{y² = 4ab} ψ(y)`. -/
-theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R) (a : F) {b : F}
-    (hb : b ≠ 0) :
+theorem kloostermanSum_quadraticChar_eq {R : Type*} [CommRing R] (hF : ringChar F ≠ 2)
+    (ψ : AddChar F R) (a : F) {b : F} (hb : b ≠ 0) :
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
       (quadraticChar F).ringHomComp (Int.castRingHom R) b *
         gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
@@ -129,10 +120,9 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
   have hred : kloostermanSum η ψ a b = η b * kloostermanSum η ψ 1 (b * a) := by
     rw [← kloostermanSum_inv_comm, hinv]
     simpa only [hinv, Units.val_mk0] using kloostermanSum_unit_left η ψ (Units.mk0 b hb) a
-  rw [hred, mul_assoc]
-  congr 1
-  rw [show 4 * a * b = 4 * (b * a) by ring]
+  rw [hred, mul_assoc, show 4 * a * b = 4 * (b * a) by ring]
   generalize b * a = c
+  congr 1
   calc kloostermanSum η ψ 1 c
       = ∑ u, η u * ψ (u + c * u⁻¹) := by
         rw [kloostermanSum_def, MulChar.sum_mul_eq_sum_units η fun u ↦ ψ (u + c * u⁻¹)]
@@ -146,14 +136,11 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
         · simp only [← div_eq_iff hu, sum_ite_eq, mem_univ, ite_true]
           rw [show (u ^ 2 + c) / u = u + c * u⁻¹ by field_simp]
           simp [hη]
-    _ = ∑ y with y ^ 2 = 4 * c, ∑ t, η (t - y) * ψ t := by
-        simp_rw [sum_quadraticChar_filter_eq hF, Int.cast_sum, sum_mul]
-        rw [sum_comm]
-        simp [hη]
     _ = gaussSum η ψ * ∑ y with y ^ 2 = 4 * c, ψ y := by
-        rw [mul_sum]
+        simp_rw [sum_quadraticChar_filter_eq hF, Int.cast_sum, sum_mul]
+        rw [sum_comm, mul_sum]
         refine sum_congr rfl fun y _ ↦ ?_
         rw [← Equiv.sum_comp (Equiv.addRight y), gaussSum, sum_mul]
-        simp [AddChar.map_add_eq_mul, mul_assoc]
+        simp [hη, AddChar.map_add_eq_mul, mul_assoc]
 
 end TauCeti
