@@ -31,8 +31,8 @@ The Shapley value has the three properties, by `TauCeti.sum_shapleyValue`,
 ## References
 
 * H. P. Young, *Monotonic solutions of cooperative games*, Internat. J. Game Theory 14 (1985),
-  for the characterization. The proof here is by induction on the number of coalitions with a
-  nonzero Harsanyi dividend.
+  whose axiom is strong monotonicity; it implies the condition on marginal contributions used
+  here. The proof here is by induction on the number of coalitions with nonzero dividend.
 -/
 
 public section
@@ -97,10 +97,11 @@ private theorem eq_zero_of_sum_eq_zero_of_symmetric_of_marginal
   · rw [off j hj, mul_zero]
 
 /-- **Young's characterization of the Shapley value.** Let `ψ` assign a payoff vector to every
-set function on a finite player set, and suppose that on the games, the set functions `v` with
-`v ∅ = 0`, it is efficient (the payoffs sum to `v univ`), pays symmetric players equally, and
-pays a player the same in two games in which its marginal contributions agree. Then `ψ` is the
-Shapley value on every game. -/
+set function on a finite player set. Suppose that on the games, the set functions `v` with
+`v ∅ = 0`, the payoffs sum to `v univ`, two players have equal payoffs when adding either one to
+any coalition containing neither yields the same worth, and a player has the same payoff in two
+games in which all its marginal contributions agree. Then `ψ` is the Shapley value on every
+game. -/
 theorem eq_shapleyValue_of_efficient_of_symmetric_of_marginal
     (ψ : (Finset ι → ℝ) → ι → ℝ)
     (eff : ∀ v : Finset ι → ℝ, v ∅ = 0 → ∑ i, ψ v i = v univ)
