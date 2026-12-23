@@ -27,8 +27,9 @@ finite-dimensional `E` the factor `(s ^ n)⁻¹` makes the `L¹` norm independen
 ## Main results
 
 * `SchwartzMap.normalizedDilateAt_add`, `SchwartzMap.normalizedDilateAt_smul`: linearity in `f`.
-* `SchwartzMap.tsupport_normalizedDilateAt_subset_closedBall`: if `f` is supported in the closed
-  ball of radius `r` about `0`, its dilate is supported in that of radius `|s| * r` about `y`.
+* `SchwartzMap.tsupport_normalizedDilateAt_subset_closedBall`: for `0 < s`, if `f` is supported in
+  the closed ball of radius `r` about `0`, its dilate is supported in that of radius `s * r` about
+  `y`.
 
 ## References
 
@@ -111,19 +112,16 @@ theorem normalizedDilateAt_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace �
   simp only [normalizedDilateAt_apply, _root_.smul_apply]
   exact smul_comm _ _ _
 
-/-- If `f` is supported in the closed ball of radius `r` about `0`, then its normalized dilate at
-centre `y` and scale `s` is supported in the closed ball of radius `|s| * r` about `y`. -/
+/-- For `0 < s`, if `f` is supported in the closed ball of radius `r` about `0`, then its
+normalized dilate is supported in the closed ball of radius `s * r` about `y`. The scale is positive
+as in `TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall` and in Littlewood–Paley theory. -/
 theorem tsupport_normalizedDilateAt_subset_closedBall {f : 𝓢(E, F)} {r : ℝ}
-    (hf : tsupport f ⊆ closedBall 0 r) (y : E) {s : ℝ} (hs : s ≠ 0) :
-    tsupport (f.normalizedDilateAt y hs) ⊆ closedBall y (|s| * r) := by
+    (hf : tsupport f ⊆ closedBall 0 r) (y : E) {s : ℝ} (hs : 0 < s) :
+    tsupport (f.normalizedDilateAt y hs.ne') ⊆ closedBall y (s * r) := by
   rw [coe_normalizedDilateAt]
-  refine (tsupport_smul_subset_right (fun _ : E ↦ (s ^ finrank ℝ E)⁻¹)
-    fun x ↦ f (s⁻¹ • (x - y))).trans fun x hx ↦ ?_
-  have h : s⁻¹ • (x - y) ∈ closedBall (0 : E) r :=
-    hf (tsupport_comp_subset_preimage (f : E → F) (f := fun x : E ↦ s⁻¹ • (x - y))
-      (by fun_prop) hx)
-  rwa [← TauCeti.preimage_add_smul_closedBall y hs r, Set.mem_preimage, smul_inv_smul₀ hs,
-    add_sub_cancel] at h
+  exact (tsupport_smul_subset_right (fun _ : E ↦ (s ^ finrank ℝ E)⁻¹)
+    fun x ↦ f (s⁻¹ • (x - y))).trans
+      (TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hf hs y)
 
 /-- The normalized dilates of a compactly supported Schwartz function are compactly supported. -/
 theorem hasCompactSupport_normalizedDilateAt {f : 𝓢(E, F)} (hf : HasCompactSupport f) (y : E)
