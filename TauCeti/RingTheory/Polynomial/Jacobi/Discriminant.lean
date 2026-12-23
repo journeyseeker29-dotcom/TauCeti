@@ -93,6 +93,55 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
     (n + α + β + 2) ^ n * (-1) ^ (n * (n - 1) / 2) * (-1) ^ n * ((ascPochhammer K n).smeval (α + 2) *
       (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) * f.discr * hlc
 
+/-- The recursion for the discriminant of the Jacobi polynomials, from index `n` and parameters
+`(α + 1, β + 1)` to index `n + 1` and parameters `(α, β)`, when both polynomials have full degree. -/
+private theorem discr_jacobi_succ_test {α β : K} {n : ℕ}
+    (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0)
+    (h' : (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0) :
+    2 ^ (2 * n) * (n + 1) ^ n * (jacobi α β (n + 1)).discr =
+      (n + 1) * (n + α + β + 2) ^ n * ((ascPochhammer K n).smeval (α + 2) *
+        (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) * (jacobi (α + 1) (β + 1) n).discr := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [discr_of_degree_eq_one (degree_jacobi α β 1 h), ← C_1, -map_one]
+  have hev : (jacobi (α + 1) (β + 1) n).eval 1 * (jacobi (α + 1) (β + 1) n).eval (-1) = (-1) ^ n *
+      ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) := by
+    rw [eval_one_jacobi, eval_neg_one_jacobi, add_assoc α, add_assoc β, one_add_one_eq_two,
+      Rat.smul_def, Rat.smul_def]
+    push_cast
+    ring
+  have hder : C 2 * derivative (jacobi α β (n + 1)) =
+      C (n + α + β + 2) * jacobi (α + 1) (β + 1) n := by
+    rw [derivative_jacobi, Algebra.smul_def, ← mul_assoc, algebraMap_apply, ← C_mul]
+    simp
+  have hr := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
+  have hg := natDegree_jacobi α β (n + 1) h
+  have hf := natDegree_jacobi (α + 1) (β + 1) n h'
+  have hlg := coeff_jacobi_self_ne_zero h
+  generalize jacobi α β (n + 1) = g, jacobi (α + 1) (β + 1) n = f at *
+  -- The leading coefficients, and the resultants of `f` and `g` with their derivatives.
+  have hlc := congrArg (fun p ↦ p.coeff n) hder
+  simp only [coeff_C_mul, coeff_derivative] at hlc
+  have hB := resultant_deriv (natDegree_pos_iff_degree_pos.1 (by omega : 0 < f.natDegree))
+  have hG := resultant_deriv (natDegree_pos_iff_degree_pos.1 (by omega : 0 < g.natDegree))
+  have hA := resultant_C_mul_right g (derivative g) (n + 1) n 2
+  rw [hf, leadingCoeff, hf] at hB
+  rw [hg, Nat.triangle_succ, Nat.add_sub_cancel, leadingCoeff, hg, pow_add] at hG
+  rw [hder, resultant_C_mul_right, hG] at hA
+  -- The raising relation computes the resultant of `g` and `f`.
+  rw [eq_sub_iff_add_eq, nsmul_eq_mul, ← C_eq_natCast, mul_comm _ f, ← C_1] at hr
+  have hR := resultant_C_mul_left g f (n + 1) n ((2 * (n + 1) : ℕ) : K)
+  rw [← hr, resultant_add_mul_left _ _ _ _ _ (by rw [add_comm]; gcongr; compute_degree) hf.le,
+    show n + 1 = 1 + 1 + (n - 1) by omega, resultant_mul_left_of_natDegree_le (by compute_degree)
+      ((natDegree_derivative_le _).trans_eq (by rw [hf])) hf.le,
+    resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (natDegree_X_add_C _).le hf.le,
+    resultant_X_sub_C_left _ _ _ hf.le, resultant_X_add_C_left _ _ _ hf.le, resultant_comm, hB,
+    mul_comm (n - 1), (Nat.even_mul_pred_self n).neg_one_pow, one_mul, hev,
+    show 1 + 1 + (n - 1) = n + 1 by omega] at hR
+  push_cast [mul_pow] at hR
+  have h1 (k : ℕ) : (-1 : K) ^ k ≠ 0 := by simp
+  have := h1 (n * (n - 1) / 2)
+  grind
+
 /-- **The discriminant of the Jacobi polynomials**, over a field of characteristic zero: if
 `(n + α + β + 1)ₙ ≠ 0`, that is, if `Pₙ^{(α,β)}` has degree `n`, then `discr Pₙ^{(α,β)}` is
 `2^{-n(n-1)} ∏_{ν=1}^{n} ν^{ν-2n+2} (ν+α)^{ν-1} (ν+β)^{ν-1} (n+ν+α+β)^{n-ν}`. -/
@@ -120,36 +169,26 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
         ring
       · refine prod_congr rfl fun i _ ↦ ?_
         rw [Nat.cast_add_one, ← zpow_natCast, ← zpow_sub₀ i.cast_add_one_ne_zero]
-        congr 1
-        push_cast
-        ring
+        ring_nf
     -- The other powers, with the factor `ν = 1` split off.
     have hs : ∏ i ∈ range (n + 1), ((i + 1 + α) ^ i * (i + 1 + β) ^ i *
         (n + 1 + (i + 1) + α + β) ^ (n - i)) = (n + α + β + 2) ^ n *
           ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) *
           ∏ i ∈ range n, ((i + 1 + (α + 1)) ^ i * (i + 1 + (β + 1)) ^ i *
             (n + (i + 1) + (α + 1) + (β + 1)) ^ (n - (i + 1))) := by
-      simp only [prod_range_succ', ← eval_eq_smeval, TauCeti.ascPochhammer_eval_eq_prod_range,
-        mul_assoc, ← prod_mul_distrib]
-      rw [mul_comm]
-      congr 1
-      · push_cast
-        ring
-      · refine prod_congr rfl fun i _ ↦ ?_
-        push_cast
-        ring
+      rw [prod_range_succ', mul_comm, mul_assoc]
+      simp only [← eval_eq_smeval, TauCeti.ascPochhammer_eval_eq_prod_range, ← prod_mul_distrib]
+      congr! 2 with i <;> push_cast <;> ring_nf
+      simp
     have h2 : (2 : K) ^ (-(n * (n - 1) : ℤ)) = 2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1) : ℤ)) := by
       rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]
-      congr 1
-      push_cast
-      ring
+      ring_nf
     refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero (2 * n) two_ne_zero)
       (pow_ne_zero n (n.cast_add_one_ne_zero (R := K)))) ?_
     rw [discr_jacobi_succ h h', ih h', h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.cast_add,
       Nat.cast_one, mul_assoc ((_ : K) ^ (_ : ℤ)),
       prod_mul_distrib (f := fun i : ℕ ↦ (i + 1 : K) ^ (_ : ℤ))]
-    rw [hs]
     grind
 
 /-- **The discriminant of the Jacobi polynomials over `ℝ`**: the formula of
