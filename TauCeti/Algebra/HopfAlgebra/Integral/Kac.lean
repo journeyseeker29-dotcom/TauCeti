@@ -140,3 +140,5 @@ theorem haar_trace_iff_antipode_involutive (h : AlgebraicHaar A) :
     simpa [hF] using congrFun (congrFun (h.map_modularAut_coefficientMatrix b hb) i) j
 
 end TauCeti
+
+-- compile probe (rehearsal branch only, never pushed to the project)
