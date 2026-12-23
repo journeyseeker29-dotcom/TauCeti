@@ -82,6 +82,18 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
 
+/-- A nonzero doubling measure is positive on every nonempty open set. -/
+theorem isOpenPosMeasure (hD : IsDoubling μ D) (hμ : μ ≠ 0) : μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨y, hy⟩ hU0 ↦ hμ ?_⟩
+  obtain ⟨s, hs, hsU⟩ := Metric.isOpen_iff.1 hU y hy
+  have hball (R : ℝ) : μ (ball y R) = 0 := by
+    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt ((R + dist y y) / s) one_lt_two
+    refine le_zero_iff.1 ((measure_mono (ball_subset_ball' ((div_lt_iff₀ hs).1 hk).le)).trans
+      ((hD.measure_ball_two_pow_mul_le y s k).trans ?_))
+    rw [measure_mono_null hsU hU0, mul_zero]
+  rw [← Measure.measure_univ_eq_zero, ← iUnion_ball_nat y]
+  exact measure_iUnion_null fun n ↦ hball n
+
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
     (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by

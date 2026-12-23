@@ -11,15 +11,16 @@ public import TauCeti.MeasureTheory.Measure.Muckenhoupt.ReverseHolder
 # Uniform openness (self-improvement) of Muckenhoupt `A_p` weights
 
 This file establishes the uniform self-improvement (openness) property of Muckenhoupt `A_p`
-weights on a pseudometric space `(X, μ)` with a doubling measure `μ`, with constants depending
+weights on a pseudometric Borel space `(X, μ)` with a doubling measure `μ`, with constants depending
 uniformly on `(D, p, K)` for weights with `[w]_{A_p} ≤ K`.
 
 ## Main results
 
-* `MeasureTheory.Measure.exists_apConst_sub_le`: **uniform openness (self-improvement)** of
-  `A_p`: given `D : ℝ≥0`, `1 < p`, and `K : ℝ≥0`, there exist `0 < δ < p - 1` and `K' < ∞`
-  such that every `w ∈ A_p` with `μ.muckenhouptApConst p w ≤ K` satisfies
-  `μ.IsMuckenhouptAp (p - δ) w` and `μ.muckenhouptApConst (p - δ) w ≤ K'`.
+* `MeasureTheory.Measure.exists_muckenhouptApConst_sub_le`: **uniform openness
+  (self-improvement)** of `A_p` on doubling pseudometric Borel spaces: given `D : ℝ≥0`,
+  `1 < p`, and `K : ℝ≥0`, there exist `0 < δ < p - 1` and `K' < ∞` such that every
+  `w ∈ A_p` with `μ.muckenhouptApConst p w ≤ K` satisfies `μ.IsMuckenhouptAp (p - δ) w`
+  and `μ.muckenhouptApConst (p - δ) w ≤ K'`.
 * `MeasureTheory.Measure.IsMuckenhouptAp.exists_lt_isMuckenhouptAp`: per-weight corollary of
   openness.
 
@@ -34,20 +35,20 @@ uniformly on `(D, p, K)` for weights with `[w]_{A_p} ≤ K`.
 
 public section
 
-open MeasureTheory Metric
+open MeasureTheory Metric TauCeti
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
 /-- **Uniform openness (self-improvement) of `A_p`:** given `D : ℝ≥0`, `1 < p`, and `K : ℝ≥0`,
-there exist `0 < δ < p - 1` and `K' < ∞` (depending only on `D, p, K`) such that on every
-locally finite open-positive `D`-doubling pseudometric space `(X, μ)` and for every `w ∈ A_p`
+there exist `0 < δ < p - 1` and `K' < ∞` (depending only on `D, p, K`) such that for every
+`D`-doubling measure `μ` on a pseudometric Borel space `X` and for every `w ∈ A_p`
 with `μ.muckenhouptApConst p w ≤ K`, we have `μ.IsMuckenhouptAp (p - δ) w` and
 `μ.muckenhouptApConst (p - δ) w ≤ K'`. -/
-theorem exists_apConst_sub_le (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0) :
+theorem exists_muckenhouptApConst_sub_le (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0) :
     ∃ (δ : ℝ) (K' : ℝ≥0∞), 0 < δ ∧ δ < p - 1 ∧ K' < ∞ ∧
-      ∀ {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
-        {μ : Measure X} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure],
+      ∀ {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+        {μ : Measure X},
         IsDoubling μ D → ∀ {w : X → ℝ≥0∞}, μ.IsMuckenhouptAp p w →
           μ.muckenhouptApConst p w ≤ K →
           μ.IsMuckenhouptAp (p - δ) w ∧ μ.muckenhouptApConst (p - δ) w ≤ K' := by
@@ -60,7 +61,16 @@ theorem exists_apConst_sub_le (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0)
   have hK' : C ^ (p - 1) * K < ∞ :=
     ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hp1.le hC.ne) ENNReal.coe_lt_top
   refine ⟨p - q, C ^ (p - 1) * K, sub_pos.2 hqp, by linarith, hK', ?_⟩
-  intro _ _ _ _ μ _ _ hD w hw hK; rw [sub_sub_cancel]
+  intro _ _ _ _ μ hD w hw hK; rw [sub_sub_cancel]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · have hle0 : (0 : Measure _).muckenhouptApConst q w ≤ 0 :=
+      muckenhouptApConst_le_iff.2 fun x r _ ↦ by
+        simp [ENNReal.zero_rpow_of_pos (sub_pos.2 h1q)]
+    exact ⟨⟨h1q, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
+      hle0.trans_lt ENNReal.zero_lt_top⟩, hle0.trans (zero_le _)⟩
+  haveI : IsLocallyFiniteMeasure μ :=
+    ⟨fun x ↦ ⟨ball x 1, ball_mem_nhds x one_pos, hw.measure_ball_lt_top x 1⟩⟩
+  haveI : μ.IsOpenPosMeasure := hD.isOpenPosMeasure hμ
   have hdualK : μ.muckenhouptApConst (p / (p - 1)) (fun x ↦ w x ^ (-(p - 1)⁻¹)) ≤
       ((K ^ (p - 1)⁻¹ : ℝ≥0) : ℝ≥0∞) := by
     rw [muckenhouptApConst_dual hp, ENNReal.coe_rpow_of_nonneg K (inv_nonneg.2 hp1.le)]
@@ -77,20 +87,21 @@ theorem exists_apConst_sub_le (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0)
       rw [hrew, hq1, ENNReal.rpow_mul]
       exact (ENNReal.rpow_le_rpow (hRH hD hw.dual hdualK x r hr) hp1.le).trans_eq
         (ENNReal.mul_rpow_of_nonneg _ _ hp1.le)
-    have hball := (setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x hr).trans hK
+    have hball := (setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r).trans hK
     exact (mul_le_mul_right hpow _).trans <| by rw [mul_left_comm]; exact mul_le_mul_right hball _
   exact ⟨⟨h1q, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
     hle.trans_lt hK'⟩, hle⟩
 
-/-- Per-weight corollary of `MeasureTheory.Measure.exists_apConst_sub_le`: if `w ∈ A_p`
-(`1 < p`), then there exists `1 < q < p` such that `w ∈ A_q`. -/
+/-- Per-weight corollary of `MeasureTheory.Measure.exists_muckenhouptApConst_sub_le`: let `μ` be
+a doubling measure on a pseudometric Borel space. If `w` is in `A_p`, then `w` is in `A_q` for
+some `1 < q < p`. -/
 theorem IsMuckenhouptAp.exists_lt_isMuckenhouptAp {X : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D) {p : ℝ} {w : X → ℝ≥0∞}
+    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {D : ℝ≥0} (hD : IsDoubling μ D) {p : ℝ}
+    {w : X → ℝ≥0∞}
     (hw : μ.IsMuckenhouptAp p w) :
     ∃ q : ℝ, 1 < q ∧ q < p ∧ μ.IsMuckenhouptAp q w := by
   obtain ⟨δ, _, hδ0, hδp, _, hopen⟩ :=
-    exists_apConst_sub_le D hw.one_lt (μ.muckenhouptApConst p w).toNNReal
+    exists_muckenhouptApConst_sub_le D hw.one_lt (μ.muckenhouptApConst p w).toNNReal
   exact ⟨p - δ, by linarith, by linarith,
     (hopen hD hw (by rw [ENNReal.coe_toNNReal hw.const_lt_top.ne])).1⟩
 
