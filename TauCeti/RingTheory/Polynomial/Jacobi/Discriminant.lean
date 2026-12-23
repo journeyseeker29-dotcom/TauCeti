@@ -26,9 +26,8 @@ This file computes the discriminant of the Jacobi polynomial `Pₙ^{(α,β)} = P
   `(n + α + β + 1)ₙ ≠ 0`, which means that `Pₙ^{(α,β)}` has degree `n`.
 * `Polynomial.discr_jacobi_real`: the case of real parameters with `-2 < α + β`.
 
-The proof is an induction on `n` in which both parameters are raised by one. The derivative of
-`Pₙ₊₁^{(α,β)}` is a multiple of `Pₙ^{(α+1,β+1)}`, and the raising relation reduces the resultant of
-these two polynomials to the discriminant of `Pₙ^{(α+1,β+1)}` and its values at `±1`.
+The proof is by induction on `n`: the derivative formula and the raising relation express the
+discriminant of `Pₙ₊₁^{(α,β)}` through that of `Pₙ^{(α+1,β+1)}` and its values at `±1`.
 
 ## References
 
@@ -42,11 +41,18 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] [CharZero K]
 
+/-- If the degree hypothesis holds for `Pₙ₊₁^{(α,β)}`, then it holds for `Pₙ^{(α+1,β+1)}`. -/
+private theorem ascPochhammer_smeval_ne_zero_of_succ {α β : K} {n : ℕ}
+    (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
+    (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
+  rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
+  convert right_ne_zero_of_mul h using 2
+  push_cast; ring
+
 /-- The recursion for the discriminant of the Jacobi polynomials, from index `n` and parameters
-`(α + 1, β + 1)` to index `n + 1` and parameters `(α, β)`, if both polynomials have full degree. -/
+`(α + 1, β + 1)` to index `n + 1` and parameters `(α, β)`, if `Pₙ₊₁^{(α,β)}` has degree `n + 1`. -/
 private theorem discr_jacobi_succ {α β : K} {n : ℕ}
-    (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0)
-    (h' : (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0) :
+    (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
     2 ^ (2 * n) * (n + 1) ^ n * (jacobi α β (n + 1)).discr =
       (n + 1) * (n + α + β + 2) ^ n * ((ascPochhammer K n).smeval (α + 2) *
         (ascPochhammer K n).smeval (β + 2) / n ! ^ 2) * (jacobi (α + 1) (β + 1) n).discr := by
@@ -58,11 +64,10 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
     push_cast; ring
   have hder : C 2 * derivative (jacobi α β (n + 1)) =
       C (n + α + β + 2) * jacobi (α + 1) (β + 1) n := by
-    rw [derivative_jacobi, Algebra.smul_def, ← mul_assoc, algebraMap_apply, ← C_mul]
-    simp
+    rw [derivative_jacobi, Algebra.smul_def, ← mul_assoc, algebraMap_apply, ← C_mul]; simp
   have hr := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
   have hg := natDegree_jacobi α β (n + 1) h
-  have hf := natDegree_jacobi (α + 1) (β + 1) n h'
+  have hf := natDegree_jacobi (α + 1) (β + 1) n (ascPochhammer_smeval_ne_zero_of_succ h)
   have hlg := coeff_jacobi_self_ne_zero h
   generalize jacobi α β (n + 1) = g, jacobi (α + 1) (β + 1) n = f at *
   -- The leading coefficients, and the resultants of `f` and `g` with their derivatives.
@@ -102,10 +107,6 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
   induction n generalizing α β with
   | zero => simp [← C_1, -map_one]
   | succ n ih =>
-    have h' : (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
-      rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
-      convert right_ne_zero_of_mul h using 2
-      push_cast; ring
     have hn : (n + 1 : K) ≠ 0 := n.cast_add_one_ne_zero
     -- The powers of `ν`, with the factor `ν = n + 1` split off.
     have hν : (n + 1 : K) ^ n * ∏ i ∈ range (n + 1), (i + 1 : K) ^ (i + 1 - 2 * (n + 1) + 2 : ℤ) =
@@ -115,8 +116,7 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
       congr 1
       · convert zpow_one _ using 2; ring
       · refine prod_congr rfl fun i _ ↦ ?_
-        rw [Nat.cast_add_one, ← zpow_natCast, ← zpow_sub₀ i.cast_add_one_ne_zero]
-        ring_nf
+        rw [Nat.cast_add_one, ← zpow_natCast, ← zpow_sub₀ i.cast_add_one_ne_zero]; ring_nf
     -- The other powers, with the factor `ν = 1` split off.
     have hs : ∏ i ∈ range (n + 1), ((i + 1 + α) ^ i * (i + 1 + β) ^ i *
         (n + 1 + (i + 1) + α + β) ^ (n - i)) = (n + α + β + 2) ^ n *
@@ -132,15 +132,14 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
         2 ^ (2 * n) * 2 ^ (-((n + 1) * (n + 1 - 1) : ℤ)) := by
       rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]; push_cast; ring_nf
     refine mul_left_cancel₀ (a := 2 ^ (2 * n) * (n + 1 : K) ^ n) (by simp [hn]) ?_
-    rw [discr_jacobi_succ h h', ih h', h2]
+    rw [discr_jacobi_succ h, ih (ascPochhammer_smeval_ne_zero_of_succ h), h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.cast_add,
       Nat.cast_one, mul_assoc ((_ : K) ^ (_ : ℤ)),
       prod_mul_distrib (f := fun i : ℕ ↦ (i + 1 : K) ^ (_ : ℤ))]
     grind
 
-/-- **The discriminant of the Jacobi polynomials over `ℝ`**: the formula of
-`Polynomial.discr_jacobi` holds for every `n` as soon as `-2 < α + β`, in particular on the
-orthogonality range `-1 < α`, `-1 < β`. -/
+/-- **The discriminant of the Jacobi polynomials over `ℝ`**: for `-2 < α + β`, in particular for
+`-1 < α` and `-1 < β`, the formula of `Polynomial.discr_jacobi` holds for every `n`. -/
 public theorem discr_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
     (jacobi α β n).discr = (2 : ℝ) ^ (-(n * (n - 1) : ℤ)) *
       ∏ ν ∈ Icc 1 n, ((ν : ℝ) ^ ((ν : ℤ) - 2 * n + 2) * (ν + α) ^ (ν - 1) *
