@@ -75,12 +75,12 @@ theorem antitone_enlargedAreaLevel {F : X × ℝ → E₁} : Antitone (enlargedA
       · simp [hz]
 
 /-- Localized `L²` bound for `F` on
-`tent (enlargedAreaLevel μ F k) \ tent (enlargedAreaLevel μ F (k + 1))`. -/
+`Set.tent (enlargedAreaLevel μ F k) \ Set.tent (enlargedAreaLevel μ F (k + 1))`. -/
 theorem setLIntegral_tent_enlargedAreaLevel_diff_le
     [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) {F : X × ℝ → E₁}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) (tentMeasure μ)) (k : ℤ) :
-    ∫⁻ p in tent (enlargedAreaLevel μ F k) \ tent (enlargedAreaLevel μ F (k + 1)),
+    ∫⁻ p in Set.tent (enlargedAreaLevel μ F k) \ Set.tent (enlargedAreaLevel μ F (k + 1)),
         ‖F p‖ₑ ^ 2 ∂tentMeasure μ ≤
       8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (enlargedAreaLevel μ F k) := by
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
@@ -91,9 +91,9 @@ theorem setLIntegral_tent_enlargedAreaLevel_diff_le
     measurableSet_lt measurable_const (measurable_lusinAreaFunctional hF)
   have hΩ_meas : ∀ j : ℤ, MeasurableSet (Ω j) := measurableSet_enlargedAreaLevel F
   have h1 := setLIntegral_sq_le_two_mul_setLIntegral_lusinAreaFunctional_sq hD hF
-    ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1)))) fun p hp _ => by
+    ((Set.measurableSet_tent (Ω k)).diff (Set.measurableSet_tent (Ω (k + 1)))) fun p hp _ => by
       have hEq : ball p.1 p.2 ∩ (Ω k \ O (k + 1)) = ball p.1 p.2 \ O (k + 1) := by
-        ext x; exact ⟨fun ⟨a, _, c⟩ => ⟨a, c⟩, fun ⟨a, c⟩ => ⟨a, (mem_tent.1 hp.1).2 a, c⟩⟩
+        ext x; exact ⟨fun ⟨a, _, c⟩ => ⟨a, c⟩, fun ⟨a, c⟩ => ⟨a, (Set.mem_tent.1 hp.1).2 a, c⟩⟩
       exact hEq ▸ measure_ball_le_two_mul_diff_of_notMem_tent (hO_meas (k + 1))
         (hD.measure_ball_ne_top p.1 p.2) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), lusinAreaFunctional μ F x ^ 2 ∂μ ≤
@@ -106,7 +106,7 @@ theorem setLIntegral_tent_enlargedAreaLevel_diff_le
       _ ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) := by gcongr; exact sdiff_subset
   have h2k1 : (2 : ℝ≥0∞) ^ (k + 1) = (2 : ℝ≥0∞) ^ k * 2 := by
     rw [ENNReal.zpow_add two_ne_zero ENNReal.ofNat_ne_top, zpow_one]
-  calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂tentMeasure μ
+  calc ∫⁻ p in Set.tent (Ω k) \ Set.tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂tentMeasure μ
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), lusinAreaFunctional μ F x ^ 2 ∂μ := h1
     _ ≤ 2 * (((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k)) := by gcongr
     _ = 8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by rw [h2k1, mul_pow]; ring
