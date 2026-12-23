@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
@@ -37,12 +36,10 @@ need not be measurable.
 
 ## Proof of the weak type bound
 
-The proof follows the covering argument for spaces of homogeneous type. A ball `B` on which the
-average of `‖f‖ₑ` exceeds `t` has `0 < μ(B) < ∞` and `t μ(B) ≤ ∫_B ‖f‖ₑ`. Among those of radius at
-most `R`, Vitali's lemma with enlargement factor `3 / 2` selects a disjoint subfamily such that
-each ball of the family lies in `4B'` for a selected ball `B'`. The selected balls have total
-measure at most `t⁻¹ ‖f‖₁`, so there are countably many, and
-`μ(4B') ≤ D² μ(B')`. Letting `R → ∞` gives the bound.
+A ball `B` on which the average of `‖f‖ₑ` exceeds `t` has `0 < μ(B)` and
+`t μ(4B) ≤ D² t μ(B) ≤ ∫_B D² ‖f‖ₑ`. Applying the non-separable open-ball Vitali covering estimate
+`TauCeti.mul_measure_biUnion_ball_le_lintegral` with `ν = μ`, enlargement factor `τ = 4`, and
+integrand `D² ‖f‖ₑ` yields the bound directly.
 
 ## References
 
@@ -97,50 +94,33 @@ theorem uncenteredMaximalFunction_eq_zero_of_isDoubling_zero (hD : IsDoubling μ
   exact le_antisymm (by simpa using uncenteredMaximalFunction_le_mul_maximalFunction hD f x)
     zero_le
 
-/-- **Weighted weak-type covering engine for the uncentred maximal function.** If every ball
-`B(y, r)` where `t < ⨍⁻_{B(y, r)} ‖f‖ₑ ∂μ` satisfies
-`s * ν (B(y, 4r)) ≤ K * ∫⁻_{B(y, r)} g ∂μ` and `0 < ν (B(y, 4r))`, then
-`s * ν {x | t < uncenteredMaximalFunction μ f x} ≤ K * ∫⁻ x, g x ∂μ`. -/
-theorem mul_meas_lt_uncenteredMaximalFunction_le_of_ball_bound [OpensMeasurableSpace X]
-    {ν : Measure X} {g : X → ℝ≥0∞} {s K : ℝ≥0∞} (f : X → F) (t : ℝ≥0∞)
-    (hball : ∀ y r, t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ →
-      s * ν (ball y (4 * r)) ≤ K * ∫⁻ z in ball y r, g z ∂μ)
-    (hνpos : ∀ y r, t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ → 0 < ν (ball y (4 * r))) :
-    s * ν {x | t < uncenteredMaximalFunction μ f x} ≤ K * ∫⁻ x, g x ∂μ := by
-  have hU : {x | t < uncenteredMaximalFunction μ f x} =
-      ⋃ n : ℕ, {x | ∃ y, ∃ r : ℝ, r ≤ n ∧ x ∈ ball y r ∧ t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ} := by
-    ext x
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨y, r, hx, ht⟩ := lt_uncenteredMaximalFunction_iff.1 hx
-      obtain ⟨n, hn⟩ := exists_nat_ge r
-      exact mem_iUnion.2 ⟨n, y, r, hn, hx, ht⟩
-    · obtain ⟨-, y, r, -, hx, ht⟩ := mem_iUnion.1 hx
-      exact lt_uncenteredMaximalFunction_iff.2 ⟨y, r, hx, ht⟩
-  have hmono : Monotone fun n : ℕ ↦
-      {x | ∃ y, ∃ r : ℝ, r ≤ n ∧ x ∈ ball y r ∧ t < ⨍⁻ z in ball y r, ‖f z‖ₑ ∂μ} :=
-    fun m n hmn x ⟨y, r, hr, hx, ht⟩ ↦ ⟨y, r, hr.trans (by exact_mod_cast hmn), hx, ht⟩
-  rw [hU, hmono.measure_iUnion, ENNReal.mul_iSup]
-  exact iSup_le fun n ↦ mul_meas_ball_radius_le_of_ball_bound
-    (fun _ _ h ↦ radius_pos_of_measure_ball_pos (measure_pos_of_lt_setLAverage h)) n hball hνpos
-
 /-- **The weak type `(1, 1)` bound of the uncentred maximal function.** For a doubling measure `μ`
 with constant `D` on a pseudometric space, every function `f` and every `t`,
 `t μ({M_u f > t}) ≤ D² ∫ ‖f‖`. -/
 theorem mul_meas_lt_uncenteredMaximalFunction_le [OpensMeasurableSpace X] (hD : IsDoubling μ D)
     (f : X → F) (t : ℝ≥0∞) :
     t * μ {x | t < uncenteredMaximalFunction μ f x} ≤ D ^ 2 * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-  refine mul_meas_lt_uncenteredMaximalFunction_le_of_ball_bound f t (fun y r ht ↦ ?_)
-    (fun y r ht ↦ ?_)
-  · have h4 : μ (ball y (4 * r)) ≤ (D : ℝ≥0∞) ^ 2 * μ (ball y r) := by
-      rw [show (4 : ℝ) * r = 2 ^ 2 * r by ring]
-      exact_mod_cast hD.measure_ball_two_pow_mul_le y r 2
-    calc t * μ (ball y (4 * r))
-        ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball y r)) := by gcongr
-      _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball y r)) := by ring
-      _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball y r, ‖f z‖ₑ ∂μ := by
-          gcongr; exact mul_measure_le_setLIntegral_of_le_setLAverage ht.le
-  · have hpos := measure_pos_of_lt_setLAverage ht
-    have hr := radius_pos_of_measure_ball_pos hpos
+  let I : Set (X × ℝ) := {p | t < ⨍⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ}
+  have hU : {x | t < uncenteredMaximalFunction μ f x} = ⋃ p ∈ I, ball p.1 p.2 := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iUnion, exists_prop, Prod.exists,
+      lt_uncenteredMaximalFunction_iff, I]
+    exact ⟨fun ⟨y, r, hx, ht⟩ ↦ ⟨y, r, ht, hx⟩, fun ⟨y, r, ht, hx⟩ ↦ ⟨y, r, hx, ht⟩⟩
+  rw [hU, ← lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+  refine mul_measure_biUnion_ball_le_lintegral (I := I) (c := Prod.fst) (r := Prod.snd)
+    (τ := 4) (by norm_num) (fun p hp ↦ ?_) (fun p hp ↦ ?_)
+  · rw [lintegral_const_mul' (D ^ 2 : ℝ≥0∞) _ (by simp)]
+    calc t * μ (ball p.1 (4 * p.2))
+        = t * μ (ball p.1 (2 ^ 2 * p.2)) := by norm_num
+      _ ≤ t * ((D : ℝ≥0∞) ^ 2 * μ (ball p.1 p.2)) := by
+          gcongr
+          exact_mod_cast hD.measure_ball_two_pow_mul_le p.1 p.2 2
+      _ = (D : ℝ≥0∞) ^ 2 * (t * μ (ball p.1 p.2)) := by ring
+      _ ≤ (D : ℝ≥0∞) ^ 2 * ∫⁻ z in ball p.1 p.2, ‖f z‖ₑ ∂μ := by
+          gcongr
+          exact mul_measure_le_setLIntegral_of_le_setLAverage hp.le
+  · have hpos : 0 < μ (ball p.1 p.2) := measure_pos_of_lt_setLAverage hp
+    have hr : 0 < p.2 := nonempty_ball.1 (nonempty_of_measure_ne_zero hpos.ne')
     exact hpos.trans_le (measure_mono (ball_subset_ball (by linarith)))
 
 end TauCeti
