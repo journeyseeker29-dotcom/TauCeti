@@ -102,6 +102,7 @@ theorem valuation_fieldPlace :
   (v.valuation K).valuation_fieldPlace (v.valuation_surjective K)
 
 /-- The order at the place of a height one prime `v` is the order of the `v`-adic valuation. -/
+@[simp]
 theorem ord_fieldPlace (x : Kˣ) :
     (v.fieldPlace K).ord (v.isDiscrete_fieldPlace K) x = (v.valuation K).ord (x : K) :=
   (v.valuation K).ord_fieldPlace (v.valuation_surjective K) x
