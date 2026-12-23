@@ -28,8 +28,8 @@ when its commutant is `ℂ • 1`, and exactly when it generates `H →L[ℂ] H`
 These statements use only that `π` preserves the star, so they hold for representations of any
 star algebra. For a C⋆-algebra, an irreducible representation is nondegenerate.
 
-Irreducibility is also the statement that every nonzero vector is cyclic: the vectors `π a ξ` are
-dense in `H` for each `ξ ≠ 0`.
+For a nonzero representation, irreducibility is also the statement that every nonzero vector is
+cyclic: the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
 
 ## Main declarations
 
