@@ -303,7 +303,9 @@ private theorem reduceMod_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * �
   refine (IsCoprime.finiteUnitsMap_extendResidueUnit_left _ _).trans ?_
   refine Units.ext ?_
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : 𝓞 K ⧸ I)
-  rw [coe_unitsOfIdeal, ← hx, Ideal.quotEquivOfEq_mk, Modulus.ofIdeal_finitePart]
+  rw [coe_unitsOfIdeal, ← hx, Ideal.quotEquivOfEq_mk]
+  congr 1
+  exact (Modulus.ofIdeal_finitePart _ _).symm
 
 /-- A residue unit of `𝔫` is determined by its reductions modulo `I` and modulo
 `𝔪.finitePart`. -/
@@ -327,9 +329,12 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h1
       refine (reduceMod_eq_finiteUnitsMap
-        (𝔞 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)) _
+        (𝔞 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin))
+        (Ideal.le_of_dvd (dvd_ofIdeal_mul_left hfin))
         (dvd_ofIdeal_mul_left hfin) _).symm.trans ?_
       refine h1.symm.trans ?_
+      refine (Units.mapEquiv (Ideal.quotEquivOfEq
+        (Modulus.ofIdeal_finitePart I (ne_bot_of_finitePart_eq_mul hfin))).toMulEquiv).injective ?_
       refine Units.ext ?_
       obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective
         (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a : 𝓞 K ⧸ I)
