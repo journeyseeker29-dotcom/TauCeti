@@ -10,14 +10,18 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Prod.OffDiag
 import TauCeti.Topology.Algebra.Support
 
 /-!
-# Normalized bumps and the weak boundedness property
+# Normalized bumps, weak boundedness, and off-diagonal kernels
 
 Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
+`HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
+`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`; `flip`, `add`, `sub`
+keep the property if `K` is continuous off the diagonal.
 -/
 
 public section
@@ -208,5 +212,98 @@ theorem of_norm_le_mul_eLpNorm_two [MeasurableSpace V] [BorelSpace V]
           ENNReal.toReal_ofReal (pow_nonneg hφ.radius_pos.le _)]
 
 end HasWeakBoundedness
+
+/-- A bilinear form `B` **has off-diagonal kernel** `K` with respect to `μ` if
+`B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ` for compactly supported Schwartz `f`, `g` with
+disjoint supports. The Bochner integral is `0` if the integrand is not integrable. -/
+structure HasOffDiagKernel [MeasurableSpace V]
+    (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) : Prop where
+  /-- The kernel representation on compactly supported test functions with disjoint supports. -/
+  eq_integral : ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
+    Disjoint (tsupport f) (tsupport g) →
+    B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ
+
+namespace HasOffDiagKernel
+
+variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
+  {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
+
+/-- The zero bilinear form has the zero off-diagonal kernel. -/
+theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
+  ⟨fun f g _ _ _ ↦ by simp⟩
+
+/-- Multiplication by `b`, i.e. `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal kernel `0`. -/
+theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) :
+    HasOffDiagKernel B 0 μ := by
+  refine ⟨fun f g _ _ hdisj ↦ ?_⟩
+  have h : ∀ x, b x * f x * g x = 0 := fun x ↦ by
+    by_cases hx : x ∈ tsupport f
+    · rw [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
+  simp [hB, h]
+
+/-- Scaling a bilinear form scales its off-diagonal kernel. -/
+theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  simp_rw [LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+  rw [h.eq_integral f g hf hg hdisj]
+  simp_rw [mul_assoc]
+
+/-- Negating a bilinear form negates its off-diagonal kernel. -/
+theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
+  simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K] using h.smul (-1 : ℂ)
+
+/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
+@[simp]
+theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
+  ⟨fun h ↦ by simpa using h.neg, neg⟩
+
+variable [OpensMeasurableSpace V] [SecondCountableTopology V]
+  [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+
+/-- If `K` is continuous off the diagonal, the transpose `B.flip` has kernel `(x, y) ↦ K y x`. -/
+theorem flip (h : HasOffDiagKernel B K μ)
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
+  have hint := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK g.continuous
+    f.continuous hg hf hdisj.symm
+  rw [integral_integral_swap hint]
+  exact integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ by ring))
+
+/-- If `K` is continuous off the diagonal, `flip` and swapping `K` preserve `HasOffDiagKernel`. -/
+theorem flip_iff (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
+  have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
+    hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
+  ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
+
+/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ + B₂` has off-diagonal kernel `K₁ + K₂`. -/
+theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+    (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
+    (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel (B₁ + B₂) (K₁ + K₂) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
+    h₂.eq_integral f g hf hg hdisj]
+  have hint₁ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₁
+    f.continuous g.continuous hf hg hdisj
+  have hint₂ := integrable_kernel_mul_mul_of_continuousOn_of_disjoint μ hK₂
+    f.continuous g.continuous hf hg hdisj
+  rw [← integral_add hint₁.integral_prod_left hint₂.integral_prod_left]
+  refine integral_congr_ae ?_
+  filter_upwards [hint₁.prod_right_ae, hint₂.prod_right_ae] with x hx₁ hx₂
+  rw [← integral_add hx₁ hx₂]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ by simp [add_mul])
+
+/-- If `K₁`, `K₂` are continuous off the diagonal, `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
+theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+    (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
+    (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel (B₁ - B₂) (K₁ - K₂) μ := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg hK₁ hK₂.neg
+
+end HasOffDiagKernel
 
 end TauCeti
