@@ -189,7 +189,7 @@ private theorem reduceMod_eq_finiteUnitsMap {𝔞 : Modulus K}
     reduceMod 𝔫 hJ a = finiteUnitsMap hd a := by
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
   refine Units.ext ?_
-  rw [coe_reduceMod, coe_finiteUnitsMap, ← hx, Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
+  rw [coe_reduceMod, coe_finiteUnitsMap, ← hx, Ideal.Quotient.factor_mk]
 
 /-- Transport of residue units along an equality of finite parts of two moduli. -/
 private noncomputable def unitsCongrEq {𝔞 𝔟 : Modulus K} (h : 𝔞.finitePart = 𝔟.finitePart) :
@@ -321,8 +321,7 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
         (hfin.trans_le Ideal.mul_le_left) (finitePart_ofIdeal_mul_le hfin)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h1
-      rw [reduceMod_eq_finiteUnitsMap _ (dvd_ofIdeal_mul_left hfin),
-        IsCoprime.finiteUnitsMap_extendResidueUnit_left, ← h1]
+      rw [← reduceMod_eq_finiteUnitsMap _ (dvd_ofIdeal_mul_left hfin), ← h1]
       refine Units.ext ?_
       obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective
         (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a : 𝓞 K ⧸ I)
@@ -334,7 +333,7 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
         (Dvd.intro_left I hfin.symm)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h2
-      rw [IsCoprime.finiteUnitsMap_extendResidueUnit_right, ← h2]
+      rw [← h2]
       exact ha
   calc a = unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a) := hb.symm
