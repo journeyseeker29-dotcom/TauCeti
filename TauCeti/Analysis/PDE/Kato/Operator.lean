@@ -13,7 +13,8 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # Sesquilinear form for complex divergence-form elliptic operators
 
 Let `ι` be a finite index type and `A : ℝ^ι → Matrix ι ι ℂ` a uniformly elliptic complex
-matrix-valued coefficient field (`TauCeti.PDE.IsUniformlyEllipticComplex A lam Lam`, `0 < λ ≤ Λ`).
+matrix-valued coefficient field (`TauCeti.PDE.IsUniformlyEllipticComplex volume A lam Lam`,
+`0 < λ ≤ Λ`).
 This file defines the bounded accretive sesquilinear form
 `J_A(u, v) = ∫ ⟪A(x) ∇u(x), ∇v(x)⟫_ℂ dx` on `ComplexW12 volume ⊤` (README §12.1 of the
 `RealVariableHarmonicAnalysis` roadmap) and proves its evaluation lemma, boundedness, operator
@@ -28,6 +29,7 @@ conjugate `star (J(u, v))` of the roadmap's `J`; it has the same real part and t
 * `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm`: bounded sesquilinear form
   `J_A(u, v) = ⟪A ∇u, ∇v⟫_{L²}`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_apply`: `@[simp]` evaluation lemma.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_eq_integral`: integral formula.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.norm_katoForm_le`: `‖J_A(u, v)‖ ≤ Λ ‖∇u‖ ‖∇v‖`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.opNorm_katoForm_le`: `‖hA.katoForm‖ ≤ Lam`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_conjTranspose_apply`:
@@ -59,20 +61,31 @@ variable {A : EuclideanSpace ℝ ι → Matrix ι ι ℂ} {lam Lam : ℝ}
 conjugate-linear in `u` and linear in `v`; it is the complex conjugate of the roadmap's
 `J(u, v) = ∫ A∇u·∇v̄ dx`. It is built with `ContinuousLinearMap.bilinearComp`, as
 `energyFormH1L` is in `EnergyForm/Sobolev.lean`. -/
-def katoForm (hA : IsUniformlyEllipticComplex A lam Lam) :
+def katoForm (hA : IsUniformlyEllipticComplex volume A lam Lam) :
     ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤ →L⋆[ℂ]
       ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤ →L[ℂ] ℂ :=
   (innerSL ℂ (E := Lp (EuclideanSpace ℂ ι) 2 (wholeSpaceMeasure ι))).bilinearComp
     (hA.mulLpL.comp ComplexW12.gradient) ComplexW12.gradient
 
 /-- Evaluation of `hA.katoForm` as the `L²` inner product `⟪A ∇u, ∇v⟫`. -/
-@[simp] theorem katoForm_apply (hA : IsUniformlyEllipticComplex A lam Lam)
+@[simp] theorem katoForm_apply (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     hA.katoForm u v = ⟪hA.mulLpL (ComplexW12.gradient u), ComplexW12.gradient v⟫_ℂ :=
   (rfl)
 
+/-- Integral formula `J_A(u, v) = ∫ ⟪A(x) ∇u(x), ∇v(x)⟫_ℂ dx`. -/
+theorem katoForm_eq_integral (hA : IsUniformlyEllipticComplex volume A lam Lam)
+    (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
+    hA.katoForm u v =
+      ∫ x, ⟪Matrix.toEuclideanLin (A x) (ComplexW12.gradient u x),
+        ComplexW12.gradient v x⟫_ℂ ∂wholeSpaceMeasure ι := by
+  rw [katoForm_apply, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hA.mulLpL_apply_ae (ComplexW12.gradient u)] with x hx
+  rw [hx]
+
 /-- Boundedness of `hA.katoForm`: `‖J_A(u, v)‖ ≤ Λ ‖∇u‖ ‖∇v‖`. -/
-theorem norm_katoForm_le (hA : IsUniformlyEllipticComplex A lam Lam)
+theorem norm_katoForm_le (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     ‖hA.katoForm u v‖ ≤ Lam * ‖ComplexW12.gradient u‖ * ‖ComplexW12.gradient v‖ := by
   rw [katoForm_apply]
@@ -83,7 +96,7 @@ theorem norm_katoForm_le (hA : IsUniformlyEllipticComplex A lam Lam)
 
 /-- Operator norm bound `‖hA.katoForm‖ ≤ Lam`, from `norm_katoForm_le` and
 `‖∇u‖ ≤ ‖u‖` on `ComplexW12 volume ⊤`. -/
-theorem opNorm_katoForm_le (hA : IsUniformlyEllipticComplex A lam Lam) :
+theorem opNorm_katoForm_le (hA : IsUniformlyEllipticComplex volume A lam Lam) :
     ‖hA.katoForm‖ ≤ Lam := by
   have hg (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
       ‖ComplexW12.gradient u‖ ≤ ‖u‖ :=
@@ -96,14 +109,14 @@ theorem opNorm_katoForm_le (hA : IsUniformlyEllipticComplex A lam Lam) :
     (mul_nonneg hA.Lam_pos.le (norm_nonneg _))
 
 /-- Adjoint form identity: `J_{Aᴴ}(v, u) = star (J_A(u, v))`. -/
-theorem katoForm_conjTranspose_apply (hA : IsUniformlyEllipticComplex A lam Lam)
+theorem katoForm_conjTranspose_apply (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     hA.conjTranspose.katoForm v u = star (hA.katoForm u v) := by
   rw [katoForm_apply, katoForm_apply, ← inner_conj_symm, hA.inner_mulLpL]
   simp only [Complex.star_def]
 
 /-- Accretivity lower bound: `λ ‖∇u‖² ≤ Re J_A(u, u)`. -/
-theorem mul_norm_gradient_sq_le_re_katoForm (hA : IsUniformlyEllipticComplex A lam Lam)
+theorem mul_norm_gradient_sq_le_re_katoForm (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     lam * ‖ComplexW12.gradient u‖ ^ 2 ≤ (hA.katoForm u u).re := by
   have h1 : lam * ‖ComplexW12.gradient u‖ ^ 2 =
