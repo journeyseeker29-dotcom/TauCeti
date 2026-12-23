@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Muckenhoupt.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.ENNRealSplit
 import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
