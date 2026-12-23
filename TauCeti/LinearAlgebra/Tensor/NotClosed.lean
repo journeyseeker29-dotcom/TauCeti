@@ -15,22 +15,20 @@ import Mathlib.Tactic.Ring
 # Tensors of rank at most `r ≥ 2` are not closed
 
 For at least three parties and `2 ≤ r ≤ n p`, the tensors of rank at most `r` do not form a closed
-set, over any field with a topology in which `0` is not isolated.
+set, over a field with any topology in which `0` is not isolated.
 
-On three parties the limit is the direct sum of the tensor
-`e₀ ⊗ e₀ ⊗ e₀ + e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₀ ⊗ e₁` of multiplication in the dual numbers and the
-diagonal tensors `eᵢ ⊗ eᵢ ⊗ eᵢ` for `2 ≤ i < r`; every further party carries the factor `e₀`.
-Adding `t e₁ ⊗ e₁ ⊗ e₁` with `t ≠ 0` gives a tensor of rank at most `r`, because
-`t⁻¹ (e₀ + t e₁) ⊗ (e₀ + t e₁) ⊗ e₁ + e₀ ⊗ e₀ ⊗ (e₀ - t⁻¹ e₁)` is the perturbed first summand.
-The limit itself is not a sum of `r` products. The case `r = 2` in the format `(2, 2, 2)` is
-`TauCeti.CoordTensor.tensorRank_wTensor`.
+On three parties the limit is the direct sum of `e₀ ⊗ e₀ ⊗ e₀ + e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₀ ⊗ e₁` and
+the `eᵢ ⊗ eᵢ ⊗ eᵢ` for `2 ≤ i < r`; every further party carries the factor `e₀`. Adding
+`t e₁ ⊗ e₁ ⊗ e₁` with `t ≠ 0` to the first summand gives the sum of two products
+`t⁻¹ (e₀ + t e₁) ⊗ (e₀ + t e₁) ⊗ e₁ + e₀ ⊗ e₀ ⊗ (e₀ - t⁻¹ e₁)`, but the limit is not a sum of `r`
+products. For `r = 2` it is `TauCeti.CoordTensor.wTensor`, of tensor rank `3`.
 
 ## Main results
 
-* `TauCeti.not_isClosed_setOf_isRankLE_of_ne`: the tensors of rank at most `r ≥ 2` are not closed
-  if three distinct parties have dimension at least `r` and no party has dimension `0`.
-* `TauCeti.not_isClosed_setOf_isRankLE`: the same with at least three parties, all of dimension at
-  least `r`.
+* `TauCeti.not_isClosed_setOf_isRankLE_of_ne`: three distinct parties of dimension at least `r ≥ 2`
+  suffice if no party has dimension `0`.
+* `TauCeti.not_isClosed_setOf_isRankLE`: the case of at least three parties of dimension at least
+  `r ≥ 2`.
 
 ## References
 
@@ -57,14 +55,9 @@ private theorem exists_sum_range_eq_limitCoeff {F : Type*} [Field F] {t : F} (ht
     (hr : 2 ≤ r) : ∃ u v : ℕ → ℕ → F, ∀ a b c,
       ∑ i ∈ range r, u a i * u b i * v c i = limitCoeff t r a b c := by
   obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le' hr
-  let u : ℕ → ℕ → F := fun a i ↦ match i with
-    | 0 => if a = 0 then 1 else if a = 1 then t else 0
-    | 1 => if a = 0 then 1 else 0
-    | i + 2 => if a = i + 2 then 1 else 0
-  let v : ℕ → ℕ → F := fun c i ↦ match i with
-    | 0 => if c = 1 then t⁻¹ else 0
-    | 1 => if c = 0 then 1 else if c = 1 then -t⁻¹ else 0
-    | i + 2 => if c = i + 2 then 1 else 0
+  let u (a i : ℕ) : F := if a = if i = 1 then 0 else i then 1 else if i = 0 ∧ a = 1 then t else 0
+  let v (c i : ℕ) : F := if i = 0 then if c = 1 then t⁻¹ else 0
+    else if i = 1 then if c = 0 then 1 else if c = 1 then -t⁻¹ else 0 else if c = i then 1 else 0
   refine ⟨u, v, fun a b c ↦ ?_⟩
   rw [sum_range_succ', sum_range_succ']
   rcases a with _ | _ | a <;> rcases b with _ | _ | b <;> rcases c with _ | _ | c <;>
@@ -76,12 +69,11 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
     (hr : 2 ≤ r) (A B C : Matrix (Fin r) (Fin r) F) :
     ¬ ∀ a b c : Fin r, ∑ i, A a i * B b i * C c i = limitCoeff 0 r a b c := by
   intro h
-  let z : Fin r := ⟨0, by omega⟩
-  let o : Fin r := ⟨1, by omega⟩
+  let z : Fin r := ⟨0, by omega⟩; let o : Fin r := ⟨1, by omega⟩
   have hmul (a b : Fin r) :
-      C *ᵥ (fun i ↦ A a i * B b i) = fun c : Fin r ↦ limitCoeff 0 r a b c := funext fun c ↦ by
-    rw [← h a b c]
-    exact sum_congr rfl fun i _ ↦ mul_comm _ _
+      C *ᵥ (fun i ↦ A a i * B b i) = fun c : Fin r ↦ limitCoeff 0 r a b c := by
+    simp only [← h, mul_comm _ (C _ _)]
+    rfl -- unfolds `mulVec` and `dotProduct`
   -- The unit vectors are among these images of `C`, so `C` has a right inverse `D`.
   let D : Matrix (Fin r) (Fin r) F := .of fun i k ↦ A (if (k : ℕ) = 1 then z else k) i * B k i
   have hCD : C * D = 1 := by
@@ -92,18 +84,19 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
   have hinj {x y : Fin r → F} (hxy : C *ᵥ x = C *ᵥ y) : x = y := by
     simpa [mulVec_mulVec, mul_eq_one_comm.1 hCD] using congrArg (D *ᵥ ·) hxy
   have h₁₁ : (fun i ↦ A o i * B o i) = 0 := hinj <| by
-    rw [hmul, mulVec_zero]
-    exact funext fun c ↦ by simp only [limitCoeff, o, Pi.zero_apply]; grind
+    ext c
+    simp only [hmul, mulVec_zero, limitCoeff, o, Pi.zero_apply]
+    grind
   have h₁₀ : (fun i ↦ A o i * B z i) = fun i ↦ A z i * B o i := hinj <| by
-    rw [hmul, hmul]
-    exact funext fun c ↦ by simp only [limitCoeff, o, z]; grind
+    ext c
+    simp only [hmul, limitCoeff, o, z]
+    grind
   -- Hence `1` is a sum of nilpotents.
   have h1 : (1 : F) = ∑ i, A z i * B o i * C o i := by simp [h, limitCoeff, o, z]
   refine not_isNilpotent_one (R := F) ?_
   rw [h1]
   refine isNilpotent_sum fun i _ ↦ (Commute.all _ _).isNilpotent_mul_right ⟨2, ?_⟩
-  calc (A z i * B o i) ^ 2 = A o i * B z i * (A z i * B o i) := by
-        rw [congrFun h₁₀ i, sq]
+  calc (A z i * B o i) ^ 2 = A o i * B z i * (A z i * B o i) := by rw [congrFun h₁₀ i, sq]
     _ = A z i * B z i * (A o i * B o i) := by ring
     _ = 0 := by rw [congrFun h₁₁ i, Pi.zero_apply, mul_zero]
 
@@ -151,8 +144,8 @@ theorem not_isClosed_setOf_isRankLE_of_ne [∀ p, NeZero (n p)] {p₀ p₁ p₂ 
   have hAx := congrFun hA x
   simp only [hprod, hAO, S] at hAx
   rw [ite_eq_left fun p hp ↦ by simp [hxO p hp]] at hAx
-  simp only [x, Function.update_self, Function.update_of_ne h₀₁.symm,
-    Function.update_of_ne h₀₂.symm, Function.update_of_ne h₁₂.symm, Fin.val_castLE] at hAx
+  simp only [x, Function.update_self, Function.update_of_ne, ne_eq, h₀₁.symm, h₀₂.symm, h₁₂.symm,
+    not_false_eq_true, Fin.val_castLE] at hAx
   rw [hAx]
   exact sum_congr rfl fun i _ ↦ by ring
 
