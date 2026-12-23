@@ -14,7 +14,7 @@ import TauCeti.Analysis.CStarAlgebra.PositiveLinearMap
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.OperatorMonotone.Inverse
-import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow
+import TauCeti.Analysis.Matrix.OperatorMonotone.Rpow.Basic
 
 /-!
 # The Choi–Davis–Jensen inequality
