@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Constructions
 import TauCeti.Topology.Algebra.Support
