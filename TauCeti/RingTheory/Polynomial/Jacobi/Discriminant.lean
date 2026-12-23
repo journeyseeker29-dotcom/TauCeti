@@ -74,8 +74,8 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
   -- The leading coefficients, and the resultants of `f` and `g` with their derivatives.
   have hlc := congrArg (fun p ↦ p.coeff n) hder
   simp only [coeff_C_mul, coeff_derivative] at hlc
-  have hB := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hf.symm ▸ hn))
-  have hG := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hg.symm ▸ Nat.succ_pos n))
+  have hB := resultant_deriv (natDegree_pos_iff_degree_pos.1 (by omega : 0 < f.natDegree))
+  have hG := resultant_deriv (natDegree_pos_iff_degree_pos.1 (by omega : 0 < g.natDegree))
   have hA := resultant_C_mul_right g (derivative g) (n + 1) n 2
   rw [hf, leadingCoeff, hf] at hB
   rw [hg, Nat.triangle_succ, Nat.add_sub_cancel, leadingCoeff, hg, pow_add] at hG
@@ -91,8 +91,16 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
     resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (natDegree_X_add_C _).le hf.le,
     resultant_X_sub_C_left _ _ _ hf.le, resultant_X_add_C_left _ _ _ hf.le, resultant_comm, hB,
     mul_comm (n - 1), (Nat.even_mul_pred_self n).neg_one_pow, one_mul] at hR
-  trace_state
-  sorry
+  push_cast [mul_pow] at hR
+  have h1 (k : ℕ) : (-1 : K) ^ k ≠ 0 := pow_ne_zero k (neg_ne_zero.2 one_ne_zero)
+  refine mul_left_cancel₀ (mul_ne_zero (mul_ne_zero (h1 (n * (n - 1) / 2)) (h1 n)) hlg) ?_
+  refine mul_left_cancel₀ (two_ne_zero (α := K)) ?_
+  generalize (n + α + β + 2 : K) = s at *
+  linear_combination -((n ! : K) ^ 2 * 2 ^ n * (n + 1) ^ n) * hA -
+    (n ! : K) ^ 2 * s ^ (n + 1) * hR +
+    s ^ (n + 1) * (-1) ^ (n * (n - 1) / 2) * f.coeff n * f.discr * hev -
+    s ^ n * (-1) ^ (n * (n - 1) / 2) * (-1) ^ n * ((ascPochhammer K n).smeval (α + 2) *
+      (ascPochhammer K n).smeval (β + 2)) * f.discr * hlc
 
 /-- **The discriminant of the Jacobi polynomials** -/
 public theorem discr_jacobi {α β : K} {n : ℕ}
@@ -156,8 +164,11 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
     rw [discr_jacobi_succ h h', ih h', h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, mul_assoc ((_ : K) ^ (_ : ℤ)),
       prod_mul_distrib (f := fun i : ℕ ↦ ((i + 1 : ℕ) : K) ^ (_ : ℤ))]
-    trace_state
-    sorry
+    rw [hs]
+    linear_combination -(2 ^ (2 * n) * 2 ^ (-((n + 1 : ℕ) * ((n + 1 : ℕ) - 1) : ℤ)) *
+      ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) *
+      (∏ i ∈ range n, (((i + 1 : ℕ) + (α + 1)) ^ i * ((i + 1 : ℕ) + (β + 1)) ^ i *
+        (n + (i + 1 : ℕ) + (α + 1) + (β + 1)) ^ (n - (i + 1)))) * (n + α + β + 2) ^ n) * hν
 
 /-- **The discriminant of the Jacobi polynomials over `ℝ`** -/
 public theorem discr_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
