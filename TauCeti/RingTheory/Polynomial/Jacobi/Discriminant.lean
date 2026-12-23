@@ -39,15 +39,15 @@ open scoped Nat
 
 namespace Polynomial
 
-variable {K : Type*} [Field K] [CharZero K]
-
 /-- If the degree hypothesis holds for `Pₙ₊₁^{(α,β)}`, then it holds for `Pₙ^{(α+1,β+1)}`. -/
-private theorem ascPochhammer_smeval_ne_zero_of_succ {α β : K} {n : ℕ}
-    (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
-    (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
+private theorem ascPochhammer_smeval_ne_zero_of_succ {R : Type*} [CommRing R] {α β : R} {n : ℕ}
+    (h : (ascPochhammer R (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0) :
+    (ascPochhammer R n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0 := by
   rw [← eval_eq_smeval, TauCeti.ascPochhammer_succ_eval_left, eval_eq_smeval] at h
   convert right_ne_zero_of_mul h using 2
   push_cast; ring
+
+variable {K : Type*} [Field K] [CharZero K]
 
 /-- The recursion for the discriminant of the Jacobi polynomials, from index `n` and parameters
 `(α + 1, β + 1)` to index `n + 1` and parameters `(α, β)`, if `Pₙ₊₁^{(α,β)}` has degree `n + 1`. -/
