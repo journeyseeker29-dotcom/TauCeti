@@ -92,7 +92,7 @@ theorem star_toLp_toEuclideanCLM (hA : IsUniformlyEllipticComplex μ A lam Lam) 
 /-- The adjoint of multiplication by `A` is multiplication by `Aᴴ`. -/
 theorem adjoint_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam) :
     hA.mulLpL.adjoint = hA.conjTranspose.mulLpL := by
-  rw [mulLpL, mulLpL, Lp.adjoint_operatorMultiplication, star_toLp_toEuclideanCLM]
+  rw [mulLpL, mulLpL, Lp.adjoint_operatorMultiplication, hA.star_toLp_toEuclideanCLM]
 
 /-- Multiplication by `A` moves across the `L²` inner product as multiplication by `Aᴴ`. -/
 theorem inner_mulLpL (hA : IsUniformlyEllipticComplex μ A lam Lam)
