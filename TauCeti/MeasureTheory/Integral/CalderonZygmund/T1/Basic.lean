@@ -20,7 +20,8 @@ Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalize
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
 `HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
-`f`, `g` with disjoint supports; `flip`, `add`, `sub` keep it if `K` is continuous off the diagonal.
+`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`; `flip`, `add`, `sub`
+keep the property if `K` is continuous off the diagonal.
 -/
 
 public section
@@ -231,6 +232,17 @@ variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ
 theorem zero (μ : Measure V) : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
   ⟨fun f g _ _ _ ↦ by simp⟩
 
+/-- Multiplication by a function `b`, that is `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal
+kernel `0`: the predicate determines `B` only up to such forms. -/
+theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) :
+    HasOffDiagKernel B 0 μ := by
+  refine ⟨fun f g _ _ hdisj ↦ ?_⟩
+  have h : ∀ x, b x * f x * g x = 0 := fun x ↦ by
+    by_cases hx : x ∈ tsupport f
+    · rw [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
+  simp [hB, h]
+
 /-- Scaling a bilinear form scales its off-diagonal kernel. -/
 theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
@@ -242,11 +254,6 @@ theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B
 /-- Negating a bilinear form negates its off-diagonal kernel. -/
 theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
   simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K] using h.smul (-1 : ℂ)
-
-/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
-@[simp]
-theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
-  ⟨fun h ↦ by simpa using h.neg, neg⟩
 
 /-- The transpose `B.flip` of a bilinear form with an off-diagonal continuous kernel `K` has
 off-diagonal kernel `(x, y) ↦ K y x`. -/
@@ -262,15 +269,6 @@ theorem flip [OpensMeasurableSpace V] [SecondCountableTopology V]
   rw [integral_integral_swap hint]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   ring
-
-/-- If `K` is continuous off the diagonal, `flip` and swapping `K` preserve `HasOffDiagKernel`. -/
-theorem flip_iff [OpensMeasurableSpace V] [SecondCountableTopology V]
-    [IsFiniteMeasureOnCompacts μ] [SFinite μ]
-    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
-    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
-  have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
-    hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
-  ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
 
 /-- The sum of two bilinear forms with off-diagonal continuous kernels has the sum of their
 kernels. -/
