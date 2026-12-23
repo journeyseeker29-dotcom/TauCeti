@@ -102,4 +102,76 @@ theorem integral_dyadicWavelet : ∫ x : V, dyadicWavelet V x = 0 := by
   field_simp
   ring
 
+/-- The `L¹`-normalized dilate and translate of `dyadicWavelet V` at scale `2^{-k}` centered
+at `y`: `x ↦ 2^{k n} ψ (2^k (x - y))`. -/
+noncomputable def dyadicWaveletAt (k : ℤ) (y : V) : 𝓢(V, ℂ) :=
+  let s : ℝ := (2 : ℝ) ^ k
+  let f : V → ℂ := fun x ↦
+    (((2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) * dyadicWavelet V (s • (x - y))
+  have hs : s ≠ 0 := (zpow_pos (by norm_num : (0 : ℝ) < 2) k).ne'
+  have hcomp : HasCompactSupport f := by
+    have h1 : HasCompactSupport (fun x : V ↦ dyadicWavelet V (s • (x - y))) :=
+      (hasCompactSupport_dyadicWavelet.comp_homeomorph
+        (Homeomorph.smulOfNeZero s hs)).comp_homeomorph (Homeomorph.subRight y)
+    exact h1.mul_left
+  have hcd : ContDiff ℝ (⊤ : ℕ∞) f :=
+    contDiff_const.mul (((dyadicWavelet V).smooth ⊤).comp
+      (contDiff_const.smul (contDiff_id.sub contDiff_const)))
+  hcomp.toSchwartzMap hcd
+
+/-- Evaluating `dyadicWaveletAt k y`. -/
+theorem dyadicWaveletAt_apply (k : ℤ) (y x : V) :
+    dyadicWaveletAt k y x =
+      (((2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) : ℝ) : ℂ) *
+        dyadicWavelet V ((2 : ℝ) ^ k • (x - y)) :=
+  (rfl)
+
+/-- `dyadicWaveletAt k y` is supported in `closedBall y (2 ^ (-k))`. -/
+theorem tsupport_dyadicWaveletAt_subset_closedBall (k : ℤ) (y : V) :
+    tsupport (dyadicWaveletAt k y) ⊆ closedBall y ((2 : ℝ) ^ (-k)) := by
+  have hs : 0 < (2 : ℝ) ^ k := zpow_pos (by norm_num) k
+  refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
+  simp only [Function.mem_support, dyadicWaveletAt_apply, ne_eq, mul_eq_zero] at hx
+  push Not at hx
+  have hm := tsupport_dyadicWavelet_subset_closedBall (subset_tsupport _ hx.2)
+  rw [mem_closedBall, dist_zero_right, norm_smul, Real.norm_of_nonneg hs.le] at hm
+  rw [mem_closedBall, dist_eq_norm, zpow_neg]
+  rw [← one_div, le_div_iff₀' hs]; simpa [mul_comm] using hm
+
+/-- `dyadicWaveletAt k y` has compact support. -/
+theorem hasCompactSupport_dyadicWaveletAt (k : ℤ) (y : V) :
+    HasCompactSupport (dyadicWaveletAt k y) :=
+  (isCompact_closedBall y ((2 : ℝ) ^ (-k))).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_dyadicWaveletAt_subset_closedBall k y)
+
+/-- `dyadicWaveletAt k y` has mean zero. -/
+theorem integral_dyadicWaveletAt (k : ℤ) (y : V) : ∫ x : V, dyadicWaveletAt k y x = 0 := by
+  simp_rw [dyadicWaveletAt_apply]
+  rw [integral_const_mul,
+    integral_sub_right_eq_self (f := fun z ↦ dyadicWavelet V ((2 : ℝ) ^ k • z)),
+    Measure.integral_comp_smul_of_nonneg volume (dyadicWavelet V) ((2 : ℝ) ^ k)
+      (hR := by positivity),
+    integral_dyadicWavelet, smul_zero, mul_zero]
+
+/-- The `L¹` norm of `dyadicWaveletAt k y` equals `∫ ‖dyadicWavelet V‖`, independent of `k`
+and `y`. -/
+theorem integral_norm_dyadicWaveletAt (k : ℤ) (y : V) :
+    ∫ x : V, ‖dyadicWaveletAt k y x‖ = ∫ x : V, ‖dyadicWavelet V x‖ := by
+  have hs : 0 < (2 : ℝ) ^ k := zpow_pos (by norm_num) k
+  have hpow_pos : 0 < (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) := zpow_pos (by norm_num) _
+  have hfn : ∀ x, ‖dyadicWaveletAt k y x‖ =
+      (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) * ‖dyadicWavelet V ((2 : ℝ) ^ k • (x - y))‖ :=
+    fun x ↦ by
+      rw [dyadicWaveletAt_apply, norm_mul, Complex.norm_real, Real.norm_of_nonneg hpow_pos.le]
+  simp_rw [hfn]
+  rw [integral_const_mul,
+    integral_sub_right_eq_self (f := fun z ↦ ‖dyadicWavelet V ((2 : ℝ) ^ k • z)‖),
+    Measure.integral_comp_smul_of_nonneg volume (fun z ↦ ‖dyadicWavelet V z‖) ((2 : ℝ) ^ k)
+      (hR := hs.le),
+    smul_eq_mul, ← mul_assoc]
+  have hcancel : (2 : ℝ) ^ (k * (Module.finrank ℝ V : ℤ)) *
+      (((2 : ℝ) ^ k) ^ Module.finrank ℝ V)⁻¹ = 1 := by
+    rw [← zpow_natCast ((2 : ℝ) ^ k), ← zpow_mul, mul_inv_cancel₀ hpow_pos.ne']
+  rw [hcancel, one_mul]
+
 end TauCeti
