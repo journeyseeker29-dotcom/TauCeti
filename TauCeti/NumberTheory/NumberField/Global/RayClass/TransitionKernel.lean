@@ -189,14 +189,26 @@ private theorem finitePart_ofIdeal_mul (hfin : 𝔫.finitePart = I * 𝔪.finite
   rw [Modulus.mul_finitePart, hfin]
   rfl
 
+/-- The units modulo `I` as residue units of `ofIdeal I hI`. -/
+private noncomputable def unitsOfIdeal (hI : I ≠ ⊥) :
+    (𝓞 K ⧸ I)ˣ ≃* (𝓞 K ⧸ (Modulus.ofIdeal I hI).finitePart)ˣ :=
+  Units.mapEquiv (Ideal.quotEquivOfEq (Modulus.ofIdeal_finitePart I hI).symm).toMulEquiv
+
+private theorem coe_unitsOfIdeal_symm (hI : I ≠ ⊥)
+    (a : (𝓞 K ⧸ (Modulus.ofIdeal I hI).finitePart)ˣ) :
+    ((unitsOfIdeal (I := I) hI).symm a : 𝓞 K ⧸ I) =
+      Ideal.quotEquivOfEq (Modulus.ofIdeal_finitePart I hI) a :=
+  rfl
+
 /-- The residue unit of `𝔫` that reduces to `u` modulo `I` and to one modulo `𝔪.finitePart`, for
 `𝔫.finitePart = I * 𝔪.finitePart` with coprime factors: the extension by one of
 `IsCoprime.extendResidueUnit`, transported along the equality of finite parts. -/
 private noncomputable def extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) : (𝓞 K ⧸ I)ˣ →* (𝓞 K ⧸ 𝔫.finitePart)ˣ :=
   (unitsCongrEq (finitePart_ofIdeal_mul hfin)).toMonoidHom.comp
-    (IsCoprime.extendResidueUnit (𝔮 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin))
-      (𝔣 := 𝔪) ((Modulus.ofIdeal_finitePart I _).symm ▸ hcop))
+    ((IsCoprime.extendResidueUnit (𝔮 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin))
+      (𝔣 := 𝔪) ((Modulus.ofIdeal_finitePart I _).symm ▸ hcop)).comp
+      (unitsOfIdeal (ne_bot_of_finitePart_eq_mul hfin)).toMonoidHom)
 
 private theorem finiteUnitsMap_unitsCongrEq {𝔞 𝔟 𝔠 : Modulus K}
     (h : 𝔞.finitePart = 𝔟.finitePart) (ha : 𝔠.finitePart ∣ 𝔞.finitePart)
@@ -215,25 +227,29 @@ private theorem map_factor_unitsCongrEq {𝔞 : Modulus K} (hfin : 𝔫.finitePa
       finiteUnitsMap hI a := by
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔞.finitePart)
   refine Units.ext ?_
-  rw [Units.coe_map, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx, Ideal.quotEquivOfEq_mk,
-    Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk]
+  simp only [Units.coe_map, coe_finiteUnitsMap, coe_unitsCongrEq, ← hx,
+    Ideal.quotEquivOfEq_mk, RingHom.coe_coe, Ideal.Quotient.factor_mk]
 
 private theorem finiteUnitsMap_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
     finiteUnitsMap (Dvd.intro_left I hfin.symm) (extendResidueUnitOfEq hfin hcop u) = 1 := by
-  rw [extendResidueUnitOfEq, MonoidHom.comp_apply, finiteUnitsMap_unitsCongrEq _ _
+  simp only [extendResidueUnitOfEq, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [finiteUnitsMap_unitsCongrEq _ _
     (Modulus.dvd_iff.mp
-      ((Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)).dvd_mul_left 𝔪)).1]
-  exact IsCoprime.finiteUnitsMap_extendResidueUnit_right hcop u
+      (𝔪.dvd_mul_left (Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)))).1]
+  exact IsCoprime.finiteUnitsMap_extendResidueUnit_right _ _
 
 private theorem map_factor_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
     Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom
         (extendResidueUnitOfEq hfin hcop u) = u := by
-  rw [extendResidueUnitOfEq, MonoidHom.comp_apply, map_factor_unitsCongrEq hfin _
+  simp only [extendResidueUnitOfEq, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [map_factor_unitsCongrEq hfin _
       (Ideal.dvd_iff_le.mpr ((finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin).trans_le
         (hfin.trans_le Ideal.mul_le_left)))]
-  exact IsCoprime.finiteUnitsMap_extendResidueUnit_left hcop u
+  refine Units.ext ?_
+  rw [IsCoprime.finiteUnitsMap_extendResidueUnit_left]
+  rfl
 
 /-- A residue unit of `𝔫` is determined by its reductions modulo `I` and modulo
 `𝔪.finitePart`. -/
@@ -242,18 +258,20 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
     (ha : finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1) :
     a = extendResidueUnitOfEq hfin hcop
       (Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a) := by
-  rw [extendResidueUnitOfEq, MonoidHom.comp_apply]
+  simp only [extendResidueUnitOfEq, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   refine (unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm.injective ?_
   set b := (unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a
   have hab : unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin) b = a :=
     MulEquiv.apply_symm_apply _ _
-  rw [MulEquiv.symm_apply_apply, IsCoprime.eq_extendResidueUnit_iff]
+  rw [MulEquiv.symm_apply_apply, MulEquiv.apply_symm_apply, IsCoprime.eq_extendResidueUnit_iff]
   refine ⟨?_, ?_⟩
   · have h1 := map_factor_unitsCongrEq (𝔞 := 𝔫) (I := I) hfin
       (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin).symm
       (Ideal.dvd_iff_le.mpr (hfin.trans_le Ideal.mul_le_left)) b
     rw [hab] at h1
-    exact h1.symm
+    refine Units.ext ?_
+    rw [← h1]
+    rfl
   · have h2 := finiteUnitsMap_unitsCongrEq (𝔠 := 𝔪)
       (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin).symm (Dvd.intro_left I hfin.symm)
       (Modulus.dvd_iff.mp
