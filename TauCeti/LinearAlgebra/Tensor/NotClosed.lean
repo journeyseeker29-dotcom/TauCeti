@@ -68,7 +68,7 @@ private theorem exists_sum_range_eq_limitCoeff {F : Type*} [Field F] {t : F} (ht
   refine ⟨u, v, fun a b c ↦ ?_⟩
   rw [sum_range_succ', sum_range_succ']
   rcases a with _ | _ | a <;> rcases b with _ | _ | b <;> rcases c with _ | _ | c <;>
-    simp [u, v, limitCoeff, ht]
+    simp [u, v, limitCoeff, ht] <;> grind
 
 /-- Over a nontrivial commutative semiring and for `r ≥ 2`, the `r × r × r` array
 `limitCoeff 0 r` is not a sum of `r` products. -/
@@ -86,16 +86,17 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
   let D : Matrix (Fin r) (Fin r) F := .of fun i k ↦ A (if (k : ℕ) = 1 then z else k) i * B k i
   have hCD : C * D = 1 := by
     ext c k
-    rw [mul_apply, one_apply]
-    simp only [D, of_apply, mul_comm (C c _), h, limitCoeff, Fin.ext_iff]
-    split_ifs <;> simp_all [z] <;> omega
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    simp only [D, of_apply, mul_comm (C c _) (A _ _ * B _ _), h, limitCoeff, Fin.ext_iff, z]
+    grind
   have hinj {x y : Fin r → F} (hxy : C *ᵥ x = C *ᵥ y) : x = y := by
     simpa [mulVec_mulVec, mul_eq_one_comm.1 hCD] using congrArg (D *ᵥ ·) hxy
   have h₁₁ : (fun i ↦ A o i * B o i) = 0 := hinj <| by
     rw [hmul, mulVec_zero]
-    exact funext fun c ↦ by simp [limitCoeff, o]; omega
+    exact funext fun c ↦ by simp only [limitCoeff, o, Pi.zero_apply]; grind
   have h₁₀ : (fun i ↦ A o i * B z i) = fun i ↦ A z i * B o i := hinj <| by
-    simp [hmul, limitCoeff, o, z]
+    rw [hmul, hmul]
+    exact funext fun c ↦ by simp only [limitCoeff, o, z]; grind
   -- Hence `1` is a sum of nilpotents.
   have h1 : (1 : F) = ∑ i, A z i * B o i * C o i := by simp [h, limitCoeff, o, z]
   refine not_isNilpotent_one (R := F) ?_
@@ -127,9 +128,9 @@ theorem not_isClosed_setOf_isRankLE_of_ne [∀ p, NeZero (n p)] {p₀ p₁ p₂ 
     obtain ⟨u, v, huv⟩ := exists_sum_range_eq_limitCoeff ht hr
     refine isRankLE_iff.2 ⟨fun p y i ↦ if p ∈ O then if (y : ℕ) = 0 then 1 else 0
       else if p = p₂ then v y i else u y i, funext fun x ↦ ?_⟩
-    simp only [hprod, prod_ite_mem, inter_self, prod_boole, ← sum_mul]
-    simp [S, O, h₀₂, h₁₂, ← huv, Fin.sum_univ_eq_sum_range fun i ↦
-      u (x p₀) i * u (x p₁) i * v (x p₂) i]
+    have hO : p₀ ∉ O ∧ p₁ ∉ O ∧ p₂ ∉ O := by simp [O]
+    simp only [hprod, prod_ite_of_true (s := O) (p := (· ∈ O)) fun _ hp ↦ hp, prod_boole, ← sum_mul]
+    simp [S, hO, h₀₂, h₁₂, ← huv, ← Fin.sum_univ_eq_sum_range]
   have hlim : Tendsto S (𝓝[≠] 0) (𝓝 (S 0)) := tendsto_pi_nhds.2 fun x ↦ by
     dsimp only [S, limitCoeff]
     split_ifs
@@ -140,22 +141,20 @@ theorem not_isClosed_setOf_isRankLE_of_ne [∀ p, NeZero (n p)] {p₀ p₁ p₂ 
   refine not_forall_sum_eq_limitCoeff hr
     (fun a i ↦ A p₀ (a.castLE h₀) i * ∏ p ∈ O, A p 0 i) (fun b i ↦ A p₁ (b.castLE h₁) i)
     (fun c i ↦ A p₂ (c.castLE h₂) i) fun a b c ↦ ?_
-  let x (p : ι) : Fin (n p) := Fin.ofNat (n p)
-    (if p = p₀ then a else if p = p₁ then b else if p = p₂ then c else 0)
-  have hx₀ : x p₀ = a.castLE h₀ := Fin.ext (by simp [x, Nat.mod_eq_of_lt (a.2.trans_le h₀)])
-  have hx₁ : x p₁ = b.castLE h₁ :=
-    Fin.ext (by simp [x, h₀₁.symm, Nat.mod_eq_of_lt (b.2.trans_le h₁)])
-  have hx₂ : x p₂ = c.castLE h₂ :=
-    Fin.ext (by simp [x, h₀₂.symm, h₁₂.symm, Nat.mod_eq_of_lt (c.2.trans_le h₂)])
-  have hxO : ∀ p ∈ O, x p = 0 := fun p hp ↦ by
-    simp only [O, mem_sdiff, mem_univ, true_and, mem_insert, mem_singleton, not_or] at hp
-    simp [x, hp]
+  let x : ∀ p, Fin (n p) := Function.update (Function.update (Function.update 0 p₂ (c.castLE h₂))
+    p₁ (b.castLE h₁)) p₀ (a.castLE h₀)
+  have hxO (p : ι) (hp : p ∈ O) : x p = 0 := by
+    have : p ≠ p₀ ∧ p ≠ p₁ ∧ p ≠ p₂ := by simpa [O] using hp
+    simp [x, this]
+  have hAO (i : Fin r) : ∏ p ∈ O, A p (x p) i = ∏ p ∈ O, A p 0 i :=
+    prod_congr rfl fun p hp ↦ by rw [hxO p hp]
   have hAx := congrFun hA x
-  simp only [hprod, S, hx₀, hx₁, hx₂] at hAx
+  simp only [hprod, hAO, S] at hAx
   rw [ite_eq_left fun p hp ↦ by simp [hxO p hp]] at hAx
-  refine .trans (sum_congr rfl fun i _ ↦ ?_) hAx.symm
-  rw [prod_congr rfl fun p hp ↦ by rw [hxO p hp]]
-  ring
+  simp only [x, Function.update_self, Function.update_of_ne h₀₁.symm,
+    Function.update_of_ne h₀₂.symm, Function.update_of_ne h₁₂.symm, Fin.val_castLE] at hAx
+  rw [hAx]
+  exact sum_congr rfl fun i _ ↦ by ring
 
 /-- **Rank `r ≥ 2` is not closed**: over a field with a topology in which `0` is not isolated, with
 at least three parties, all of dimension at least `r ≥ 2`, the tensors of rank at most `r` do not
