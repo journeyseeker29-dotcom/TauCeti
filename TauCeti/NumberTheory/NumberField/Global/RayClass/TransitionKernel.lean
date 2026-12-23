@@ -294,14 +294,16 @@ private theorem finiteUnitsMap_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I
 private theorem reduceMod_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
     reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) (extendResidueUnitOfEq hfin hcop u) = u := by
-  rw [extendResidueUnitOfEq_apply,
-    reduceMod_unitsCongrEq (finitePart_ofIdeal_mul hfin) _ (finitePart_ofIdeal_mul_le hfin),
-    reduceMod_eq_finiteUnitsMap (𝔞 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)) _
-      (dvd_ofIdeal_mul_left hfin),
-    IsCoprime.finiteUnitsMap_extendResidueUnit_left]
+  rw [extendResidueUnitOfEq_apply]
+  refine (reduceMod_unitsCongrEq (finitePart_ofIdeal_mul hfin) _
+    (finitePart_ofIdeal_mul_le hfin) _).trans ?_
+  refine (reduceMod_eq_finiteUnitsMap
+    (𝔞 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)) _
+    (dvd_ofIdeal_mul_left hfin) _).trans ?_
+  refine (IsCoprime.finiteUnitsMap_extendResidueUnit_left _ _).trans ?_
   refine Units.ext ?_
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (u : 𝓞 K ⧸ I)
-  rw [coe_reduceMod, Ideal.Quotient.factor_mk, coe_unitsOfIdeal, ← hx, Ideal.quotEquivOfEq_mk]
+  rw [coe_unitsOfIdeal, ← hx, Ideal.quotEquivOfEq_mk]
 
 /-- A residue unit of `𝔫` is determined by its reductions modulo `I` and modulo
 `𝔪.finitePart`. -/
@@ -322,9 +324,10 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
         (hfin.trans_le Ideal.mul_le_left) (finitePart_ofIdeal_mul_le hfin)
         ((unitsCongrEq (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin)).symm a)
       rw [hb] at h1
-      rw [← reduceMod_eq_finiteUnitsMap
+      refine (reduceMod_eq_finiteUnitsMap
         (𝔞 := Modulus.ofIdeal I (ne_bot_of_finitePart_eq_mul hfin)) _
-        (dvd_ofIdeal_mul_left hfin), ← h1]
+        (dvd_ofIdeal_mul_left hfin) _).symm.trans ?_
+      refine h1.symm.trans ?_
       refine Units.ext ?_
       obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective
         (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a : 𝓞 K ⧸ I)
