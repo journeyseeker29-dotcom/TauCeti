@@ -10,17 +10,18 @@ public import TauCeti.Analysis.PDE.Kato.Operator
 /-!
 # Adjoint identity and shifted coercivity for `katoForm`
 
-This file proves nonnegativity of `Re J_A(u, u)`, the adjoint identity
-`J_{Aᴴ}(v, u) = star (J_A(u, v))`, and shifted coercivity on `ComplexW12 volume ⊤` for
-`TauCeti.PDE.IsUniformlyEllipticComplex.katoForm`.
+This file proves the integral formula `J_A(u, v) = ∫ ⟪A(x) ∇u(x), ∇v(x)⟫_ℂ dx`, nonnegativity
+of `Re J_A(u, u)` and the shifted lower bound `min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²` on
+`ComplexW12 volume ⊤` for `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm` (README §12.1 of the
+`RealVariableHarmonicAnalysis` roadmap). For `0 < s` this is coercivity of `J_A + s⟨·,·⟩`;
+for `s ≤ 0` it is only a diagonal lower bound with a nonpositive constant.
 
 ## Main results
 
+* `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_eq_integral`: integral formula.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.re_katoForm_nonneg`: `0 ≤ (hA.katoForm u u).re`.
-* `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_conjTranspose`:
-  `hA.conjTranspose.katoForm v u = star (hA.katoForm u v)`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.min_mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq`:
-  shifted coercivity `min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²`.
+  shifted lower bound `min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²` (coercivity when `0 < s`).
 -/
 
 public section
@@ -33,21 +34,27 @@ namespace TauCeti.PDE.IsUniformlyEllipticComplex
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {A : EuclideanSpace ℝ ι → Matrix ι ι ℂ} {lam Lam : ℝ}
 
+/-- Integral formula `J_A(u, v) = ∫ ⟪A(x) ∇u(x), ∇v(x)⟫_ℂ dx`. -/
+theorem katoForm_eq_integral (hA : IsUniformlyEllipticComplex A lam Lam)
+    (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
+    hA.katoForm u v =
+      ∫ x, ⟪Matrix.toEuclideanLin (A x) (ComplexW12.gradient u x),
+        ComplexW12.gradient v x⟫_ℂ ∂wholeSpaceMeasure ι := by
+  rw [katoForm_apply, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hA.mulLpL_apply_ae (ComplexW12.gradient u)] with x hx
+  rw [hx]
+
 /-- Nonnegativity of `Re J_A(u, u)`. -/
 theorem re_katoForm_nonneg (hA : IsUniformlyEllipticComplex A lam Lam)
     (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     0 ≤ (hA.katoForm u u).re :=
   le_trans (mul_nonneg hA.lam_pos.le (sq_nonneg _)) (hA.mul_norm_gradient_sq_le_re_katoForm u)
 
-/-- Adjoint form identity: `J_{Aᴴ}(v, u) = star (J_A(u, v))`. -/
-theorem katoForm_conjTranspose (hA : IsUniformlyEllipticComplex A lam Lam)
-    (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
-    hA.conjTranspose.katoForm v u = star (hA.katoForm u v) := by
-  rw [katoForm_apply, katoForm_apply, ← inner_conj_symm, hA.inner_mulLpL]
-  simp only [Complex.star_def]
-
-/-- Shifted coercivity of `J_A` for any shift `s : ℝ`:
-`min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²`. -/
+/-- Shifted diagonal lower bound for `J_A`, for every shift `s : ℝ`:
+`min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²`. When `0 < s` the constant `min λ s` is positive and
+this is coercivity of `J_A + s⟨·,·⟩` on `ComplexW12 volume ⊤`; when `s ≤ 0` it is only a lower
+bound on the diagonal, not coercivity. -/
 theorem min_mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq
     (hA : IsUniformlyEllipticComplex A lam Lam)
     (s : ℝ) (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
