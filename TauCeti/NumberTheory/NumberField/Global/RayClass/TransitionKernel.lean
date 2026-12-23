@@ -358,7 +358,9 @@ theorem idealClass_eq_coprimeResidueRayClass
     (finiteUnitsMap_eq_one_iff_sub_one_mem _ hunit.unit_spec).mpr hα
   have hu' : Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom
       hunit.unit = u :=
-    Units.ext (by rw [Units.coe_map, hunit.unit_spec]; exact (Ideal.Quotient.factor_mk _ α).trans hu)
+    Units.ext (by
+      rw [Units.coe_map, hunit.unit_spec]
+      exact (Ideal.Quotient.factor_mk _ α).trans hu)
   rw [idealClass_eq_residueRayClass hJ hpos hunit.unit_spec.symm,
     ← coprimeResidueRayClass_map_factor hfin hcop ha, hu']
 
