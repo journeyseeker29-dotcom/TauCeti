@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
-import TauCeti.MeasureTheory.Integral.Prod.OffDiag
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -20,9 +20,9 @@ Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalize
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
 `HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
-`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`. If `μ` is s-finite and
-finite on compact sets, transposes, sums and differences of forms with kernels continuous off the
-diagonal have the transposed kernel, the sum and the difference of the kernels.
+`f`, `g` with disjoint supports. Multiplication by a function has kernel `0`. If `μ` is finite on
+compact sets, transposes, sums and differences of forms with kernels continuous off the diagonal
+have the transposed kernel, the sum and the difference of the kernels.
 
 ## References
 
@@ -266,7 +266,20 @@ theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
 theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
   ⟨fun h ↦ by simpa using h.neg, neg⟩
 
-variable [OpensMeasurableSpace (V × V)] [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+omit [MeasurableSpace V] in
+/-- The integrand in `HasOffDiagKernel` is jointly continuous if the kernel is continuous off the
+diagonal: it vanishes near the diagonal because the supports of `f` and `g` are disjoint. -/
+private theorem continuous_kernel_mul_mul
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) {f g : 𝓢(V, ℂ)}
+    (hdisj : Disjoint (tsupport f) (tsupport g)) :
+    Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) := by
+  have h := ((f.continuous.comp continuous_snd).mul
+    (g.continuous.comp continuous_fst)).smul_of_continuousOn_of_tsupport_subset
+      ((tsupport_snd_smul_fst_subset f g).trans
+        (prod_subset_compl_diagonal_iff_disjoint.2 hdisj.symm)) hK
+  exact h.congr fun p ↦ (mul_assoc _ _ _).symm
+
+variable [OpensMeasurableSpace V] [IsFiniteMeasureOnCompacts μ]
 
 /-- If `B` has off-diagonal kernel `K` and `K` is continuous off the diagonal, the transpose
 `B.flip` has off-diagonal kernel `(x, y) ↦ K y x`. -/
@@ -275,8 +288,10 @@ theorem flip (h : HasOffDiagKernel B K μ)
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  rw [integral_integral_swap ((μ.prod μ).integrable_kernel_mul_mul_of_continuousOn_of_disjoint hK
-    g.continuous f.continuous hg hf hdisj.symm)]
+  rw [integral_integral_swap_of_hasCompactSupport (continuous_kernel_mul_mul hK hdisj.symm)
+    (.intro (hf.isCompact.prod hg.isCompact) fun p hp ↦ by_contra fun h ↦
+      hp ⟨subset_tsupport _ (right_ne_zero_of_mul h),
+        subset_tsupport _ (right_ne_zero_of_mul (left_ne_zero_of_mul h))⟩)]
   exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
 /-- If `K` is continuous off the diagonal, the transpose `B.flip` has off-diagonal kernel
@@ -298,10 +313,21 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  have hint {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :=
-    (μ.prod μ).integrable_kernel_mul_mul_of_continuousOn_of_disjoint hK f.continuous g.continuous
-      hf hg hdisj
-  simpa only [Pi.add_apply, add_mul] using (integral_integral_add (hint hK₁) (hint hK₂)).symm
+  -- Both integrals of each summand are integrals of continuous compactly supported functions.
+  have hint {K : V → V → ℂ} (hK : ContinuousOn (Function.uncurry K) {p | p.1 ≠ p.2}) :
+      (∀ x, Integrable (fun y ↦ K x y * f y * g x) μ) ∧
+        Integrable (fun x ↦ ∫ y, K x y * f y * g x ∂μ) μ := by
+    have hc := continuous_kernel_mul_mul hK hdisj
+    have hy (x y : V) (h : y ∉ tsupport f) : K x y * f y * g x = 0 := by
+      simp [image_eq_zero_of_notMem_tsupport h]
+    refine ⟨fun x ↦ (hc.comp (.prodMk_right x)).integrable_of_hasCompactSupport (.intro hf (hy x)),
+      Continuous.integrable_of_hasCompactSupport ?_ (.intro hg fun x h ↦ by
+        simp [image_eq_zero_of_notMem_tsupport h])⟩
+    exact continuousOn_univ.1
+      (continuousOn_integral_of_compact_support hf hc.continuousOn fun x y _ ↦ hy x y)
+  rw [← integral_add (hint hK₁).2 (hint hK₂).2]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simpa only [Pi.add_apply, add_mul] using (integral_add ((hint hK₁).1 x) ((hint hK₂).1 x)).symm
 
 /-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
 `B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
