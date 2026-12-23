@@ -29,7 +29,8 @@ as the Riesz–Thorin theorem, be applied to real ones.
   the real and imaginary parts of a real function read as a complex one.
 * The extension has norm at most `2 ‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le`). On
   `L²` it has norm at most `‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le_of_two`), since
-  `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`.
+  `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`
+  (`ContinuousLinearMap.norm_ofRealCLM_compLpL_add_I_smul_sq`).
 
 Reading a real function as a complex one preserves every `Lᵖ` norm
 (`TauCeti.eLpNorm_ofRealCLM_comp`).
@@ -202,7 +203,7 @@ section Two
 variable {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
 
 /-- For real `A, B ∈ L²`, `‖A + i B‖₂² = ‖A‖₂² + ‖B‖₂²`. -/
-private theorem norm_ofRealCLM_compLpL_add_I_smul_sq (A B : Lp (EuclideanSpace ℝ κ) 2 ν) :
+theorem norm_ofRealCLM_compLpL_add_I_smul_sq (A B : Lp (EuclideanSpace ℝ κ) 2 ν) :
     ‖ofRealCLM.compLpL 2 ν A + Complex.I • ofRealCLM.compLpL 2 ν B‖ ^ 2 =
       ‖A‖ ^ 2 + ‖B‖ ^ 2 := by
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq,
