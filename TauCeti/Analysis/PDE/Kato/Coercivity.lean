@@ -18,7 +18,6 @@ for `s ≤ 0` it is only a diagonal lower bound with a nonpositive constant.
 
 ## Main results
 
-* `TauCeti.PDE.IsUniformlyEllipticComplex.katoForm_eq_integral`: integral formula.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.re_katoForm_nonneg`: `0 ≤ (hA.katoForm u u).re`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.min_mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq`:
   shifted lower bound `min λ s * ‖u‖² ≤ Re J_A(u, u) + s ‖u‖₂²` (coercivity when `0 < s`).
@@ -34,19 +33,8 @@ namespace TauCeti.PDE.IsUniformlyEllipticComplex
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {A : EuclideanSpace ℝ ι → Matrix ι ι ℂ} {lam Lam : ℝ}
 
-/-- Integral formula `J_A(u, v) = ∫ ⟪A(x) ∇u(x), ∇v(x)⟫_ℂ dx`. -/
-theorem katoForm_eq_integral (hA : IsUniformlyEllipticComplex A lam Lam)
-    (u v : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
-    hA.katoForm u v =
-      ∫ x, ⟪Matrix.toEuclideanLin (A x) (ComplexW12.gradient u x),
-        ComplexW12.gradient v x⟫_ℂ ∂wholeSpaceMeasure ι := by
-  rw [katoForm_apply, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [hA.mulLpL_apply_ae (ComplexW12.gradient u)] with x hx
-  rw [hx]
-
 /-- Nonnegativity of `Re J_A(u, u)`. -/
-theorem re_katoForm_nonneg (hA : IsUniformlyEllipticComplex A lam Lam)
+theorem re_katoForm_nonneg (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     0 ≤ (hA.katoForm u u).re :=
   le_trans (mul_nonneg hA.lam_pos.le (sq_nonneg _)) (hA.mul_norm_gradient_sq_le_re_katoForm u)
@@ -56,7 +44,7 @@ theorem re_katoForm_nonneg (hA : IsUniformlyEllipticComplex A lam Lam)
 this is coercivity of `J_A + s⟨·,·⟩` on `ComplexW12 volume ⊤`; when `s ≤ 0` it is only a lower
 bound on the diagonal, not coercivity. -/
 theorem min_mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq
-    (hA : IsUniformlyEllipticComplex A lam Lam)
+    (hA : IsUniformlyEllipticComplex volume A lam Lam)
     (s : ℝ) (u : ComplexW12 (volume : Measure (EuclideanSpace ℝ ι)) ⊤) :
     min lam s * ‖u‖ ^ 2 ≤ (hA.katoForm u u).re + s * ‖ComplexW12.value u‖ ^ 2 := by
   rw [ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, mul_add]
