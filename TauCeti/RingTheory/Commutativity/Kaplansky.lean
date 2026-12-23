@@ -65,7 +65,7 @@ theorem mul_comm_of_pow_mem_center {D : Type*} [DivisionRing D]
   have hx' : x' ∉ Set.range (algebraMap (Subring.center D) L) := by
     rintro ⟨c, hc⟩
     have hcx : (c : D) = x := congrArg Subtype.val hc
-    exact hx (hcx ▸ c.2)
+    exact hx (hcx ▸ c.property)
   have hpow (y : L) : ∃ n, 0 < n ∧ y ^ n ∈ Set.range (algebraMap (Subring.center D) L) := by
     obtain ⟨n, hn, hy⟩ := h y
     exact ⟨n, hn, ⟨(y : D) ^ n, hy⟩, Subtype.ext (SubmonoidClass.coe_pow y n).symm⟩
@@ -83,9 +83,9 @@ theorem mul_comm_of_pow_mem_center {D : Type*} [DivisionRing D]
   obtain ⟨n, hn, hyn⟩ := h y
   let c : L := algebraMap (Subring.center D) L ⟨y ^ n, hyn⟩
   have hc : c ≠ 0 := fun hc ↦ pow_ne_zero n hy (congrArg Subtype.val hc)
-  have hfin : IsOfFinOrder (y ^ n) := L.val.toMonoidHom.isOfFinOrder
-    ((hL.isAlgebraic c).isIntegral.isOfFinOrder hc)
-  obtain ⟨m, hm, hym⟩ := (hfin.of_pow (Nat.ne_of_gt hn)).exists_pow_eq_one
+  have hfin : IsOfFinOrder c := (hL.isAlgebraic c).isIntegral.isOfFinOrder hc
+  have hyfin : IsOfFinOrder (y ^ n) := L.val.toMonoidHom.isOfFinOrder hfin
+  obtain ⟨m, hm, hym⟩ := (hyfin.of_pow (Nat.ne_of_gt hn)).exists_pow_eq_one
   exact ⟨m + 1, by omega, by rw [pow_succ, hym, one_mul]⟩
 
 end TauCeti
