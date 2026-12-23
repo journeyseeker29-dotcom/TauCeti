@@ -247,7 +247,6 @@ theorem dividend_fun_inter [DecidableEq ι] (v : Finset ι → ℝ) (U S : Finse
     dividend (fun T ↦ v (T ∩ U)) S = if S ⊆ U then dividend v S else 0 := by
   have h : (fun S ↦ if S ⊆ U then dividend v S else 0) = dividend (fun T ↦ v (T ∩ U)) :=
     eq_dividend_iff_sum_powerset_eq.mpr fun T ↦ by
-      beta_reduce
       rw [← sum_filter, ← sum_powerset_dividend v (T ∩ U)]
       exact sum_congr (by ext R; simp [subset_inter_iff]) fun _ _ ↦ rfl
   exact (congrFun h S).symm
