@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -48,37 +49,11 @@ variable {K : Type*} [Field K] [CharZero K]
 private theorem discr_jacobi_succ {α β : K} {n : ℕ}
     (h : (ascPochhammer K (n + 1)).smeval ((n + 1 : ℕ) + α + β + 1) ≠ 0)
     (h' : (ascPochhammer K n).smeval (n + (α + 1) + (β + 1) + 1) ≠ 0) :
-    (n ! : K) ^ 2 * (2 * (n + 1)) ^ n * (jacobi α β (n + 1)).discr =
-      (n + 1) * ((n + α + β + 2) / 2) ^ n * ((ascPochhammer K n).smeval (α + 2) *
+    (n ! : K) ^ 2 * (2 ^ (2 * n) * (n + 1) ^ n) * (jacobi α β (n + 1)).discr =
+      (n + 1) * (n + α + β + 2) ^ n * ((ascPochhammer K n).smeval (α + 2) *
         (ascPochhammer K n).smeval (β + 2)) * (jacobi (α + 1) (β + 1) n).discr := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp [discr_of_degree_eq_one (degree_jacobi α β 1 h), ← C_1, -map_one]
-  have hg := natDegree_jacobi α β (n + 1) h
-  have hf := natDegree_jacobi (α + 1) (β + 1) n h'
-  have hder : derivative (jacobi α β (n + 1)) =
-      C ((n + α + β + 2) / 2) * jacobi (α + 1) (β + 1) n := by
-    rw [derivative_jacobi, Algebra.smul_def, ← mul_assoc, algebraMap_apply, ← C_mul]
-    simp [div_eq_inv_mul]
-  -- The leading coefficients, and the resultants of the two polynomials with their derivatives.
-  have hlc := congrArg (coeff · n) hder
-  have hA := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hg.symm ▸ Nat.succ_pos n))
-  have hB := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hf.symm ▸ hn))
-  rw [hg, Nat.triangle_succ, Nat.add_sub_cancel, hder, resultant_C_mul_right, leadingCoeff, hg,
-    pow_add] at hA
-  rw [hf, leadingCoeff, hf] at hB
-  -- The raising relation computes the resultant of `Pₙ₊₁^{(α,β)}` and `Pₙ^{(α+1,β+1)}`.
-  have hr := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
-  rw [eq_sub_iff_add_eq, nsmul_eq_mul, ← C_eq_natCast, mul_comm _ (jacobi (α + 1) _ n), ← C_1] at hr
-  have hR := resultant_C_mul_left (jacobi α β (n + 1)) (jacobi (α + 1) (β + 1) n) (n + 1) n
-    ((2 * (n + 1) : ℕ) : K)
-  have hq : (C (β + 1) * (X - C 1) + C (α + 1) * (X + C 1)).natDegree ≤ 1 := by compute_degree
-  have hX : ((X - C 1) * (X + C 1) : K[X]).natDegree ≤ 1 + 1 := by compute_degree
-  rw [← hr, resultant_add_mul_left _ _ _ _ _ (by omega) hf.le,
-    show n + 1 = 1 + 1 + (n - 1) by omega, resultant_mul_left_of_natDegree_le hX
-      ((natDegree_derivative_le _).trans_eq (by rw [hf])) hf.le,
-    resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (natDegree_X_add_C _).le hf.le,
-    resultant_X_sub_C_left _ _ _ hf.le, resultant_X_add_C_left _ _ _ hf.le, resultant_comm, hB,
-    mul_comm (n - 1), (Nat.even_mul_pred_self n).neg_one_pow, one_mul] at hR
   have hev : (n ! : K) ^ 2 * ((jacobi (α + 1) (β + 1) n).eval 1 *
       (jacobi (α + 1) (β + 1) n).eval (-1)) = (-1) ^ n *
         ((ascPochhammer K n).smeval (α + 2) * (ascPochhammer K n).smeval (β + 2)) := by
@@ -87,6 +62,35 @@ private theorem discr_jacobi_succ {α β : K} {n : ℕ}
       Rat.smul_def, Rat.smul_def]
     push_cast
     field_simp
+  have hder : C 2 * derivative (jacobi α β (n + 1)) =
+      C (n + α + β + 2) * jacobi (α + 1) (β + 1) n := by
+    rw [derivative_jacobi, Algebra.smul_def, ← mul_assoc, algebraMap_apply, ← C_mul]
+    simp
+  have hr := X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one α β n
+  have hg := natDegree_jacobi α β (n + 1) h
+  have hf := natDegree_jacobi (α + 1) (β + 1) n h'
+  have hlg := coeff_jacobi_self_ne_zero h
+  generalize jacobi α β (n + 1) = g, jacobi (α + 1) (β + 1) n = f at *
+  -- The leading coefficients, and the resultants of `f` and `g` with their derivatives.
+  have hlc := congrArg (fun p ↦ p.coeff n) hder
+  simp only [coeff_C_mul, coeff_derivative] at hlc
+  have hB := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hf.symm ▸ hn))
+  have hG := resultant_deriv (natDegree_pos_iff_degree_pos.1 (hg.symm ▸ Nat.succ_pos n))
+  have hA := resultant_C_mul_right g (derivative g) (n + 1) n 2
+  rw [hf, leadingCoeff, hf] at hB
+  rw [hg, Nat.triangle_succ, Nat.add_sub_cancel, leadingCoeff, hg, pow_add] at hG
+  rw [hder, resultant_C_mul_right, hG] at hA
+  -- The raising relation computes the resultant of `f` and `g`.
+  rw [eq_sub_iff_add_eq, nsmul_eq_mul, ← C_eq_natCast, mul_comm _ f, ← C_1] at hr
+  have hR := resultant_C_mul_left g f (n + 1) n ((2 * (n + 1) : ℕ) : K)
+  have hq : (C (β + 1) * (X - C 1) + C (α + 1) * (X + C 1)).natDegree ≤ 1 := by compute_degree
+  have hX : ((X - C 1) * (X + C 1) : K[X]).natDegree ≤ 1 + 1 := by compute_degree
+  rw [← hr, resultant_add_mul_left _ _ _ _ _ (by omega) hf.le,
+    show n + 1 = 1 + 1 + (n - 1) by omega, resultant_mul_left_of_natDegree_le hX
+      ((natDegree_derivative_le _).trans_eq (by rw [hf])) hf.le,
+    resultant_mul_left_of_natDegree_le (natDegree_X_sub_C_le _) (natDegree_X_add_C _).le hf.le,
+    resultant_X_sub_C_left _ _ _ hf.le, resultant_X_add_C_left _ _ _ hf.le, resultant_comm, hB,
+    mul_comm (n - 1), (Nat.even_mul_pred_self n).neg_one_pow, one_mul] at hR
   trace_state
   sorry
 
@@ -141,15 +145,15 @@ public theorem discr_jacobi {α β : K} {n : ℕ}
         push_cast
         ring
     have h2 : (2 : K) ^ (-(n * (n - 1) : ℤ)) =
-        2 ^ n * (2 ^ n * 2 ^ (-((n + 1 : ℕ) * ((n + 1 : ℕ) - 1) : ℤ))) := by
-      simp only [← zpow_natCast, ← zpow_add₀ (two_ne_zero (α := K))]
+        2 ^ (2 * n) * 2 ^ (-((n + 1 : ℕ) * ((n + 1 : ℕ) - 1) : ℤ)) := by
+      rw [← zpow_natCast, ← zpow_add₀ two_ne_zero]
       congr 1
       push_cast
       ring
     have hfac : (n ! : K) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-    refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 hfac)
-      (pow_ne_zero n (mul_ne_zero two_ne_zero (Nat.cast_add_one_ne_zero n)))) ?_
-    rw [discr_jacobi_succ h h', ih h', h2, mul_pow, div_pow]
+    refine mul_left_cancel₀ (mul_ne_zero (pow_ne_zero 2 hfac) (mul_ne_zero
+      (pow_ne_zero (2 * n) two_ne_zero) (pow_ne_zero n (Nat.cast_add_one_ne_zero n)))) ?_
+    rw [discr_jacobi_succ h h', ih h', h2]
     simp only [prod_Icc_one_eq_prod_range, Nat.add_sub_cancel, mul_assoc ((_ : K) ^ (_ : ℤ)),
       prod_mul_distrib (f := fun i : ℕ ↦ ((i + 1 : ℕ) : K) ^ (_ : ℤ))]
     trace_state
