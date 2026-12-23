@@ -312,9 +312,10 @@ def complexificationEuclideanEquiv :
       Lp (EuclideanSpace ℂ κ) 2 μ where
   toLinearEquiv :=
     { toLinearMap := ofEuclideanComplexificationₗ
-      invFun F := toLp 2 ⟨EuclideanSpace.reCLM.compLp F, EuclideanSpace.imCLM.compLp F⟩
-      left_inv := toLp_compLp_ofEuclideanComplexificationₗ
-      right_inv := ofEuclideanComplexificationₗ_toLp_compLp }
+      invFun F := toLp 2
+        ⟨(EuclideanSpace.reCLM (ι := κ)).compLp F, (EuclideanSpace.imCLM (ι := κ)).compLp F⟩
+      left_inv z := toLp_compLp_ofEuclideanComplexificationₗ z
+      right_inv F := ofEuclideanComplexificationₗ_toLp_compLp F }
   norm_map' := norm_ofEuclideanComplexificationₗ
 
 /-- `MeasureTheory.Lp.complexificationEuclideanEquiv` sends `f + i g` to `f + i g`. -/
