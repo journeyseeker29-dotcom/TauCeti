@@ -423,4 +423,54 @@ theorem IsMuckenhouptA1.isMuckenhouptAp (hp : 1 < p) (hw : μ.IsMuckenhouptA1 w)
   ⟨hp, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
     (muckenhouptApConst_le_muckenhouptA1Const hp hw).trans_lt hw.const_lt_top⟩
 
+
+/-- **Duality for the `A_p` constant:** for `1 < p` and `p' = p / (p - 1)`,
+`[w^{-(p - 1)⁻¹}]_{A_{p'}} = [w]_{A_p}^{(p - 1)⁻¹}`. -/
+theorem muckenhouptApConst_dual {p : ℝ} (hp : 1 < p) (w : X → ℝ≥0∞) :
+    μ.muckenhouptApConst (p / (p - 1)) (fun x ↦ w x ^ (-(p - 1)⁻¹)) =
+      μ.muckenhouptApConst p w ^ (p - 1)⁻¹ := by
+  have hp1 : 0 < p - 1 := sub_pos.2 hp
+  have hp'1 : p / (p - 1) - 1 = (p - 1)⁻¹ := by field_simp [hp1.ne']; ring
+  simp only [muckenhouptApConst_def, hp'1, inv_inv]
+  rw [ENNReal.iSup_rpow_of_pos (inv_pos.2 hp1)]
+  refine iSup_congr fun x ↦ ?_
+  rw [ENNReal.iSup_rpow_of_pos (inv_pos.2 hp1)]
+  refine iSup_congr fun r ↦ ?_
+  rw [ENNReal.iSup_rpow_of_pos (inv_pos.2 hp1)]
+  refine iSup_congr fun _ ↦ ?_
+  have hdual_exp : (fun z ↦ (w z ^ (-(p - 1)⁻¹)) ^ (-(p - 1))) = w := by
+    ext z
+    rw [← ENNReal.rpow_mul, neg_mul_neg, inv_mul_cancel₀ hp1.ne', ENNReal.rpow_one]
+  rw [hdual_exp, ENNReal.mul_rpow_of_nonneg _ _ (inv_pos.2 hp1).le, ← ENNReal.rpow_mul,
+    mul_inv_cancel₀ hp1.ne', ENNReal.rpow_one, mul_comm]
+
+/-- **Duality for `A_p`:** if `w ∈ A_p`, then `w^{-(p - 1)⁻¹} ∈ A_{p'}`. -/
+theorem IsMuckenhouptAp.dual {p : ℝ} {w : X → ℝ≥0∞} (hw : μ.IsMuckenhouptAp p w) :
+    μ.IsMuckenhouptAp (p / (p - 1)) (fun x ↦ w x ^ (-(p - 1)⁻¹)) := by
+  have hp1 : 0 < p - 1 := sub_pos.2 hw.one_lt
+  have hinv : 0 < (p - 1)⁻¹ := inv_pos.2 hp1
+  refine ⟨by rw [one_lt_div hp1]; linarith, hw.aemeasurable.pow_const _, ?_, ?_,
+    hw.measure_ball_lt_top, ?_⟩
+  · filter_upwards [hw.ae_lt_top] with x hx
+    rw [ENNReal.rpow_neg]
+    exact ENNReal.inv_pos.2 (ENNReal.rpow_ne_top_of_nonneg hinv.le hx.ne)
+  · filter_upwards [hw.ae_pos] with x hx
+    rw [ENNReal.rpow_neg]
+    exact (ENNReal.inv_ne_top.2 (ENNReal.rpow_pos_of_nonneg hx hinv.le).ne').lt_top
+  · rw [muckenhouptApConst_dual hw.one_lt]
+    exact ENNReal.rpow_lt_top_of_nonneg hinv.le hw.const_lt_top.ne
+
+/-- **Duality equivalence:** `w^{-(p - 1)⁻¹} ∈ A_{p'} ↔ w ∈ A_p` for `1 < p`. -/
+theorem isMuckenhouptAp_dual_iff {p : ℝ} (hp : 1 < p) (w : X → ℝ≥0∞) :
+    μ.IsMuckenhouptAp (p / (p - 1)) (fun x ↦ w x ^ (-(p - 1)⁻¹)) ↔ μ.IsMuckenhouptAp p w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.dual⟩
+  have hp1 : 0 < p - 1 := sub_pos.2 hp
+  have hp'' : p / (p - 1) / (p / (p - 1) - 1) = p := by field_simp [hp1.ne']; ring
+  have hw'' : (fun x ↦ (w x ^ (-(p - 1)⁻¹)) ^ (-(p / (p - 1) - 1)⁻¹)) = w := by
+    ext x
+    have hp'1 : p / (p - 1) - 1 = (p - 1)⁻¹ := by field_simp [hp1.ne']; ring
+    rw [hp'1, inv_inv, ← ENNReal.rpow_mul]
+    rw [neg_mul_neg, inv_mul_cancel₀ hp1.ne', ENNReal.rpow_one]
+  simpa only [hp'', hw''] using h.dual
+
 end MeasureTheory.Measure
