@@ -31,12 +31,11 @@ which it is operator convex, on the positive half-line: the ranges are `[0, 1]` 
 
 ## The argument
 
-An operator monotone function on a half-line is concave, which excludes `r > 1` from the monotone
-range. The Bendat–Sherman criterion turns operator monotonicity of `t ^ (r - 1)` into operator
-convexity of `t ^ r` for `r ∈ [1, 2]`. The transpose of `t ^ r` is `t ^ (1 - r)`, so the convex
-range is symmetric under `r ↦ 1 - r`, and it remains to exclude `r < -1`. There `-t ^ r` is operator
-concave and bounded below on `[1, ∞)`, hence operator monotone, and so is its negative inverse
-`t ^ (-r)`, although `-r > 1`.
+An operator monotone function on a half-line is concave, which excludes `r > 1`. The Bendat–Sherman
+criterion turns operator monotonicity of `t ^ (r - 1)` into operator convexity of `t ^ r` for
+`r ∈ [1, 2]`. The transpose of `t ^ r` is `t ^ (1 - r)`, so the convex range is symmetric under
+`r ↦ 1 - r`, and only `r < -1` is left to exclude. There `-t ^ r` is operator concave and bounded
+below on `[1, ∞)`, hence operator monotone, and so is `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`.
 
 ## References
 
@@ -57,10 +56,10 @@ private theorem le_one_of_isOperatorMonotoneOn_rpow
     (h : IsOperatorMonotoneOn (fun x ↦ x ^ r) (Ici 1)) : r ≤ 1 := by
   by_contra! hr
   -- `t ^ r` would be concave on `[1, ∞)`, but it is strictly convex
-  have hc := (h.isOperatorConcaveOn (isUpperSet_Ici 1)).concaveOn (convex_Ici 1)
-  have h2 : (2 : ℝ) ∈ Ici 1 := one_le_two
+  have hc := (h.isOperatorConcaveOn (IsUpperSet.Ici 1)).concaveOn (convex_Ici 1)
   exact ((strictConvexOn_rpow hr).2 zero_le_one zero_le_two one_lt_two.ne one_half_pos one_half_pos
-    (add_halves 1)).not_ge (hc.2 self_mem_Ici h2 one_half_pos.le one_half_pos.le (add_halves 1))
+    (add_halves 1)).not_ge (hc.2 self_mem_Ici (mem_Ici.2 one_le_two)
+      one_half_pos.le one_half_pos.le (add_halves 1))
 
 /-- **The operator monotone powers.** For real `r`, `t ↦ t ^ r` is operator monotone on `(0, ∞)`
 iff `0 ≤ r ≤ 1` (Bhatia, Theorem V.2.10). -/
@@ -100,13 +99,13 @@ private theorem IsOperatorConvexOn.rpow_one_sub
 private theorem neg_one_le_of_isOperatorConvexOn_rpow
     (h : IsOperatorConvexOn (fun x ↦ x ^ r) (Ioi 0)) : -1 ≤ r := by
   by_contra! hr
-  have hpos : ∀ x ∈ Ici (1 : ℝ), 0 < x := fun x hx ↦ zero_lt_one.trans_le hx
+  have hpos (x : ℝ) (hx : x ∈ Ici 1) : 0 < x := zero_lt_one.trans_le hx
   -- on `[1, ∞)` the operator concave `-t ^ r` is at least `-1`, hence operator monotone
   have hneg : IsOperatorMonotoneOn (fun x ↦ -x ^ r) (Ici 1) :=
-    (isOperatorConcaveOn_neg_iff.2 (h.mono hpos)).isOperatorMonotoneOn (isUpperSet_Ici 1)
+    (isOperatorConcaveOn_neg_iff.2 (h.mono hpos)).isOperatorMonotoneOn (IsUpperSet.Ici 1)
       ⟨-1, forall_mem_image.2 fun x hx ↦
         neg_le_neg (Real.rpow_le_one_of_one_le_of_nonpos hx (by linarith))⟩
-  -- and so is `t ^ (-r) = -(-t ^ r)⁻¹`
+  -- and so is `t ^ (-r) = -(-t ^ r)⁻¹`, although `-r > 1`
   have hinv := isOperatorMonotoneOn_neg_inv_Ioi.neg_comp_neg.comp hneg
     fun x hx ↦ by simpa using Real.rpow_pos_of_pos (hpos x hx) r
   have := le_one_of_isOperatorMonotoneOn_rpow (r := -r)
@@ -118,11 +117,9 @@ private theorem neg_one_le_of_isOperatorConvexOn_rpow
 theorem isOperatorConvexOn_rpow_iff :
     IsOperatorConvexOn (fun x ↦ x ^ r) (Ioi 0) ↔ r ∈ Icc (-1 : ℝ) 0 ∪ Icc 1 2 := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have h1 := neg_one_le_of_isOperatorConvexOn_rpow h
-    have h2 := neg_one_le_of_isOperatorConvexOn_rpow h.rpow_one_sub
-    rcases le_or_gt r 0 with hr0 | hr0
-    · exact .inl ⟨h1, hr0⟩
-    refine .inr ⟨?_, by linarith⟩
+  · rcases le_or_gt r 0 with hr0 | hr0
+    · exact .inl ⟨neg_one_le_of_isOperatorConvexOn_rpow h, hr0⟩
+    refine .inr ⟨?_, by linarith [neg_one_le_of_isOperatorConvexOn_rpow h.rpow_one_sub]⟩
     by_contra! hr1
     -- for `0 < r < 1` the scalar function is strictly concave
     exact ((Real.strictConcaveOn_rpow hr0 hr1).2 zero_le_one zero_le_two one_lt_two.ne one_half_pos

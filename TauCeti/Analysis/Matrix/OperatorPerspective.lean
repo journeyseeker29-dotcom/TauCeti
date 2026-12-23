@@ -136,19 +136,17 @@ is operator convex on `(0, ∞)` iff `f` is operator convex on `(0, ∞)`: the o
 the transpose is that of `f` with the two arguments exchanged. -/
 theorem isOperatorConvexOn_mul_comp_inv_iff :
     IsOperatorConvexOn (fun x ↦ x * f x⁻¹) (Ioi 0) ↔ IsOperatorConvexOn f (Ioi 0) := by
+  have hs {n : ℕ} {C D : Matrix (Fin n) (Fin n) ℂ} (hC : C.PosDef) (hD : D.PosDef) :
+      opMean f D C = opMean (fun x ↦ x * f x⁻¹) C D :=
+    opMean_swap f hC.isStrictlyPositive hD.isStrictlyPositive
   rw [isOperatorConvexOn_Ioi_iff_opMean, isOperatorConvexOn_Ioi_iff_opMean]
-  refine forall_congr' fun n ↦ ⟨fun h C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht ↦ ?_,
-    fun h C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht ↦ ?_⟩
-  · rw [opMean_swap f (hC₀.one_sub_smul_add_smul hC₁ ht).isStrictlyPositive
-      (hD₀.one_sub_smul_add_smul hD₁ ht).isStrictlyPositive,
-      opMean_swap f hC₀.isStrictlyPositive hD₀.isStrictlyPositive,
-      opMean_swap f hC₁.isStrictlyPositive hD₁.isStrictlyPositive]
-    exact h D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
-  · rw [← opMean_swap f (hD₀.one_sub_smul_add_smul hD₁ ht).isStrictlyPositive
-      (hC₀.one_sub_smul_add_smul hC₁ ht).isStrictlyPositive,
-      ← opMean_swap f hD₀.isStrictlyPositive hC₀.isStrictlyPositive,
-      ← opMean_swap f hD₁.isStrictlyPositive hC₁.isStrictlyPositive]
-    exact h D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
+  constructor <;> intro h n C₀ C₁ D₀ D₁ hC₀ hC₁ hD₀ hD₁ t ht
+  · rw [hs (hC₀.one_sub_smul_add_smul hC₁ ht) (hD₀.one_sub_smul_add_smul hD₁ ht), hs hC₀ hD₀,
+      hs hC₁ hD₁]
+    exact h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
+  · rw [← hs (hD₀.one_sub_smul_add_smul hD₁ ht) (hC₀.one_sub_smul_add_smul hC₁ ht), ← hs hD₀ hC₀,
+      ← hs hD₁ hC₁]
+    exact h n D₀ D₁ C₀ C₁ hD₀ hD₁ hC₀ hC₁ t ht
 
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
