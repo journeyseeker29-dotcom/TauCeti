@@ -147,7 +147,7 @@ private theorem lift_comp_linearEquiv_apply {X Q : Type*} [AddCommGroup X] [Modu
   have h (x : X) : (Complexification.isBaseChange X).lift g (Complexification.ofReal x) = g x := by
     simpa only [Complexification.ofRealLm_apply] using
       (Complexification.isBaseChange X).lift_eq g x
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, WithLp.coe_linearEquiv]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv]
   conv_lhs => rw [← Complexification.re_add_I_smul_im z.ofLp]
   rw [map_add, map_smul, h, h]
 
