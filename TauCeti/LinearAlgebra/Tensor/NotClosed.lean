@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Tensor.RankLE
-import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.Ring
@@ -14,8 +13,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Tensors of rank at most `r ≥ 2` are not closed
 
-For at least three parties and `2 ≤ r ≤ n p`, the tensors of rank at most `r` do not form a closed
-set, over a field with any topology in which `0` is not isolated.
+For at least three parties `p` and `2 ≤ r ≤ n p`, the tensors of rank at most `r` do not form a
+closed set, over a field with any topology in which `0` is not isolated.
 
 On three parties the limit is the direct sum of `e₀ ⊗ e₀ ⊗ e₀ + e₀ ⊗ e₁ ⊗ e₁ + e₁ ⊗ e₀ ⊗ e₁`, the
 array of `TauCeti.CoordTensor.wTensor`, and the `eᵢ ⊗ eᵢ ⊗ eᵢ` for `2 ≤ i < r`; further parties
@@ -25,15 +24,13 @@ carry the factor `e₀`. The limit is not a sum of `r` products, but adding `t e
 
 ## Main results
 
-* `TauCeti.not_isClosed_setOf_isRankLE_of_ne`: the case of three distinct parties of dimension at
-  least `r ≥ 2`, when no party has dimension `0`.
-* `TauCeti.not_isClosed_setOf_isRankLE`: the case of at least three parties, all of dimension at
-  least `r ≥ 2`.
+* `TauCeti.not_isClosed_setOf_isRankLE_of_ne`: three distinct parties have dimension at least `r`
+  and no party has dimension `0`.
+* `TauCeti.not_isClosed_setOf_isRankLE`: all parties, at least three, have dimension at least `r`.
 
 ## References
 
-* W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, Springer, 2012: Lemma 9.11, p. 255,
-  for `r = 2`.
+* W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, 2012: Lemma 9.11, p. 255 (`r = 2`).
 * V. de Silva and L.-H. Lim, *Tensor rank and the ill-posedness of the best low-rank approximation
   problem*, SIAM J. Matrix Anal. Appl. 30 (2008), 1084–1127, for general `r`.
 -/
@@ -72,8 +69,7 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
   obtain ⟨z, hz⟩ : ∃ z : Fin r, (z : ℕ) = 0 := ⟨⟨0, by omega⟩, rfl⟩
   obtain ⟨o, ho⟩ : ∃ o : Fin r, (o : ℕ) = 1 := ⟨⟨1, by omega⟩, rfl⟩
   have hmul (a b : Fin r) :
-      C *ᵥ (fun i ↦ A a i * B b i) = fun c : Fin r ↦ limitCoeff 0 r a b c := by
-    ext c
+      C *ᵥ (fun i ↦ A a i * B b i) = fun c : Fin r ↦ limitCoeff 0 r a b c := funext fun c ↦ by
     simp only [← h, mulVec, dotProduct, mul_comm (C c _)]
   -- The unit vectors are among these images of `C`, so `C` has a right inverse `D`.
   let D : Matrix (Fin r) (Fin r) F := .of fun i k ↦ A (if k = o then z else k) i * B k i
@@ -85,14 +81,12 @@ private theorem not_forall_sum_eq_limitCoeff {F : Type*} [CommSemiring F] [Nontr
   have hinj {x y : Fin r → F} (hxy : C *ᵥ x = C *ᵥ y) : x = y := by
     simpa [mulVec_mulVec, mul_eq_one_comm.1 hCD] using congrArg (D *ᵥ ·) hxy
   have h₁₁ : (fun i ↦ A o i * B o i) = 0 :=
-    hinj (by ext c; simp only [hmul, mulVec_zero, Pi.zero_apply]; grind [limitCoeff])
+    hinj (by simp only [hmul, mulVec_zero, funext_iff, Pi.zero_apply]; grind [limitCoeff])
   have h₁₀ : (fun i ↦ A o i * B z i) = fun i ↦ A z i * B o i :=
-    hinj (by ext c; simp only [hmul]; grind [limitCoeff])
+    hinj (by simp only [hmul]; grind [limitCoeff])
   -- Hence `1` is a sum of nilpotents.
   have h1 : (1 : F) = ∑ i, A z i * B o i * C o i := by simp [h, limitCoeff, ho, hz]
-  refine not_isNilpotent_one (R := F) ?_
-  rw [h1]
-  refine isNilpotent_sum fun i _ ↦ (Commute.all _ _).isNilpotent_mul_right ⟨2, ?_⟩
+  refine not_isNilpotent_one (h1 ▸ isNilpotent_sum fun i _ ↦ (Commute.all _ _).isNilpotent_mul_right ⟨2, ?_⟩)
   calc (A z i * B o i) ^ 2 = A o i * B z i * (A z i * B o i) := by rw [congrFun h₁₀ i, sq]
     _ = A z i * B z i * (A o i * B o i) := by ring
     _ = 0 := by rw [congrFun h₁₁ i, Pi.zero_apply, mul_zero]
@@ -125,9 +119,7 @@ theorem not_isClosed_setOf_isRankLE_of_ne [∀ p, NeZero (n p)] {p₀ p₁ p₂ 
     simp [S, hO, h₀₂, h₁₂, ← huv, ← Fin.sum_univ_eq_sum_range]
   have hlim : Tendsto S (𝓝[≠] 0) (𝓝 (S 0)) := tendsto_pi_nhds.2 fun x ↦ by
     dsimp only [S, limitCoeff]
-    split_ifs <;> first
-      | exact tendsto_const_nhds
-      | exact tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+    split_ifs <;> first | exact tendsto_const_nhds | exact tendsto_id'.2 nhdsWithin_le_nhds
   obtain ⟨A, hA⟩ := isRankLE_iff.1 (hcl.mem_of_tendsto hlim (eventually_mem_nhdsWithin.mono hS))
   -- Fix the coordinate `0` at the other parties and absorb their factors into that of `p₂`.
   refine not_forall_sum_eq_limitCoeff hr (fun a i ↦ A p₀ (a.castLE h₀) i)
