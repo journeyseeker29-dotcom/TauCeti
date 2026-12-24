@@ -150,8 +150,9 @@ open Carleson
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} {D : ℝ≥0}
 
-/-- Tent bound without doubling. If `μ` is nonzero on every ball `B(x, r)`, `r > 0`, and the Carleson
-box over `B(x, 4 * r)` has `ν`-measure at most `μ (B(x, r))`, then `ν (T(O)) ≤ μ O`. -/
+/-- Tent bound without doubling. If `μ` is nonzero on every ball `B(x, r)`, `r > 0`, and the
+Carleson box over each such `B(x, 4 * r)` has `ν`-measure at most `μ (B(x, r))`, then
+`ν (T(O)) ≤ μ O` for every set `O`. -/
 private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (X × ℝ)}
     (hbox : ∀ (x : X) (r : ℝ), 0 < r → ν (carlesonBox x (4 * r)) ≤ μ (ball x r))
     (hpos : ∀ (x : X) (r : ℝ), 0 < r → μ (ball x r) ≠ 0) (O : Set X) : ν O.tent ≤ μ O := by
@@ -186,7 +187,7 @@ private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (
           have hp0 := (mem_tent.1 hp.1).1
           exact mem_biUnion hq (mem_carlesonBox.2 ⟨by linarith, hp0, by linarith⟩)
     _ ≤ ∑' q : u, ν (carlesonBox q.val.1 (4 * q.val.2)) := measure_biUnion_le ν hcount _
-    _ ≤ ∑' q : u, μ (ball q.val.1 q.val.2) := ENNReal.tsum_le_tsum fun q => hbox _ _ (hu q).1
+    _ ≤ ∑' q : u, μ (ball q.val.1 q.val.2) := tsum_le_tsum fun q => hbox _ _ (hu q).1
     _ ≤ μ O := hsum
 
 /-- **Carleson's tent bound**, from a bound on Carleson boxes. Let `μ` be a doubling measure with
