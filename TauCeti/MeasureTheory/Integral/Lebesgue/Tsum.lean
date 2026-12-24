@@ -21,6 +21,9 @@ If a countable series of almost everywhere strongly measurable functions `G i` c
 unconditionally to `g x` for almost every `x`, then the lower integral of `‖g‖ₑ` is at most the
 sum of the lower integrals of the `‖G i‖ₑ`.
 
+If moreover the integrals of the norms are summable, the partial sums of the series converge
+to its a.e. sum in `L¹`.
+
 ## Main statements
 
 * `Set.Countable.aemeasurable_tsum_of_ae_support`: a.e. measurability of a sum with countable
@@ -28,6 +31,8 @@ sum of the lower integrals of the `‖G i‖ₑ`.
 * `Set.Countable.lintegral_tsum_of_ae_support`: Tonelli's theorem for such a sum.
 * `TauCeti.lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum`: the bound
   `∫⁻ ‖g‖ₑ ≤ ∑' i, ∫⁻ ‖G i‖ₑ` for an a.e. sum of a series.
+* `TauCeti.tendsto_lintegral_eNorm_sum_range_sub`: if the integrals of the norms are
+  summable, the partial sums converge to the a.e. sum in `L¹`.
 
 ## References
 
@@ -94,11 +99,11 @@ end TauCeti
 namespace TauCeti
 
 variable {α ε : Type*} [MeasurableSpace α] {μ : Measure α}
-  [SeminormedAddCommGroup ε] [IsTopologicalAddGroup ε]
+  [SeminormedAddCommGroup ε]
 
 /-- The partial sums of a series of almost everywhere strongly measurable functions converge to its
 pointwise sum in `L¹` when the integrals of the norms are summable. -/
-theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → α → ε} {g : α → ε}
+theorem tendsto_lintegral_eNorm_sum_range_sub {u : ℕ → α → ε} {g : α → ε}
     (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ u n x) (g x))
     (hfin : ∑' n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≠ ∞) :
     Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - g x‖ₑ ∂μ) atTop (𝓝 0) := by

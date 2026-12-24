@@ -63,6 +63,9 @@ with families converging in measure
 
 ## Main results
 
+* `TauCeti.tendstoInMeasure_of_weakType_of_tendsto_lintegral`: an operator that is additive
+  almost everywhere on integrable functions and satisfies a weak-type `(1, 1)` bound sends a
+  family converging in `L¹` to a family converging in measure.
 * `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
   measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
@@ -1179,3 +1182,95 @@ theorem tendsto_measure_notMem_nhds_iff {X J E ι : Type*} [TopologicalSpace X]
     exact hω (hVU (hWV fun j hj ↦ hδW j (hgood j hj)))
 
 end Topology.IsInducing
+
+namespace TauCeti
+
+section WeakTypeConvergence
+
+variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedAddCommGroup F]
+  {μ : Measure X} {T : (X → E) → X → F} {C₁ : ℝ≥0∞}
+
+/-- An operator that is additive almost everywhere on integrable functions sends `0` to `0`
+almost everywhere. -/
+theorem apply_zero_ae_eq_zero_of_ae_additive
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g) :
+    T 0 =ᵐ[μ] 0 := by
+  have h := hadd 0 0 (integrable_zero _ _ _) (integrable_zero _ _ _)
+  rw [add_zero] at h
+  filter_upwards [h] with x hx
+  have hx' : T 0 x + 0 = T 0 x + T 0 x := by
+    rw [add_zero, ← Pi.add_apply]
+    exact hx
+  simpa using (add_left_cancel hx').symm
+
+/-- An operator that is additive almost everywhere on integrable functions sends `-g` to
+`-T g` almost everywhere. -/
+theorem apply_neg_ae_eq_neg_of_ae_additive
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
+    {g : X → E} (hg : Integrable g μ) : T (-g) =ᵐ[μ] -T g := by
+  have h := hadd g (-g) hg hg.neg
+  rw [add_neg_cancel] at h
+  filter_upwards [h, apply_zero_ae_eq_zero_of_ae_additive hadd] with x h1 h2
+  have h1' : (0 : F) = T g x + T (-g) x := by
+    rw [← h2]
+    simpa using h1
+  rw [Pi.neg_apply]
+  exact eq_neg_of_add_eq_zero_right h1'.symm
+
+/-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
+integrable functions is almost everywhere the sum of the images. -/
+theorem apply_finsetSum_ae_eq_sum_of_ae_additive
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
+    {u : ℕ → X → E} (hu : ∀ n, Integrable (u n) μ) (s : Finset ℕ) :
+    T (∑ n ∈ s, u n) =ᵐ[μ] ∑ n ∈ s, T (u n) := by
+  induction s using Finset.induction_on with
+  | empty => simpa using apply_zero_ae_eq_zero_of_ae_additive (T := T) hadd
+  | insert n s hn ih =>
+    have hs : Integrable (∑ i ∈ s, u i) μ := integrable_finsetSum' _ fun i _ ↦ hu i
+    rw [Finset.sum_insert hn, Finset.sum_insert hn]
+    filter_upwards [hadd _ _ (hu n) hs, ih] with x h1 h2
+    simp only [Pi.add_apply] at h1 h2 ⊢
+    rw [h1, h2]
+
+variable {ι : Type*} {l : Filter ι}
+
+/-- An operator that is additive almost everywhere on integrable functions and satisfies a
+weak-type `(1, 1)` bound with finite constant sends a family of integrable functions converging
+to `f` in `L¹` to a family converging to `T f` in measure. -/
+theorem tendstoInMeasure_of_weakType_of_tendsto_lintegral
+    (hC₁ : C₁ ≠ ∞)
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
+    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
+      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
+    {g : ι → X → E} {f : X → E} (hg : ∀ i, Integrable (g i) μ) (hf : Integrable f μ)
+    (hL1 : Tendsto (fun i ↦ ∫⁻ x, ‖g i x - f x‖ₑ ∂μ) l (𝓝 0)) :
+    TendstoInMeasure μ (fun i ↦ T (g i)) l (T f) := by
+  have hdiff : ∀ i, T (g i - f) =ᵐ[μ] T (g i) - T f := fun i ↦ by
+    rw [sub_eq_add_neg]
+    filter_upwards [hadd (g i) (-f) (hg i) hf.neg,
+      apply_neg_ae_eq_neg_of_ae_additive hadd hf] with x h1 h2
+    rw [h1, Pi.add_apply, h2, Pi.neg_apply, Pi.sub_apply, sub_eq_add_neg]
+  rw [tendstoInMeasure_iff_eNorm]
+  intro ε hε hεtop
+  have hε2 : 0 < ε / 2 := ENNReal.div_pos hε.ne' (by norm_num)
+  have hbound : ∀ i, μ {x | ε ≤ ‖T (g i) x - T f x‖ₑ} ≤
+      ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(g i - f) x‖ₑ ∂μ := fun i ↦ by
+    have h1 : μ {x | ε ≤ ‖T (g i) x - T f x‖ₑ} ≤ μ {x | ε / 2 < ‖T (g i - f) x‖ₑ} := by
+      refine measure_mono_ae ?_
+      filter_upwards [hdiff i] with x hx hle
+      rw [hx, Pi.sub_apply]
+      exact (ENNReal.half_lt_self hε.ne' hεtop).trans_le hle
+    refine h1.trans ?_
+    rw [mul_assoc, ← ENNReal.div_eq_inv_mul,
+      ENNReal.le_div_iff_mul_le (Or.inl hε2.ne')
+        (Or.inl (ENNReal.div_ne_top hεtop (by norm_num))), mul_comm]
+    exact hweak (g i - f) ((hg i).sub hf) (ε / 2)
+  have hmul : Tendsto (fun i ↦ ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(g i - f) x‖ₑ ∂μ) l (𝓝 0) := by
+    simp only [Pi.sub_apply]
+    simpa using ENNReal.Tendsto.const_mul hL1
+      (Or.inr (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hε2.ne') hC₁))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul (fun _ ↦ zero_le) hbound
+
+end WeakTypeConvergence
+
+end TauCeti
