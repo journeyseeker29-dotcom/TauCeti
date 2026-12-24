@@ -34,9 +34,8 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
   at `u : ℝ` when `(u : ℂ) + z ∈ Complex.slitPlane`.
 * `Complex.iteratedDeriv_log_ofReal_add`: for `k ≥ 1` and `(u : ℂ) + z ∈ Complex.slitPlane`,
   `iteratedDeriv k (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) u = (-1)^(k - 1) * (k - 1)! / (u + z)^k`.
-* `HasDerivWithinAt.tendsto_clog_sub_clog`: if `f : ℝ → ℂ` has a left derivative `d₁` and a right
-  derivative `d₂` at `x`, both in `Complex.slitPlane`, then
-  `log (f (x + ε) - f x) - log (f x - f (x - ε))` tends to `log d₂ - log d₁` as `ε → 0⁺`.
+* `HasDerivWithinAt.tendsto_clog_sub_clog`: for `f : ℝ → ℂ` with one-sided derivatives in the slit
+  plane at `x`, the limit of `log (f (x + ε) - f x) - log (f x - f (x - ε))` as `ε → 0⁺`.
 -/
 
 public section

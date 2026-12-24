@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Log
 # The Cauchy integral kernel along complex curves
 
 This file proves the Calderón–Zygmund estimates for the Cauchy kernel of a bilipschitz curve `z` and
-evaluates its principal value against `deriv z`. If `z` is absolutely continuous on `[a, b]`,
-`a < x < b`, and `z x - z y` for `a ≤ y < x`, `z y - z x` for `x < y ≤ b` and the derivative of `z`
-at `x` lie in the slit plane, then this value is `log (z x - z a) - log (z b - z x)`. A corner at
-`x`, with left and right derivatives `d₁` and `d₂` in the slit plane, adds `log d₂ - log d₁`.
+evaluates its principal value against `deriv z`: it is `log (z x - z a) - log (z b - z x)` if `z` is
+absolutely continuous on `[a, b]`, `a < x < b`, and `z x - z y` for `a ≤ y < x`, `z y - z x` for
+`x < y ≤ b` and the derivative of `z` at `x` lie in the slit plane. A corner at `x`, with left and
+right derivatives `d₁` and `d₂` in the slit plane, adds `log d₂ - log d₁`.
 
 For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻¹`. When `z` is
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
@@ -127,16 +127,11 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
 /-! ### Principal values against `deriv z`
 
 Where `z x - z y` lies in the slit plane, `-log (z x - z y)` is a primitive in `y` of
-`cauchyCurveKernel z x y * deriv z y`; where `z y - z x` does, `-log (z y - z x)` is one. Let `z` be
-absolutely continuous on `[a, b]` and `a < x < b`, with the first condition on `[a, x)` and the
-second on `(x, b]`. If `z` has a derivative in the slit plane at `x`, then the integral of this
-function over `[a, b]` without `(x - ε, x + ε)` tends to `log (z x - z a) - log (z b - z x)` as
-`ε → 0⁺` (`TauCeti.tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt`). If `z` has only
-one-sided derivatives at `x`, both in the slit plane, the logarithm of the right one minus that of
-the left one is added
-(`TauCeti.tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt`). Here the parameter
-`y` is kept away from `x`; for the truncation `‖z y - z x‖ > ε` on the curve, under convergence of
-`deriv z` from both sides, see `TauCeti.Contour.perWindow_truncated_integral_tendsto`.
+`cauchyCurveKernel z x y * deriv z y`; where `z y - z x` does, `-log (z y - z x)` is one. Below, the
+first is required for `y < x`, the second for `y > x`, and `z` is differentiable at `x` with
+derivative in the slit plane, or has a left and a right derivative there, both in the slit plane.
+The parameter `y` is kept away from `x`; for the truncation `‖z y - z x‖ > ε` on the curve, see
+`TauCeti.Contour.perWindow_truncated_integral_tendsto`.
 -/
 
 /-- **Principal value of the Cauchy kernel against `z'`, at a corner.** Let `z` be absolutely
