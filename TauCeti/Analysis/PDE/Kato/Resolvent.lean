@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Kato.Form
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
+import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
 /-!
 # Weighted estimates for the resolvent of a complex divergence-form operator
@@ -19,7 +20,9 @@ Let `A` be a uniformly elliptic field of complex matrices on an open set `Ω ⊆
 (`TauCeti.PDE.katoForm`). This file tests `⟪u, v⟫ + t² J(u, v)`, the form of `1 - t² div A∇`,
 against `v = exp (2 (c / t) φ) u`, where `φ` is a bounded smooth `1`-Lipschitz function and
 `c = √λ / (4 Λ)` is the Davies–Gaffney rate. This is Davies' method of exponential conjugation. It
-gives a weighted energy estimate for the weak solutions of `u - t² div (A ∇u) = f + t div G`.
+gives a weighted energy estimate for the weak solutions of `u - t² div (A ∇u) = f + t div G`. For
+`φ` close to the distance from the supports of `f` and `G`, that estimate becomes the off-diagonal
+decay of the resolvent `(1 - t² div A∇)⁻¹` and of `(1 - t² div A∇)⁻¹ t div`, and of their gradients.
 
 ## Main declarations
 
@@ -28,6 +31,8 @@ gives a weighted energy estimate for the weak solutions of `u - t² div (A ∇u)
   controls the weighted `L²` norms of `u` and `t ∇u`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le`: the weighted energy
   estimate for weak solutions.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul`: the off-diagonal
+  (Davies–Gaffney) estimate.
 
 ## References
 
@@ -236,5 +241,42 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
   rw [← hu v, RCLike.re_eq_complex_re, integral_add (hl.const_mul _) (hr.const_mul _),
     integral_const_mul, integral_const_mul] at hup
   linarith
+
+/-- **Off-diagonal estimate for the resolvent of `-div A∇`.** Let `A` be uniformly elliptic on `Ω`,
+with constants `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `0 ≤ t`, and let `u ∈ W^{1,2}(Ω; ℂ)` solve
+`u - t² div (A ∇u) = f + t div G` weakly, that is, `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫ - t ⟪G, ∇v⟫` for
+all `v ∈ W^{1,2}(Ω; ℂ)`. If `f` and `G` vanish almost everywhere off `F`, and the points of `E` have
+distance at least `d` from those of `F`, then
+`∫_{E ∩ Ω} (‖u‖² + λ t² ‖∇u‖²) ≤ exp (-(2 c d / t)) (4 ‖f‖² + 3/λ ‖G‖²)`. -/
+theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ} (ht : 0 ≤ t)
+    {u : ComplexW12 μ Ω} {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
+    (hu : ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
+      (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v =
+        ⟪f, ComplexW12.value v⟫_ℂ - t * ⟪G, ComplexW12.gradient v⟫_ℂ)
+    {E F : Set (EuclideanSpace ℝ ι)} {d : ℝ} (hEF : ∀ x ∈ E, ∀ y ∈ F, d ≤ dist x y)
+    (hf : ∀ᵐ x ∂μ.restrict Ω, x ∉ F → f x = 0) (hG : ∀ᵐ x ∂μ.restrict Ω, x ∉ F → G x = 0) :
+    ∫ x in E, (‖ComplexW12.value u x‖ ^ 2 + lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)
+        ∂μ.restrict Ω ≤
+      Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
+        (4 * ‖f‖ ^ 2 + 3 / lam * ‖G‖ ^ 2) := by
+  have hf2 := (Lp.memLp f).norm.integrable_sq
+  have hG2 := (Lp.memLp G).norm.integrable_sq
+  refine (setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp_mul_le
+    (c := 2 * (daviesGaffneyRate lam Lam / t))
+    (a := fun x ↦ ‖ComplexW12.value u x‖ ^ 2 + lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)
+    (b := fun x ↦ 4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2)
+    ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
+      ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul _))
+    (.of_forall fun x ↦ add_nonneg (sq_nonneg _)
+      (mul_nonneg (mul_nonneg hA.pos.le (sq_nonneg t)) (sq_nonneg _))) ?_
+    (mul_nonneg zero_le_two (div_nonneg (daviesGaffneyRate_nonneg lam hA.upper_pos.le) ht)) hEF
+    fun φ M hφ hφL hφM ↦ hA.integral_exp_mul_norm_sq_add_le hu hφ hφL hφM).trans_eq ?_
+  · filter_upwards [hf, hG] with x hfx hGx hx
+    simp [hfx hx, hGx hx]
+  · rw [integral_add (hf2.const_mul 4) (hG2.const_mul _), integral_const_mul,
+      integral_const_mul, Lp.integral_norm_sq_eq_norm_sq, Lp.integral_norm_sq_eq_norm_sq]
+    congr 2
+    ring
 
 end TauCeti.PDE
