@@ -12,7 +12,7 @@ open scoped NNReal ENNReal
 
 /-- The kernel `(x - y)⁻¹` is integrable against `L²` functions off a ball. -/
 theorem use_integrable {f : ℝ → ℂ} (hf : MemLp f 2) {η : ℝ} (hη : 0 < η) (x : ℝ) :
-    IntegrableOn (fun y ↦ ((x : ℂ) - y)⁻¹ • f y) {y | η < |x - y|} := by
+    IntegrableOn (fun y : ℝ ↦ ((x : ℂ) - y)⁻¹ • f y) {y | η < |x - y|} := by
   have hs : {y : ℝ | η < |x - y|} = (closedBall x η)ᶜ := by
     ext y; simp [dist_comm y x, Real.dist_eq]
   have hK : MemLp (fun y : ℝ ↦ ((x : ℂ) - y)⁻¹) 2 (volume.restrict {y | η < |x - y|}) := by
@@ -26,9 +26,9 @@ theorem use_integrable {f : ℝ → ℂ} (hf : MemLp f 2) {η : ℝ} (hη : 0 < 
 /-- The truncated operators of the roadmap, for `f ∈ L²` and real `h`: `T_lam = ∑ (-lam)^k C_k`. -/
 theorem use_truncation {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) {lam : ℂ}
     (hlam : ‖lam‖ * L < 1) {f : ℝ → ℂ} (hf : MemLp f 2) {η : ℝ} (hη : 0 < η) (x : ℝ) :
-    HasSum (fun k : ℕ ↦ (-lam) ^ k * ∫ y in {y | η < |x - y|},
+    HasSum (fun k : ℕ ↦ (-lam) ^ k * ∫ y in {y : ℝ | η < |x - y|},
         ((((h x - h y) / (x - y)) ^ k / (x - y) : ℝ) : ℂ) * f y)
-      (∫ y in {y | η < |x - y|}, f y / ((x + lam * h x) - (y + lam * h y))) := by
+      (∫ y in {y : ℝ | η < |x - y|}, f y / ((x + lam * h x) - (y + lam * h y))) := by
   have hh' : LipschitzWith L fun s ↦ (h s : ℂ) := by
     simpa only [one_mul] using isometry_ofReal.lipschitz.comp hh
   simpa [cauchyCurveKernel_apply, div_eq_mul_inv, mul_comm (f _)] using
