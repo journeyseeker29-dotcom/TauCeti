@@ -115,15 +115,17 @@ theorem _root_.HasDerivWithinAt.tendsto_clog_sub_clog {f : ℝ → ℂ} {d₁ d�
     Tendsto (fun ε : ℝ ↦ log (f (x + ε) - f x) - log (f x - f (x - ε))) (𝓝[>] 0)
       (𝓝 (log d₂ - log d₁)) := by
   have hright : Tendsto (fun ε : ℝ ↦ ε⁻¹ • (f (x + ε) - f x)) (𝓝[>] 0) (𝓝 d₂) := by
-    have hx : Tendsto (fun ε : ℝ ↦ x + ε) (𝓝[>] 0) (𝓝[>] x) := by
-      simpa only [add_zero] using (continuous_const.add continuous_id).continuousWithinAt
-        |>.tendsto_nhdsWithin fun ε (hε : 0 < ε) ↦ lt_add_of_pos_right x hε
+    have hx : Tendsto (fun ε : ℝ ↦ x + ε) (𝓝[>] 0) (𝓝[>] x) :=
+      tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun ε : ℝ ↦ x + ε).tendsto' 0 x
+        (add_zero x)).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun _ hε ↦ lt_add_of_pos_right x hε⟩
     simpa only [Function.comp_def, slope_def_module, add_sub_cancel_left] using
       ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Ioi).1 h₂).comp hx
   have hleft : Tendsto (fun ε : ℝ ↦ ε⁻¹ • (f x - f (x - ε))) (𝓝[>] 0) (𝓝 d₁) := by
-    have hx : Tendsto (fun ε : ℝ ↦ x - ε) (𝓝[>] 0) (𝓝[<] x) := by
-      simpa only [sub_zero] using (continuous_const.sub continuous_id).continuousWithinAt
-        |>.tendsto_nhdsWithin fun ε (hε : 0 < ε) ↦ sub_lt_self x hε
+    have hx : Tendsto (fun ε : ℝ ↦ x - ε) (𝓝[>] 0) (𝓝[<] x) :=
+      tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun ε : ℝ ↦ x - ε).tendsto' 0 x
+        (sub_zero x)).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun _ hε ↦ sub_lt_self x hε⟩
     simpa only [Function.comp_def, slope_def_module, sub_sub_cancel_left, inv_neg, neg_smul,
       ← smul_neg, neg_sub] using
       ((hasDerivWithinAt_iff_tendsto_slope' Set.self_notMem_Iio).1 h₁).comp hx

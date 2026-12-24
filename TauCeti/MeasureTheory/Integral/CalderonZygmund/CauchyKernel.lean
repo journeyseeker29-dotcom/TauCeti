@@ -186,6 +186,7 @@ theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt {z : ℝ → 
         ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y) (𝓝[>] 0)
       (𝓝 (Complex.log (z x - z a) - Complex.log (z b - z x))) := by
   simpa only [sub_self, add_zero] using
-    tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt hax hxb hz hl hr h.hasDerivWithinAt h.hasDerivWithinAt hd hd
+    tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt hax hxb hz hl hr
+      h.hasDerivWithinAt h.hasDerivWithinAt hd hd
 
 end TauCeti
