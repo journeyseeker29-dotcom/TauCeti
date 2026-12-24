@@ -69,6 +69,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 * `ContinuousLinearMap.scalarShiftedForm`: the shift `q + ⟪z • j ·, j ·⟫_𝕜` by a scalar `z : 𝕜`,
   with `ContinuousLinearMap.scalarShiftedForm_zero`,
   `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`,
+  `ContinuousLinearMap.re_scalarShiftedForm_self`,
   `ContinuousLinearMap.closedFormDomain_scalarShiftedForm`, and
   `ContinuousLinearMap.closedFormOperator_scalarShiftedForm` (the shifted form represents `A + z`).
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
@@ -402,6 +403,12 @@ theorem scalarShiftedForm_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[
   ext u v
   simp [add_smul, inner_add_left, add_assoc]
 
+/-- Diagonal real part of `scalarShiftedForm`: `re (q_z u u) = re (q u u) + re z * ‖j u‖ ^ 2`. -/
+theorem re_scalarShiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u : V) :
+    RCLike.re (scalarShiftedForm j q z u u) = RCLike.re (q u u) + RCLike.re z * ‖j u‖ ^ 2 := by
+  simp only [scalarShiftedForm_apply, map_add, inner_smul_left, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+
 end ScalarShiftedForm
 
 section ScalarShiftedOperator
@@ -487,7 +494,7 @@ theorem shiftedForm_sub_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V 
 /-- Diagonal real part of `shiftedForm`: `re (q_α u u) = re (q u u) + α * ‖j u‖ ^ 2`. -/
 theorem re_shiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) (u : V) :
     RCLike.re (shiftedForm j q α u u) = RCLike.re (q u u) + α * ‖j u‖ ^ 2 := by
-  rw [shiftedForm_apply, map_add, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+  rw [← scalarShiftedForm_ofReal, re_scalarShiftedForm_self, RCLike.ofReal_re]
 
 /-- Shifting a Hermitian form by a real multiple of `⟪j ·, j ·⟫_𝕜` preserves conjugate symmetry. -/
 theorem shiftedForm_eq_star (j : V →L[𝕜] H) {q : V →L⋆[𝕜] V →L[𝕜] 𝕜}

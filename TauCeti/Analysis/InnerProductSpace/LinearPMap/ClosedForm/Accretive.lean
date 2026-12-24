@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.ScalarShift
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -20,7 +20,8 @@ maximal accretive operator `A` in `H` is represented by `q`. Here `A` is maximal
 `0 ≤ re ⟪A x, x⟫_𝕜` on its domain and `A + 1` maps its domain onto `H`, and `A` is represented by
 `q` if every `x` in its domain is `j u` for some `u : V` with `q u v = ⟪A x, j v⟫_𝕜` for all
 `v : V`. This `A` is `ContinuousLinearMap.closedFormOperator`. The Hermitian case, with a
-self-adjoint `A`, is `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`.
+self-adjoint `A`, is `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`, the model of the
+proof below.
 
 ## Main results
 
@@ -55,18 +56,15 @@ theorem isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re
     (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
     (hγ : ∀ u, γ * ‖j u‖ ^ 2 ≤ RCLike.re (q u u)) (hz : -γ < RCLike.re z) :
     IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)) := by
-  -- With `K` as below, `q_z` is coercive with constant `c / K`.
+  -- With `K` as below, the shifted form is coercive with constant `c / K`.
   have hδ : 0 < RCLike.re z + γ := by linarith
   set K : ℝ := max 1 ((ω + γ) / (RCLike.re z + γ))
   have hK : 0 < K := lt_max_of_lt_left one_pos
   have hKδ : ω + γ ≤ K * (RCLike.re z + γ) := (div_le_iff₀ hδ).1 (le_max_right _ _)
   refine InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive _ (div_pos hc hK)
     fun u => ?_
-  have hre : RCLike.re (scalarShiftedForm j q z u u) =
-      RCLike.re (q u u) + RCLike.re z * ‖j u‖ ^ 2 := by
-    rw [scalarShiftedForm_apply_self, map_add, RCLike.re_mul_ofReal, RCLike.conj_re]
   have hnonneg : 0 ≤ RCLike.re (q u u) - γ * ‖j u‖ ^ 2 := sub_nonneg.2 (hγ u)
-  rw [hre, div_mul_eq_mul_div, div_le_iff₀ hK]
+  rw [re_scalarShiftedForm_self, div_mul_eq_mul_div, div_le_iff₀ hK]
   calc c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2 := hcoercive u
     _ = 1 * (RCLike.re (q u u) - γ * ‖j u‖ ^ 2) + (ω + γ) * ‖j u‖ ^ 2 := by ring
     _ ≤ K * (RCLike.re (q u u) - γ * ‖j u‖ ^ 2) + K * (RCLike.re z + γ) * ‖j u‖ ^ 2 := by
@@ -91,16 +89,18 @@ theorem existsUnique_accretive_of_closed_form [NormedAddCommGroup H] [InnerProdu
   have hres := isResolventAt_closedFormOperator_neg j hj hdense q (z := 1)
     (isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re j hc hcoercive (γ := 0)
       (by simpa using hq) (by simp))
-  -- `A + 1` is onto exactly when the shift `(-1) • x - A x` of the resolvent at `-1` is.
-  have hshift (A : H →ₗ.[𝕜] H) : (Function.Surjective fun x : A.domain => A x + (x : H)) ↔
-      Function.Surjective fun x : A.domain => (-1 : 𝕜) • (x : H) - A x := by
-    rw [A.surjective_neg_smul_sub_iff_surjective_add_smul]
-    simp only [one_smul]
   refine ⟨closedFormOperator j hj hdense q,
-    ⟨re_inner_closedFormOperator_nonneg j hj hdense q hq, (hshift _).2 hres.smul_sub_surjective,
+    ⟨re_inner_closedFormOperator_nonneg j hj hdense q hq, ?_,
       (le_closedFormOperator_iff j hj hdense q).1 le_rfl⟩, ?_⟩
-  rintro A ⟨-, hsurj, hrep⟩
-  exact LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective
-    ((le_closedFormOperator_iff j hj hdense q).2 hrep) ((hshift A).1 hsurj) hres.smul_sub_injective
+  · simpa only [one_smul] using
+      (LinearPMap.surjective_neg_smul_sub_iff_surjective_add_smul _ _).1 hres.smul_sub_surjective
+  · rintro A ⟨-, hsurj, hrep⟩
+    -- `A` is a restriction of the represented operator `B`, and `A + 1` is onto while `B + 1` is
+    -- injective.
+    exact LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective
+      ((le_closedFormOperator_iff j hj hdense q).2 hrep)
+      ((A.surjective_neg_smul_sub_iff_surjective_add_smul (1 : 𝕜)).2
+        (by simpa only [one_smul] using hsurj))
+      hres.smul_sub_injective
 
 end ContinuousLinearMap
