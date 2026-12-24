@@ -20,7 +20,8 @@ normals, so the vertices of the hexagon are the points `cross (t i) (t (i + 1))`
 
 If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and
 Pascal's theorem for these normals gives the result. Otherwise, in particular in characteristic two,
-all six lines pass through one point. Then all six vertices are this point and the result is trivial.
+all six lines pass through one point. All six vertices are then this point and the result is
+trivial.
 
 ## Main statements
 
@@ -54,8 +55,8 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
     refine hj ((ht j (p i)).1 ⟨?_, ((ht i _).2 rfl).2⟩ ▸ hi)
     rw [orthogonal_iff_polar_rep_eq_zero (ht j) hj, polar_comm]
     exact LinearMap.congr_fun hi _
-  have hli := (linearIndependent_iff_not_isCollinear_mk (p 0).rep_ne_zero (p 1).rep_ne_zero
-    (p 2).rep_ne_zero).2 (by simpa only [mk_rep] using hcol)
+  have hli := (linearIndependent_iff_not_isCollinear_mk (K := K) (p 0).rep_ne_zero
+    (p 1).rep_ne_zero (p 2).rep_ne_zero).2 (by simpa only [mk_rep] using hcol)
   -- So `Q` vanishes on the span of the `p j`, that is, everywhere.
   have hQ (v : Fin 3 → K) : Q v = 0 := by
     refine ((isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
