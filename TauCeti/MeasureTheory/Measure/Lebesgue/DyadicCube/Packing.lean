@@ -117,9 +117,13 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
           ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 =
         ∑' k : Iio K, ∫⁻ x in dyadicCube K m₀, ‖dyadicDifference k.val b x‖ₑ ^ 2 := by
-    rw [e.tsum_eq (fun p ↦ ∫⁻ x in dyadicCube (p.1.val + 1) p.2.val,
+    have h0 : ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
+          ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 =
+        ∑' q, ∫⁻ x in dyadicCube ((e q).1.val + 1) (e q).2.val,
+          ‖dyadicDifference (e q).1.val b x‖ₑ ^ 2 :=
+      tsum_congr fun q ↦ by simp [e, sub_add_cancel]
+    rw [h0, e.tsum_eq (fun p ↦ ∫⁻ x in dyadicCube (p.1.val + 1) p.2.val,
       ‖dyadicDifference p.1.val b x‖ₑ ^ 2), ENNReal.tsum_sigma']
-    simp only [e, Equiv.coe_fn_mk, sub_add_cancel]
     congr 1
     ext k
     have h1 : ∑' m : {m : ι → ℤ // dyadicCube (k.val + 1) m ⊆ dyadicCube K m₀},
