@@ -66,8 +66,8 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
   averages.
 * `MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration`: the cube averages of
-  a locally integrable function form a martingale on a cover. For compatible dyadic grids of the
-  line with Lebesgue measure this is `TauCeti.martingaleOnCover_dyadicGridAvg`.
+  a locally integrable function form a martingale on a cover. For the grids of the line
+  this is `TauCeti.martingaleOnCover_dyadicGridAvg`, whose proof is followed here.
 * `TauCeti.iSup_shiftedDyadicFiltration`: the levels generate the Borel σ-algebra.
 * `TauCeti.biUnion_shiftedDyadicCube_image_shiftedDyadicIndex`: a set measurable at time `n` is
   the union of the cubes of level `-n` that it meets.
@@ -326,10 +326,13 @@ theorem _root_.MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFi
       (fun n x => ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ)
       (shiftedDyadicFiltration a) μ := by
   by_cases hE : CompleteSpace E
-  · exact .of_isRelativeCondExp (fun n => stronglyMeasurable_comp_shiftedDyadicIndex a n
-        fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ)
-      (hf.sigmaIntegrable_shiftedDyadicFiltration a)
-      (isRelativeCondExp_shiftedDyadicFiltration a hf)
+  · have hrel := isRelativeCondExp_shiftedDyadicFiltration a hf
+    have hσ := hf.sigmaIntegrable_shiftedDyadicFiltration a
+    exact ⟨fun n => stronglyMeasurable_comp_shiftedDyadicIndex a n
+        fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ,
+      fun i j hij => (hrel j).sigmaIntegrable_of_le ((shiftedDyadicFiltration a).mono hij) (hσ i),
+      fun i j hij => (hrel j).isRelativeCondExp_of_le (hrel i)
+        ((shiftedDyadicFiltration a).mono hij) (hσ i)⟩
   · -- Averages in an incomplete space are `0` by definition.
     convert martingaleOnCover_zero E (shiftedDyadicFiltration a) μ using 1
     ext n x

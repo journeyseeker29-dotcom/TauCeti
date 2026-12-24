@@ -22,9 +22,7 @@ relative conditional expectations on earlier levels, where they are σ-integrabl
 martingales in `Lᵖ` on infinite measure spaces even when the levels are outside `L¹`.
 
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
-a cover (`TauCeti.MartingaleOnCover.const`). Strongly adapted relative conditional expectations of
-one Banach-valued function that is σ-integrable at every level also form one
-(`TauCeti.MartingaleOnCover.of_isRelativeCondExp`). Martingales on a cover are closed under sums,
+a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
 at every time, under scaling of the measure by a finite constant, under sampling along a monotone
 time map, and on a linear time order under stopping at a constant time
@@ -204,15 +202,6 @@ end MartingaleOnCover
 variable [CompleteSpace E]
 
 namespace MartingaleOnCover
-
-/-- Let `u` have values in a Banach space and be σ-integrable at every level of the filtration. A
-strongly adapted process whose value at each time is a relative conditional expectation of `u` is a
-martingale on a cover. -/
-theorem of_isRelativeCondExp {u : Ω → E} (hf : StronglyAdapted ℱ f)
-    (hσ : ∀ i, SigmaIntegrable (ℱ i) u μ) (hu : ∀ i, IsRelativeCondExp (ℱ.le i) μ u (f i)) :
-    MartingaleOnCover f ℱ μ :=
-  ⟨hf, fun i j hij ↦ (hu j).sigmaIntegrable_of_le (ℱ.mono hij) (hσ i),
-    fun i j hij ↦ (hu j).isRelativeCondExp_of_le (hu i) (ℱ.mono hij) (hσ i)⟩
 
 /-- Sums of martingales on a cover are martingales on a cover. -/
 theorem add (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) :
