@@ -65,9 +65,6 @@ private theorem areaFunctional_sq_eq_lintegral_indicator
     μ.areaFunctional F x ^ 2 =
       ∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure := by
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
-    simpa only [mem_coneAt] using
-      measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
   rw [areaFunctional_sq, ← lintegral_indicator (measurableSet_coneAt 1 x)]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_restrict_of_ae hFg] with p hp
@@ -80,8 +77,8 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     Measurable (μ.areaFunctional F) := by
   obtain ⟨g, hg, hFg⟩ := hF
   have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
-    simpa only [mem_coneAt] using
-      measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
+    measurableSet_lt (measurable_snd.fst.dist measurable_fst)
+      (by simpa only [one_mul] using measurable_snd.snd)
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
     (((hg.comp measurable_snd).pow_const 2).div
@@ -131,10 +128,9 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   rw [hFS]
   simp_rw [hA]
   rw [hswap]
-  by_cases hc : c = ∞
-  · simp [hc]
-  rw [← lintegral_const_mul' c _ hc]
-  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae ?_)
+  rw [← lintegral_const_mul'' c (by fun_prop)]
+  rw [← lintegral_indicator hS]
+  refine lintegral_mono_ae ?_
   filter_upwards [hsupp, hpos] with p hp hpt
   by_cases hpS : p ∈ S
   · have hB0 : μ (ball p.1 p.2) ≠ 0 :=
@@ -145,6 +141,6 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
           gcongr
           exact hdens p hpS hpt
       _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
-  · simp [hpS]
+  · simp [Set.indicator_of_notMem hpS]
 
 end MeasureTheory.Measure
