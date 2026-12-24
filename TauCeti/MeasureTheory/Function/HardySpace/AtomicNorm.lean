@@ -288,7 +288,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
           have : 1 / q.toReal - 1 + (1 - 1 / q.toReal) = 0 := by ring
           rw [this, ENNReal.rpow_zero]
       rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
-        ← hprod, one_mul]
+        ← mul_assoc, hprod, one_mul]
     · simp only [Pi.smul_apply]
       rw [integral_smul, hmean, smul_zero]
   calc eAtomicNorm f q μ
