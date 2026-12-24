@@ -22,8 +22,9 @@ those for the ordinary differences `D_k(b f)` and `D_k b`.
 
 * `TauCeti.adaptedDyadicExpectation`, `TauCeti.adaptedDyadicDifference`: the adapted expectations
   and differences.
-* `TauCeti.adaptedDyadicDifference_eq_sub`: whenever `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`, the
-  splitting `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
+* `TauCeti.adaptedDyadicDifference_eq_dyadicDifference_div_sub`: whenever `E_k b x ≠ 0` and
+  `E_{k+1} b x ≠ 0`, the splitting
+  `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
 
 ## References
 
@@ -44,7 +45,7 @@ variable {ι : Type*} [Fintype ι]
 /-- The **level-`k` adapted dyadic expectation** of `f : (ι → ℝ) → ℂ` with respect to `b`:
 `E_k^b f = E_k(b f) / E_k b` (with value `0` where `E_k b x = 0`; this cannot happen if `b` is
 integrable on the cube and `δ ≤ Re b` almost everywhere there for some `δ > 0`, see
-`le_norm_dyadicExpectation_of_accretive`). -/
+`dyadicExpectation_ne_zero_of_accretive`). -/
 noncomputable def adaptedDyadicExpectation (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) : ℂ :=
   dyadicExpectation k (fun y ↦ b y * f y) x / dyadicExpectation k b x
@@ -91,29 +92,102 @@ theorem adaptedDyadicDifference_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : 
 
 theorem adaptedDyadicExpectation_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
-    adaptedDyadicExpectation b k (c • f) x = c • adaptedDyadicExpectation b k f x := by
-  have hmul : (fun y ↦ b y * (c • f) y) = fun y ↦ c • (b y * f y) := by
-    funext y; simp only [Pi.smul_apply, smul_eq_mul]; ring
+    adaptedDyadicExpectation b k (fun y ↦ c • f y) x = c • adaptedDyadicExpectation b k f x := by
+  have hmul : (fun y ↦ b y * (c • f y)) = fun y ↦ c • (b y * f y) := by
+    funext y; simp only [smul_eq_mul]; ring
   rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul,
     smul_div_assoc]
 
 theorem adaptedDyadicExpectation_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
-    adaptedDyadicExpectation b k (-f) x = -adaptedDyadicExpectation b k f x := by
+    adaptedDyadicExpectation b k (fun y ↦ -f y) x = -adaptedDyadicExpectation b k f x := by
   simpa only [neg_one_smul] using adaptedDyadicExpectation_smul b k (-1) f x
 
 theorem adaptedDyadicDifference_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
-    adaptedDyadicDifference b k (c • f) x = c • adaptedDyadicDifference b k f x := by
+    adaptedDyadicDifference b k (fun y ↦ c • f y) x = c • adaptedDyadicDifference b k f x := by
   rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def, adaptedDyadicExpectation_smul,
     adaptedDyadicExpectation_smul, smul_sub]
 
 theorem adaptedDyadicDifference_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
-    adaptedDyadicDifference b k (-f) x = -adaptedDyadicDifference b k f x := by
+    adaptedDyadicDifference b k (fun y ↦ -f y) x = -adaptedDyadicDifference b k f x := by
   simpa only [neg_one_smul] using adaptedDyadicDifference_smul b k (-1) f x
+
+/-- `adaptedDyadicExpectation b k` is additive at `x` when `b * f` and `b * g` are integrable on
+the level-`k` dyadic cube containing `x`. -/
+theorem adaptedDyadicExpectation_add {b f g : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (hf : IntegrableOn (fun y ↦ b y * f y) (dyadicCube k (dyadicIndex k x)))
+    (hg : IntegrableOn (fun y ↦ b y * g y) (dyadicCube k (dyadicIndex k x))) :
+    adaptedDyadicExpectation b k (fun y ↦ f y + g y) x =
+      adaptedDyadicExpectation b k f x + adaptedDyadicExpectation b k g x := by
+  have hmul : (fun y ↦ b y * (f y + g y)) = fun y ↦ b y * f y + b y * g y := by funext y; ring
+  rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, adaptedDyadicExpectation_def,
+    hmul, dyadicExpectation_add hf hg, add_div]
+
+/-- `adaptedDyadicExpectation b k` preserves differences at `x` when `b * f` and `b * g` are
+integrable on the level-`k` dyadic cube containing `x`. -/
+theorem adaptedDyadicExpectation_sub {b f g : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (hf : IntegrableOn (fun y ↦ b y * f y) (dyadicCube k (dyadicIndex k x)))
+    (hg : IntegrableOn (fun y ↦ b y * g y) (dyadicCube k (dyadicIndex k x))) :
+    adaptedDyadicExpectation b k (fun y ↦ f y - g y) x =
+      adaptedDyadicExpectation b k f x - adaptedDyadicExpectation b k g x := by
+  have hmul : (fun y ↦ b y * (f y - g y)) = fun y ↦ b y * f y - b y * g y := by funext y; ring
+  rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, adaptedDyadicExpectation_def,
+    hmul, dyadicExpectation_sub hf hg, sub_div]
+
+/-- `adaptedDyadicDifference b k` is additive at `x` when `b * f` and `b * g` are integrable on
+the level-`(k + 1)` dyadic cube containing `x`. -/
+theorem adaptedDyadicDifference_add {b f g : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (hf : IntegrableOn (fun y ↦ b y * f y) (dyadicCube (k + 1) (dyadicIndex (k + 1) x)))
+    (hg : IntegrableOn (fun y ↦ b y * g y) (dyadicCube (k + 1) (dyadicIndex (k + 1) x))) :
+    adaptedDyadicDifference b k (fun y ↦ f y + g y) x =
+      adaptedDyadicDifference b k f x + adaptedDyadicDifference b k g x := by
+  have hsub := dyadicCube_subset_dyadicCube ((lt_add_one k).le) (mem_dyadicCube_dyadicIndex k x)
+  rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def, adaptedDyadicDifference_def,
+    adaptedDyadicExpectation_add (hf.mono_set hsub) (hg.mono_set hsub),
+    adaptedDyadicExpectation_add hf hg, add_sub_add_comm]
+
+/-- `adaptedDyadicDifference b k` preserves differences at `x` when `b * f` and `b * g` are
+integrable on the level-`(k + 1)` dyadic cube containing `x`. -/
+theorem adaptedDyadicDifference_sub {b f g : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (hf : IntegrableOn (fun y ↦ b y * f y) (dyadicCube (k + 1) (dyadicIndex (k + 1) x)))
+    (hg : IntegrableOn (fun y ↦ b y * g y) (dyadicCube (k + 1) (dyadicIndex (k + 1) x))) :
+    adaptedDyadicDifference b k (fun y ↦ f y - g y) x =
+      adaptedDyadicDifference b k f x - adaptedDyadicDifference b k g x := by
+  have hsub := dyadicCube_subset_dyadicCube ((lt_add_one k).le) (mem_dyadicCube_dyadicIndex k x)
+  rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def, adaptedDyadicDifference_def,
+    adaptedDyadicExpectation_sub (hf.mono_set hsub) (hg.mono_set hsub),
+    adaptedDyadicExpectation_sub hf hg, sub_sub_sub_comm]
+
+/-- `adaptedDyadicExpectation b k f` is strongly measurable, as a quotient of two strongly
+measurable dyadic expectations. -/
+@[fun_prop]
+theorem stronglyMeasurable_adaptedDyadicExpectation (b : (ι → ℝ) → ℂ) (k : ℤ)
+    (f : (ι → ℝ) → ℂ) : StronglyMeasurable (adaptedDyadicExpectation b k f) :=
+  (stronglyMeasurable_dyadicExpectation k _).div (stronglyMeasurable_dyadicExpectation k b)
+
+/-- `adaptedDyadicDifference b k f` is strongly measurable, as the difference of two strongly
+measurable adapted dyadic expectations. -/
+@[fun_prop]
+theorem stronglyMeasurable_adaptedDyadicDifference (b : (ι → ℝ) → ℂ) (k : ℤ)
+    (f : (ι → ℝ) → ℂ) : StronglyMeasurable (adaptedDyadicDifference b k f) :=
+  (stronglyMeasurable_adaptedDyadicExpectation b k f).sub
+    (stronglyMeasurable_adaptedDyadicExpectation b (k + 1) f)
+
+/-- `adaptedDyadicExpectation b k f` is measurable. -/
+@[fun_prop]
+theorem measurable_adaptedDyadicExpectation (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) :
+    Measurable (adaptedDyadicExpectation b k f) :=
+  (stronglyMeasurable_adaptedDyadicExpectation b k f).measurable
+
+/-- `adaptedDyadicDifference b k f` is measurable. -/
+@[fun_prop]
+theorem measurable_adaptedDyadicDifference (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) :
+    Measurable (adaptedDyadicDifference b k f) :=
+  (stronglyMeasurable_adaptedDyadicDifference b k f).measurable
 
 /-- **Algebraic splitting of `D_k^b f`.** Whenever `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`,
 `D_k^b f x = D_k(b f) x / E_k b x - E_{k+1}(b f) x * D_k b x / (E_k b x * E_{k+1} b x)`. -/
-theorem adaptedDyadicDifference_eq_sub {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+theorem adaptedDyadicDifference_eq_dyadicDifference_div_sub {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
     (h1 : dyadicExpectation k b x ≠ 0) (h2 : dyadicExpectation (k + 1) b x ≠ 0)
     (f : (ι → ℝ) → ℂ) :
     adaptedDyadicDifference b k f x =

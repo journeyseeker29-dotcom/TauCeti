@@ -38,6 +38,8 @@ orthogonality, Carleson packing, and adapted square function bounds.
 * `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
   if `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
   everywhere on it, then `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
+* `TauCeti.dyadicExpectation_ne_zero_of_accretive`: under the same hypotheses, if moreover
+  `0 < δ`, then `E_k b x ≠ 0`.
 -/
 
 public section
@@ -252,6 +254,14 @@ theorem le_norm_dyadicExpectation_of_accretive
     (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
     δ ≤ ‖dyadicExpectation k b x‖ :=
   (le_re_dyadicExpectation_of_accretive hb hb_re).trans (Complex.re_le_norm _)
+
+/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+everywhere on it, for some `0 < δ`, then `E_k b x ≠ 0`. -/
+theorem dyadicExpectation_ne_zero_of_accretive (hδ : 0 < δ)
+    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
+    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
+    dyadicExpectation k b x ≠ 0 :=
+  norm_ne_zero_iff.1 (hδ.trans_le (le_norm_dyadicExpectation_of_accretive hb hb_re)).ne'
 
 end Accretive
 
