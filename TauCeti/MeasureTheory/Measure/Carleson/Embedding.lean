@@ -115,10 +115,10 @@ theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {ν : Measure (X × ℝ)}
     (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 ≤ r) :
-    ∫⁻ p, ‖F p‖ₑ ^ r ∂ν ≤
-      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ^ r ∂μ := by
+    ∫⁻ p, ENNReal.rpow ‖F p‖ₑ r ∂ν ≤
+      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ).rpow r ∂μ := by
   have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt hD hν
-    (F := fun p => ‖F p‖ₑ ^ r) (by simpa using hF.pow_const r)
+    (F := fun p => ENNReal.rpow ‖F p‖ₑ r) (by simpa using hF.pow_const r)
   simp only [eNorm_eq_self] at h1
   refine h1.trans ?_
   gcongr with x
