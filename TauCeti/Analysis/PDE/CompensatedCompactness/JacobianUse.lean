@@ -20,9 +20,9 @@ namespace TauCeti
 
 /-- `q = n`: the cofactor rows lie in the conjugate space. -/
 theorem useTest_memLp {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
-    (hu : MemLp (fderiv ℝ u) n) (i : Fin n) (hσ : AEStronglyMeasurable (fderivCofactorRow u i)) :
+    (hu : MemLp (fderiv ℝ u) n) (i : Fin n) :
     MemLp (fderivCofactorRow u i) (n / (n - 1 : ℕ)) :=
-  ⟨hσ, (eLpNorm_fderivCofactorRow_le u i n volume).trans_lt (ENNReal.pow_lt_top hu.2)⟩
+  (eLpNorm_fderivCofactorRow_le u i n volume).trans_lt (ENNReal.pow_lt_top hu)
 
 /-- The Jacobian estimate for `C²` maps. -/
 theorem useTest_jacobian {n : ℕ} (hn : 2 ≤ n) :
@@ -33,9 +33,10 @@ theorem useTest_jacobian {n : ℕ} (hn : 2 ≤ n) :
           C * ENNReal.ofReal M * eLpNorm (fderiv ℝ u) n volume ^ n := by
   have hn1 : ((n - 1 : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : n - 1 ≠ 0)
   have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
+  have hsum : ((n - 1 : ℕ) : ℝ≥0∞) + 1 = n := by exact_mod_cast Nat.sub_add_cancel (by omega : 1 ≤ n)
   have : ENNReal.HolderConjugate ((n : ℝ≥0∞) / (n - 1 : ℕ)) n := by
     rw [ENNReal.holderConjugate_iff, ENNReal.inv_div (.inl (ENNReal.natCast_ne_top _)) (.inl hn1),
-      ← one_div, ← ENNReal.add_div, ← Nat.cast_one, ← Nat.cast_add, Nat.sub_add_cancel (by omega),
+      ← one_div, ← ENNReal.add_div, hsum,
       ENNReal.div_self hn0 (ENNReal.natCast_ne_top _)]
   obtain ⟨C, hC⟩ := exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le
     (volume : Measure (EuclideanSpace ℝ (Fin n))) (by simpa using hn)
@@ -63,6 +64,6 @@ theorem useTest_two {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     ∫⁻ x, smoothMaximalFunction volume φ (fun y ↦ ⟪V y, ∇ π y⟫) x < ∞ := by
   obtain ⟨C, hC⟩ := exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le
     (volume : Measure E) hn (p := 2) (q := 2) (by simp) (by simp)
-  exact (hC hV hπ hφ hc hM).trans_lt (by finiteness [hV2.2, hπ2.2])
+  exact (hC hV hπ hφ hc hM).trans_lt (by finiteness [show eLpNorm V 2 volume ≠ ∞ from hV2.ne, show eLpNorm (∇ π) 2 volume ≠ ∞ from hπ2.ne])
 
 end TauCeti
