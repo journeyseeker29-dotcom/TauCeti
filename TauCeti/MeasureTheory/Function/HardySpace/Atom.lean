@@ -34,8 +34,7 @@ included since all basic `L¹` and exponent-monotonicity properties hold for `1 
   characterizations for the zero function, the zero measure, and a.e.-equivalent functions.
 * `TauCeti.IsHardyAtom.one_le`, `memLp`, `aestronglyMeasurable`, `integral_eq_zero`, `congr_ae`,
   `mono_exponent`, `eLpNorm_one_le_one`, `integrable`: basic `L¹`/measurability API.
-* `TauCeti.eLpNorm_const_inv_measure_univ_le`: the constant `μ(univ)⁻¹` satisfies the size bound of
-  a ball atom, with `univ` in place of the ball.
+* `TauCeti.eLpNorm_const_inv_measure_univ_le`: `μ(univ)⁻¹` has norm at most `μ(univ)^(1/q - 1)`.
 
 ## References
 
