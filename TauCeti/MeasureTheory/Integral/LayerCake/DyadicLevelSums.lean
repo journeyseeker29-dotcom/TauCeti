@@ -39,7 +39,7 @@ theorem tsum_two_zpow_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : A
     nullMeasurableSet_lt aemeasurable_const hf
   have h1 (k : ℤ) : (2 : ℝ≥0∞) ^ k * μ {x | (2 : ℝ≥0∞) ^ k < f x} =
       ∫⁻ x, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ := by
-    rw [← lintegral_indicator_const₀ (hmeas k), ← lintegral_const_mul'']
+    rw [← lintegral_indicator_const₀ (hmeas k)]
     congr 1
     funext x
     by_cases hx : (2 : ℝ≥0∞) ^ k < f x
@@ -48,7 +48,9 @@ theorem tsum_two_zpow_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : A
   simp_rw [h1]
   have hswap : ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ =
       ∑' k : ℤ, ∫⁻ x, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ :=
-    lintegral_tsum fun k => aemeasurable_const.ite (by simpa using hmeas k) aemeasurable_const
+    lintegral_tsum fun k =>
+      AEMeasurable.ite (s := {x | (2 : ℝ≥0∞) ^ k < f x}) (by simpa using hmeas k)
+        aemeasurable_const aemeasurable_const
   rw [← hswap]
   calc ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ
       ≤ ∫⁻ x, 2 * f x ∂μ := lintegral_mono fun x => ENNReal.tsum_two_zpow_mul_ite_lt_le (f x)
