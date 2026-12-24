@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 import TauCeti.MeasureTheory.Integral.Radial.Shift
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
 /-!
@@ -37,14 +38,15 @@ into the estimate, with constant `∫⁻ z, ρ (max (‖z‖ - α) 0)`, finite b
 
 public section
 
-open MeasureTheory Metric Set
+open MeasureTheory Metric Set Module Filter
+open scoped Convolution
 open scoped ENNReal SchwartzMap
 
 namespace TauCeti
 
 variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  [RCLike 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
 
 /-- **Nontangential Hardy–Littlewood majorization for Schwartz kernels.** For every Schwartz
 function `φ` and every aperture `α` there is a finite constant `C` such that
