@@ -43,24 +43,28 @@ namespace TauCeti
 when `w dμ` gives `B'` at most `Dw` times the mass of `B`. -/
 private theorem setLAverage_rpow_le_of_setLIntegral_le {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {w : α → ℝ≥0∞} {B B' : Set α} (hBB' : B ⊆ B') {ε : ℝ} (hε : 0 < ε)
-    {C K Dw : ℝ≥0∞} (hB' : ∫⁻ z in B', w z ∂μ ≤ Dw * ∫⁻ z in B, w z ∂μ)
+    {C K Dw : ℝ≥0} (hB' : ∫⁻ z in B', w z ∂μ ≤ Dw * ∫⁻ z in B, w z ∂μ)
     (h : ∫⁻ z in B, w z ^ (1 + ε) ∂μ ≤
       C * (K * ⨍⁻ z in B', w z ∂μ) ^ ε * ∫⁻ z in B', w z ∂μ) :
-    ⨍⁻ z in B, w z ^ (1 + ε) ∂μ ≤
-      C * (K * Dw) ^ ε * Dw * (⨍⁻ z in B, w z ∂μ) ^ (1 + ε) := by
+    (⨍⁻ z in B, w z ^ (1 + ε) ∂μ) ^ (1 + ε)⁻¹ ≤
+      ((C * (K * Dw) ^ ε * Dw) ^ (1 + ε)⁻¹ : ℝ≥0) * ⨍⁻ z in B, w z ∂μ := by
+  have hε' : 0 < 1 + ε := by linarith
   have hav : ⨍⁻ z in B', w z ∂μ ≤ Dw * ⨍⁻ z in B, w z ∂μ := by
     rw [setLAverage_eq, setLAverage_eq, ← mul_div_assoc]
     exact ENNReal.div_le_div hB' (measure_mono hBB')
+  rw [ENNReal.rpow_inv_le_iff hε', ENNReal.mul_rpow_of_nonneg _ _ hε'.le,
+    ← ENNReal.coe_rpow_of_nonneg _ hε'.le, NNReal.rpow_inv_rpow hε'.ne']
   calc ⨍⁻ z in B, w z ^ (1 + ε) ∂μ
       ≤ C * (K * (Dw * ⨍⁻ z in B, w z ∂μ)) ^ ε * (Dw * ∫⁻ z in B, w z ∂μ) / μ B := by
         rw [setLAverage_eq μ (fun z ↦ w z ^ (1 + ε))]
         gcongr
         exact h.trans (by gcongr)
     _ = C * (K * Dw * ⨍⁻ z in B, w z ∂μ) ^ ε * (Dw * ⨍⁻ z in B, w z ∂μ) := by
-        rw [setLAverage_eq μ w B, mul_div_assoc, mul_div_assoc, mul_assoc K]
+        rw [setLAverage_eq μ w B, mul_div_assoc, mul_div_assoc, mul_assoc (K : ℝ≥0∞)]
     _ = _ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hε.le, ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le,
           ENNReal.rpow_one]
+        push_cast [ENNReal.coe_rpow_of_nonneg _ hε.le]
         ring
 
 /-- **Reverse Hölder inequality from an `A_∞` condition.** Let `D` and `Dw` be finite, `α > 0` and
@@ -86,23 +90,16 @@ theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (h�
   have hε' : 0 < 1 + ε := by linarith
   set K : ℝ≥0 := (D ^ 2 * 4 ^ γ : ℝ).toNNReal
   -- Adding `1` to the constant covers weights with infinite integral over the ball.
-  refine ⟨ε, hε, (C * (K * Dw) ^ ε * Dw + 1) ^ (1 + ε)⁻¹,
+  refine ⟨ε, hε, (C * (K * Dw) ^ ε * Dw) ^ (1 + ε)⁻¹ + 1,
     fun {X _ _ _ μ w} hD hDw hw x r hαβ ↦ ?_⟩
-  suffices h : ⨍⁻ z in ball x r, w z ^ (1 + ε) ∂μ ≤
-      ((C * (K * Dw) ^ ε * Dw + 1 : ℝ≥0) : ℝ≥0∞) * (⨍⁻ z in ball x r, w z ∂μ) ^ (1 + ε) by
-    calc _ ≤ _ := ENNReal.rpow_le_rpow h (inv_pos.2 hε').le
-      _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_pos.2 hε').le, ENNReal.rpow_rpow_inv hε'.ne',
-          ENNReal.coe_rpow_of_nonneg _ (inv_pos.2 hε').le]
   rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
+  · simp [ball_eq_empty.2 hr, hε']
   rcases eq_or_ne (μ (ball x r)) ∞ with hμ | hμ
-  · simp [setLAverage_eq, hμ]
+  · simp [setLAverage_eq, hμ, hε']
   have hν (ρ : ℝ) : (μ.withDensity w) (ball x ρ) = ∫⁻ z in ball x ρ, w z ∂μ :=
     withDensity_apply _ measurableSet_ball
   rcases eq_or_ne (∫⁻ z in ball x r, w z ∂μ) ∞ with hI | hI
-  · rw [setLAverage_eq μ w, hI, ENNReal.top_div_of_ne_top hμ, ENNReal.top_rpow_of_pos hε',
-      ENNReal.mul_top (by simp)]
+  · rw [setLAverage_eq μ w, hI, ENNReal.top_div_of_ne_top hμ, ENNReal.mul_top (by simp)]
     exact le_top
   have hI2 : ∫⁻ z in ball x (2 * r), w z ∂μ ≤ Dw * ∫⁻ z in ball x r, w z ∂μ := by
     simpa only [hν] using hDw.measure_ball_two_mul_le x r
@@ -125,11 +122,10 @@ theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (h�
       rwa [withDensity_apply₀ _ (measurableSet_ball.nullMeasurableSet.inter (hlevel hw _)),
         inter_comm, inter_comm (ball x s), ← Measure.restrict_restrict₀ (hlevel hw.restrict _),
         ← Measure.restrict_apply₀ (hlevel hw.restrict _)] at hF
-  rw [show 2 * r - r = r by ring, ha r hr, show 2 * (2 * r) / r = 4 by field_simp; norm_num] at key
+  rw [show 2 * r - r = r by ring, ha r hr, show 2 * (2 * r) / r = 4 by field_simp; norm_num,
+    ← ENNReal.ofNNReal_toNNReal] at key
   refine (setLAverage_rpow_le_of_setLIntegral_le (K := K) (ball_subset_ball (by linarith)) hε hI2
     key).trans ?_
-  rw [ENNReal.coe_add, ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hε.le,
-    ENNReal.coe_mul]
   gcongr
   exact le_self_add
 
