@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
-# Almost orthogonality for standard kernels: far pairs
+# Almost orthogonality for standard kernels
 
 This file bounds a standard kernel `K` tested against a function `φ` of integral zero. Let `K` have
 values in a normed ring, growth exponent `n`, constant `C` and smoothness exponent `δ`, on a
@@ -33,6 +34,16 @@ Since `∫ φ = 0`, the kernel `K u v` may be replaced by `K u v - K u y`, and t
 gives the factor `s ^ δ`. If `ψ` lives at the scale `r ≥ s`, this is the gain `(s / r) ^ δ` in the
 ratio of the scales, relative to `r ^ δ`, from which the almost-orthogonality estimates in the proof
 of the `T(1)` theorem start.
+
+If the supports are close, only a part of the pairing is given by the kernel. For normalized bumps
+`f` of scale `r` and `g` at `y` of scale `s`, on a finite-dimensional real normed space with an
+additive Haar measure:
+
+* `TauCeti.IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le`: away from `y`, the
+  kernel `K u v - K y v` tested against `f v - f y` and `g u` is at most a constant times
+  `s ^ n * (s / r) ^ α`, where `0 ≤ α ≤ 1`, `α < δ` and `n` is the dimension. Here
+  `‖f v - f y‖ ≤ 2 * (dist v y / r) ^ α`, and the smoothness of `K` absorbs the weight
+  `dist v y ^ α`, as `α < δ`.
 
 ## References
 
@@ -144,3 +155,52 @@ theorem norm_integral_integral_mul_mul_left_le (h : IsStandardKernel K n C δ) (
   h.swap.norm_integral_integral_mul_mul_le hn hsd hφ hφs hmean hψ hψs
 
 end TauCeti.IsStandardKernel
+
+namespace TauCeti
+
+open SchwartzMap
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {f g : 𝓢(V, ℂ)} {N : ℕ} {x y : V} {r s : ℝ}
+
+section Tail
+
+variable [MeasurableSpace V] [BorelSpace V]
+
+/-- **The tail of a near pair.** Let `K` be a standard kernel with exponent `δ`, and let `0 ≤ α ≤ 1`
+and `α < δ`. Let `f` be a normalized bump of order at least `1` of scale `r`, let `g` be one of any
+order at `y` of scale `s`, and let `χ` be `1` on `ball y (2 * s)` with `‖1 - χ u‖ ≤ 1` for all `u`.
+Then the kernel `K u v - K y v`, tested against `(f v - f y) * (1 - χ v)` and `g u`, is at most a
+constant times `s ^ n * (s / r) ^ α`, where `n` is the dimension. -/
+theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V → V → ℂ}
+    {μ : Measure V} [μ.IsAddHaarMeasure] {C : ℝ≥0} {α δ : ℝ} {M : ℕ} {χ : 𝓢(V, ℂ)}
+    (hK : IsStandardKernel K (Module.finrank ℝ V) C δ) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) (hα : α < δ)
+    (hf : IsNormalizedBump f M x r) (hM : 1 ≤ M) (hg : IsNormalizedBump g N y s)
+    (hχ : ∀ u ∈ ball y (2 * s), χ u = 1) (hχ₁ : ∀ u, ‖1 - χ u‖ ≤ 1) :
+    ‖∫ u, ∫ v, (K u v - K y v) * ((f v - f y) * (1 - χ v)) * g u ∂μ ∂μ‖ ≤
+      2 * μ.real (ball (0 : V) 1) ^ 2 * (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ (δ - α) - 1)) * C *
+        s ^ Module.finrank ℝ V * (s / r) ^ α := by
+  have hs := hg.radius_pos
+  have hr := hf.radius_pos
+  have hc : (0 : ℝ) ≤ 2 ^ (δ - α) - 1 :=
+    sub_nonneg.2 (Real.one_le_rpow one_le_two (sub_nonneg.2 hα.le))
+  obtain ⟨A, hA⟩ : ∃ A : ℝ≥0, (A : ℝ) = 2 / r ^ α := ⟨⟨_, by positivity⟩, rfl⟩
+  -- The Hölder bound for `f`.
+  have hw (v : V) : ‖(f v - f y) * (1 - χ v)‖ ≤ A * dist v y ^ α := by
+    refine (norm_mul_le_of_le (hf.norm_sub_le_rpow hM hα₀ hα₁ v y) (hχ₁ v)).trans_eq ?_
+    rw [Real.div_rpow dist_nonneg hr.le, hA]
+    ring
+  refine (hK.norm_integral_integral_sub_mul_mul_le hα₀ hα
+    (A := (μ (ball (0 : V) 1)).toNNReal) (fun ρ hρ ↦ ?_) (.of_forall hw)
+    (.of_forall fun u hu ↦ by rw [hχ u hu, sub_self, mul_zero]) g.integrable
+    (.of_forall fun u hu ↦ image_eq_zero_of_notMem_tsupport fun h ↦
+      hu (hg.tsupport_subset h))).trans ?_
+  · refine (μ.addHaar_closedBall_le_mul_rpow y ρ).trans_eq ?_
+    rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast]
+  · refine (mul_le_mul_of_nonneg_left (hg.integral_norm_le μ) (by positivity)).trans_eq ?_
+    rw [ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, hA, Real.div_rpow hs.le hr.le]
+    ring
+
+end Tail
+
+end TauCeti
