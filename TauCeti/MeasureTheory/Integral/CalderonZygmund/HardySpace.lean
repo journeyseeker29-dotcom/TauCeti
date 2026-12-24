@@ -75,18 +75,17 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
       ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
     {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q) (hf : IsHardyAtom f q μ) :
     eLpNorm (T f) 1 μ ≤ (D : ℝ≥0∞) ^ (1 / 2 : ℝ) * ‖T‖ₑ + B := by
-  rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _)]
   rcases hf.mono_exponent one_le_two hq with @⟨x₀, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · rcases eq_or_ne f 0 with rfl | h0
-    · rw [map_zero, lintegral_congr_ae ((Lp.coeFn_zero F 2 μ).fun_comp (‖·‖ₑ))]
-      simp
+    · rw [map_zero, eLpNorm_congr_ae (Lp.coeFn_zero F 2 μ), eLpNorm_zero]
+      exact zero_le
     -- On a ball of infinite measure the size bound of an atom reads `‖f‖₂ ≤ 0`.
     have htop : μ (ball x₀ r) ≠ ∞ := fun htop ↦ h0 <| eNorm_eq_zero.1 <| le_bot_iff.1 <| by
       rw [Lp.eNorm_def]
       exact hnorm.trans_eq (by rw [htop]; exact ENNReal.top_rpow_of_neg (by norm_num))
     have := hD.sigmaFinite_of_measure_ball_ne_top hr htop
     have hS := measurableSet_ball (x := x₀) (ε := 2 * r)
-    rw [← lintegral_add_compl _ hS]
+    rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← lintegral_add_compl _ hS]
     refine add_le_add (T.setLIntegral_enorm_apply_le_of_eLpNorm_two_le hnorm
       (hD.measure_ball_two_mul_le x₀ r)) ?_
     have hrep' := hrep f x₀ r <|
@@ -107,7 +106,7 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
             ← eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
           exact mul_le_of_le_one_right' hf.eLpNorm_one_le_one
   · have : IsFiniteMeasure μ := ⟨hμ⟩
-    rw [← setLIntegral_univ]
+    rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← setLIntegral_univ]
     refine (T.setLIntegral_enorm_apply_le_of_eLpNorm_two_le (s := univ) ?_ ?_).trans le_self_add
     · rw [eLpNorm_congr_ae hae, eLpNorm_const' _ two_ne_zero ENNReal.ofNat_ne_top, sub_eq_neg_add]
       refine le_trans ?_ (ENNReal.le_rpow_add _ _ _)
