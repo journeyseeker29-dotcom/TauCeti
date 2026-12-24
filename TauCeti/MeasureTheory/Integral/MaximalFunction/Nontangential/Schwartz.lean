@@ -64,7 +64,8 @@ theorem nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : ℝ) (φ
       mul_le_mul_right (antitoneOn_ofReal_one_add_rpow_neg (Nat.cast_nonneg k) ha hb hab) _
   -- Pointwise majorization `‖φ z‖ₑ ≤ A * σ ‖z‖` from the Schwartz decay.
   have hρ_bound : ∀ z : E, ‖φ z‖ₑ ≤ ENNReal.ofReal A * σ ‖z‖ := fun z ↦ by
-    rw [σ, ← ENNReal.ofReal_mul hA0, ← ofReal_norm]
+    simp only [σ]
+    rw [← ENNReal.ofReal_mul hA0, ← ofReal_norm]
     refine ENNReal.ofReal_le_ofReal ?_
     simpa using pow_mul_le_of_le_of_pow_mul_le (k := 0) (l := k) (norm_nonneg z)
       (norm_nonneg _) (φ.norm_le_seminorm ℝ z) (by simpa using φ.norm_pow_mul_le_seminorm ℝ k z)
@@ -72,7 +73,7 @@ theorem nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : ℝ) (φ
       ENNReal.ofReal A * ∫⁻ z, ENNReal.ofReal ((1 + max (‖z‖ - α) 0) ^ (-(k : ℝ))) ∂μ :=
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
   refine (nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction hρ_anti
-    (Eventually.of_forall hρ_bound) hf x).trans_eq ?_
+    (Filter.Eventually.of_forall hρ_bound) hf x).trans_eq ?_
   rw [hρ_eq]
   ac_rfl
 
@@ -85,8 +86,8 @@ theorem exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : �
       nontangentialSmoothMaximalFunction μ α φ f x ≤ C * maximalFunction μ f x :=
   ⟨_, ENNReal.mul_ne_top
     (lintegral_ofReal_one_add_max_sub_zero_rpow_ne_top
-      (r := ((finrank ℝ E + 1 : ℕ) : ℝ)) (by push_cast; linarith) α)
+      (r := ((Module.finrank ℝ E + 1 : ℕ) : ℝ)) (by push_cast; linarith) α)
     ENNReal.ofReal_ne_top, fun hf x ↦
-      nontangentialSmoothMaximalFunction_le_mul_maximalFunction α φ (finrank ℝ E + 1) hf x⟩
+      nontangentialSmoothMaximalFunction_le_mul_maximalFunction α φ (Module.finrank ℝ E + 1) hf x⟩
 
 end TauCeti
