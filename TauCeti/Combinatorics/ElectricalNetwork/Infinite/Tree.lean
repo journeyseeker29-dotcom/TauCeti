@@ -68,6 +68,8 @@ theorem IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq {θ c : List �
     · obtain ⟨j, hj⟩ := h
       simp [a, hj]
     · simp [a, h]
+  have hfin (x : {u // T.IsVertex u}) :=
+    hasFiniteSupport_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x
   have hrow (x : {u // T.IsVertex u}) :=
     finsum_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x
   refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
@@ -79,8 +81,7 @@ theorem IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq {θ c : List �
     obtain ⟨p, hp⟩ : ∃ p : {u // T.IsVertex u}, ∀ y : {u // T.IsVertex u},
         (∃ j, x.val = y.val ++ [j]) ↔ y = p := ⟨_, fun _ ↦ exists_eq_append_singleton_iff hx0⟩
     simp only [Pi.smul_apply, ← smul_finsum]
-    rw [finsum_sub_distrib (hasFiniteSupport_ite_exists_eq_append_singleton _ x)
-      ((Set.finite_singleton p).subset (by simp [a, hp])),
+    rw [finsum_sub_distrib (hfin x) ((Set.finite_singleton p).subset (by simp [a, hp])),
       hrow x, finsum_eq_single _ p (by simp +contextual [a, hp]),
       ← NNReal.coe_sum, ← hθ.apply_eq_sum x.property hx0]
     simp [a, hp]
