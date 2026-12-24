@@ -6,24 +6,41 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
-# Normalized bumps and the weak boundedness property
+# Normalized bumps, weak boundedness, and off-diagonal kernels
 
 Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
 space, used in the David–Journé `T(1)` theorem (Ann. of Math. 120 (1984), 371–397).
+`HasOffDiagKernel` is `B f g = ∫ x, ∫ y, K x y * f y * g x` for compactly supported Schwartz
+`f`, `g` with disjoint supports. It depends only on the values of `K` off the diagonal
+(`HasOffDiagKernel.congr`). Multiplication by a function has kernel `0`, and for `a`, `c` of
+temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has kernel `c x * a y`.
+If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
+forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
+difference of the kernels.
+`pairingOne` is `⟨T1, g⟩` for `∫ g = 0`. If `K` is standard and `μ (closedBall x r) ≤ A rⁿ`, it
+depends neither on the cutoff nor on the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
+
+## References
+
+* G. David, J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund operators*,
+  Ann. of Math. 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
 
 open MeasureTheory Metric Set SchwartzMap Filter
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -208,5 +225,281 @@ theorem of_norm_le_mul_eLpNorm_two [MeasurableSpace V] [BorelSpace V]
           ENNReal.toReal_ofReal (pow_nonneg hφ.radius_pos.le _)]
 
 end HasWeakBoundedness
+
+/-- A bilinear form `B` **has off-diagonal kernel** `K` with respect to `μ` if
+`B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ` for compactly supported Schwartz `f`, `g` with
+disjoint supports. The Bochner integral is `0` if the integrand is not integrable. -/
+structure HasOffDiagKernel [MeasurableSpace V]
+    (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) : Prop where
+  /-- The kernel representation on compactly supported test functions with disjoint supports. -/
+  eq_integral : ∀ f g : 𝓢(V, ℂ), HasCompactSupport f → HasCompactSupport g →
+    Disjoint (tsupport f) (tsupport g) →
+    B f g = ∫ x, ∫ y, K x y * f y * g x ∂μ ∂μ
+
+namespace HasOffDiagKernel
+
+variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
+  {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
+
+/-- The zero bilinear form has the zero off-diagonal kernel. -/
+@[simp]
+theorem zero : HasOffDiagKernel (0 : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) 0 μ :=
+  ⟨fun f g _ _ _ ↦ by simp⟩
+
+/-- Having off-diagonal kernel `K` depends only on the values of `K` off the diagonal: a kernel
+that agrees with `K` there is an off-diagonal kernel of the same form. -/
+theorem congr (h : HasOffDiagKernel B K₁ μ) (hK : ∀ x y, x ≠ y → K₁ x y = K₂ x y) :
+    HasOffDiagKernel B K₂ μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [h.eq_integral f g hf hg hdisj]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  obtain rfl | hxy := eq_or_ne x y
+  · by_cases hx : x ∈ tsupport f
+    · simp only [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · simp only [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
+  · simp only [hK x y hxy]
+
+/-- Multiplication by `b`, i.e. `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal kernel `0`. -/
+theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) :
+    HasOffDiagKernel B 0 μ := by
+  refine ⟨fun f g _ _ hdisj ↦ ?_⟩
+  have h : ∀ x, b x * f x * g x = 0 := fun x ↦ by
+    by_cases hx : x ∈ tsupport f
+    · rw [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
+  simp [hB, h]
+
+/-- Scaling a bilinear form scales its off-diagonal kernel. -/
+theorem smul (h : HasOffDiagKernel B K μ) (c : ℂ) : HasOffDiagKernel (c • B) (c • K) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  simp_rw [LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+  rw [h.eq_integral f g hf hg hdisj]
+  simp_rw [mul_assoc]
+
+/-- Negating a bilinear form negates its off-diagonal kernel. -/
+theorem neg (h : HasOffDiagKernel B K μ) : HasOffDiagKernel (-B) (-K) μ := by
+  simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K] using h.smul (-1 : ℂ)
+
+/-- Negating a bilinear form and its kernel preserves `HasOffDiagKernel`. -/
+@[simp]
+theorem neg_iff : HasOffDiagKernel (-B) (-K) μ ↔ HasOffDiagKernel B K μ :=
+  ⟨fun h ↦ by simpa using h.neg, neg⟩
+
+/-- The rank-one form `B f g = (∫ y, a y * f y ∂μ) * ∫ x, c x * g x ∂μ` has off-diagonal kernel
+`(x, y) ↦ c x * a y`: the first argument of `B` is paired with the second variable. -/
+theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCLM [BorelSpace V]
+    [SecondCountableTopology V] [μ.HasTemperateGrowth] {a c : V → ℂ}
+    (ha : a.HasTemperateGrowth) (hc : c.HasTemperateGrowth) :
+    HasOffDiagKernel ((integralCLM ℂ μ ∘L smulLeftCLM ℂ a).toLinearMap.smulRight
+      (integralCLM ℂ μ ∘L smulLeftCLM ℂ c).toLinearMap) (fun x y ↦ c x * a y) μ := by
+  refine ⟨fun f g _ _ _ ↦ ?_⟩
+  calc _ = (∫ y, a y * f y ∂μ) * ∫ x, c x * g x ∂μ := by simp [ha, hc]
+    _ = ∫ x, ∫ y, c x * a y * f y * g x ∂μ ∂μ := by
+      rw [← integral_const_mul]
+      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+      beta_reduce
+      rw [← integral_mul_const]
+      exact integral_congr_ae (ae_of_all _ fun y ↦ by ring)
+
+omit [MeasurableSpace V] in
+/-- The integrand of an off-diagonal kernel representation is jointly continuous and compactly
+supported if the kernel is continuous off the diagonal. -/
+private theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) (hf : HasCompactSupport f)
+    (hg : HasCompactSupport g) (hdisj : Disjoint (tsupport f) (tsupport g)) :
+    Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) ∧
+      HasCompactSupport (Function.uncurry fun x y ↦ K x y * f y * g x) := by
+  constructor
+  · simpa only [smul_eq_mul, ← mul_assoc] using
+      hK.continuous_uncurry_smul_smul f.continuous g.continuous hdisj
+  · have h : (Function.uncurry fun x y ↦ K x y * f y * g x) =
+        Function.uncurry K * fun p ↦ g p.1 * f p.2 := by
+      funext p
+      simp only [Function.uncurry_def, Pi.mul_apply]
+      ring
+    rw [h]
+    exact (hasCompactSupport_fst_mul_snd hg hf).mul_left
+
+variable [OpensMeasurableSpace V] [IsFiniteMeasureOnCompacts μ]
+
+/-- If `B` has off-diagonal kernel `K` and `K` is continuous off the diagonal, the transpose
+`B.flip` has off-diagonal kernel `(x, y) ↦ K y x`. -/
+theorem flip (h : HasOffDiagKernel B K μ)
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
+  have hI := continuous_and_hasCompactSupport_integrand hK hg hf hdisj.symm
+  rw [integral_integral_swap_of_hasCompactSupport hI.1 hI.2]
+  exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
+
+/-- If `K` is continuous off the diagonal, the transpose `B.flip` has off-diagonal kernel
+`(x, y) ↦ K y x` if and only if `B` has off-diagonal kernel `K`. -/
+@[simp]
+theorem _root_.ContinuousOn.hasOffDiagKernel_flip_iff
+    (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel B.flip (fun x y ↦ K y x) μ ↔ HasOffDiagKernel B K μ :=
+  have hK' : ContinuousOn (Function.uncurry fun x y ↦ K y x) {p : V × V | p.1 ≠ p.2} :=
+    hK.comp continuous_swap.continuousOn fun _ hp ↦ Ne.symm hp
+  ⟨fun h ↦ by simpa only [LinearMap.flip_flip] using h.flip hK', fun h ↦ h.flip hK⟩
+
+/-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
+`B₁ + B₂` has off-diagonal kernel `K₁ + K₂`. -/
+theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+    (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
+    (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel (B₁ + B₂) (K₁ + K₂) μ := by
+  refine ⟨fun f g hf hg hdisj ↦ ?_⟩
+  rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
+    h₂.eq_integral f g hf hg hdisj]
+  have hI₁ := continuous_and_hasCompactSupport_integrand hK₁ hf hg hdisj
+  have hI₂ := continuous_and_hasCompactSupport_integrand hK₂ hf hg hdisj
+  rw [← integral_add (hI₁.1.integrable_integral_of_hasCompactSupport_uncurry hI₁.2)
+    (hI₂.1.integrable_integral_of_hasCompactSupport_uncurry hI₂.2)]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simpa only [Pi.add_apply, add_mul] using
+    (integral_add (hI₁.1.integrable_section_of_hasCompactSupport_uncurry hI₁.2 x)
+      (hI₂.1.integrable_section_of_hasCompactSupport_uncurry hI₂.2 x)).symm
+
+/-- If `B₁`, `B₂` have off-diagonal kernels `K₁`, `K₂` that are continuous off the diagonal, then
+`B₁ - B₂` has off-diagonal kernel `K₁ - K₂`. -/
+theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂ K₂ μ)
+    (hK₁ : ContinuousOn (Function.uncurry K₁) {p : V × V | p.1 ≠ p.2})
+    (hK₂ : ContinuousOn (Function.uncurry K₂) {p : V × V | p.1 ≠ p.2}) :
+    HasOffDiagKernel (B₁ - B₂) (K₁ - K₂) μ := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg hK₁ hK₂.neg
+
+end HasOffDiagKernel
+
+variable [MeasurableSpace V]
+
+/-- The pairing `⟨T1, g⟩` for a bilinear form `B f g = ⟨Tf, g⟩` with off-diagonal kernel `K`,
+computed with the centre `x₀` and the cutoff `η`:
+`B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ`. -/
+noncomputable def pairingOne (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V)
+    (x₀ : V) (η g : 𝓢(V, ℂ)) : ℂ :=
+  B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ
+
+/-- The definition of `TauCeti.pairingOne`. -/
+theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V)
+    (x₀ : V) (η g : 𝓢(V, ℂ)) :
+    pairingOne B K μ x₀ η g = B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
+  (rfl)
+
+private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
+    [OpensMeasurableSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}
+    {η g : 𝓢(V, ℂ)} (hK : IsStandardKernel K n C δ)
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
+    (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) (hgs : tsupport g ⊆ ball x₀ r) (hg : Integrable g μ) :
+    Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ) :=
+  hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
+    (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
+    (.of_forall fun y hy ↦ by simp [hη y hy]) hg
+    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hgs h))
+
+/-- **`⟨T1, g⟩` is well defined.** Let `B` have the off-diagonal kernel `K`, a standard kernel, let
+`μ (closedBall x r) ≤ A rⁿ` for all `x` and `r > 0`, and let `∫ g = 0`. For `i = 1, 2` let
+`tsupport g ⊆ ball xᵢ rᵢ` and let `ηᵢ` have compact support and be `1` on `ball xᵢ (2 * rᵢ)`. Then
+the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
+`η₂`. -/
+theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
+    (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
+    (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
+    (hc₁ : HasCompactSupport η₁) (hη₁ : ∀ y ∈ ball x₁ (2 * r₁), η₁ y = 1)
+    (hg₁ : tsupport g ⊆ ball x₁ r₁) (hc₂ : HasCompactSupport η₂)
+    (hη₂ : ∀ y ∈ ball x₂ (2 * r₂), η₂ y = 1) (hg₂ : tsupport g ⊆ ball x₂ r₂)
+    (hg0 : ∫ x, g x ∂μ = 0) :
+    pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
+  -- In infinite dimension `η₁ = 0`, so `g = 0`.
+  obtain h0 | hV := hc₁.eq_zero_or_finiteDimensional ℝ η₁.continuous
+  · obtain rfl : g = 0 := SchwartzMap.ext fun x ↦ by_contra fun hx ↦ by
+      have h := hg₁ (subset_tsupport g hx)
+      simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
+    simp [pairingOne_def]
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
+    (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
+  have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
+  have hF₁ := hK.integrable_pairingOne_tail (hμ x₁) hη₁ hg₁ hgi
+  have hF₂ := hK.integrable_pairingOne_tail (hμ x₂) hη₂ hg₂ hgi
+  -- Both cutoffs are `1` near the support of `g`, so `B (η₁ - η₂) g` is given by the kernel.
+  have hdisj : Disjoint (tsupport (η₁ - η₂ : 𝓢(V, ℂ))) (tsupport g) := by
+    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
+    have h₁ := ball_subset_ball (by linarith [pos_of_mem_ball (hg₁ hx)] : r₁ ≤ 2 * r₁) (hg₁ hx)
+    have h₂ := ball_subset_ball (by linarith [pos_of_mem_ball (hg₂ hx)] : r₂ ≤ 2 * r₂) (hg₂ hx)
+    filter_upwards [isOpen_ball.mem_nhds h₁, isOpen_ball.mem_nhds h₂] with y hy₁ hy₂
+    simp [hη₁ y hy₁, hη₂ y hy₂]
+  have hc : HasCompactSupport (η₁ - η₂ : 𝓢(V, ℂ)) := hc₁.sub hc₂
+  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hc hgc hdisj
+  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * (η₁ - η₂ : 𝓢(V, ℂ)) p.2 * g p.1) (μ.prod μ) :=
+    hG'.1.integrable_of_hasCompactSupport hG'.2
+  have hBG : B η₁ g - B η₂ g = ∫ p, K p.1 p.2 * (η₁ - η₂ : 𝓢(V, ℂ)) p.2 * g p.1 ∂μ.prod μ := by
+    rw [← LinearMap.sub_apply, ← map_sub, hB.eq_integral _ g hc hgc hdisj, integral_prod _ hG]
+  rw [← sub_eq_zero, pairingOne_def, pairingOne_def, add_sub_add_comm, hBG]
+  rw [← integral_prod _ hF₁, ← integral_prod _ hF₂, ← integral_sub' hF₁ hF₂,
+    ← integral_add' hG (hF₁.sub hF₂)]
+  -- The kernel at `x` cancels, and `∫ g = 0` removes the kernels at the two centres.
+  calc _ = ∫ p : V × V, g p.1 * (K x₂ p.2 * (1 - η₂ p.2) - K x₁ p.2 * (1 - η₁ p.2)) ∂μ.prod μ :=
+        integral_congr_ae (.of_forall fun p ↦ by
+          simp only [Pi.add_apply, Pi.sub_apply, sub_apply]; ring)
+    _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₂ y * (1 - η₂ y) - K x₁ y * (1 - η₁ y), hg0,
+        zero_mul]
+
+/-- **Splitting off `T1`.** Let `B` have the off-diagonal kernel `K`, a standard kernel, and let
+`μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Let `f` have compact support, let `η` be `1` on
+`ball x₀ (2 * r)`, and let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`. For a constant `c` and a Schwartz
+function `θ` equal to `(f - c) * η`, the value `B f g` is `B θ g + c * ⟨T1, g⟩` plus the integral of
+`(K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x`. -/
+theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensional ℝ V]
+    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
+    {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V} {f g η θ : 𝓢(V, ℂ)} {c : ℂ} (hB : HasOffDiagKernel B K μ)
+    (hK : IsStandardKernel K n C δ)
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
+    (hf : HasCompactSupport f) (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
+    (hg : tsupport g ⊆ ball x₀ r) (hg0 : ∫ x, g x ∂μ = 0) (hθ : ∀ y, θ y = (f y - c) * η y) :
+    B f g = B θ g + c * pairingOne B K μ x₀ η g +
+      ∫ x, ∫ y, (K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x ∂μ ∂μ := by
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
+    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
+    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
+  have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
+  -- The remainder `f * (1 - η)` vanishes near the support of `g`.
+  set ρ : 𝓢(V, ℂ) := f - θ - c • η
+  have hρ (y : V) : ρ y = f y * (1 - η y) := by
+    simp only [ρ, sub_apply, smul_apply, hθ, smul_eq_mul]; ring
+  have hρ0 : ∀ y ∈ ball x₀ (2 * r), ρ y = 0 := fun y hy ↦ by rw [hρ, hη y hy, sub_self, mul_zero]
+  have hρc : HasCompactSupport ρ := by rw [funext hρ]; exact hf.mul_right
+  have hdisj : Disjoint (tsupport ρ) (tsupport g) := by
+    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
+    have h := ball_subset_ball (by linarith [pos_of_mem_ball (hg hx)] : r ≤ 2 * r) (hg hx)
+    filter_upwards [isOpen_ball.mem_nhds h] with y hy using hρ0 y hy
+  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hρc hgc hdisj
+  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * ρ p.2 * g p.1) (μ.prod μ) :=
+    hG'.1.integrable_of_hasCompactSupport hG'.2
+  have hF : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1) (μ.prod μ) :=
+    hK.integrable_prod_sub_mul_mul hμ (by fun_prop) (.of_forall fun y ↦ ρ.norm_le_seminorm ℝ y)
+      (.of_forall hρ0) hgi
+      (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h))
+  have hF₁ := hK.integrable_pairingOne_tail hμ hη hg hgi
+  -- As `∫ g = 0`, the kernel at `x₀` may be subtracted.
+  have hρg : B ρ g = ∫ p : V × V, (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1 ∂μ.prod μ := by
+    rw [hB.eq_integral _ g hρc hgc hdisj, ← integral_prod _ hG, ← sub_eq_zero, ← integral_sub hG hF]
+    calc _ = ∫ p : V × V, g p.1 * (K x₀ p.2 * ρ p.2) ∂μ.prod μ :=
+          integral_congr_ae (.of_forall fun p ↦ by ring)
+      _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₀ y * ρ y, hg0, zero_mul]
+  have hF₂ : Integrable
+      (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ((f p.2 - c) * (1 - η p.2)) * g p.1) (μ.prod μ) :=
+    (hF.sub (hF₁.const_mul c)).congr (.of_forall fun p ↦ by
+      simp only [Pi.sub_apply, hρ]; ring)
+  have hsum : B f g = B θ g + c * B η g + B ρ g := by
+    simp only [ρ, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
+  rw [hsum, hρg, pairingOne_def, ← integral_prod _ hF₁, ← integral_prod _ hF₂, mul_add,
+    ← integral_const_mul, add_assoc, add_assoc, add_assoc, ← integral_add (hF₁.const_mul c) hF₂]
+  congr 2
+  exact integral_congr_ae (.of_forall fun p ↦ by simp only [hρ]; ring)
 
 end TauCeti
