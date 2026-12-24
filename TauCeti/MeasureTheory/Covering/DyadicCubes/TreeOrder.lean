@@ -148,7 +148,7 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
     Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun a b : X ↦ @LT.lt X iX.toLT a b))
   have hleft : T.treeKey k x < T.treeKey k y ↔
       key (T.treeKey k x) (T.treeKey k y) := by
-    dsimp only [treeKeyOrder, key]
+    unfold treeKeyOrder key
     rfl
   refine hleft.trans ?_
   change Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun a b : X ↦ @LT.lt X iX.toLT a b))
