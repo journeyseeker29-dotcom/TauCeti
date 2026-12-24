@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Differentiation
-import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
 import TauCeti.Probability.Martingale.Difference.Parseval
 
 /-!
