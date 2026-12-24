@@ -1187,6 +1187,9 @@ namespace TauCeti
 
 section WeakTypeConvergence
 
+open Filter MeasureTheory
+open scoped ENNReal Topology
+
 variable {X E F : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedAddCommGroup F]
   {μ : Measure X} {T : (X → E) → X → F} {C₁ : ℝ≥0∞}
 
