@@ -21,17 +21,24 @@ For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the *
 over the Carleson box `S(B)` against `dμ dt / t`, normalized by `μ B`. The tent space `T^∞₂`
 consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `‖F‖ₑ² dμ dt / t` is a
 Carleson measure with respect to `μ`; it is the dual of `T¹₂` (Coifman–Meyer–Stein). Membership is
-stated through the pointwise supremum `⨆ x, C(F)(x)`, which agrees with `C(F) ∈ L^∞(μ)` when nonempty
+stated through the pointwise supremum `⨆ x, C(F)(x)`, which agrees with `C(F) ∈ L^∞(μ)` when
+nonempty
 open sets have positive measure, since `C(F)` is lower semicontinuous. Division is in `ℝ≥0∞`: a ball
 with `μ B = 0` under a box with mass gives `∞`, and heights `t ≤ 0` are ignored.
 
 ## Main results
-* `lowerSemicontinuous_carlesonFunctional`, `measurable_carlesonFunctional`: `C(F)` is lower semicontinuous, hence measurable.
-* `iSup_carlesonFunctional_eq_carlesonNorm_rpow`: `⨆ x, C(F)(x)` is the square root of the Carleson norm of `μ.squareFunctionMeasure F`.
-* `memTentInfty_iff_iSup_carlesonFunctional_lt_top`: `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `C(F)` is bounded.
+* `lowerSemicontinuous_carlesonFunctional`, `measurable_carlesonFunctional`: `C(F)` is lower
+  semicontinuous, hence measurable.
+* `iSup_carlesonFunctional_eq_carlesonNorm_rpow`: `⨆ x, C(F)(x)` is the square root of the
+  Carleson norm of `μ.squareFunctionMeasure F`.
+* `memTentInfty_iff_iSup_carlesonFunctional_lt_top`: `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ`
+  is a.e. measurable for `dμ dt / t` and `C(F)` is bounded.
 
 ## References
-* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
+  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter II, §2.5.
 -/
 
 public section
