@@ -153,25 +153,12 @@ theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
           rw [← mul_add]
           exact add_sq_le
       _ = _ := by ring
-  have hofReal :
-      ENNReal.ofReal (2 * δ⁻¹ ^ 2 * ‖u‖ ^ 2 + 2 * δ⁻¹ ^ 4 * ‖v‖ ^ 2) =
-        2 * ENNReal.ofReal δ⁻¹ ^ 2 * ‖u‖ₑ ^ 2 +
-          2 * ENNReal.ofReal δ⁻¹ ^ 4 *
-            (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
-              ‖dyadicDifference k b x‖ₑ ^ 2) := by
-    have hvn : ‖v‖ₑ =
-        ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ * ‖dyadicDifference k b x‖ₑ := by
-      rw [eNorm_mul]
-    rw [← hvn, ← ofReal_norm u, ← ofReal_norm v, v]
-    simp only [norm_mul, mul_pow]
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
-      ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ENNReal.ofReal_pow (norm_nonneg _),
-      ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_ofNat]
-    ring
-  rw [← hofReal, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hreal
+  -- Transfer the real bound to `ℝ≥0∞`.
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
+  simp only [v, eNorm_mul, ← ofReal_norm, norm_mul, mul_pow,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
+    ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_ofNat]
+  ring
 
 end TauCeti
