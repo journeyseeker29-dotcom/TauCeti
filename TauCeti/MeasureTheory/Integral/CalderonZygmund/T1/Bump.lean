@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Constructing normalized bumps
@@ -79,38 +78,35 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
   have hsupp : tsupport θ ⊆ ball y R := by
     rw [funext hθ]
     exact (tsupport_mul_subset_right (f := fun u ↦ f u - f y)).trans hψ.tsupport_subset
-  -- At order `0` this is the mean value inequality, at order `i ≥ 1` it is `(R / r) ^ i ≤ R / r`.
-  have key : ∀ i ≤ N, ∀ u ∈ ball y R,
-      ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ ≤ A * (R / r) * R ^ (-(i : ℤ)) := by
-    intro i hi u hu
-    obtain rfl | hi0 := eq_or_ne i 0
-    · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (C := A * r⁻¹)
-        (fun z hz ↦ (hf.differentiableOn (by simp)).differentiableAt (isOpen_ball.mem_nhds hz))
-        (fun z hz ↦ by simpa using hA 1 one_ne_zero (le_max_right _ _) z hz) hy hu
-      rw [norm_iteratedFDeriv_zero]
-      calc ‖f u - f y‖ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
-        _ = _ := by simp [div_eq_mul_inv, mul_comm R, mul_assoc]
-    · rw [iteratedFDeriv_sub_const_apply (Nat.one_le_iff_ne_zero.2 hi0)]
-      calc _ ≤ A * r ^ (-(i : ℤ)) := hA i hi0 (hi.trans (le_max_left _ _)) u hu
-        _ = A * (R / r) ^ i * R ^ (-(i : ℤ)) := by
-          simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
-        _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
   refine .inv_smul_of_norm_iteratedFDeriv_le hR hsupp fun m hm u hu ↦ ?_
-  have hu' := hsupp hu
-  rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m isOpen_ball hu']
+  replace hu := hsupp hu
+  rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m isOpen_ball hu]
   calc _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
         ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ * ‖iteratedFDeriv ℝ (m - i) ψ u‖ := by
-        simpa only [iteratedFDerivWithin_of_isOpen _ isOpen_ball hu'] using
+        simpa only [iteratedFDerivWithin_of_isOpen _ isOpen_ball hu] using
           norm_iteratedFDerivWithin_mul_le ((hf.sub contDiffOn_const).of_le (by
             exact_mod_cast hm.trans (le_max_left N 1))) (ψ.smooth m).contDiffOn
-            isOpen_ball.uniqueDiffOn hu' le_rfl
+            isOpen_ball.uniqueDiffOn hu le_rfl
     _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) * (A * (R / r) * R ^ (-(m : ℤ))) := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have him : i ≤ m := Finset.mem_range_succ_iff.1 hi
+        -- At order `0` this is the mean value inequality, otherwise it is `(R / r) ^ i ≤ R / r`.
+        have key : ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ ≤ A * (R / r) * R ^ (-(i : ℤ)) := by
+          obtain rfl | hi0 := eq_or_ne i 0
+          · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (C := A * r⁻¹)
+              (fun z hz ↦ (hf.differentiableOn (by simp)).differentiableAt
+                (isOpen_ball.mem_nhds hz))
+              (fun z hz ↦ by simpa using hA 1 one_ne_zero (le_max_right _ _) z hz) hy hu
+            rw [norm_iteratedFDeriv_zero]
+            calc _ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
+              _ = _ := by simp [div_eq_mul_inv, mul_comm R, mul_assoc]
+          · rw [iteratedFDeriv_sub_const_apply (Nat.one_le_iff_ne_zero.2 hi0)]
+            calc _ ≤ A * r ^ (-(i : ℤ)) := hA i hi0 ((him.trans hm).trans (le_max_left _ _)) u hu
+              _ = A * (R / r) ^ i * R ^ (-(i : ℤ)) := by
+                simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
+              _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
         calc _ ≤ (m.choose i : ℝ) * (A * (R / r) * R ^ (-(i : ℤ))) * R ^ (-((m - i : ℕ) : ℤ)) := by
-              gcongr
-              exacts [key i (him.trans hm) u hu',
-                hψ.norm_iteratedFDeriv_le _ ((m.sub_le i).trans hm) u]
+              gcongr; exact hψ.norm_iteratedFDeriv_le _ ((m.sub_le i).trans hm) u
           _ = (m.choose i : ℝ) * (A * (R / r) * (R ^ (-(i : ℤ)) * R ^ (-((m - i : ℕ) : ℤ)))) := by
               ring
           _ = _ := by rw [← zpow_add₀ hR.ne']; congr 4; omega
