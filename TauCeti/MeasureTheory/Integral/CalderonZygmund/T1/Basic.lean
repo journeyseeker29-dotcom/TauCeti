@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
@@ -119,6 +120,39 @@ theorem eLpNorm_le [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   congr 1
   rw [Measure.addHaar_ball_of_pos μ x₀ h.radius_pos, ENNReal.ofReal_pow h.radius_pos.le]
   ring
+
+/-- The integral of the norm of a normalized bump at scale `R`, for an additive Haar measure `μ` on
+a finite-dimensional real normed space, is at most
+`μ.real (ball 0 1) * R ^ (Module.finrank ℝ V)`. -/
+theorem integral_norm_le [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (h : IsNormalizedBump φ N x₀ R) (μ : Measure V) [μ.IsAddHaarMeasure] :
+    ∫ x, ‖φ x‖ ∂μ ≤ μ.real (ball (0 : V) 1) * R ^ Module.finrank ℝ V := by
+  have hR := h.radius_pos.le
+  have hle := h.eLpNorm_le μ (p := 1)
+  rw [eLpNorm_one_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable, ENNReal.toReal_one,
+    div_one, ENNReal.rpow_one] at hle
+  rw [integral_norm_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable]
+  refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hR _), measureReal_def]
+
+/-- **Hölder estimate for normalized bumps.** A normalized bump `φ` of order `N ≥ 1` of scale `R`
+satisfies `‖φ u - φ v‖ ≤ 2 * (dist u v / R) ^ α` for every `α ∈ [0, 1]`. -/
+theorem norm_sub_le_rpow (h : IsNormalizedBump φ N x₀ R) (hN : 1 ≤ N) {α : ℝ} (hα₀ : 0 ≤ α)
+    (hα₁ : α ≤ 1) (u v : V) : ‖φ u - φ v‖ ≤ 2 * (dist u v / R) ^ α := by
+  have hR := h.radius_pos
+  obtain ht | ht := le_total (dist u v / R) 1
+  · have hle : ‖φ u - φ v‖ ≤ R⁻¹ * ‖u - v‖ :=
+      convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+        (fun z _ ↦ φ.differentiableAt) (fun z _ ↦ by simpa using h.norm_iteratedFDeriv_le 1 hN z)
+        (mem_univ v) (mem_univ u)
+    have ht0 : 0 ≤ dist u v / R := by positivity
+    calc ‖φ u - φ v‖ ≤ dist u v / R := hle.trans_eq (by rw [dist_eq_norm]; ring)
+      _ ≤ (dist u v / R) ^ α := by
+          simpa using Real.rpow_le_rpow_of_exponent_ge' ht0 ht hα₀ hα₁
+      _ ≤ 2 * (dist u v / R) ^ α := le_mul_of_one_le_left (by positivity) one_le_two
+  · calc ‖φ u - φ v‖ ≤ 1 + 1 := norm_sub_le_of_le (h.norm_le_one u) (h.norm_le_one v)
+      _ = 2 * 1 := by norm_num
+      _ ≤ 2 * (dist u v / R) ^ α := by gcongr; exact Real.one_le_rpow ht hα₀
 
 end IsNormalizedBump
 
