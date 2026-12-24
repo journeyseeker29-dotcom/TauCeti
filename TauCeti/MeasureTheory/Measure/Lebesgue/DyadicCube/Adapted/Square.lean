@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedAverage
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Adapted.Basic
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction.CarlesonEmbedding
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Packing
@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Parseval
 /-!
 # The square function of the adapted dyadic differences
 
-Let `b : (ι → ℝ) → ℂ` be bounded by `M` almost everywhere, with dyadic averages `E_k b` of norm at
-least `δ > 0`; this holds if `δ ≤ (b x).re` almost everywhere. The adapted dyadic differences
+Let `b : (ι → ℝ) → 𝕜`, for `𝕜` such as `ℝ` or `ℂ`, be bounded by `M` almost everywhere, with dyadic
+averages `E_k b` of norm at least `δ > 0`; for `𝕜 = ℂ` this holds if `δ ≤ (b x).re` almost
+everywhere. The adapted dyadic differences
 `D_k^b f` (`TauCeti.adaptedDyadicDifference`) then satisfy the square function bound
 `∑_k ‖D_k^b f‖₂² ≤ (2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ‖f‖₂²`.
 
@@ -85,34 +86,21 @@ theorem tsum_lintegral_eNorm_dyadicExpectation_mul_dyadicDifference_sq_le {E F :
           (fun K m₀ ↦ tsum_dyadicCube_subset_setLIntegral_eNorm_dyadicDifference_sq_le_mul_volume
             K m₀ hb.restrict (ae_restrict_of_ae hb_norm)) g
 
-/-- If the averages of `b` over all dyadic cubes are nonzero, then `b` is integrable on every dyadic
-cube, and so it is almost everywhere strongly measurable. -/
-private theorem aestronglyMeasurable_of_forall_dyadicExpectation_ne_zero {b : (ι → ℝ) → ℂ}
-    (hb : ∀ k x, dyadicExpectation k b x ≠ 0) : AEStronglyMeasurable b volume := by
-  have hunion : ⋃ m : ι → ℤ, dyadicCube 0 m = univ :=
-    iUnion_eq_univ_iff.2 fun x ↦ ⟨_, mem_dyadicCube_dyadicIndex 0 x⟩
-  rw [← Measure.restrict_univ (μ := volume), ← hunion, aestronglyMeasurable_iUnion_iff]
-  intro m
-  obtain ⟨x, hx⟩ := dyadicCube_nonempty 0 m
-  by_contra h
-  refine hb 0 x ?_
-  rw [dyadicExpectation_eq_setAverage hx, setAverage_eq,
-    integral_undef fun hint ↦ h hint.aestronglyMeasurable, smul_zero]
-
 /-- **The adapted dyadic square function bound.** Let `b` be a function with `‖b x‖ ≤ M` almost
 everywhere all of whose dyadic averages have norm at least `δ > 0`. Then for every almost everywhere
 strongly measurable `f`, `∑' k, ∫⁻ x, ‖D_k^b f x‖ₑ ^ 2` is at most
 `(2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
-theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ} {δ M : ℝ}
+theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {𝕜 : Type*} [RCLike 𝕜]
+    {b : (ι → ℝ) → 𝕜} {δ M : ℝ}
     (hδ : 0 < δ) (hb_avg : ∀ k x, δ ≤ ‖dyadicExpectation k b x‖) (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
-    {f : (ι → ℝ) → ℂ} (hf : AEStronglyMeasurable f volume) :
+    {f : (ι → ℝ) → 𝕜} (hf : AEStronglyMeasurable f volume) :
     ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
       ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
   have hb : AEStronglyMeasurable b volume :=
     aestronglyMeasurable_of_forall_dyadicExpectation_ne_zero fun k x ↦
       norm_pos_iff.1 (hδ.trans_le (hb_avg k x))
   have hM : 0 ≤ M := hb_norm.exists.elim fun x hx ↦ (norm_nonneg _).trans hx
-  set g : (ι → ℝ) → ℂ := fun y ↦ b y * f y
+  set g : (ι → ℝ) → 𝕜 := fun y ↦ b y * f y
   have hg : ∫⁻ x, ‖g x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
     rw [← lintegral_const_mul' _ _ (by finiteness)]
     refine lintegral_mono_ae (hb_norm.mono fun x hx ↦ ?_)
