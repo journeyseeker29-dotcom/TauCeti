@@ -69,10 +69,9 @@ theorem setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset {j K : ℤ} (hjK : j �
     ∫⁻ x in dyadicCube K m, f x =
       ∑' m' : {m' : ι → ℤ // dyadicCube j m' ⊆ dyadicCube K m},
         ∫⁻ x in dyadicCube j m', f x := by
-  rw [dyadicCube_eq_biUnion_dyadicCube_subset hjK m, biUnion_eq_iUnion]
-  exact lintegral_iUnion (s := fun m' : {m' : ι → ℤ // dyadicCube j m' ⊆ dyadicCube K m} ↦
-    dyadicCube j m') (fun _ ↦ measurableSet_dyadicCube _ _)
-    fun _ _ hne ↦ disjoint_dyadicCube.2 fun h ↦ hne (Subtype.val_injective h)
+  rw [dyadicCube_eq_biUnion_dyadicCube_subset hjK m]
+  exact lintegral_biUnion (Set.to_countable _) (fun _ _ ↦ measurableSet_dyadicCube _ _)
+    (fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 hne) f
 
 /-- **Carleson packing of `|D_k b|²`.** If `b` is almost everywhere strongly measurable on the
 cube `Q = dyadicCube K m₀` and `‖b x‖ ≤ M` for almost every `x ∈ Q`, then the weights
