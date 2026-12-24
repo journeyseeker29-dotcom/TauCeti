@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree
 public import TauCeti.Combinatorics.Tree.BranchingNumber
+import TauCeti.Data.List.Infix
 
 /-!
 # Biased networks on trees
@@ -84,10 +85,7 @@ theorem graph_biasedNetwork_adj (hlam : 0 < lam) {x y : {u : List ℕ // T.IsVer
   refine ⟨fun h ↦ of_not_not fun h' ↦ h.2.ne' (ite_eq_right h'), fun h ↦ ⟨?_, ?_⟩⟩
   · rintro rfl
     obtain ⟨h0, h1⟩ := or_self_iff.1 h
-    have hlen := congrArg List.length h1
-    have hpos := List.length_pos_iff.2 h0
-    rw [List.length_dropLast] at hlen
-    omega
+    exact List.dropLast_ne_self h0 h1
   · rw [ite_eq_left h]
     exact inv_pos.2 (pow_pos (NNReal.coe_pos.2 hlam) _)
 
