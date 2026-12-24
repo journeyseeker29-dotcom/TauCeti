@@ -216,7 +216,7 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
             · exact (dyadicCarlesonBox_subset_dyadicCarlesonBox (hmax q hq) h).trans
                 subset_union_left
             · have hqt : q ∈ t := Finset.mem_filter.2 ⟨hq, h⟩
-              exact subset_union_of_subset_right (subset_iUnion₂_of_subset q hqt Subset.rfl) _
+              exact fun x hx => .inr (mem_iUnion₂.2 ⟨q, hqt, hx⟩)
         _ ≤ ν.dyadicCarlesonNorm * volume Q₀ +
               ν.dyadicCarlesonNorm * volume (⋃ q ∈ t, dyadicCube q.val.1 q.val.2) :=
             (measure_union_le _ _).trans
@@ -227,15 +227,16 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
               (t.measurableSet_biUnion fun q _ => measurableSet_dyadicCube _ _)]
         _ ≤ _ := by
             gcongr
-            exact union_subset (subset_iUnion₂_of_subset q₀ hq₀ Subset.rfl)
-              (iUnion₂_subset fun q hq =>
-                subset_iUnion₂_of_subset q (Finset.filter_subset _ _ hq) Subset.rfl)
-  rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset,
-    (directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq =>
-      subset_iUnion₂_of_subset q (Finset.mem_of_subset hst hq) Subset.rfl).measure_iUnion]
+            exact union_subset (fun x hx => mem_iUnion₂.2 ⟨q₀, hq₀, hx⟩)
+              (iUnion₂_subset fun q hq x hx => mem_iUnion₂.2 ⟨q, (Finset.mem_filter.1 hq).1, hx⟩)
+  have hdir : Directed (· ⊆ ·)
+      fun s : Finset T => ⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2 :=
+    directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq x hx =>
+      mem_iUnion₂.2 ⟨q, Finset.mem_of_subset hst hq, hx⟩
+  rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset, hdir.measure_iUnion]
   refine iSup_le fun s => (key s).trans ?_
   gcongr
-  exact iUnion₂_subset fun q _ => subset_biUnion_of_mem (u := fun q => dyadicCube q.1 q.2) q.property
+  exact iUnion₂_subset fun q _ x hx => mem_iUnion₂.2 ⟨q.val, q.property, hx⟩
 
 /-! ### The John–Nirenberg lemma for Carleson measures -/
 
