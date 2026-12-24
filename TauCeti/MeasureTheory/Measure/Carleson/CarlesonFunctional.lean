@@ -146,7 +146,7 @@ theorem memTentInfty_iff_eLpNormEssSup_carlesonFunctional_lt_top (μ : Measure X
     [μ.IsOpenPosMeasure] {F : X × ℝ → E} : μ.MemTentInfty F ↔
       AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
         eLpNormEssSup (μ.carlesonFunctional F) μ < ∞ := by
-  rw [memTentInfty_iff_iSup_carlesonFunctional_lt_top, eLpNormEssSup_eq_essSup_enorm,
+  rw [memTentInfty_iff_iSup_carlesonFunctional_lt_top, eLpNormEssSup_eq_essSup_eNorm,
     ← essSup_carlesonFunctional_eq_iSup]
-  simp only [enorm_eq_self]
+  simp only [eNorm_eq_self]
 end MeasureTheory.Measure
