@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.SpecificLimits.BilateralGeometric
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # The `L²` square function of a Schwartz kernel of mean zero
@@ -61,38 +61,28 @@ theorem exists_forall_tsum_norm_two_zpow_smul_sq_le (m : 𝓢(E, F)) (hm : m 0 =
     exact h.trans (by gcongr; exact le_max_left _ _)
   have hA₂ (x : E) : ‖x‖ * ‖m x‖ ≤ A := by
     simpa using (m.norm_pow_mul_le_seminorm ℝ 1 x).trans (le_max_right _ _)
-  have hsum : Summable fun n : ℤ ↦ (2 * A) ^ 2 * (1 / 4 : ℝ) ^ n.natAbs :=
-    (summable_pow_natAbs (by norm_num) (by norm_num)).mul_left _
-  refine ⟨∑' n : ℤ, (2 * A) ^ 2 * (1 / 4 : ℝ) ^ n.natAbs, fun ξ ↦ ?_⟩
-  obtain rfl | hξ := eq_or_ne ξ 0
-  · simpa [hm, summable_zero] using tsum_nonneg fun n : ℤ ↦ by positivity
-  obtain ⟨k, hk⟩ := exists_mem_Ico_zpow (norm_pos_iff.2 hξ) one_lt_two
-  -- At scale `j` the point has norm between `2 ^ (j + k)` and `2 ^ (j + k + 1)`.
-  have hle (j : ℤ) : ‖m ((2 : ℝ) ^ j • ξ)‖ ^ 2 ≤ (2 * A) ^ 2 * (1 / 4 : ℝ) ^ (j + k).natAbs := by
-    have hn : ‖(2 : ℝ) ^ j • ξ‖ = 2 ^ j * ‖ξ‖ := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    have h₁ : (2 : ℝ) ^ (j + k) ≤ ‖(2 : ℝ) ^ j • ξ‖ := by
-      rw [hn, zpow_add₀ two_ne_zero]; gcongr; exact hk.1
-    have h₂ : ‖(2 : ℝ) ^ j • ξ‖ ≤ 2 * 2 ^ (j + k) := by
-      calc _ ≤ (2 : ℝ) ^ j * 2 ^ (k + 1) := by rw [hn]; gcongr; exact hk.2.le
-        _ = _ := by rw [zpow_add_one₀ two_ne_zero, zpow_add₀ two_ne_zero]; ring
-    have h : ‖m ((2 : ℝ) ^ j • ξ)‖ ≤ 2 * A * (1 / 2) ^ (j + k).natAbs := by
-      obtain h0 | h0 := le_total 0 (j + k)
-      · have hp : (2 : ℝ) ^ (j + k) = 2 ^ (j + k).natAbs := by
-          rw [← zpow_natCast, Int.natAbs_of_nonneg h0]
-        have h₃ := (mul_le_mul_of_nonneg_right (hp ▸ h₁) (norm_nonneg _)).trans (hA₂ _)
-        rw [one_div, inv_pow, ← div_eq_mul_inv, le_div_iff₀' (by positivity)]
-        linarith
-      · have hp : (2 : ℝ) ^ (j + k) = (1 / 2) ^ (j + k).natAbs := by
-          rw [zpow_eq_inv_pow_natAbs _ h0, one_div]
-        calc _ ≤ A * ‖(2 : ℝ) ^ j • ξ‖ := hA₁ _
-          _ ≤ A * (2 * (1 / 2) ^ (j + k).natAbs) := by gcongr; exact hp ▸ h₂
-          _ = _ := by ring
-    calc _ ≤ (2 * A * (1 / 2) ^ (j + k).natAbs) ^ 2 := by gcongr
-      _ = _ := by rw [mul_pow, ← pow_mul, mul_comm _ 2, pow_mul]; norm_num
-  have hshift := (Equiv.addRight k).summable_iff.2 hsum
-  have hs := hshift.of_nonneg_of_le (fun _ ↦ by positivity) hle
-  exact ⟨hs, (hs.tsum_le_tsum hle hshift).trans_eq ((Equiv.addRight k).tsum_eq _)⟩
+  have hle (ξ : E) (j : ℤ) : ‖m ((2 : ℝ) ^ j • ξ)‖ ^ 2 ≤
+      A ^ 2 * min ((4 : ℝ) ^ j * ‖ξ‖ ^ 2) (((4 : ℝ) ^ j * ‖ξ‖ ^ 2) ^ (-1 : ℝ)) := by
+    have hx : (4 : ℝ) ^ j * ‖ξ‖ ^ 2 = ‖(2 : ℝ) ^ j • ξ‖ ^ 2 := by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, ← zpow_natCast, ← zpow_mul,
+        mul_comm j, zpow_mul]
+      norm_num
+    rw [hx, Real.rpow_neg_one, mul_min_of_nonneg _ _ (sq_nonneg A)]
+    generalize (2 : ℝ) ^ j • ξ = x
+    refine le_min (by rw [← mul_pow]; gcongr; exact hA₁ x) ?_
+    obtain rfl | h0 := eq_or_ne x 0
+    · simp [hm]
+    · rw [← div_eq_mul_inv, le_div_iff₀ (by positivity), ← mul_pow, mul_comm]
+      gcongr
+      exact hA₂ x
+  have hsum (ξ : E) (s : Finset ℤ) : ∑ j ∈ s, ‖m ((2 : ℝ) ^ j • ξ)‖ ^ 2 ≤
+      A ^ 2 * ((1 - (4 : ℝ)⁻¹)⁻¹ + (1 - (4 : ℝ) ^ (-1 : ℝ))⁻¹) := by
+    refine (Finset.sum_le_sum fun j _ ↦ hle ξ j).trans ?_
+    rw [← Finset.mul_sum]
+    gcongr
+    exact sum_min_zpow_mul_rpow_neg_le (by norm_num) one_pos _ s
+  exact ⟨_, fun ξ ↦ ⟨summable_of_sum_le (fun _ ↦ by positivity) (hsum ξ),
+    Real.tsum_le_of_sum_le (fun _ ↦ by positivity) (hsum ξ)⟩⟩
 
 end Values
 
