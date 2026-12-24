@@ -194,8 +194,7 @@ is, `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫ - t ⟪G, ∇v⟫` for all `v ∈ W^{
 `1`-Lipschitz function with `|φ| ≤ M` and `ψ = exp (2 (c / t) φ)`, then
 `∫ ψ (‖u‖² + λ t² ‖∇u‖²) ≤ ∫ ψ (4 ‖f‖² + 3/λ ‖G‖²)`. -/
 theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
-    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ}
-    {u : ComplexW12 μ Ω}
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ} {u : ComplexW12 μ Ω}
     {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
     (hu : ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
       (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v =
@@ -212,13 +211,15 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
   have hw : AEStronglyMeasurable (fun x ↦ Real.exp (k * φ x)) (μ.restrict Ω) :=
     (Real.continuous_exp.comp (hφ.continuous.const_mul k)).aestronglyMeasurable
   have hl : Integrable (fun x ↦ Real.exp (k * φ x) * (‖ComplexW12.value u x‖ ^ 2 +
-      lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)) (μ.restrict Ω) := ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
-    ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul (lam * t ^ 2))).bdd_mul hw
-      (.of_forall fun x ↦ (hb x).2.1)
+      lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)) (μ.restrict Ω) :=
+    ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
+      ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul (lam * t ^ 2))).bdd_mul hw
+        (.of_forall fun x ↦ (hb x).2.1)
   have hr : Integrable (fun x ↦ Real.exp (k * φ x) * (4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2))
-      (μ.restrict Ω) := (((Lp.memLp f).norm.integrable_sq.const_mul 4).add
-    ((Lp.memLp G).norm.integrable_sq.const_mul (3 / lam))).bdd_mul hw
-      (.of_forall fun x ↦ (hb x).2.1)
+      (μ.restrict Ω) :=
+    (((Lp.memLp f).norm.integrable_sq.const_mul 4).add
+      ((Lp.memLp G).norm.integrable_sq.const_mul (3 / lam))).bdd_mul hw
+        (.of_forall fun x ↦ (hb x).2.1)
   have hfv := L2.integrable_inner (𝕜 := ℂ) f (ComplexW12.value v)
   have hGv := (L2.integrable_inner (𝕜 := ℂ) G (ComplexW12.gradient v)).const_mul (t : ℂ)
   have hre := integral_re (hfv.sub hGv)
@@ -238,7 +239,6 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
   rw [hre, integral_sub hfv hGv, integral_const_mul, ← L2.inner_def, ← L2.inner_def] at hup
   rw [← hu v, RCLike.re_eq_complex_re, integral_add (hl.const_mul _) (hr.const_mul _),
     integral_const_mul, integral_const_mul] at hup
-  simp only [Pi.add_apply] at hup
   linarith
 
 /-- **Off-diagonal estimate for the resolvent of `-div A∇`.** Let `A` be uniformly elliptic on `Ω`,
@@ -249,8 +249,7 @@ distance at least `d` from those of `F`, then
 `∫_E (‖u‖² + λ t² ‖∇u‖²) ≤ exp (-(2 c d / t)) (4 ‖f‖² + 3/λ ‖G‖²)`. -/
 theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
     (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ} (ht : 0 ≤ t)
-    {u : ComplexW12 μ Ω}
-    {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
+    {u : ComplexW12 μ Ω} {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
     (hu : ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
       (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v =
         ⟪f, ComplexW12.value v⟫_ℂ - t * ⟪G, ComplexW12.gradient v⟫_ℂ)
@@ -260,14 +259,16 @@ theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
         ∂μ.restrict Ω ≤
       Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
         (4 * ‖f‖ ^ 2 + 3 / lam * ‖G‖ ^ 2) := by
-  have hlam := hA.pos
   have hf2 := (Lp.memLp f).norm.integrable_sq
   have hG2 := (Lp.memLp G).norm.integrable_sq
   refine (setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp_mul_le
-    (c := 2 * (daviesGaffneyRate lam Lam / t)) (b := fun x ↦ 4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2)
+    (c := 2 * (daviesGaffneyRate lam Lam / t))
+    (a := fun x ↦ ‖ComplexW12.value u x‖ ^ 2 + lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)
+    (b := fun x ↦ 4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2)
     ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
       ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul _))
-    (.of_forall fun x ↦ by positivity) ?_
+    (.of_forall fun x ↦ add_nonneg (sq_nonneg _)
+      (mul_nonneg (mul_nonneg hA.pos.le (sq_nonneg t)) (sq_nonneg _))) ?_
     (mul_nonneg zero_le_two (div_nonneg (daviesGaffneyRate_nonneg lam hA.upper_pos.le) ht)) hEF
     fun φ M hφ hφL hφM ↦ hA.integral_exp_mul_norm_sq_add_le hu hφ hφL hφM).trans_eq ?_
   · filter_upwards [hf, hG] with x hfx hGx hx
