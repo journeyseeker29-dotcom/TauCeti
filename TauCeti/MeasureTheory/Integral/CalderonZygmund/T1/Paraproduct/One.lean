@@ -180,9 +180,8 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
   simpa only [neg_sub_neg] using Finset.sum_Ico_int_sub J fun j ↦ -u (S j)
 
 /-- The `L²` seminorm of a bounded function with support in a ball. -/
-private theorem toReal_eLpNorm_two_le
-    {R M : ℝ} (hR : 0 < R) (hM0 : 0 ≤ M) {h : 𝓢(V, ℂ)} (hh : tsupport h ⊆ ball 0 R)
-    (hM : ∀ x, ‖h x‖ ≤ M) :
+private theorem toReal_eLpNorm_two_le {R M : ℝ} (hR : 0 < R) (hM0 : 0 ≤ M) {h : 𝓢(V, ℂ)}
+    (hh : tsupport h ⊆ ball 0 R) (hM : ∀ x, ‖h x‖ ≤ M) :
     (eLpNorm h 2).toReal ≤ √(R ^ finrank ℝ V * volume.real (ball (0 : V) 1)) * M := by
   have h2 := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume) (s := ball 0 R)
     h.continuous.aestronglyMeasurable
@@ -194,6 +193,8 @@ private theorem toReal_eLpNorm_two_le
   rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0, ← measureReal_def,
     volume.addHaar_real_ball_of_pos 0 hR, Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
 
+/-- The two factors `√R ^ n`, from the `BMO` condition and from the `L²` seminorm, multiply to
+`R ^ n`. -/
 private theorem mul_sqrt_pow_mul_le {R β M x : ℝ} {n : ℕ} (hR : 0 ≤ R) (hx0 : 0 ≤ x)
     (hx : x ≤ √(R ^ n * β) * M) : A * √R ^ n * x ≤ |A| * √β * (R ^ n * M) := by
   have h1 : √R ^ n * √R ^ n = R ^ n := by rw [← mul_pow, Real.mul_self_sqrt hR]
