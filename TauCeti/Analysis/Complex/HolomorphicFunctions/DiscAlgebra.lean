@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.RingTheory.EuclideanDomain
 import Mathlib.Topology.ContinuousMap.Polynomial
@@ -666,13 +667,14 @@ theorem exists_mul_aeval_coord_eq (hR : 0 < R) {p q : ℂ[X]} (hq : q ≠ 0) {C 
   obtain ⟨g, p₁, q₁, rfl, rfl, hcop⟩ :
       ∃ g p₁ q₁ : ℂ[X], p = g * p₁ ∧ q = g * q₁ ∧ IsCoprime p₁ q₁ := by
     classical
-    letI := EuclideanDomain.gcdMonoid ℂ[X]
+    let := EuclideanDomain.gcdMonoid ℂ[X]
     obtain ⟨p₁, q₁, hp₁, hq₁, hu⟩ := extract_gcd p q
     exact ⟨_, p₁, q₁, hp₁, hq₁, (gcd_isUnit_iff p₁ q₁).1 hu⟩
   -- The bound holds off the finitely many zeros of the denominator, hence on the closed disc.
   have hle : ∀ z ∈ closedBall c R, ‖p₁.eval z‖ ≤ C * ‖q₁.eval z‖ := by
     have hdense := dense_univ.sdiff_finite (Polynomial.finite_setOfPred_isRoot hq)
     rw [← closure_ball c hR.ne']
+    change closure (ball c R) ⊆ {z | ‖p₁.eval z‖ ≤ C * ‖q₁.eval z‖}
     refine closure_minimal ((hdense.open_subset_closure_inter isOpen_ball).trans
       (closure_minimal ?_ ?_)) ?_
     · rintro z ⟨hz, -, hroot⟩

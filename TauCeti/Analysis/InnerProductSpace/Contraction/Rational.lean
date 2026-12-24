@@ -24,9 +24,9 @@ Let `A` be a bounded operator on a complex inner product space, not necessarily 
 `re ⟪A x, x⟫ ≤ 0` for all `x`, and let `p`, `q` be complex polynomials with `|p / q| ≤ c` on the
 open left half-plane. Then `‖p(A) q(A)⁻¹‖ ≤ c`.
 
-On a Hilbert space the Cayley transform `V = (1 + A)(1 - A)⁻¹` is a contraction, and `p / q` composed
-with `ζ ↦ (ζ - 1) / (ζ + 1)` is a bounded rational function on the unit disc, so it lies in the disc
-algebra and von Neumann's inequality applies to `V`. An incomplete space is first replaced by its
+On a Hilbert space the Cayley transform `V = (1 + A)(1 - A)⁻¹` is a contraction, and `p / q`
+composed with `ζ ↦ (ζ - 1) / (ζ + 1)` is a bounded rational function on the unit disc, so it lies in
+the disc algebra and von Neumann's inequality applies to `V`. An incomplete space is first replaced by its
 completion, as in `ContinuousLinearMap.norm_aeval_le_of_forall_norm_eq_one`.
 
 ## Main statements
