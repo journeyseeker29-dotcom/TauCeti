@@ -233,27 +233,26 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     (hmean : ∫ y, f y ∂μ = 0) :
     eAtomicNorm f q μ ≤ μ (ball x r) ^ (1 - 1 / q.toReal) * eLpNorm f q μ := by
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
-  set B := ball x r
-  set C := μ B ^ (1 - 1 / q.toReal) * eLpNorm f q μ with hC
+  set C := μ (ball x r) ^ (1 - 1 / q.toReal) * eLpNorm f q μ with hC
   -- If `f = 0` almost everywhere, the left side vanishes.
   by_cases hf0 : f =ᵐ[μ] 0
   · rw [eAtomicNorm_congr_ae hf0, eAtomicNorm_zero hq]
     exact zero_le
-  by_cases hB0 : μ B = 0
+  by_cases hμ0 : μ (ball x r) = 0
   · refine absurd ?_ hf0
-    filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hB0] with y hy hyB
-    exact hy hyB
+    filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hμ0] with y hy hyx
+    exact hy hyx
   -- If the right side is infinite, the bound is trivial.
   by_cases hCtop : C = ∞
   · rw [hCtop]
     exact le_top
-  have hr : 0 < r := nonempty_ball.1 (nonempty_of_measure_ne_zero hB0)
+  have hr : 0 < r := nonempty_ball.1 (nonempty_of_measure_ne_zero hμ0)
   have hfn : eLpNorm f q μ ≠ 0 := fun h ↦ hf0 ((eLpNorm_eq_zero_iff hq0).1 h)
   have hexp : 0 ≤ 1 - 1 / q.toReal := ENNReal.one_sub_one_div_toReal_nonneg hq
-  have hpow0 : μ B ^ (1 - 1 / q.toReal) ≠ 0 :=
-    (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 hB0) hexp).ne'
+  have hpow0 : μ (ball x r) ^ (1 - 1 / q.toReal) ≠ 0 :=
+    (ENNReal.rpow_pos_of_nonneg (pos_iff_ne_zero.2 hμ0) hexp).ne'
   have hC0 : C ≠ 0 := mul_ne_zero hpow0 hfn
-  have hpowtop : μ B ^ (1 - 1 / q.toReal) ≠ ∞ := fun h ↦
+  have hpowtop : μ (ball x r) ^ (1 - 1 / q.toReal) ≠ ∞ := fun h ↦
     hCtop (by rw [hC, h, ENNReal.top_mul hfn])
   have hc : 0 < C.toReal := ENNReal.toReal_pos hC0 hCtop
   have hnormC : ‖(C.toReal : 𝕜)‖ₑ = C := by
@@ -261,13 +260,12 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
   -- The normalised function `C.toReal⁻¹ • f` is a `(1, q)`-atom.
   have hatom : IsHardyAtom ((C.toReal⁻¹ : 𝕜) • f) q μ := by
     refine .of_ball (x := x) hq hr ?_ ?_ ?_
-    · filter_upwards [hsupp] with y hy hyB
-      simp [hy hyB]
+    · filter_upwards [hsupp] with y hy hyx
+      simp [hy hyx]
     · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
-        rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
-          ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
+        rw [eNorm_inv (RCLike.ofReal_ne_zero.2 hc.ne'), hnormC]
       have hprod :
-          μ (ball x r) ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
+          μ (ball x r) ^ (1 / q.toReal - 1) * μ (ball x r) ^ (1 - 1 / q.toReal) = 1 := by
         rw [← neg_sub, ENNReal.rpow_neg, ENNReal.inv_mul_cancel hpow0 hpowtop]
       rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
         ← mul_assoc, hprod, one_mul]
