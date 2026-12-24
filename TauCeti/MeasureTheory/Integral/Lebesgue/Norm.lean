@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Norm
-public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -30,8 +29,6 @@ everywhere measurable, and the integrals may be infinite.
   equality by vanishing lower square energy.
 * `TauCeti.lintegral_ofReal_finsetSum_mul_norm_sq_le`: integrated Cauchy–Schwarz bound for the
   squared finite sum `∑ l ∈ s, Λ * ‖h l x‖`.
-* `TauCeti.lintegral_eNorm_mul_sq_le`: `L²` bound for multiplication by an essentially bounded
-  function.
 -/
 
 public section
@@ -108,19 +105,5 @@ theorem lintegral_ofReal_finsetSum_mul_norm_sq_le {ι : Type*} {s : Finset ι}
       ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   exact (lintegral_mono hpt).trans_eq (by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_finsetSum' s hh])
-
-/-- **`L²` bound for multiplication by an essentially bounded function.** If `‖b x‖ ≤ M` for
-`μ`-almost every `x`, then `∫⁻ x, ‖b x * f x‖ₑ ^ 2 ∂μ ≤ M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ`. -/
-theorem lintegral_eNorm_mul_sq_le {𝕜 : Type*} [NormedRing 𝕜] {b f : α → 𝕜} {M : ℝ}
-    (hb_norm : ∀ᵐ x ∂μ, ‖b x‖ ≤ M) :
-    ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := by
-  calc ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ∂μ
-      ≤ ∫⁻ x, ENNReal.ofReal M ^ 2 * ‖f x‖ₑ ^ 2 ∂μ := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hb_norm] with x hx
-        rw [eNorm_mul, mul_pow]
-        exact mul_le_mul' (pow_le_pow_left₀ (by positivity)
-          (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2) le_rfl
-    _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 ∂μ := lintegral_const_mul' _ _ (by simp)
 
 end TauCeti
