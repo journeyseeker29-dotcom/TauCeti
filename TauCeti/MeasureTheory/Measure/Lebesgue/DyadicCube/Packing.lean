@@ -24,7 +24,6 @@ satisfy the dyadic Carleson packing condition with constant `M ^ 2`.
 * `TauCeti.tsum_setLIntegral_enorm_dyadicDifference_sq_le_mul_volume_of_norm_le`: the packing
   condition for the weights above.
 ## Reference
-
 * P. Auscher, P. Tchamitchian, Astérisque 249 (1998), *Square root problem for divergence
   operators*.
 -/
@@ -71,7 +70,8 @@ theorem setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset {j K : ℤ} (hjK : j �
       ∑' m' : {m' : ι → ℤ // dyadicCube j m' ⊆ dyadicCube K m},
         ∫⁻ x in dyadicCube j m', f x := by
   rw [dyadicCube_eq_biUnion_dyadicCube_subset hjK m, biUnion_eq_iUnion]
-  exact lintegral_iUnion (fun _ ↦ measurableSet_dyadicCube _ _)
+  exact lintegral_iUnion (s := fun m' : {m' : ι → ℤ // dyadicCube j m' ⊆ dyadicCube K m} ↦
+    dyadicCube j m') (fun _ ↦ measurableSet_dyadicCube _ _)
     fun _ _ hne ↦ disjoint_dyadicCube.2 fun h ↦ hne (Subtype.ext h)
 
 /-- **Carleson packing of `|D_k b|²`.** If `b` is almost everywhere strongly measurable on the
