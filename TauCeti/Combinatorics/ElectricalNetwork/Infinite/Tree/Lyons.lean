@@ -16,8 +16,7 @@ import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
 The `λ`-biased random walk on a locally finite plane tree `T` is the random walk of the network
 `T.biasedNetwork lam`, which has conductance `λ ^ (-|x|)` on the edge between a non-root vertex `x`
 and its parent. Its behaviour changes at the branching number `br T`: the walk is transient for
-`0 < λ < br T` and recurrent for `br T < λ`. Nothing is said about `λ = br T`, where both
-behaviours occur.
+`0 < λ < br T` and recurrent for `br T < λ`. The critical case `λ = br T` is not treated here.
 
 ## Main results
 

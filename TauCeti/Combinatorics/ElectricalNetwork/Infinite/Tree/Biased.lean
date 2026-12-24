@@ -173,14 +173,14 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
         have hx := (hS x).1 hx
         obtain ⟨u, hu, huy⟩ : ∃ u ∈ C, u <+: y.val := by simpa [hS] using hy
         by_cases h : ∃ j, y.val = x.val ++ [j]
-        · obtain ⟨j, hj⟩ := h
+        · have ⟨j, hj⟩ := h
           obtain rfl : u = y.val := by
             rw [hj, List.prefix_concat_iff] at huy
             exact (huy.resolve_right (hx u hu)).trans hj.symm
           have hc : (T.biasedNetwork lam).cond x y = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
             simp [biasedNetwork_cond, hj]
           rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
-          simp [A, G, hu, hj, ENNReal.inv_pow]
+          simp [A, G, h, hu, ENNReal.inv_pow]
         · rw [biasedNetwork_cond, ite_eq_right]
           · simp
           rintro (⟨h0, h1⟩ | ⟨-, h1⟩)
