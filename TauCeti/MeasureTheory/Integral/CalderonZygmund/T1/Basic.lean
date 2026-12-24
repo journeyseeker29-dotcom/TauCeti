@@ -27,8 +27,8 @@ temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has k
 If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
 forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
 difference of the kernels.
-`pairingOne` is the pairing `⟨T1, g⟩` for `g` with integral zero. For a standard kernel it does not
-depend on the cutoff and the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
+`pairingOne` is `⟨T1, g⟩` for `∫ g = 0`. If `K` is standard and `μ (closedBall x r) ≤ A rⁿ`, it
+depends neither on the cutoff nor on the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
 
 ## References
 
@@ -403,7 +403,8 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
 the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
 `η₂`. -/
 theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
-    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
     (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
     (hc₁ : HasCompactSupport η₁) (hη₁ : ∀ y ∈ ball x₁ (2 * r₁), η₁ y = 1)
@@ -413,9 +414,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
     pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
   -- In infinite dimension `η₁ = 0`, so `g = 0`.
   obtain h0 | hV := hc₁.eq_zero_or_finiteDimensional ℝ η₁.continuous
-  · obtain rfl : g = 0 := by
-      ext x
-      by_contra hx
+  · obtain rfl : g = 0 := SchwartzMap.ext fun x ↦ by_contra fun hx ↦ by
       have h := hg₁ (subset_tsupport g hx)
       simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
     simp [pairingOne_def]
