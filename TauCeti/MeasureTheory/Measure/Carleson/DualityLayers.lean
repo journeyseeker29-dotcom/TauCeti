@@ -44,9 +44,9 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
   have hp2 : 0 < p.2 := not_le.1 fun hle => hpos (by simp [ball_eq_empty.2 hle])
   obtain ⟨x, hxball, hxnot⟩ := not_subset.1 fun hs => hp (mem_tent.2 ⟨hp2, hs⟩)
   have havg : μ (ball p.1 p.2 ∩ O) / μ (ball p.1 p.2) ≤ 1 / 2 := by
-    have h1 := setLAverage_le_uncenteredMaximalFunction μ (O.indicator 1) hxball
+    have h1 := setLAverage_le_uncenteredMaximalFunction μ (O.indicator fun _ => (1 : ℝ≥0∞)) hxball
     rw [setLAverage_eq] at h1
-    have hEq : (fun y => ‖O.indicator 1 y‖ₑ) = O.indicator (1 : X → ℝ≥0∞) := by
+    have hEq : (fun y => ‖O.indicator (fun _ => (1 : ℝ≥0∞)) y‖ₑ) = O.indicator (1 : X → ℝ≥0∞) := by
       ext y; by_cases hy : y ∈ O <;> simp [hy]
     rw [hEq, lintegral_indicator hO, Measure.restrict_restrict hO, setLIntegral_const, one_mul,
       inter_comm] at h1
@@ -55,7 +55,7 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
     calc 2 * μ (ball p.1 p.2 ∩ O)
         ≤ 2 * ((1 / 2 : ℝ≥0∞) * μ (ball p.1 p.2)) := by
           gcongr; exact (ENNReal.div_le_iff hpos (hfin _ _)).1 havg
-      _ = μ (ball p.1 p.2) := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
+      _ = μ (ball p.1 p.2) := by rw [← mul_assoc, ENNReal.mul_div_cancel (by norm_num) (by norm_num), one_mul]
   have hadd : μ (ball p.1 p.2) = μ (ball p.1 p.2 ∩ O) + μ (ball p.1 p.2 \ O) := by
     rw [← measure_union disjoint_sdiff_inter.symm (measurableSet_ball.diff hO), inter_union_sdiff]
   refine (ENNReal.add_le_add_iff_left (hfin _ _)).1 ?_
@@ -74,7 +74,7 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) (k : ℤ) :
     let O : ℤ → Set X := fun j => {x | (2 : ℝ≥0∞) ^ j < μ.areaFunctional F x}
     let Ω : ℤ → Set X := fun j =>
-      {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ ((O j).indicator (fun _ => 1)) x}
+      {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ ((O j).indicator (fun _ => (1 : ℝ≥0∞))) x}
     ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
       8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by
   intro O Ω
@@ -84,12 +84,12 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
   have h1 := setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq hfin hF
     ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1))))
     (E' := Ω k \ O (k + 1)) (c := 2) fun p hp _ => by
-      rw [inter_sdiff_assoc, inter_eq_left.2 (mem_tent.1 hp.1).2]
+      rw [← inter_sdiff_assoc, inter_eq_left.2 (mem_tent.1 hp.1).2]
       exact measure_ball_le_two_mul_measure_sdiff_of_notMem_tent hfin
         (measurableSet_lt measurable_const (measurable_areaFunctional hF)) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ ≤
       ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) :=
-    (setLIntegral_mono fun x hx => pow_le_pow_left' (not_lt.1 hx.2) 2).trans <| by
+    (setLIntegral_mono fun x hx => pow_le_pow_left (not_lt.1 hx.2) 2).trans <| by
       rw [setLIntegral_const]; gcongr; exact sdiff_subset
   calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ := h1
@@ -107,7 +107,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (k : ℤ) :
     let O : ℤ → Set X := fun j => {x | (2 : ℝ≥0∞) ^ j < μ.areaFunctional F x}
     let Ω : ℤ → Set X := fun j =>
-      {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ ((O j).indicator (fun _ => 1)) x}
+      {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ ((O j).indicator (fun _ => (1 : ℝ≥0∞))) x}
     ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)),
       ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure ≤
       4 * (D : ℝ≥0∞) *
@@ -124,7 +124,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     Real.HolderConjugate.two_two hF.restrict hG.restrict
   simp only [Pi.mul_apply, ENNReal.rpow_two] at hcs
   have hsq : ∀ a : ℝ≥0∞, (a ^ 2) ^ (1 / 2 : ℝ) = a := fun a =>
-    ENNReal.pow_rpow_inv_natCast (by norm_num) a
+    by rw [one_div]; exact ENNReal.pow_rpow_inv_natCast two_ne_zero a
   calc ∫⁻ p in R, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure
       ≤ (∫⁻ p in R, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) *
           (∫⁻ p in R, ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) := hcs
