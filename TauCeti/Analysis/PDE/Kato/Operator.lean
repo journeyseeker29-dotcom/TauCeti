@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Accretive
+public import TauCeti.Analysis.PDE.Kato.Form
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Adjoint
+
+/-!
+# The operator `-div A∇` with complex coefficients
+
+Let `Ω ⊆ ℝ^ι` be open, `μ` an additive Haar measure and `A` a field of complex matrices, essentially
+bounded on `Ω`. This file defines the operator `L = -div A∇` in `L²(Ω; ℂ)` as the operator of the
+form `J(u, v) = ∫_Ω ⟪A ∇u, ∇v⟫` (`TauCeti.PDE.katoForm`) on `W^{1,2}(Ω; ℂ)`: a function `u` is in
+its domain if `u ∈ W^{1,2}(Ω; ℂ)` and `J(u, v) = ⟪L u, v⟫` for some `L u ∈ L²(Ω; ℂ)` and all
+`v ∈ W^{1,2}(Ω; ℂ)`. No symmetry of `A` is assumed. If `Ω` is not the whole space, this is the
+operator with Neumann boundary conditions.
+
+## Main declarations
+
+* `TauCeti.PDE.katoOperator`: the operator, an instance of
+  `ContinuousLinearMap.closedFormOperator`, whose lemmas apply to it.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.isMaximalAccretive_katoOperator`: if `A` is uniformly
+  elliptic on `Ω`, then `L` is maximal accretive.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.adjoint_katoOperator`: if `A` is uniformly elliptic on
+  `Ω`, then the adjoint of `L` is the operator of the conjugate transpose field `Aᴴ`.
+
+## References
+
+* P. Auscher, S. Hofmann, M. Lacey, A. McIntosh, Ph. Tchamitchian, *The solution of the Kato square
+  root problem for second order elliptic operators on `ℝⁿ`*, Ann. of Math. (2) 156 (2002), 633–654.
+* T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory TopologicalSpace Matrix
+open scoped ENNReal InnerProductSpace
+
+namespace TauCeti.PDE
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ : Measure (EuclideanSpace ℝ ι)}
+  [μ.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)} {A : EuclideanSpace ℝ ι → Matrix ι ι ℂ}
+  {lam Lam : ℝ}
+
+/-- The operator `L = -div A∇` in `L²(Ω; ℂ)` of a field `A` of complex matrices that is essentially
+bounded on `Ω`: the operator of the form `TauCeti.PDE.katoForm` on `W^{1,2}(Ω; ℂ)`. -/
+abbrev katoOperator (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) :
+    Lp ℂ 2 (μ.restrict Ω) →ₗ.[ℂ] Lp ℂ 2 (μ.restrict Ω) :=
+  ComplexW12.value.closedFormOperator ComplexW12.value_injective ComplexW12.denseRange_value
+    (katoForm hA)
+
+namespace IsUniformlyEllipticComplex
+
+/-- If `A` is uniformly elliptic on `Ω`, then the operator `-div A∇` in `L²(Ω; ℂ)` is maximal
+accretive. -/
+theorem isMaximalAccretive_katoOperator
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) :
+    (katoOperator (Ω := Ω) hA.memLp_top_toEuclideanCLM).IsMaximalAccretive :=
+  ContinuousLinearMap.isMaximalAccretive_closedFormOperator _ _ _ _ hA.re_katoForm_nonneg hA.pos
+    hA.mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq
+
+/-- If `A` is uniformly elliptic on `Ω`, then the adjoint of the operator `-div A∇` in `L²(Ω; ℂ)` is
+the operator `-div Aᴴ∇` of the conjugate transpose field. -/
+theorem adjoint_katoOperator (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) :
+    (katoOperator (Ω := Ω) hA.memLp_top_toEuclideanCLM).adjoint =
+      katoOperator hA.conjTranspose.memLp_top_toEuclideanCLM :=
+  ContinuousLinearMap.adjoint_closedFormOperator_of_garding _ _ _ _ _ hA.pos
+    hA.mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq (katoForm_conjTranspose _ _)
+
+end IsUniformlyEllipticComplex
+
+end TauCeti.PDE
