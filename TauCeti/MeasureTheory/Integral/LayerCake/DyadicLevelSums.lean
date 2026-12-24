@@ -9,17 +9,27 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
-# Dyadic level sums
+# Two-sided dyadic level sums
 
-For an a.e. measurable `f : α → ℝ≥0∞` on a measure space `(α, μ)`, the dyadic levels of `f` satisfy
-`∑_{k ∈ ℤ} 2 ^ k * μ {x | 2 ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ`. The bound compares the sum with the
-integral pointwise: for `a` in `[0, ∞]`, the sum of `2 ^ k` over the integers `k` with `2 ^ k < a`
-is a geometric series bounded by `2 * a`
-(`ENNReal.tsum_two_zpow_mul_ite_lt_le`).
+For a countable family of levels `c` and weights `w`, the weighted sum of the measures of the
+superlevel sets `S ∩ {c k < f}` equals the set integral over `S` of the sum of the
+corresponding indicators (`TauCeti.tsum_mul_measure_inter_eq_setLIntegral_of_countable`).
+Specialising to the two-sided geometric levels `N ^ k` (`k : ℤ`, `N > 1`, `p > 0`) and
+applying `ENNReal.tsum_zpow_indicator_le_mul_rpow` yields the two-sided dyadic level-sum bound
+`∑_{k ∈ ℤ} (N ^ p) ^ k * μ (S ∩ {N ^ k < f}) ≤ (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ`.
+
+Together with the pointwise lower bound `ENNReal.rpow_le_one_add_mul_tsum_indicator`, this makes
+`∫⁻ x in S, f x ^ p ∂μ` comparable to its geometric level sums. Unlike the `ℕ`-indexed version
+in `TauCeti.MeasureTheory.Integral.LayerCake`, summing over all `k : ℤ` captures arbitrarily
+small positive values without a `μ S` error term, as needed for atomic decompositions on
+infinite-measure spaces (e.g. `H¹(ℝⁿ)` and the tent space `T¹₂`).
 
 ## Main results
 
-* `TauCeti.tsum_two_zpow_mul_measure_two_zpow_lt_le`: the dyadic level sum bound.
+* `TauCeti.tsum_mul_measure_inter_eq_setLIntegral_of_countable`: countable-index sum/integral
+  interchange for superlevel sets.
+* `TauCeti.tsum_zpow_mul_measure_inter_le_setLIntegral_rpow`: two-sided `ℤ`-indexed dyadic
+  level-sum bound.
 -/
 
 public section
@@ -31,35 +41,31 @@ namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- **Dyadic level sums.** For an a.e. measurable `f : α → ℝ≥0∞`,
-`∑_{k ∈ ℤ} 2 ^ k * μ {x | 2 ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ`. -/
-theorem tsum_two_zpow_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
-    ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * μ {x | (2 : ℝ≥0∞) ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ := by
-  have hmeas (k : ℤ) : NullMeasurableSet {x | (2 : ℝ≥0∞) ^ k < f x} μ :=
-    nullMeasurableSet_lt aemeasurable_const hf
-  have h1 (k : ℤ) : (2 : ℝ≥0∞) ^ k * μ {x | (2 : ℝ≥0∞) ^ k < f x} =
-      ∫⁻ x, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ := by
-    rw [← lintegral_indicator_const₀ (hmeas k)]
-    congr 1
-    funext x
-    by_cases hx : (2 : ℝ≥0∞) ^ k < f x
-    · rw [Set.indicator_of_mem (show x ∈ {x | (2 : ℝ≥0∞) ^ k < f x} from hx), ite_eq_left hx]
-    · rw [Set.indicator_of_notMem (show x ∉ {x | (2 : ℝ≥0∞) ^ k < f x} from hx), ite_eq_right hx]
-  simp_rw [h1]
-  have hswap : ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ =
-      ∑' k : ℤ, ∫⁻ x, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ :=
-    lintegral_tsum fun k => by
-      have heq : (fun x => if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) =
-          {x | (2 : ℝ≥0∞) ^ k < f x}.indicator fun _ => (2 : ℝ≥0∞) ^ k := by
-        funext x
-        by_cases hx : (2 : ℝ≥0∞) ^ k < f x
-        · rw [ite_eq_left hx, Set.indicator_of_mem (show x ∈ {x | (2 : ℝ≥0∞) ^ k < f x} from hx)]
-        · rw [ite_eq_right hx, Set.indicator_of_notMem (show x ∉ {x | (2 : ℝ≥0∞) ^ k < f x} from hx)]
-      rw [heq]
-      exact aemeasurable_const.indicator₀ (hmeas k)
-  rw [← hswap]
-  calc ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ
-      ≤ ∫⁻ x, 2 * f x ∂μ := lintegral_mono fun x => ENNReal.tsum_two_zpow_mul_ite_lt_le (f x)
-    _ = 2 * ∫⁻ x, f x ∂μ := lintegral_const_mul'' 2 hf
+/-- For a countable family of levels `c` and weights `w`, the weighted sum of the measures of
+`S ∩ {c k < f}` equals the set integral over `S` of the sum of indicator functions. -/
+theorem tsum_mul_measure_inter_eq_setLIntegral_of_countable {ι : Type*} [Countable ι]
+    {S : Set α} {f : α → ℝ≥0∞} (hf : AEMeasurable f (μ.restrict S)) (c w : ι → ℝ≥0∞) :
+    ∑' k : ι, w k * μ (S ∩ {x | c k < f x}) =
+      ∫⁻ x in S, ∑' k : ι, {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x) ∂μ := by
+  have hmeas : ∀ k : ι, NullMeasurableSet {x | c k < f x} (μ.restrict S) := fun k =>
+    hf.nullMeasurableSet_preimage measurableSet_Ioi
+  have hind : ∀ k : ι, (fun x => {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x)) =
+      {x | c k < f x}.indicator fun _ => w k := fun k =>
+    funext fun _ => (indicator_comp_right (s := {s : ℝ≥0∞ | c k < s}) f).symm
+  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (hmeas k)]
+  refine tsum_congr fun k => ?_
+  rw [hind, lintegral_indicator_const₀ (hmeas k), Measure.restrict_apply₀ (hmeas k), inter_comm]
+
+/-- **Two-sided dyadic level-sum bound.** For `N > 1`, `p > 0`, a set `S`, and an a.e.
+measurable `f : α → ℝ≥0∞` on `μ.restrict S`,
+`∑_{k ∈ ℤ} (N ^ p) ^ k * μ (S ∩ {N ^ k < f}) ≤ (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ`. -/
+theorem tsum_zpow_mul_measure_inter_le_setLIntegral_rpow {S : Set α} {N : ℝ≥0∞} {p : ℝ}
+    {f : α → ℝ≥0∞} (hf : AEMeasurable f (μ.restrict S)) (hp : 0 < p) (hN : 1 < N) :
+    ∑' k : ℤ, (N ^ p) ^ k * μ (S ∩ {x | N ^ k < f x}) ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, f x ^ p ∂μ := by
+  have hK : (1 - (N ^ p)⁻¹)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt
+    (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hp))).ne'
+  rw [tsum_mul_measure_inter_eq_setLIntegral_of_countable hf, ← lintegral_const_mul' _ _ hK]
+  exact lintegral_mono fun x => ENNReal.tsum_zpow_indicator_le_mul_rpow hp hN (f x)
 
 end TauCeti
