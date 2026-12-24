@@ -83,6 +83,11 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   growth.
 * `TemperedDistribution.integral_smul_schwartzConvolution`: pairing `g ∗ u` with a test function
   `φ` is applying `u` to `gᵣ ⋆ φ`.
+* `TemperedDistribution.apply_convolution_eq_integral_smul`: `u (g ⋆ φ)` is the integral of
+  `φ x • u (g (· - x))`.
+* `TemperedDistribution.enorm_apply_convolution_convolution_le`: for a separately continuous
+  bilinear map `B`, the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral of
+  `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`.
 * `TemperedDistribution.exists_seq_contDiff_hasCompactSupport_tendsto_integral_smul`: a single
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
 
@@ -446,6 +451,41 @@ theorem integral_smul_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g
     ← L.integral_comp_comm (integrable_smul_weightedJetCLM_reflectTranslateCLM S g φ)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [schwartzConvolution_apply, hLu]
+
+/-- **A tempered distribution passes under a convolution.** For a tempered distribution `u` with
+values in a complex Banach space and Schwartz functions `g` and `φ`, the value `u (g ⋆ φ)` is
+`∫ φ x • u (g (· - x)) dx`. -/
+theorem apply_convolution_eq_integral_smul [CompleteSpace X] (u : 𝓢'(E, X)) (g φ : 𝓢(E, ℂ)) :
+    u (convolution (lsmul ℂ ℂ) g φ) = ∫ x, φ x • u (g.compSubConstCLM ℂ x) := by
+  set gr := compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv g
+  have hg : compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv gr
+      = g := by ext x; simp [gr]
+  have h (x : E) : g.compSubConstCLM ℂ x = reflectTranslateCLM ℂ x gr := by ext z; simp [gr]
+  simp only [h, ← schwartzConvolution_apply]
+  rw [integral_smul_schwartzConvolution, hg]
+
+/-- **A separately continuous bilinear map on convolutions.** Let the bilinear map `B` on Schwartz
+functions, with values in a complex Banach space, be continuous in each variable. For Schwartz
+functions `g`, `g'`, `φ` and `φ'`, the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral
+of `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`. -/
+theorem enorm_apply_convolution_convolution_le [CompleteSpace X]
+    {B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] X} (hB₁ : ∀ f, Continuous fun h ↦ B h f)
+    (hB₂ : ∀ f, Continuous (B f)) (g φ g' φ' : 𝓢(E, ℂ)) :
+    ‖B (convolution (lsmul ℂ ℂ) g φ) (convolution (lsmul ℂ ℂ) g' φ')‖ₑ ≤
+      ∫⁻ x, ∫⁻ y, ‖φ x‖ₑ *
+        (‖B (g.compSubConstCLM ℂ x) (g'.compSubConstCLM ℂ y)‖ₑ * ‖φ' y‖ₑ) := by
+  have h₁ (b : 𝓢(E, ℂ)) : B (convolution (lsmul ℂ ℂ) g φ) b =
+      ∫ x, φ x • B (g.compSubConstCLM ℂ x) b :=
+    apply_convolution_eq_integral_smul (toPointwiseConvergenceCLM _ _ _ _ ⟨B.flip b, hB₁ b⟩) g φ
+  have h₂ (b : 𝓢(E, ℂ)) : B b (convolution (lsmul ℂ ℂ) g' φ') =
+      ∫ y, φ' y • B b (g'.compSubConstCLM ℂ y) :=
+    apply_convolution_eq_integral_smul (toPointwiseConvergenceCLM _ _ _ _ ⟨B b, hB₂ b⟩) g' φ'
+  rw [h₁]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [h₂, eNorm_smul, lintegral_const_mul' _ _ eNorm_ne_top]
+  gcongr
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
+  rw [eNorm_smul, mul_comm]
 
 /-- **A single regularizing sequence.** Every tempered distribution `u` with values in a complex
 Banach space is the limit, against every Schwartz test function, of one sequence of smooth
