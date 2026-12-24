@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.Module
-import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Dilation of Schwartz functions by a commutative group
@@ -58,7 +57,7 @@ vanishes on an open ball is seen to vanish on the closed ball.
 
 public noncomputable section
 
-open Filter Topology
+open Filter Metric Module Topology
 
 namespace SchwartzMap
 
