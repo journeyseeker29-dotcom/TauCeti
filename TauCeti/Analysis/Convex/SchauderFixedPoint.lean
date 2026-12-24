@@ -31,8 +31,8 @@ The proof is Schauder's. For a convex neighbourhood `V` of `0`, finitely many tr
 gives a continuous map `P` from `K` to the simplex spanned by the unit vectors of `ι → ℝ`, and the
 linear map `L` with `L (Pi.single i 1) = x i` maps the simplex into `C`. Brouwer's theorem
 (`TauCeti.brouwerFixedPoint_compactConvex`) gives a fixed point `w` of `P ∘ f ∘ L`, and `x = L w`
-satisfies `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). In a Hausdorff locally
-convex space, as `V` shrinks to `0`, a cluster point in `K` of the points `f x` is a fixed point.
+satisfies `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). In a Hausdorff locally convex
+space, as `V` shrinks to `0`, a cluster point in `K` of the points `f x` is a fixed point.
 
 The **Leray–Schauder** form replaces the invariance of a set by a condition on the boundary of a
 ball: if `T` is continuous on the closed ball of radius `R > 0` with relatively compact image,
@@ -93,8 +93,8 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   -- Finitely many translates `c + interior V` with `c ∈ C` cover `K`; `ρ` is subordinate to them.
   let U (c : C) : Set K := (fun y ↦ (y : E) - c) ⁻¹' interior V
   have hU (c : C) : IsOpen (U c) := isOpen_interior.preimage (by fun_prop)
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun y _ ↦ by
-    obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC y.2) ((fun c ↦ (y : E) - c) ⁻¹' interior V)
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun ⟨y, hy⟩ _ ↦ by
+    obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC hy) ((fun c ↦ y - c) ⁻¹' interior V)
       (isOpen_interior.preimage (by fun_prop)) (by simpa using mem_interior_iff_mem_nhds.2 hV₀)
     exact mem_iUnion.2 ⟨⟨c, hcC⟩, hcV⟩
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun i : t ↦ U i)
