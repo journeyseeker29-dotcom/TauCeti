@@ -78,7 +78,9 @@ theorem le_re_dyadicExpectation_of_accretive {b : (ι → ℝ) → ℂ}
         (Complex.reCLM.integral_comp_comm hint).symm]
   rw [hre, setAverage_eq, smul_eq_mul, Measure.real]
   have hle : volume.real Q * δ ≤ ∫ y in Q, (b y).re := by
-    calc volume.real Q * δ = ∫ _ in Q, δ := by rw [setIntegral_const, smul_eq_mul]
+    calc volume.real Q * δ = ∫ _ in Q, δ := by
+          rw [setIntegral_const, smul_eq_mul, Measure.real]
+          rfl
       _ ≤ ∫ y in Q, (b y).re :=
         setIntegral_mono_ae_restrict integrableOn_const hint.re
           (ae_restrict_of_ae hb_re)
