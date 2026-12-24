@@ -133,31 +133,30 @@ instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.
 /-- The comparison of two keys, in terms of trees and ancestors. -/
 private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
     letI := treeKeyOrder X
-    letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
-    letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
     T.treeKey k x < T.treeKey k y ↔
-      T.treeGerm k x < T.treeGerm k y ∨
+      WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) ∨
         T.treeGerm k x = T.treeGerm k y ∧
           ∃ n : ℕ, (∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y) ∧
-            ancestor T (k - n) n x < ancestor T (k - n) n y :=
+            WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) :=
   letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
   letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
-  Prod.Lex.toLex_lt_toLex
+  show Prod.Lex (· < ·) (· < ·)
+      (T.treeGerm k x, toColex fun n : ℕ ↦ ancestor T (k - n) n x)
+      (T.treeGerm k y, toColex fun n : ℕ ↦ ancestor T (k - n) n y) ↔ _ from
+    Prod.lex_iff
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
     T.treeLT k x y ∨ T.treeLT k y x := by
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
   unfold treeLT
-  rcases lt_trichotomy (T.treeGerm k x) (T.treeGerm k y) with h | h | h
+  rcases trichotomous_of WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) with h | h | h
   · exact Or.inl ((T.treeKey_lt_iff k x y).2 (Or.inl h))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
       (p := fun n : ℕ ↦ ancestor T (k - n) n x = ancestor T (k - n) n y)
       (by simpa using hne) (T.exists_ancestor_eq h)
     have H (m : ℕ) (hm : n < m) : ancestor T (k - m) m x = ancestor T (k - m) m y :=
       T.ancestor_eq_of_le k (Nat.succ_le_iff.2 hm) hn'
-    rcases lt_trichotomy (ancestor T (k - n) n x) (ancestor T (k - n) n y)
+    rcases trichotomous_of WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y)
       with h' | h' | h'
     · exact Or.inl ((T.treeKey_lt_iff k x y).2 (Or.inr ⟨h, n, H, h'⟩))
     · exact absurd h' hn
@@ -176,8 +175,6 @@ instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
 `w₁` precedes `w₂`. -/
 theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
     (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
   unfold treeLT at h ⊢
   have h := (T.treeKey_lt_iff k (parentPt T k w₁) (parentPt T k w₂)).1 h
   refine (T.treeKey_lt_iff (k + 1) w₁ w₂).2 ?_
