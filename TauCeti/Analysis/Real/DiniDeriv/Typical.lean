@@ -8,18 +8,15 @@ module
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Real.DiniDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Dini derivatives of typical continuous functions
 
-The Banach–Mazurkiewicz theorem: for `a < b`, the continuous functions on `[a, b]` that have, at
-some point of `[a, b)`, an upper right Dini derivative other than `+∞` and a lower right Dini
-derivative other than `-∞` form a meagre set in the space `C(Icc a b, ℝ)` with the supremum
-distance. So the typical continuous function on `[a, b]`, that is, every function outside a meagre
-set, is differentiable at no point of `(a, b)`. Functions on `[a, b]` are extended to `ℝ` by
-`Set.IccExtend`; at a point of `[a, b)` the right Dini derivatives depend on the values in `[a, b]`
-only.
+For `a < b`, the continuous functions on `[a, b]` that have, at some point of `[a, b)`, an upper
+right Dini derivative other than `+∞` and a lower right Dini derivative other than `-∞` form a
+meagre set in `C(Icc a b, ℝ)`. So the typical continuous function on `[a, b]`, that is, every one
+outside a meagre set, is differentiable at no point of `(a, b)`. Functions on `[a, b]` are extended
+to `ℝ` by `Set.IccExtend`; this does not affect the right Dini derivatives at points of `[a, b)`.
 
 ## Main results
 
@@ -59,6 +56,22 @@ private theorem exists_eventually_abs_sub_le_of_rightDini_finite {f : ℝ → �
     abs_le_max_abs_abs (EReal.coe_lt_coe_iff.1 hdy).le (EReal.coe_lt_coe_iff.1 hcy).le
   rwa [slope_def_field, abs_div, abs_of_pos hxy, div_le_iff₀ hxy] at hslope
 
+/-- For `η > 0`, the function `t ↦ cos (2 * π / η * t)`, which has period `η`, takes on `(x, x + η]`
+a value that differs from its value at `x` by at least `1`. -/
+private theorem exists_mem_Ioc_one_le_abs_cos_sub_cos {η : ℝ} (hη : 0 < η) (x : ℝ) :
+    ∃ y ∈ Ioc x (x + η), 1 ≤ |Real.cos (2 * π / η * y) - Real.cos (2 * π / η * x)| := by
+  have hper : Function.Periodic (fun t ↦ Real.cos (2 * π / η * t)) η := by
+    convert Real.cos_periodic.const_mul (2 * π / η) using 1
+    field_simp
+  have hhalf : 2 * π / η * (η / 2) = π := by field_simp
+  rcases le_total (Real.cos (2 * π / η * x)) 0 with h | h
+  · obtain ⟨y, hy, hcy⟩ := hper.exists_mem_Ioc hη 0 x
+    simp only [mul_zero, Real.cos_zero] at hcy
+    exact ⟨y, hy, le_abs.2 (.inl (by linarith))⟩
+  · obtain ⟨y, hy, hcy⟩ := hper.exists_mem_Ioc hη (η / 2) x
+    simp only [hhalf, Real.cos_pi] at hcy
+    exact ⟨y, hy, le_abs.2 (.inr (by linarith))⟩
+
 /-- For `a ≤ b`, `δ > 0` and `K` real, the continuous functions `g` on `[a, b]` that satisfy
 `|g y - g x| ≤ K * (y - x)` on `(x, x + δ]`, for some `x ∈ [a, b - δ]`, form a nowhere dense set. -/
 private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab : a ≤ b) (K : ℝ)
@@ -74,28 +87,14 @@ private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab :
   obtain ⟨p, hp, hKp⟩ := exists_pos_mul_lt (by positivity : 0 < r / 8) |K|
   obtain ⟨η, hη, hηp, hηδ, hηd⟩ : ∃ η > 0, η ≤ p ∧ η ≤ δ ∧ η ≤ d / 2 :=
     ⟨min p (min δ (d / 2)), by positivity, by simp⟩
-  let c (t : ℝ) : ℝ := Real.cos (2 * π / η * t)
-  let w : C(Icc a b, ℝ) := ⟨fun t ↦ r / 2 * c t, by fun_prop⟩
+  let w : C(Icc a b, ℝ) := ⟨fun t ↦ r / 2 * Real.cos (2 * π / η * t), by fun_prop⟩
   have hw : g₀ + w ∈ Metric.ball g₀ r := by
     refine Metric.mem_ball.2 (((ContinuousMap.dist_le (by positivity)).2 fun t ↦ ?_).trans_lt
       (half_lt_self hr))
-    have hc : |c t| ≤ 1 := Real.abs_cos_le_one _
-    simpa [w, abs_mul, abs_of_pos hr] using mul_le_mul_of_nonneg_left hc (half_pos hr).le
+    simpa [w, abs_mul, abs_of_pos hr] using
+      mul_le_mul_of_nonneg_left (Real.abs_cos_le_one (2 * π / η * t)) (half_pos hr).le
   obtain ⟨g, ⟨x, hx, hxg⟩, hg⟩ := Metric.mem_closure_iff.1 (hball hw) (r / 16) (by positivity)
-  -- Within one period to the right of `x` the cosine changes by at least `1`.
-  obtain ⟨y, hy, hxy⟩ : ∃ y ∈ Ioc x (x + η), 1 ≤ |c y - c x| := by
-    have hc : Function.Periodic c η := by
-      convert Real.cos_periodic.const_mul (2 * π / η) using 1
-      field_simp
-    have hc₀ : c 0 = 1 := by simp [c]
-    have hc₁ : c (η / 2) = -1 := by
-      rw [← Real.cos_pi]
-      exact congrArg Real.cos (by field_simp)
-    rcases le_total (c x) 0 with h | h
-    · obtain ⟨y, hy, hcy⟩ := hc.exists_mem_Ioc hη 0 x
-      exact ⟨y, hy, le_abs.2 (.inl (by linarith))⟩
-    · obtain ⟨y, hy, hcy⟩ := hc.exists_mem_Ioc hη (η / 2) x
-      exact ⟨y, hy, le_abs.2 (.inr (by linarith))⟩
+  obtain ⟨y, hy, hxy⟩ := exists_mem_Ioc_one_le_abs_cos_sub_cos hη x
   have hxI : x ∈ Icc a b := ⟨hx.1, by linarith [hx.2]⟩
   have hyI : y ∈ Icc a b := ⟨hx.1.trans hy.1.le, by linarith [hx.2, hy.2]⟩
   have hslope := hxg y ⟨hy.1, by linarith [hy.2]⟩
@@ -106,11 +105,12 @@ private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab :
     linarith [hy.2]
   have hgy := (ContinuousMap.dist_apply_le_dist (f := g₀ + w) (g := g) ⟨y, hyI⟩).trans_lt hg
   have hgx := (ContinuousMap.dist_apply_le_dist (f := g₀ + w) (g := g) ⟨x, hxI⟩).trans_lt hg
-  simp only [Real.dist_eq, add_apply, w, ContinuousMap.coe_mk] at hgy hgx
+  rw [Real.dist_eq, add_apply] at hgy hgx
   have hKxy : K * (y - x) < r / 8 :=
     (mul_le_mul (le_abs_self K) (by linarith [hy.2]) (sub_nonneg.2 hy.1.le)
       (abs_nonneg K)).trans_lt hKp
-  have hcxy : r / 2 ≤ |r / 2 * c y - r / 2 * c x| := by
+  have hcxy : r / 2 ≤ |w ⟨y, hyI⟩ - w ⟨x, hxI⟩| := by
+    simp only [w, ContinuousMap.coe_mk]
     rw [← mul_sub, abs_mul, abs_of_pos (half_pos hr)]
     exact le_mul_of_one_le_right (half_pos hr).le hxy
   grind
