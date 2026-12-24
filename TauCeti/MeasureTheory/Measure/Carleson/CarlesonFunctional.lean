@@ -117,4 +117,20 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
     have hhalf := ENNReal.rpow_le_rpow hsq (by norm_num : (0 : ℝ) ≤ 1 / 2)
     rwa [← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, ENNReal.rpow_one] at hhalf
 
+/-- Membership in the tent space `T^∞₂`: `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and
+`‖F‖ₑ² dμ dt / t` is a Carleson measure with respect to `μ`. -/
+def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
+  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
+    (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
+
+/-- `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and the
+Carleson functional `C(F)` is bounded. -/
+theorem memTentInfty_iff_iSup_carlesonFunctional_lt_top {μ : Measure X} {F : X × ℝ → E} :
+    μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
+      (⨆ x, μ.carlesonFunctional F x) < ∞ := by
+  rw [MemTentInfty, isCarlesonMeasure_iff, iSup_carlesonFunctional_eq_carlesonNorm_rpow]
+  exact and_congr_right fun _ =>
+    ⟨fun h => ENNReal.rpow_lt_top_of_nonneg (by norm_num) h.ne,
+      fun h => (ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).1 h⟩
+
 end MeasureTheory.Measure
