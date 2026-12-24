@@ -40,7 +40,7 @@ cubes (`MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub`,
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 
 namespace TauCeti
 
