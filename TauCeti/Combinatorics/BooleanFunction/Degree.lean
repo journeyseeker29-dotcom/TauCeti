@@ -44,7 +44,7 @@ information used by the polynomial method.
 * `MvPolynomial.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq`: every polynomial agrees on
   the cube with a multilinear polynomial of no larger total degree.
 * `MvPolynomial.coeff_indicator_eq_sum_powerset_eval`: the coefficient of `∏ i ∈ S, X i` in a
-  multilinear polynomial over a commutative ring is an alternating sum of values of the polynomial.
+  multilinear polynomial over a commutative ring as an alternating sum of values.
 * `TauCeti.eq_zero_of_mem_restrictDegree_of_eval_bit_eq_zero`: a multilinear polynomial in
   finitely many variables that vanishes on the cube is zero.
 * `TauCeti.existsUnique_exactlyRepresents`: on a finite cube exactly one multilinear polynomial
@@ -97,10 +97,9 @@ theorem exists_mem_restrictDegree_totalDegree_le_eval_bit_eq (q : MvPolynomial �
     rw [min_eq_right (Nat.one_le_iff_ne_zero.2 hmi), pow_one]
     cases h : x i <;> simp [h, hmi]
 
-/-- **Inclusion–exclusion for coefficients.** If `p` is a polynomial over a commutative ring of
-degree at most `1` in each variable, then for every finite set `S` of variables the coefficient of
-`∏ i ∈ S, X i` in `p` is the alternating sum, over the subsets `T` of `S`, of the values of `p` at
-the indicator vectors of `T`. -/
+/-- If a polynomial `p` over a commutative ring has degree at most `1` in each variable, then for
+every finite set `S` of variables the coefficient of `∏ i ∈ S, X i` in `p` is the alternating sum,
+over the subsets `T` of `S`, of the values of `p` at the indicator vectors of `T`. -/
 theorem coeff_indicator_eq_sum_powerset_eval {R : Type*} [CommRing R] {p : MvPolynomial ι R}
     (hp : p ∈ restrictDegree ι R 1) (S : Finset ι) :
     p.coeff (Finsupp.indicator S fun _ _ ↦ 1) =

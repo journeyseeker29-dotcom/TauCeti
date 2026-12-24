@@ -16,10 +16,10 @@ import TauCeti.Combinatorics.DecisionTree.Huang
 This file proves Huang's sensitivity theorem `TauCeti.exactDegree_le_sensitivity_sq`: the degree of
 a Boolean function `f` is at most the square of its sensitivity, `deg(f) ≤ s(f)²`.
 
-Take a monomial of largest degree in the multilinear polynomial that represents `f`, and set the
-other variables to `false`. As its coefficient is not `0`, the resulting function agrees with the
-parity function on more, or on less, than half of the inputs, and Huang's theorem on induced
-subgraphs of the cube applies to the larger of the two classes of inputs.
+For `f` not constant, take a monomial of largest degree in the multilinear polynomial that
+represents `f` and set the other variables to `false`. The resulting function does not agree with
+the parity function on exactly half of the inputs, and Huang's theorem on subsets of the cube
+applies to the larger of the two classes of inputs.
 
 ## References
 
@@ -40,10 +40,8 @@ variables is not `0`, then `m ≤ s(g)²`. -/
 private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool) → Bool}
     (h : ∑ z, (∏ i, spin z i) * boolSign (g z) ≠ 0) : m ≤ sensitivity g ^ 2 := by
   -- The summands are the signs of bits `σ z`; one bit `b` occurs at more than half of the inputs.
-  obtain ⟨σ, hσ⟩ : ∃ σ : (Fin m → Bool) → Bool,
-      ∀ z, (∏ i, spin z i) * boolSign (g z) = boolSign (σ z) :=
-    ⟨fun z ↦ xor (decide (Odd #{i | z i = true})) (g z), fun z ↦ by
-      simp [spin_eq_boolSign, prod_boolSign]⟩
+  choose σ hσ using show ∀ z, ∃ b, (∏ i, spin z i) * boolSign (g z) = boolSign b from fun z ↦
+    ⟨xor (decide (Odd #{i | z i = true})) (g z), by simp [spin_eq_boolSign, prod_boolSign]⟩
   obtain ⟨b, hb⟩ : ∃ b, 2 ^ m < 2 * #{z | σ z = b} := by
     by_contra! hle
     have hcard : #{z | σ z = true} + #{z | σ z = false} = 2 ^ m := by
@@ -53,9 +51,8 @@ private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool)
     simp [boolSign_def, sum_ite, heq] at h
   obtain ⟨z, hz, hle⟩ := exists_sqrt_le_card_flipBlock_mem _ hb
   rw [← Nat.cast_le (α := ℝ), Nat.cast_pow, ← Real.sqrt_le_left (Nat.cast_nonneg _)]
-  refine hle.trans (Nat.cast_le.2 (le_trans ?_ (sensitivityAt_le_sensitivity g z)))
-  rw [sensitivityAt_eq_card]
-  refine card_le_card fun i hi ↦ ?_
+  refine hle.trans (Nat.cast_le.2 ((card_le_card fun i hi ↦ ?_).trans
+    (sensitivityAt_eq_card.ge.trans (sensitivityAt_le_sensitivity g z))))
   simp only [mem_filter, mem_univ, true_and, flipBlock_singleton] at hi hz ⊢
   intro hg
   have hflip := hσ (bitFlip i z)
@@ -99,8 +96,10 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
     · have hz : Set.indicator (({i | z i = true} : Finset _).map e : Set (Fin n)) (1 : Fin n → ℝ) =
           bit (Function.extend e z fun _ ↦ false) := by
         ext j
-        by_cases hj : ∃ i, e i = j <;> [obtain ⟨i, rfl⟩ := hj; skip] <;>
-          simp_all [Set.indicator, bit_def, e.injective.extend_apply]
+        rcases em (∃ i, e i = j) with ⟨i, rfl⟩ | hj
+        · simp [Set.indicator, bit_def, e.injective.extend_apply]
+        · simpa [Set.indicator, bit_def, Function.extend_apply' _ _ _ hj] using
+            fun i _ hi ↦ hj ⟨i, hi⟩
       rw [hz, hpf.eval_bit, card_map, pow_sub₀ _ (by norm_num) (card_finset_fin_le _), ← inv_pow,
         inv_neg_one, prod_congr rfl fun i _ ↦ spin_eq_boolSign z i, prod_boolSign]
       cases f (Function.extend e z fun _ ↦ false) <;> simp <;> ring
