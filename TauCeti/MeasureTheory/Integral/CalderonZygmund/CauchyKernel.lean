@@ -159,7 +159,7 @@ theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt {z : �
       fun y hy ↦ hl y ⟨(hI ▸ hy).1, by linarith [(hI ▸ hy).2]⟩
     rw [← neg_sub (Complex.log (z x - z (x - ε))), ← h, ← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [cauchyCurveKernel_apply, deriv_const_sub, neg_div, neg_neg, div_eq_inv_mul]
+    simp only [cauchyCurveKernel_apply, deriv_const_sub, div_eq_inv_mul, mul_neg, neg_neg]
   have hright : ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y =
       Complex.log (z (x + ε) - z x) - Complex.log (z b - z x) := by
     have hI : uIcc (x + ε) b = Icc (x + ε) b := uIcc_of_le (by linarith)
@@ -168,7 +168,8 @@ theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt {z : �
       fun y hy ↦ hr y ⟨by linarith [(hI ▸ hy).1], (hI ▸ hy).2⟩
     rw [← neg_sub (Complex.log (z b - z x)), ← h, ← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    simp only [cauchyCurveKernel_apply, deriv_sub_const, ← div_neg, neg_sub, div_eq_inv_mul]
+    simp only [cauchyCurveKernel_apply, deriv_sub_const, div_eq_inv_mul]
+    rw [← neg_mul, ← inv_neg, neg_sub]
   rw [hleft, hright]
   ring
 
