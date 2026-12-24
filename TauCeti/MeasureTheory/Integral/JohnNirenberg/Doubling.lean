@@ -24,7 +24,6 @@ John–Nirenberg inequality on spaces of homogeneous type, and its geometric for
 * `TauCeti.IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow`: for a doubling measure
   on a Borel space, an a.e. strongly measurable `f` and every ball `B`, the set of `x ∈ B` with
   `‖f x - f_B‖ > N · 2 D³ (1 + D²) ‖f‖_{BMO}` has measure at most `2⁻ᴺ μ(B)`.
-
 * `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a `D`-doubling space with
   `bmoSeminorm f μ ≤ M`, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
   on `B(y, r)` from `f_{B(x₀, r₀)}` is at most `D³ (1 + D²) M`.
@@ -203,8 +202,9 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
     have h4 (y : u) : μ (ball (y : X) (4 * ρ y)) ≤ (D : ℝ≥0∞) ^ 2 * μ (ball (y : X) (ρ y)) := by
       simpa [show (4 : ℝ) = 2 ^ 2 by norm_num] using hD.measure_ball_two_pow_mul_le y (ρ y) 2
     calc β * ∑' y : u, μ (ball (y : X) (4 * ρ y))
-        ≤ (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) := by
-          rw [mul_left_comm, ← ENNReal.tsum_mul_left]; exact mul_le_mul_right (tsum_le_tsum h4) _
+        ≤ (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) :=
+          (mul_le_mul_right (tsum_le_tsum h4) β).trans_eq <| by
+            rw [ENNReal.tsum_mul_left, mul_left_comm]
       _ ≤ (D : ℝ≥0∞) ^ 2 * (D * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ * μ (ball x₀ r₀)) := by
           refine mul_le_mul_right (hsum.trans ?_) _
           gcongr; exact le_self_pow₀ (ENNReal.one_le_coe_iff.2 hD1) two_ne_zero
