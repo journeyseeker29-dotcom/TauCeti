@@ -85,8 +85,6 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
     have := hm1 i
     simp only [Finsupp.indicator_apply]
     grind
-  have hS' : m = Finsupp.indicator m.support fun _ _ ↦ 1 :=
-    Finsupp.eq_indicator_iff.2 ⟨fun i hi ↦ hm1 i hi, subset_rfl⟩
   have hcard : exactDegree f = #m.support := by
     rw [← hd, totalDegree, hmd, Finsupp.sum, sum_congr rfl hm1, card_eq_sum_ones]
   rw [hcard] at h0 ⊢

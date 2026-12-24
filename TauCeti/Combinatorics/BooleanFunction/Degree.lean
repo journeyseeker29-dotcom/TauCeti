@@ -119,13 +119,13 @@ theorem coeff_indicator_eq_sum_powerset_eval {R : Type*} [CommRing R] {p : MvPol
   simp_rw [← Finset.sum_filter, ← Finset.Icc_eq_filter_powerset, ← Finset.sum_mul,
     Finset.sum_Icc_neg_one_pow_card_sub_card_right, ite_mul, one_mul, zero_mul]
   -- The only exponent of `p` with support `S` is the indicator of `S`.
-  rw [Finset.sum_eq_single (Finsupp.indicator S fun _ _ ↦ 1)]
-  · rw [if_pos (by ext i; simp)]
-  · refine fun m hm hne ↦ if_neg fun h ↦ hne (Finsupp.ext fun i ↦ ?_)
-    have hle := (mem_restrictDegree _ _ _).1 hp m hm i
-    have hi : m i ≠ 0 ↔ i ∈ S := by rw [← h, Finsupp.mem_support_iff]
-    by_cases hiS : i ∈ S <;> simp [hiS] at hi ⊢ <;> omega
-  · exact fun h ↦ by simp [notMem_support_iff.1 h]
+  refine ((Finset.sum_eq_single _ (fun m hm hne ↦ ite_eq_right fun h ↦ hne ?_) fun h ↦ ?_).trans
+    (ite_eq_left (by ext i; simp))).symm
+  · ext i
+    have := (mem_restrictDegree _ _ _).1 hp m hm i
+    have := Finsupp.mem_support_iff (f := m) (a := i)
+    grind [Finsupp.indicator_apply]
+  · simp [notMem_support_iff.1 h]
 
 end MvPolynomial
 
