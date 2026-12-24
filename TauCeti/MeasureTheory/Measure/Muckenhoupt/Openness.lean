@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import TauCeti.MeasureTheory.Measure.Muckenhoupt.Basic
-import TauCeti.MeasureTheory.Measure.Muckenhoupt.ReverseHolderAp
+import TauCeti.MeasureTheory.Measure.Muckenhoupt.ReverseHolder.Inequality
 
 /-!
 # Openness of the Muckenhoupt condition `A_p`
@@ -54,16 +54,16 @@ positive radius, then `[w]_{A_q} ≤ C ^ (p - 1) * [w]_{A_p}` for `q = 1 + (p - 
 nor the balls need be measurable, and `s` is any real number. -/
 theorem muckenhouptApConst_le_of_setLAverage_rpow_le {X : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] {μ : Measure X} {p s : ℝ} (hp : 1 ≤ p) {w : X → ℝ≥0∞} {C : ℝ≥0∞}
-    (hC : ∀ (x : X) (r : ℝ), 0 < r → (⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ (1 / s) ≤
+    (hC : ∀ (x : X) (r : ℝ), 0 < r → (⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ s⁻¹ ≤
       C * ⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) :
     μ.muckenhouptApConst (1 + (p - 1) / s) w ≤ C ^ (p - 1) * μ.muckenhouptApConst p w := by
   have hp1 : 0 ≤ p - 1 := sub_nonneg.2 hp
   refine muckenhouptApConst_le_iff.2 fun x r hr ↦ ?_
   have hexp : -((p - 1) / s)⁻¹ = -(p - 1)⁻¹ * s := by rw [inv_div]; ring
   simp only [add_sub_cancel_left, hexp, ENNReal.rpow_mul]
-  rw [← one_div_mul_eq_div s, ENNReal.rpow_mul]
+  rw [div_eq_inv_mul, ENNReal.rpow_mul]
   calc (⨍⁻ z in ball x r, w z ∂μ) *
-        ((⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ (1 / s)) ^ (p - 1)
+        ((⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ s⁻¹) ^ (p - 1)
       ≤ (⨍⁻ z in ball x r, w z ∂μ) * (C * ⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
         gcongr
         exact hC x r hr
@@ -90,8 +90,7 @@ theorem exists_isMuckenhouptAp_sub (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ
     rw [Real.conjExponent]
     field_simp
     ring
-  obtain ⟨ε, hε, C, hRH⟩ :=
-    exists_reverseHolder D hpq.symm.lt (K ^ (p.conjExponent - 1))
+  obtain ⟨ε, hε, C, hRH⟩ := exists_reverseHolder hpq.symm.lt D (K ^ (p.conjExponent - 1))
   have hlt : (p - 1) / (1 + ε) < p - 1 := div_lt_self hp1 (by linarith)
   have hpos : 0 < (p - 1) / (1 + ε) := by positivity
   refine ⟨p - 1 - (p - 1) / (1 + ε), sub_pos.2 hlt, sub_lt_self _ hpos, C ^ (p - 1) * K,
