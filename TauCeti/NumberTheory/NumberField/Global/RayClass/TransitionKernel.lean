@@ -335,8 +335,11 @@ private theorem eq_extendResidueUnitOfEq (hfin : 𝔫.finitePart = I * 𝔪.fini
       refine Units.ext ?_
       obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective
         (reduceMod 𝔫 (hfin.trans_le Ideal.mul_le_left) a : 𝓞 K ⧸ I)
-      rw [coe_reduceMod, ← hx, Ideal.Quotient.factor_mk, coe_unitsOfIdeal, ← hx,
-        Ideal.quotEquivOfEq_mk]
+      obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
+      have hxy : (Ideal.Quotient.mk I) y = (Ideal.Quotient.mk I) x := by
+        rw [← Ideal.Quotient.factor_mk (hfin.trans_le Ideal.mul_le_left), hy, hx, coe_reduceMod]
+      rw [coe_reduceMod, ← hy, Ideal.Quotient.factor_mk, coe_unitsOfIdeal, ← hx,
+        Ideal.quotEquivOfEq_mk, ← hxy]
       congr 1
     · have h2 := finiteUnitsMap_unitsCongrEq (𝔠 := 𝔪)
         (finitePart_ofIdeal_mul (𝔪 := 𝔪) hfin) (dvd_ofIdeal_mul_right hfin)
