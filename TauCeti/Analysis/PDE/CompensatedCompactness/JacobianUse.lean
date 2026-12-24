@@ -19,9 +19,9 @@ open scoped ENNReal NNReal Gradient RealInnerProductSpace
 namespace TauCeti
 
 /-- `q = n`: the cofactor rows lie in the conjugate space. -/
-theorem useTest_memLp {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
-    (hu : MemLp (fderiv ℝ u) n) (i : Fin n) :
-    MemLp (fderivCofactorRow u i) (n / (n - 1 : ℕ)) :=
+theorem useTest_lt_top {n : ℕ} {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    (hu : eLpNorm (fderiv ℝ u) n volume < ∞) (i : Fin n) :
+    eLpNorm (fderivCofactorRow u i) (n / (n - 1 : ℕ)) volume < ∞ :=
   (eLpNorm_fderivCofactorRow_le u i n volume).trans_lt (ENNReal.pow_lt_top hu)
 
 /-- The Jacobian estimate for `C²` maps. -/
@@ -59,11 +59,11 @@ theorem useTest_jacobian {n : ℕ} (hn : 2 ≤ n) :
 theorem useTest_two {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
     [FiniteDimensional ℝ E] [BorelSpace E] (hn : 2 ≤ Module.finrank ℝ E) {φ : E → ℝ}
     (hφ : ContDiff ℝ 1 φ) (hc : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M)
-    {V : E → E} (hV : IsSolenoidalOn volume ⊤ V) (hV2 : MemLp V 2) {π : E → ℝ}
-    (hπ : ContDiff ℝ 1 π) (hπ2 : MemLp (∇ π) 2) :
+    {V : E → E} (hV : IsSolenoidalOn volume ⊤ V) (hV2 : eLpNorm V 2 volume ≠ ∞) {π : E → ℝ}
+    (hπ : ContDiff ℝ 1 π) (hπ2 : eLpNorm (∇ π) 2 volume ≠ ∞) :
     ∫⁻ x, smoothMaximalFunction volume φ (fun y ↦ ⟪V y, ∇ π y⟫) x < ∞ := by
   obtain ⟨C, hC⟩ := exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le
     (volume : Measure E) hn (p := 2) (q := 2) (by simp) (by simp)
-  exact (hC hV hπ hφ hc hM).trans_lt (by finiteness [show eLpNorm V 2 volume ≠ ∞ from hV2.ne, show eLpNorm (∇ π) 2 volume ≠ ∞ from hπ2.ne])
+  exact (hC hV hπ hφ hc hM).trans_lt (by finiteness [hV2, hπ2])
 
 end TauCeti
