@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.AreaIntegral
+import Mathlib.MeasureTheory.Measure.Support
 
 /-!
 # The area functional of a tent space
@@ -19,7 +20,6 @@ area integral up to a constant.
 
 In the namespace `MeasureTheory.Measure`:
 
-* `areaFunctional_sq`: the square of `A(F)(x)` is the cone integral.
 * `measurable_areaFunctional`: `A(F)` is measurable when `‖F ·‖ₑ` is a.e. measurable.
 * `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: the localized bound.
 
@@ -39,8 +39,8 @@ namespace MeasureTheory.Measure
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E] {μ : Measure X}
 
 /-- The **area functional** of `F : X × ℝ → E` at `x ∈ X`:
-`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, where
-`Γ(x)` is the cone of aperture one with vertex `x`. -/
+`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, with `Γ(x)`
+the cone of aperture one with vertex `x`. -/
 noncomputable def areaFunctional (μ : Measure X) (F : X × ℝ → E) (x : X) : ℝ≥0∞ :=
   (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ)
 
@@ -66,21 +66,22 @@ private theorem areaFunctional_sq_eq_lintegral_indicator
       ∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure := by
   have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
-    measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
+    simpa only [mem_coneAt] using
+      measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
   rw [areaFunctional_sq, ← lintegral_indicator (measurableSet_coneAt 1 x)]
   refine lintegral_congr_ae ?_
   filter_upwards [ae_restrict_of_ae hFg] with p hp
   by_cases hxp : p ∈ coneAt 1 x <;> simp [hxp, hp]
 
-/-- **Measurability of the area functional.** If `X` is second countable with measurable open sets
-and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is measurable, for every measure `μ`
-that is s-finite. -/
+/-- **Measurability of the area functional.** If `X` is second countable with measurable open
+sets, `μ` is s-finite and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is measurable. -/
 theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) :
     Measurable (μ.areaFunctional F) := by
   obtain ⟨g, hg, hFg⟩ := hF
   have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
-    measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
+    simpa only [mem_coneAt] using
+      measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
     (((hg.comp measurable_snd).pow_const 2).div
