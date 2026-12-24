@@ -44,7 +44,8 @@ def anc (T : NetTree X) (k : ℤ) : ℕ → X → X
   with_unfolding_all rfl
 
 theorem anc_one (T : NetTree X) (k : ℤ) (x : X) : anc T k 1 x = parent T k x := by
-  with_unfolding_all rfl
+  have h : anc T k 1 x = parent T (k + ((0 : ℕ) : ℤ)) x := by with_unfolding_all rfl
+  rw [h, Nat.cast_zero, add_zero]
 
 theorem anc_mem (T : NetTree X) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) → anc T k n w ∈ Z T k
