@@ -39,7 +39,7 @@ In the namespace `TauCeti.IsDoubling`:
 public section
 
 open MeasureTheory Metric Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.IsDoubling
 
@@ -51,6 +51,7 @@ variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurabl
 /-- The nontangential maximal function `x ↦ ⨆ p ∈ Γ(x), ‖F p‖ₑ` is lower semicontinuous: the set
 where it exceeds `s` is the union of the balls `B(p.1, p.2)` over the points `p` with
 `s < ‖F p‖ₑ`. -/
+omit [MeasurableSpace X] [OpensMeasurableSpace X] in
 private theorem lowerSemicontinuous_iSup_coneAt_enorm (F : X × ℝ → E) :
     LowerSemicontinuous fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ := by
   rw [lowerSemicontinuous_iff_isOpen_preimage]
@@ -87,7 +88,7 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFini
           intro p hp
           rcases lt_or_ge 0 p.2 with hpos | hnonpos
           · refine Or.inl (mem_tent.2 ⟨hpos, fun x hx => ?_⟩)
-            exact hp.trans (le_biSup (fun q => ‖F q‖ₑ) (mem_coneAt_iff_mem_ball.2 hx))
+            exact hp.trans (le_biSup (fun q => ‖F q‖ₑ) (mem_coneAt_iff_mem_ball.2 (by rwa [one_mul])))
           · exact Or.inr hnonpos
         calc ν {p : X × ℝ | ENNReal.ofReal s ≤ ‖F p‖ₑ}
             ≤ ν (Set.tent {x : X | ENNReal.ofReal s ≤ ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ} ∪
