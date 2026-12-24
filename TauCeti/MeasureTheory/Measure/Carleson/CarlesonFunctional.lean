@@ -14,32 +14,27 @@ import Mathlib.Topology.Semicontinuity.Basic
 # The Carleson functional of a tent space
 
 For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the **Carleson functional**
-is the supremum, over the balls `B` containing `x`, of
-`((μ.squareFunctionMeasure F) (S(B)) / μ B) ^ (1 / 2)`: the square root of the integral of
-`‖F‖ₑ²` over the Carleson box `S(B)` against `dμ dt / t`, normalized by `μ B`.
-
-The tent space `T^∞₂` consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`
-and `‖F‖ₑ² dμ dt / t` is a Carleson measure with respect to `μ`.
+`C(F)(x)` is the supremum, over the balls `B` containing `x`, of
+`((μ.squareFunctionMeasure F) (S(B)) / μ B) ^ (1 / 2)`: the square root of the integral of `‖F‖ₑ²`
+over the Carleson box `S(B)` against `dμ dt / t`, normalized by `μ B`. The tent space `T^∞₂`
+consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `‖F‖ₑ² dμ dt / t` is a
+Carleson measure with respect to `μ`.
 
 ## Main results
-
-In the namespace `MeasureTheory.Measure`:
 
 * `lowerSemicontinuous_carlesonFunctional`, `measurable_carlesonFunctional`: `C(F)` is lower
   semicontinuous, hence measurable.
 * `iSup_carlesonFunctional_eq_carlesonNorm_rpow`: `⨆ x, C(F)(x)` is the square root of the
   Carleson norm of `μ.squareFunctionMeasure F`.
-* `memTentInfty_iff_iSup_carlesonFunctional_lt_top`: `F` belongs to `T^∞₂` exactly when
-  `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `C(F)` is bounded.
+* `memTentInfty_iff_iSup_carlesonFunctional_lt_top`: `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is
+  a.e. measurable for `dμ dt / t` and `C(F)` is bounded.
 
 ## References
-
 * R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
   harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
 -/
 
 public section
-
 open MeasureTheory Metric Set TauCeti.Carleson
 open scoped ENNReal
 
@@ -76,13 +71,13 @@ theorem rpow_squareFunctionMeasure_carlesonBox_div_le_carlesonFunctional (μ : M
 /-- The Carleson functional of the zero function is zero. -/
 @[simp]
 theorem carlesonFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
-    (μ : Measure X) (x : X) : μ.carlesonFunctional (0 : X × ℝ → E') x = 0 := by
-  simp [carlesonFunctional]
+    (μ : Measure X) (x : X) : μ.carlesonFunctional (0 : X × ℝ → E') x = 0 := by simp [carlesonFunctional]
 
 /-- The Carleson functional is monotone under a.e. bounds of the extended norms. -/
 theorem carlesonFunctional_mono {E' : Type*} [ENorm E'] (μ : Measure X) {F : X × ℝ → E}
     {G : X × ℝ → E'} (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ)
-    (x : X) : μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
+    (x : X) :
+    μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
   refine iSup_mono fun c => iSup_mono fun r => iSup_mono fun _ => ?_
   gcongr
   exact squareFunctionMeasure_mono μ h
@@ -93,9 +88,8 @@ theorem lowerSemicontinuous_carlesonFunctional (μ : Measure X) (F : X × ℝ �
   have hEq : μ.carlesonFunctional F = fun x => ⨆ (c : X) (r : ℝ),
       (ball c r).indicator (fun _ =>
         (μ.squareFunctionMeasure F (carlesonBox c r) / μ (ball c r)) ^ (1 / 2 : ℝ)) x := by
-    funext x
     classical
-    simp only [carlesonFunctional, iSup_eq_if, Set.indicator_apply, bot_eq_zero]
+    funext x; simp only [carlesonFunctional, iSup_eq_if, Set.indicator_apply, bot_eq_zero]
   rw [hEq]
   exact lowerSemicontinuous_iSup fun c => lowerSemicontinuous_iSup fun r =>
     isOpen_ball.lowerSemicontinuous_indicator zero_le
@@ -119,22 +113,31 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
     rcases le_or_gt r 0 with hr | hr
     · simp [carlesonBox_eq_empty_of_nonpos hr]
     · have hle := (rpow_squareFunctionMeasure_carlesonBox_div_le_carlesonFunctional μ F
-        (mem_ball_self hr : c ∈ ball c r)).trans
-        (le_iSup (fun x => μ.carlesonFunctional F x) c)
+        (mem_ball_self hr : c ∈ ball c r)).trans (le_iSup (fun x => μ.carlesonFunctional F x) c)
       rw [one_div] at hle
       exact (ENNReal.rpow_inv_le_iff two_pos).1 hle
 
 /-- Membership in the tent space `T^∞₂`: `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and
 `‖F‖ₑ² dμ dt / t` is a Carleson measure with respect to `μ`. -/
 def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
-  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-    (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
+  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧ (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
+
+/-- The zero function belongs to `T^∞₂`. -/
+@[simp]
+theorem memTentInfty_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
+    (μ : Measure X) : μ.MemTentInfty (0 : X × ℝ → E') :=
+  ⟨aemeasurable_const, by rw [squareFunctionMeasure_zero]; exact isCarlesonMeasure_zero μ⟩
+
+/-- `T^∞₂` is closed under a.e. domination of extended norms, given a.e. measurability. -/
+theorem MemTentInfty.mono {E' : Type*} [ENorm E'] {μ : Measure X} {F : X × ℝ → E} {G : X × ℝ → E'}
+    (hG : μ.MemTentInfty G) (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) : μ.MemTentInfty F :=
+  ⟨hF, hG.2.mono (squareFunctionMeasure_mono μ h)⟩
 
 /-- Unfolding lemma for `MeasureTheory.Measure.MemTentInfty`. -/
 theorem memTentInfty_iff {μ : Measure X} {F : X × ℝ → E} :
     μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-      (μ.squareFunctionMeasure F).IsCarlesonMeasure μ :=
-  Iff.rfl
+      (μ.squareFunctionMeasure F).IsCarlesonMeasure μ := Iff.rfl
 
 /-- `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and the
 Carleson functional `C(F)` is bounded. -/
