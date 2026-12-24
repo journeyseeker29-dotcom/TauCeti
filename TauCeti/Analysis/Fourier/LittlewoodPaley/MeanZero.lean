@@ -60,12 +60,13 @@ theorem exists_forall_tsum_norm_two_zpow_smul_sq_le (m : 𝓢(E, F)) (hm : m 0 =
     rw [hm, sub_zero, sub_zero] at h
     exact h.trans (by gcongr; exact le_max_left _ _)
   have hA₂ (x : E) : ‖x‖ * ‖m x‖ ≤ A := by
-    simpa using (m.norm_pow_mul_le_seminorm ℝ 1 x).trans (le_max_right _ _)
+    have h := m.norm_pow_mul_le_seminorm ℝ 1 x
+    rw [pow_one] at h
+    exact h.trans (le_max_right _ _)
   have hle (ξ : E) (j : ℤ) : ‖m ((2 : ℝ) ^ j • ξ)‖ ^ 2 ≤
       A ^ 2 * min ((4 : ℝ) ^ j * ‖ξ‖ ^ 2) (((4 : ℝ) ^ j * ‖ξ‖ ^ 2) ^ (-1 : ℝ)) := by
     have hx : (4 : ℝ) ^ j * ‖ξ‖ ^ 2 = ‖(2 : ℝ) ^ j • ξ‖ ^ 2 := by
-      rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, ← zpow_natCast, ← zpow_mul,
-        mul_comm j, zpow_mul]
+      rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow, sq ((2 : ℝ) ^ j), ← mul_zpow]
       norm_num
     rw [hx, Real.rpow_neg_one, mul_min_of_nonneg _ _ (sq_nonneg A)]
     generalize (2 : ℝ) ^ j • ξ = x
@@ -80,7 +81,7 @@ theorem exists_forall_tsum_norm_two_zpow_smul_sq_le (m : 𝓢(E, F)) (hm : m 0 =
     refine (Finset.sum_le_sum fun j _ ↦ hle ξ j).trans ?_
     rw [← Finset.mul_sum]
     gcongr
-    exact sum_min_zpow_mul_rpow_neg_le (by norm_num) one_pos _ s
+    exact TauCeti.sum_min_zpow_mul_rpow_neg_le (by norm_num) one_pos _ s
   exact ⟨_, fun ξ ↦ ⟨summable_of_sum_le (fun _ ↦ by positivity) (hsum ξ),
     Real.tsum_le_of_sum_le (fun _ ↦ by positivity) (hsum ξ)⟩⟩
 
@@ -111,7 +112,8 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ)
     simp only [hk]
     exact ⟨(Equiv.neg ℤ).summable_iff.2 (hC ξ).1, ((Equiv.neg ℤ).tsum_eq fun j ↦
       ‖𝓕 ψ ((2 : ℝ) ^ j • ξ)‖ ^ 2).trans_le (hC ξ).2⟩
-  have hm (j : ℤ) : (𝓕 (k j)).toLp ∞ =ᵐ[volume] 𝓕 (k j) := coeFn_toLp _ (by simp) _
+  have hm (j : ℤ) : (𝓕 (k j)).toLp ∞ =ᵐ[volume] (𝓕 (k j) : 𝓢(E, ℂ)) :=
+    coeFn_toLp _ ENNReal.top_ne_zero _
   have hsum := (Lp.hasSum_norm_fourierMultiplierCLM_sq hm (.of_forall fun ξ ↦ (hS ξ).1.hasSum)
     (.of_forall fun ξ ↦ (hS ξ).2) (hf.toLp f)).summable
   have hle := Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm
