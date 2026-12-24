@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedCrossTerm
+
+/-!
+# The adapted dyadic square function bound
+
+Let `b : (ι → ℝ) → ℂ` be locally integrable with `δ ≤ (b x).re` and `‖b x‖ ≤ M`
+almost everywhere, for `0 < δ`. The adapted dyadic differences `D_k^b f` of a locally integrable `f`
+satisfy a square function bound with a constant depending only on `M / δ`.
+
+## Main results
+
+* `TauCeti.tsum_lintegral_enorm_adaptedDyadicDifference_sq_le`: the adapted square function
+  bound with constant `2 (M / δ) ^ 2 + 8 (M / δ) ^ 4`.
+
+## References
+
+* A. McIntosh and Y. Meyer, *Algèbres d'opérateurs définis par des intégrales singulières*,
+  C. R. Acad. Sci. Paris 301 (1985), 395–397.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- **Adapted dyadic square function bound** (McIntosh–Meyer, 1985). Let `b : (ι → ℝ) → ℂ`
+be locally integrable with `δ ≤ (b x).re` and `‖b x‖ ≤ M` almost everywhere, for `0 < δ`.
+Then for
+every locally integrable `f : (ι → ℝ) → ℂ`,
+`∑' k, ∫⁻ x, ‖D_k^b f x‖ₑ ^ 2` is at most
+`(2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
+theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
+    (hb_loc : LocallyIntegrable b volume) {δ M : ℝ} (hδ : 0 < δ)
+    (hb_re : ∀ᵐ x, δ ≤ (b x).re) (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
+    {f : (ι → ℝ) → ℂ} (hf_loc : LocallyIntegrable f volume) :
+    ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
+      ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
+  have hM : 0 ≤ M := by
+    obtain ⟨x, hx1, hx2⟩ := (hb_re.and hb_norm).exists
+    exact hδ.le.trans ((hx1.trans (Complex.re_le_norm _)).trans hx2)
+  have hbf_loc := locallyIntegrable_mul_of_ae_norm_le hb_loc hb_norm hf_loc
+  have hterm1 : ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 ≤
+      ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 :=
+    (tsum_lintegral_enorm_dyadicDifference_sq_le hbf_loc.aestronglyMeasurable).trans
+      (lintegral_enorm_mul_sq_le hb_norm)
+  have hterm2 :=
+    tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le hb_loc hbf_loc hb_norm
+  have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
+      (2 * ENNReal.ofReal δ⁻¹ ^ 2 *
+          ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2) +
+        (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+          ∫⁻ x, ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+            ‖dyadicDifference k b x‖ₑ ^ 2) := by
+    refine (lintegral_mono (enorm_adaptedDyadicDifference_sq_le hb_loc hδ hb_re f k)).trans ?_
+    rw [lintegral_add_left (by fun_prop), lintegral_const_mul' _ _ (by finiteness),
+      lintegral_const_mul' _ _ (by finiteness)]
+  calc ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2
+      ≤ ∑' k : ℤ, ((2 * ENNReal.ofReal δ⁻¹ ^ 2 *
+            ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2) +
+          (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+            ∫⁻ x, ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+              ‖dyadicDifference k b x‖ₑ ^ 2)) := tsum_le_tsum hstep
+    _ = (2 * ENNReal.ofReal δ⁻¹ ^ 2 *
+            ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2) +
+          (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+            ∑' k : ℤ, ∫⁻ x, ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+              ‖dyadicDifference k b x‖ₑ ^ 2) := by
+        rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+    _ ≤ (2 * ENNReal.ofReal δ⁻¹ ^ 2 * (ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2)) +
+          (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+            (4 * ENNReal.ofReal M ^ 4 * ∫⁻ x, ‖f x‖ₑ ^ 2)) :=
+        add_le_add (mul_le_mul' le_rfl hterm1) (mul_le_mul' le_rfl hterm2)
+    _ = ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
+        rw [ENNReal.ofReal_add (by positivity) (by positivity),
+          ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
+          ENNReal.ofReal_pow (div_nonneg hM hδ.le), ENNReal.ofReal_pow (div_nonneg hM hδ.le),
+          div_eq_mul_inv, ENNReal.ofReal_mul hM, mul_pow, mul_pow, ENNReal.ofReal_ofNat,
+          ENNReal.ofReal_ofNat]
+        ring
+
+end TauCeti

@@ -88,4 +88,31 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   exact ENNReal.ofReal_le_ofReal hreal
 
+/-- **Pointwise `L²` multiplication bound**: if `‖b x‖ ≤ M` almost everywhere, then
+`∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
+theorem lintegral_enorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
+    (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M) :
+    ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
+  calc ∫⁻ x, ‖b x * f x‖ₑ ^ 2
+      ≤ ∫⁻ x, ENNReal.ofReal M ^ 2 * ‖f x‖ₑ ^ 2 := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hb_norm] with x hx
+        rw [enorm_mul, mul_pow]
+        exact mul_le_mul' (pow_le_pow_left₀ (by positivity)
+          (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2) le_rfl
+    _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_const_mul' _ _ (by simp)
+
+/-- If `b` is locally integrable with `‖b x‖ ≤ M` almost everywhere and `f` is locally
+integrable, then `b * f` is locally integrable. -/
+theorem locallyIntegrable_mul_of_ae_norm_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
+    (hb_loc : LocallyIntegrable b volume) (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
+    (hf_loc : LocallyIntegrable f volume) :
+    LocallyIntegrable (fun y ↦ b y * f y) volume := fun x ↦ by
+  obtain ⟨s, hs, hfs⟩ := hf_loc x
+  refine ⟨s, hs, (hfs.norm.const_mul M).mono'
+    (hb_loc.aestronglyMeasurable.mul hf_loc.aestronglyMeasurable).restrict ?_⟩
+  filter_upwards [ae_restrict_of_ae hb_norm] with y hy
+  rw [norm_mul]
+  exact mul_le_mul hy le_rfl (norm_nonneg _) ((norm_nonneg _).trans hy)
+
 end TauCeti
