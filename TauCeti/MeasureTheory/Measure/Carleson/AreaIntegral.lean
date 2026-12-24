@@ -56,8 +56,8 @@ theorem measurableSet_setOf_mem_coneAt
 /-- If `μ` is s-finite and the distance on `X` is measurable, then
 `p ↦ μ (B(p.1, α * p.2) ∩ T)` is measurable for every measurable `T ⊆ X` and every aperture
 `α`. -/
-theorem measurable_measure_ball_mul_inter [SFinite μ]
-    (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) {T : Set X}
+theorem measurable_measure_ball_mul_inter [SFinite μ] [OpensMeasurableSpace X]
+    [SecondCountableTopology X] (α : ℝ) {T : Set X}
     (hT : MeasurableSet T) :
     Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2) ∩ T) := by
   have hS : MeasurableSet
@@ -76,10 +76,10 @@ theorem measurable_measure_ball_mul_inter [SFinite μ]
 
 /-- If `μ` is s-finite and the distance on `X` is measurable, then `p ↦ μ (B(p.1, α * p.2))` is
 measurable for every aperture `α`. -/
-theorem measurable_measure_ball_mul [SFinite μ]
-    (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) :
+theorem measurable_measure_ball_mul [SFinite μ] [OpensMeasurableSpace X]
+    [SecondCountableTopology X] (α : ℝ) :
     Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) := by
-  simpa only [inter_univ] using measurable_measure_ball_mul_inter (μ := μ) hd α MeasurableSet.univ
+  simpa only [inter_univ] using measurable_measure_ball_mul_inter (μ := μ) α MeasurableSet.univ
 
 /-- If `μ` is finite on balls and `0 < α`, then for `μ.upperHalfSpaceMeasure`-almost every `p`,
 the ball `B(p.1, α * p.2)` has positive measure. -/
@@ -142,7 +142,7 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
   · -- `g ≤ f` is measurable with the same integral, and almost every ball has positive measure.
     obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq μ.upperHalfSpaceMeasure f
     have hball : Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) :=
-      measurable_measure_ball_mul measurable_dist α
+      measurable_measure_ball_mul α
     calc ∫⁻ p, f p ∂μ.upperHalfSpaceMeasure = ∫⁻ p, g p ∂μ.upperHalfSpaceMeasure := hint
       _ = ∫⁻ p, g p / μ (ball p.1 (α * p.2)) * μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
           refine lintegral_congr_ae ?_

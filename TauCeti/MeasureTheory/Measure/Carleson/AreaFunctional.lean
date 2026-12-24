@@ -55,7 +55,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   obtain ⟨g, hg, hFg⟩ := hF
   -- Measurability of `p ↦ μ (B(p.1, p.2))`.
   have hbm : Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
-    simpa only [one_mul] using measurable_measure_ball_mul (μ := μ) measurable_dist 1
+    simpa only [one_mul] using measurable_measure_ball_mul (μ := μ) 1
   have hFS : ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure =
       ∫⁻ p in S, g p ^ 2 ∂μ.upperHalfSpaceMeasure :=
     lintegral_congr_ae <| (ae_restrict_of_ae hFg).mono fun p hp => by dsimp only at hp ⊢; rw [hp]
@@ -86,7 +86,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   have hmeas : Measurable fun p : X × ℝ =>
       g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
     have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-      simpa only [one_mul] using measurable_measure_ball_mul_inter (μ := μ) measurable_dist 1
+      simpa only [one_mul] using measurable_measure_ball_mul_inter (μ := μ) 1
         (measurableSet_toMeasurable μ E')
     simp_rw [hEq]
     exact hgm.mul hm

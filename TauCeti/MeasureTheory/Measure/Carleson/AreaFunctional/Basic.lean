@@ -82,7 +82,7 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
     (((hg.comp measurable_snd).pow_const 2).div
-      ((measurable_measure_ball_mul (μ := μ) measurable_dist 1).comp measurable_snd)).indicator hS
+      ((measurable_measure_ball_mul (μ := μ) 1).comp measurable_snd)).indicator hS
   have hEq : μ.areaFunctional F = fun x =>
       (∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure) ^
