@@ -90,7 +90,7 @@ theorem exists_isMuckenhouptAp_sub (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ
     rw [Real.conjExponent]
     field_simp
     ring
-  obtain ⟨ε, hε, C, hRH⟩ := exists_reverseHolder hpq.symm.lt D (K ^ (p.conjExponent - 1))
+  obtain ⟨ε, hε, C, hRH⟩ := exists_reverseHolder p.conjExponent D (K ^ (p.conjExponent - 1))
   have hlt : (p - 1) / (1 + ε) < p - 1 := div_lt_self hp1 (by linarith)
   have hpos : 0 < (p - 1) / (1 + ε) := by positivity
   refine ⟨p - 1 - (p - 1) / (1 + ε), sub_pos.2 hlt, sub_lt_self _ hpos, C ^ (p - 1) * K,
