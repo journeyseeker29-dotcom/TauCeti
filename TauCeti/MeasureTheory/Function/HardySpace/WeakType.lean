@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
 public import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 
@@ -61,7 +62,7 @@ private theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → X → 𝕜} {
   have hae : ∀ᵐ x ∂μ, HasSum (fun n ↦ u (n + N) x) (f x - ∑ n ∈ Finset.range N, u n x) := by
     filter_upwards [hsum] with x hx
     refine (hasSum_nat_add_iff (f := fun n ↦ u n x)
-      (a := f x - ∑ n ∈ Finset.range N, u n x) N).2 ?_
+      (g := f x - ∑ n ∈ Finset.range N, u n x) N).2 ?_
     rwa [sub_add_cancel]
   calc ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - f x‖ₑ ∂μ
       = ∫⁻ x, ‖f x - ∑ n ∈ Finset.range N, u n x‖ₑ ∂μ := by
@@ -73,10 +74,11 @@ private theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → X → 𝕜} {
 section WeakTypeExtension
 
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
 /-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
+omit [PseudoMetricSpace X] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] in
 private theorem ae_eq_zero_of_weakType_bound
     (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
       t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
@@ -95,7 +97,7 @@ private theorem tendstoInMeasure_partial_sum
     {u : ℕ → X → 𝕜} {f : X → 𝕜} (hu : ∀ n, Integrable (u n) μ) (hf : Integrable f μ)
     (hL1 : Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - f x‖ₑ ∂μ) atTop (𝓝 0)) :
     TendstoInMeasure μ (fun N ↦ T (∑ n ∈ Finset.range N, u n)) atTop (T f) := by
-  set s : ℕ → X → 𝕜 := fun N ↦ ∑ n ∈ Finset.range N, u n
+  set s : ℕ → X → 𝕜 := fun N x ↦ ∑ n ∈ Finset.range N, u n x
   have hs : ∀ N, Integrable (s N) μ := fun N ↦ integrable_finsetSum _ fun n _ ↦ hu n
   have hneg : ∀ g, Integrable g μ → T (-g) =ᵐ[μ] -T g := fun g hg ↦ by
     simpa [neg_one_smul] using hsmul (-1 : 𝕜) g hg
@@ -111,7 +113,6 @@ private theorem tendstoInMeasure_partial_sum
     have h1 : μ {x | ε ≤ ‖T (s N) x - T f x‖ₑ} ≤ μ {x | ε / 2 < ‖T (s N - f) x‖ₑ} := by
       refine measure_mono_ae ?_
       filter_upwards [hdiff N] with x hx hle
-      simp only [Set.mem_ofPred_eq] at hle ⊢
       rw [hx, Pi.sub_apply]
       exact (ENNReal.half_lt_self hε.ne' hεtop).trans_le hle
     refine h1.trans ?_
@@ -130,7 +131,7 @@ end WeakTypeExtension
 section AtomicBound
 
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
 /-- The bound for one representation `f = ∑ c n • a n` with summable coefficients. -/
@@ -146,13 +147,15 @@ private theorem eLpNorm_one_le_of_representation
     eLpNorm (T f) 1 μ ≤ C_at * ∑' n, ‖c n‖ₑ := by
   set u : ℕ → X → 𝕜 := fun n x ↦ c n * a n x
   have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.const_mul (c n)
+  have hs : ∀ N, Integrable (∑ n ∈ Finset.range N, u n) μ :=
+    fun N ↦ integrable_finsetSum _ fun n _ ↦ hu n
   have huint : ∀ n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≤ ‖c n‖ₑ := fun n ↦ by
     simp only [u, eNorm_mul]
     rw [lintegral_const_mul' _ _ eNorm_ne_top,
       ← eLpNorm_one_eq_lintegral_eNorm (ha n).aestronglyMeasurable]
     exact mul_le_of_le_one_right' (ha n).eLpNorm_one_le_one
   have husum : ∑' n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≠ ∞ :=
-    ne_top_of_le_ne_top hfin (ENNReal.tsum_le_tsum huint)
+    ne_top_of_le_ne_top hfin (tsum_le_tsum huint)
   have hmeasu : ∀ n, AEStronglyMeasurable (u n) μ := fun n ↦ (hu n).aestronglyMeasurable
   have hfint : ∫⁻ x, ‖f x‖ₑ ∂μ ≠ ∞ :=
     ne_top_of_le_ne_top husum (lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum hmeasu hsum)
@@ -171,7 +174,7 @@ private theorem eLpNorm_one_le_of_representation
     rw [Lp.eNorm_def, eLpNorm_congr_ae (hTu_int n).coeFn_toL1]
     exact hTu n
   have hvsum : Summable v := Summable.of_eNorm <|
-    (((ENNReal.tsum_le_tsum hv).trans_eq ENNReal.tsum_mul_left).trans_lt
+    (((tsum_le_tsum hv).trans_eq ENNReal.tsum_mul_left).trans_lt
       (ENNReal.mul_lt_top hCat.lt_top hfin.lt_top)).ne
   -- Partial sums of the images.
   have hTs : ∀ N, T (∑ n ∈ Finset.range N, u n) =ᵐ[μ] ⇑(∑ n ∈ Finset.range N, v n) := by
@@ -184,7 +187,7 @@ private theorem eLpNorm_one_le_of_representation
       have hstep : T (∑ n ∈ Finset.range (N + 1), u n) =ᵐ[μ]
           T (∑ n ∈ Finset.range N, u n) + T (u N) := by
         rw [Finset.sum_range_succ]
-        exact hadd _ _ (integrable_finsetSum _ fun n _ ↦ hu n) (hu N)
+        exact hadd _ _ (hs N) (hu N)
       rw [Finset.sum_range_succ]
       filter_upwards [hstep, ih, (hTu_int N).coeFn_toL1,
         Lp.coeFn_add (∑ n ∈ Finset.range N, v n) (v N)] with x h1 h2 h3 h4
@@ -202,7 +205,7 @@ private theorem eLpNorm_one_le_of_representation
   have heq : T f =ᵐ[μ] ⇑(∑' n, v n) := tendstoInMeasure_ae_unique hTIM hTIM2
   rw [eLpNorm_congr_ae heq, ← Lp.eNorm_def]
   exact ((hvsum.hasSum.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl).trans
-    (ENNReal.tsum_le_tsum hv)).trans_eq ENNReal.tsum_mul_left
+    (tsum_le_tsum hv)).trans_eq ENNReal.tsum_mul_left
 
 /-- **Operators of weak type `(1, 1)` bounded on atoms are bounded on `H¹_q`.** Let `T` send
 functions `X → 𝕜` to functions `X → F`, be additive and homogeneous almost everywhere on
