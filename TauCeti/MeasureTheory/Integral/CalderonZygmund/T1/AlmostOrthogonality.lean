@@ -486,7 +486,7 @@ theorem exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le (δ : ℝ) (�
       linear_combination D * (C_K + C_W) *
         zpow_mul_rpow_div_eq (n := n) (α := α) hjk (norm_nonneg (x - y))
   refine (tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs hα₀
-    (r := fun j k ↦ 2 ^ (-min j k)) (fun j k ↦ by positivity) hb₀.le hb₁
+    (p := p) (q := q) (r := fun j k ↦ 2 ^ (-min j k)) (fun j k ↦ by positivity) hb₀.le hb₁
     (fun j k ↦ .of_forall fun x ↦ .of_forall fun y ↦ ENNReal.ofReal_le_ofReal (key j k x y))
     F G).trans_eq ?_
   congr 3
