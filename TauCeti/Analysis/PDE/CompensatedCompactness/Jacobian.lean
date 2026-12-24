@@ -84,7 +84,7 @@ theorem measurable_fderivCofactorRow (u : EuclideanSpace ℝ (Fin n) → Euclide
       Matrix.of fun k l ↦ fderiv ℝ u x (EuclideanSpace.single l 1) k := by
     ext k l
     simp
-  rw [fderivCofactorRow_apply, hmat, Function.comp_apply]
+  simp only [fderivCofactorRow_apply, hmat, Function.comp_apply, PiLp.toLp_apply]
 
 /-- **Integrability of the cofactor rows.** For every map `u : ℝⁿ → ℝⁿ`, every measure and every
 exponent `q`, `‖fderivCofactorRow u i‖_{q/(n-1)} ≤ ‖fderiv ℝ u‖_q ^ (n - 1)`. For `q = n ≥ 2` the

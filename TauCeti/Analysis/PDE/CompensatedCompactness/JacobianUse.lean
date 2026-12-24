@@ -43,8 +43,10 @@ theorem useTest_planar : ∃ C : ℝ≥0, ∀ ⦃u : EuclideanSpace ℝ (Fin 2) 
 theorem useTest_memLp {n : ℕ} {μ : Measure (EuclideanSpace ℝ (Fin n))}
     {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     (hu : MemLp (fderiv ℝ u) n μ) (i : Fin n) :
-    MemLp (fderivCofactorRow u i) (n / (n - 1 : ℕ)) μ :=
-  (eLpNorm_fderivCofactorRow_le u i n μ).trans_lt (ENNReal.pow_lt_top hu.eLpNorm_lt_top)
+    MemLp (fderivCofactorRow u i) (n / (n - 1 : ℕ)) μ := by
+  have hn : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Fin.pos i).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.div_ne_zero.2 ⟨hn, ENNReal.natCast_ne_top _⟩)]
+  exact (eLpNorm_fderivCofactorRow_le u i n μ).trans_lt (ENNReal.pow_lt_top hu.eLpNorm_lt_top)
 
 example {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (i : Fin n) :
     Measurable fun x ↦ ‖fderivCofactorRow u i x‖ := by fun_prop
