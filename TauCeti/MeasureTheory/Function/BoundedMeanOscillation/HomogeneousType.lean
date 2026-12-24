@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Measure.Doubling
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -28,8 +29,8 @@ as constants.
 
 * `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le`: if `B(x, s) ⊆ B(y, r)` and
   `μ(B(y, r)) ≤ C μ(B(x, s))`, the averages of `f` over the two balls differ by at most `C η_f(r)`.
-* `TauCeti.IsDoubling.enorm_setAverage_ball_two_pow_mul_sub_le`: for a doubling measure, the averages
-  of `f` over `B(c, 2ᵏ r)` and `B(c, r)` differ by at most `k D η_f(2ᵏ r)`.
+* `TauCeti.IsDoubling.enorm_setAverage_ball_two_pow_mul_sub_le`: for a doubling measure, the
+  averages of `f` over `B(c, 2ᵏ r)` and `B(c, r)` differ by at most `k D η_f(2ᵏ r)`.
 * `TauCeti.IsDoubling.bmoSeminorm_eq_zero_iff`: for a locally finite doubling measure, the BMO
   seminorm vanishes exactly on the almost everywhere constant functions.
 
