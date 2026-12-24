@@ -1,11 +1,20 @@
 import Lean
 import TauCeti.GameTheory.Potential.ClosedPath
-import TauCeti.GameTheory.FairDivision.Allocation
 import TauCeti.GameTheory.FairDivision.EF1
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix
-import TauCeti.Algebra.HopfAlgebra.Integral.Haar
-import TauCeti.GameTheory.Potential
-import TauCeti.GroupTheory.Perm.Cycle.MapsTo
+import TauCeti.Analysis.Convolution.RightArgument
+import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.Algebra.Group.NormalizerQuotient.Surjective
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.RingTheory.KoszulComplex.Presentation
+import TauCeti.Topology.Connected.EMetricSpace
+import TauCeti.MeasureTheory.Integral.Average.PowerMean
+import TauCeti.Combinatorics.Additive.Expansion
+import TauCeti.Order.Partition.Setoid
+import TauCeti.Probability.MarkovChain.Cylinder
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
+import TauCeti.Data.List.Commutation
+import TauCeti.Geometry.Manifold.Algebra.Subgroup
 
 /-! Finds hypotheses that are stronger than statement and proof use. Not a `module` file on purpose:
 only then the proofs of the imported modules are visible. Each printed line is a candidate. -/
@@ -206,6 +215,7 @@ partial def onlyTotal (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (
           else if env.isProjectionFn k then pure (isThm && (last k).startsWith "toDecidable")
           else onlyTotal ctx memo k m
         | none => pure false
+      unless ok do logInfo m!"DEBUG {c} {j}: {u.cls} at {repr u.via}"
   memo.modify (·.insert (c, j) ok)
   return ok
 
@@ -240,7 +250,7 @@ def audit (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (c : Name) : 
       else if b.bi == .default && !([``Fin, ``Subtype, ``Prod, ``Sigma, ``PSigma].contains C) then
         let ps := (mine.map fun u => part? env C u.via).toList.eraseDups
         let restates := head.constName?.any fun k => last k == last c || (part? env C (some (k, 0))).isSome
-        unless restates || ps.contains none || ps.length > 2 || (getStructureFields env C).size ≤ ps.length do
+        unless restates || env.getModuleIdxFor? C == env.getModuleIdxFor? c || ps.contains none || ps.length > 2 || (getStructureFields env C).size ≤ ps.length do
           say s!"{b.name} : {b.type} used only via {", ".intercalate (ps.filterMap id)}"
 
 def run (mods : List Name) : MetaM Unit := do
@@ -266,10 +276,19 @@ end WipAudit
 set_option maxHeartbeats 1000000 in
 run_meta WipAudit.run [
   `TauCeti.GameTheory.Potential.ClosedPath,
-  `TauCeti.GameTheory.FairDivision.Allocation,
   `TauCeti.GameTheory.FairDivision.EF1,
   `TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix,
-  `TauCeti.Algebra.HopfAlgebra.Integral.Haar,
-  `TauCeti.GameTheory.Potential,
-  `TauCeti.GroupTheory.Perm.Cycle.MapsTo
+  `TauCeti.Analysis.Convolution.RightArgument,
+  `TauCeti.Algebra.Order.Ring.MulGrowth,
+  `TauCeti.Algebra.Group.NormalizerQuotient.Surjective,
+  `TauCeti.LinearAlgebra.TensorProduct.Finiteness,
+  `TauCeti.RingTheory.KoszulComplex.Presentation,
+  `TauCeti.Topology.Connected.EMetricSpace,
+  `TauCeti.MeasureTheory.Integral.Average.PowerMean,
+  `TauCeti.Combinatorics.Additive.Expansion,
+  `TauCeti.Order.Partition.Setoid,
+  `TauCeti.Probability.MarkovChain.Cylinder,
+  `TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport,
+  `TauCeti.Data.List.Commutation,
+  `TauCeti.Geometry.Manifold.Algebra.Subgroup
   ]
