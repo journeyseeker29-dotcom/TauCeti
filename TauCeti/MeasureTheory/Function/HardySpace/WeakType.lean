@@ -47,6 +47,7 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike �
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
+omit [PseudoMetricSpace X] in
 /-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
 integrable functions is almost everywhere the sum of the images. -/
 private theorem apply_finsetSum_ae_eq_sum
@@ -103,7 +104,7 @@ private theorem eLpNorm_one_le_of_representation
     calc ∑ n ∈ Finset.range N, eLpNorm (T (u n)) 1 μ
         ≤ ∑ n ∈ Finset.range N, C_at * ‖c n‖ₑ := Finset.sum_le_sum fun n _ ↦ hTu n
       _ = C_at * ∑ n ∈ Finset.range N, ‖c n‖ₑ := by rw [Finset.mul_sum]
-      _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact sum_le_tsum _ fun _ _ ↦ zero_le
+      _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact sum_le_tsum _
   -- The partial sums converge to `f` in `L¹`, so their images converge to `T f` in measure.
   have hL1 : Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n) x - f x‖ₑ ∂μ) atTop (𝓝 0) := by
     simpa only [Finset.sum_apply] using
@@ -112,10 +113,10 @@ private theorem eLpNorm_one_le_of_representation
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
     hC₁ hadd hsmul hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
   have hTmeas : ∀ N, AEStronglyMeasurable (T (∑ n ∈ Finset.range N, u n)) μ := fun N ↦
-    ((apply_finsetSum_ae_eq_sum hadd hsmul hu _).aestronglyMeasurable_iff.2
-      (Finset.aestronglyMeasurable_sum _ fun n _ ↦
+    (Finset.aestronglyMeasurable_sum _ fun n _ ↦
         memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
-          (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top))).aestronglyMeasurable
+          (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top)).congr
+      (apply_finsetSum_ae_eq_sum hadd hsmul hu _).symm
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall hbound) hTIM hTmeas
 
 /-- **Operators of weak type `(1, 1)` bounded on atoms are bounded from `H¹_q` to `L¹`.** Let
