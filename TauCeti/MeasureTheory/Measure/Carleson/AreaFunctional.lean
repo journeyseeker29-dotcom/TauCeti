@@ -68,7 +68,10 @@ private theorem areaFunctional_sq_eq_lintegral_indicator
   rw [areaFunctional_sq, ← lintegral_indicator (measurableSet_coneAt 1 x)]
   refine lintegral_congr_ae ?_
   filter_upwards [hFg] with p hp
-  by_cases hxp : p ∈ coneAt 1 x <;> simp [hxp, hp]
+  have hmem : (x, p) ∈ {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} ↔ p ∈ coneAt 1 x := Iff.rfl
+  by_cases hxp : p ∈ coneAt 1 x
+  · rw [indicator_of_mem hxp, indicator_of_mem (hmem.2 hxp), hp]
+  · rw [indicator_of_notMem hxp, indicator_of_notMem (hmem.not.2 hxp)]
 
 /-- **Measurability of the area functional.** If `X` is second countable with measurable open
 sets, `μ` is s-finite and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is measurable. -/
@@ -76,8 +79,9 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) :
     Measurable (μ.areaFunctional F) := by
   obtain ⟨g, hg, hFg⟩ := hF
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
-    measurableSet_lt (measurable_fst.dist (measurable_fst.comp measurable_snd))
+  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} := by
+    simp only [mem_coneAt]
+    exact measurableSet_lt (measurable_fst.dist (measurable_fst.comp measurable_snd))
       ((measurable_snd.comp measurable_snd).const_mul 1)
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
@@ -128,7 +132,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   rw [hFS]
   simp_rw [hA]
   rw [hswap]
-  rw [← lintegral_const_mul'' c (by fun_prop)]
+  rw [← lintegral_const_mul'' c (by fun_prop (disch := measurability))]
   rw [← lintegral_indicator hS]
   refine lintegral_mono_ae ?_
   filter_upwards [hsupp, hpos] with p hp hpt
