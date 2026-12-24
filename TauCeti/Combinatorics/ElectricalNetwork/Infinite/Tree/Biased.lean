@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree
+public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree.Basic
 public import TauCeti.Combinatorics.Tree.BranchingNumber
 import TauCeti.Data.List.Infix
 
