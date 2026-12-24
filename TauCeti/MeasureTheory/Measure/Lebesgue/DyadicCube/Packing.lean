@@ -123,16 +123,11 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
           ‖dyadicDifference (e q).1.val b x‖ₑ ^ 2 :=
       tsum_congr fun q ↦ by simp [e, sub_add_cancel]
     rw [h0, e.tsum_eq (fun p ↦ ∫⁻ x in dyadicCube (p.1.val + 1) p.2.val,
-      ‖dyadicDifference p.1.val b x‖ₑ ^ 2), ENNReal.tsum_sigma']
+      ‖dyadicDifference p.1.val b x‖ₑ ^ 2), tsum_sigma']
     congr 1
     ext k
-    have h1 : ∑' m : {m : ι → ℤ // dyadicCube (k.val + 1) m ⊆ dyadicCube K m₀},
-        ∫⁻ x in dyadicCube (e.symm ⟨k, m⟩).val.1 (e.symm ⟨k, m⟩).val.2,
-          ‖dyadicDifference ((e.symm ⟨k, m⟩).val.1 - 1) b x‖ₑ ^ 2 =
-        ∑' m : {m : ι → ℤ | dyadicCube (k.val + 1) m ⊆ dyadicCube K m₀},
-          ∫⁻ x in dyadicCube (k.val + 1) m.val, ‖dyadicDifference k.val b x‖ₑ ^ 2 := by
-      simp [e, sub_add_cancel]
-    rw [h1, ← lintegral_biUnion (Set.to_countable _)
+    simp only [Sigma.eta]
+    rw [← lintegral_biUnion (Set.to_countable _)
       (fun _ _ ↦ measurableSet_dyadicCube (k.val + 1) _)
       (fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 fun h ↦ hne (Subtype.ext h)),
       ← dyadicCube_eq_biUnion_level (Int.add_one_le_iff.2 k.property) m₀]
