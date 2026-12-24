@@ -72,9 +72,9 @@ theorem integral_eq_inv_two_smul_integral_toSphere_integral [Nontrivial E] (f : 
     (hf : Integrable f μ) :
     ∫ x, f x ∂μ = (2 : ℝ)⁻¹ • ∫ u : sphere (0 : E) 1,
       (∫ s : ℝ, |s| ^ (Module.finrank ℝ E - 1) • f (s • (u : E))) ∂μ.toSphere := by
-  have hsum : ∫ x, (f x + f (-x)) ∂μ = (2 : ℝ) • ∫ x, f x ∂μ := by
-    rw [integral_add hf hf.comp_neg, integral_neg_eq_self, two_smul]
-  rw [eq_inv_smul_iff₀ two_ne_zero, ← hsum,
+  rw [eq_inv_smul_iff₀ two_ne_zero, two_smul]
+  nth_rw 2 [← integral_neg_eq_self f μ]
+  rw [← integral_add hf hf.comp_neg,
     integral_eq_integral_toSphere_integral_Ioi (fun x ↦ f x + f (-x)) (hf.add hf.comp_neg)]
   refine integral_congr_ae (hf.ae_integrable_abs_pow_smul_toSphere.mono fun u hu ↦ ?_)
   dsimp only

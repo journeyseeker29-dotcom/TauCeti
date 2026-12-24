@@ -238,7 +238,7 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   by_cases hεs : ε < |s|
   · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
     have hsgn : (SignType.sign s : ℂ) * s = (|s| : ℝ) := by
-      rcases hs.lt_or_gt with h0 | h0 <;> simp [h0, abs_of_neg, abs_of_pos]
+      rw [← sign_mul_self s, Complex.ofReal_mul, ← Complex.ofRealHom_eq_coe, SignType.map_cast]
     have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
         ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
       have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
