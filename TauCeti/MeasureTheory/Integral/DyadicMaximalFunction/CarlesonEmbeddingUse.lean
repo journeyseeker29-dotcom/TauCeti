@@ -11,9 +11,6 @@ open MeasureTheory Set
 open scoped ENNReal
 namespace TauCeti
 
-#check @tsum_mul_setLAverage_enorm_rpow_le
-#check @tsum_mul_enorm_setAverage_sq_le
-#check @MeasureTheory.Measure.measure_biUnion_dyadicCarlesonBox_le
 
 variable {ι : Type*} [Fintype ι]
 
