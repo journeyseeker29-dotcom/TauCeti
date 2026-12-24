@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
 # The Carleson functional and the tent space `T^∞₂`
