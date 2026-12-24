@@ -233,7 +233,7 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   have hnorm : ‖x - (x - s • (θ : E))‖ = |s| := by
     rw [sub_sub_cancel, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs]
   by_cases hεs : ε < |s|
-  · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `1 / s`.
+  · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
     have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
         ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
       rw [← pow_sub_one_mul Module.finrank_pos.ne' |s|]
