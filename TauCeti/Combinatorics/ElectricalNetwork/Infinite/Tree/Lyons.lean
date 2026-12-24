@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree.Biased
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.Recurrence
-import TauCeti.Combinatorics.ElectricalNetwork.Infinite.TransienceStandIn
+import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
 
 /-!
 # Lyons's theorem on biased random walks on trees
@@ -54,7 +54,7 @@ theorem isTransient_of_lt_branchingNumber (hlam : 0 < lam)
   have hconn := (connected_graph_biasedNetwork (T := T) hlam).preconnected
   have := hlf.isIrreducible_walk hconn
   exact (Kernel.isTransient_iff_isTransient _ x).1
-    ((ElectricalNetwork.isTransient_walk_iff_resistanceToInfty_lt_top hlf hconn _).2
+    ((hlf.isTransient_walk_iff_resistanceToInfty_lt_top hconn _).2
       (resistanceToInfty_biasedNetwork_lt_top hlam hbr))
 
 /-- **Lyons's theorem, recurrence**: for `br T < λ`, the `λ`-biased random walk on a locally finite
@@ -70,7 +70,7 @@ theorem isRecurrent_of_branchingNumber_lt (hbr : T.branchingNumber < lam)
     exact Kernel.isRecurrent_of_finite x
   have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
   refine (Kernel.isRecurrent_iff_isRecurrent ⟨[], isVertex_nil⟩ x).1 (not_not.1 fun h ↦ ?_)
-  exact ((ElectricalNetwork.isTransient_walk_iff_resistanceToInfty_lt_top hlf hconn _).1
+  exact ((hlf.isTransient_walk_iff_resistanceToInfty_lt_top hconn _).1
     (Kernel.isTransient_iff.2 h)).ne (resistanceToInfty_biasedNetwork_eq_top hT hbr)
 
 end TauCeti.LocallyFiniteTree

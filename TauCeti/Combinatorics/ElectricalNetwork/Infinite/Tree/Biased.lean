@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree
 public import TauCeti.Combinatorics.Tree.BranchingNumber
-import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Dirichlet
+import TauCeti.Combinatorics.ElectricalNetwork.Infinite.NashWilliams
 
 /-!
 # Biased networks on trees
@@ -148,59 +148,47 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
     obtain ⟨n, hn⟩ := hC.exists_apply_mem hr
     exact le_top.trans_eq (tsum_eq_top_of_eq_top ⟨⟨_, hn⟩, by simp [hC.ne_nil hn]⟩).symm
   have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
-  -- Dirichlet's principle for the potential `1` on the vertices above `C` and `0` on the others.
-  let U : Set {u // T.IsVertex u} := {x | ∀ u ∈ C, ¬u <+: x.val}
-  let f : {u // T.IsVertex u} → ℝ := U.indicator 1
-  have hU : U.Finite := by
+  -- `S` is the set of vertices above `C`.
+  obtain ⟨S, hS⟩ : ∃ S : Finset {u // T.IsVertex u}, ∀ x, x ∈ S ↔ ∀ u ∈ C, ¬u <+: x.val := by
     obtain ⟨n, hn⟩ := hC.exists_level
-    refine ((T.finite_setOf_isVertex_length_le n).preimage
-      Subtype.val_injective.injOn).subset fun x hx ↦ ⟨x.property, ?_⟩
+    refine Set.Finite.exists_finset (s := {x | ∀ u ∈ C, ¬u <+: x.val})
+      (((T.finite_setOf_isVertex_length_le n).preimage
+        Subtype.val_injective.injOn).subset fun x hx ↦ ⟨x.property, ?_⟩)
     by_contra! h
     obtain ⟨k, -, -, hk⟩ := hn _ (x.property.of_prefix (List.take_prefix n _)) (by simp [h.le])
     exact hx _ hk ((List.take_prefix _ _).trans (List.take_prefix _ _))
-  have hf : f ⟨[], isVertex_nil⟩ = 1 :=
-    Set.indicator_of_mem (fun u hu h ↦ hC.ne_nil hu (List.prefix_nil.1 h)) _
-  rw [ElectricalNetwork.inv_resistanceToInfty (T.isLocallyFiniteNetwork_biasedNetwork lam)
-    (connected_graph_biasedNetwork hlam).preconnected]
-  refine (iInf₂_le_of_le f hf (iInf_le _ (hU.subset Set.support_indicator_subset))).trans ?_
+  have hwired := ElectricalNetwork.connected_wired (connected_graph_biasedNetwork hlam).preconnected
+    (fun x : S ↦ (ElectricalNetwork.isLocallyFiniteNetwork_def _).1
+      (T.isLocallyFiniteNetwork_biasedNetwork lam) x) S.exists_notMem
   let G : List ℕ → ℝ≥0∞ := C.indicator fun u ↦ (lam : ℝ≥0∞)⁻¹ ^ u.length
   let A (x y : {u // T.IsVertex u}) : ℝ≥0∞ := if ∃ j, y.val = x.val ++ [j] then G y.val else 0
-  have key (x y) (h : ∃ j, y.val = x.val ++ [j]) :
-      ENNReal.ofReal ((T.biasedNetwork lam).cond x y * (f x - f y) ^ 2) ≤ G y.val := by
-    obtain ⟨j, hj⟩ := h
-    by_cases hy : y.val ∈ C
-    · have hc : (T.biasedNetwork lam).cond x y = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
-        simp [biasedNetwork_cond, hj]
-      have h1 : (f x - f y) ^ 2 ≤ 1 := by
-        by_cases hx : x ∈ U <;> by_cases hy : y ∈ U <;> simp [f, hx, hy]
-      refine (ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right
-        (ElectricalNetwork.nonneg _ _ _) h1)).trans_eq ?_
-      rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
-      simp [G, hy, ENNReal.inv_pow]
-    · have hxy : x ∈ U ↔ y ∈ U := forall₂_congr fun u hu ↦ by
-        rw [hj, List.prefix_concat_iff, or_iff_right fun h ↦ hy (hj ▸ h ▸ hu)]
-      simp [f, Set.indicator_apply, hxy]
-  have hle (x y) : ENNReal.ofReal ((T.biasedNetwork lam).cond x y * (f x - f y) ^ 2) ≤
-      A x y + A y x := by
-    by_cases h1 : ∃ j, y.val = x.val ++ [j]
-    · exact (key x y h1).trans (by simp [A, h1])
-    by_cases h2 : ∃ j, x.val = y.val ++ [j]
-    · rw [ElectricalNetwork.symm, sub_sq_comm]
-      exact (key y x h2).trans (by simp [A, h2])
-    rw [biasedNetwork_cond, ite_eq_right]
-    · simp
-    rintro (⟨h, h'⟩ | ⟨h, h'⟩)
-    exacts [h1 ((exists_eq_append_singleton_iff h).2 (Subtype.ext h'.symm)),
-      h2 ((exists_eq_append_singleton_iff h).2 (Subtype.ext h'.symm))]
-  have hswap : ∑' x, ∑' y, A y x = ∑' x, ∑' y, A x y := tsum_comm
-  calc (T.biasedNetwork lam).potentialEnergy f
-      ≤ (∑' x, ∑' y, (A x y + A y x)) / 2 := by
-        rw [ElectricalNetwork.potentialEnergy_def]
-        gcongr with x y
-        exact hle x y
-    _ = ∑' x, ∑' y, A x y := by
-        simp only [tsum_add]
-        rw [hswap, ENNReal.add_div, ENNReal.add_halves]
+  calc ((T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩)⁻¹
+      ≤ ∑ x ∈ S, ∑' y : ↥((S : Set {u // T.IsVertex u})ᶜ),
+          ENNReal.ofReal ((T.biasedNetwork lam).cond x y) :=
+        ElectricalNetwork.inv_resistanceToInfty_le_sum_tsum_cond hwired.preconnected
+          ((hS _).2 fun u hu h ↦ hC.ne_nil hu (List.prefix_nil.1 h))
+    _ ≤ ∑ x ∈ S, ∑' y : ↥((S : Set {u // T.IsVertex u})ᶜ), A x y := by
+        -- An edge leaving `S` goes from a vertex to a child in `C`.
+        gcongr with x hx ⟨y, hy⟩
+        have hx := (hS x).1 hx
+        obtain ⟨u, hu, huy⟩ : ∃ u ∈ C, u <+: y.val := by simpa [hS] using hy
+        by_cases h : ∃ j, y.val = x.val ++ [j]
+        · obtain ⟨j, hj⟩ := h
+          obtain rfl : u = y.val := by
+            rw [hj, List.prefix_concat_iff] at huy
+            exact (huy.resolve_right (hx u hu)).trans hj.symm
+          have hc : (T.biasedNetwork lam).cond x y = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
+            simp [biasedNetwork_cond, hj]
+          rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
+          simp [A, G, hu, hj, ENNReal.inv_pow]
+        · rw [biasedNetwork_cond, ite_eq_right]
+          · simp
+          rintro (⟨h0, h1⟩ | ⟨-, h1⟩)
+          · exact h ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
+          · exact hx u hu (huy.trans (h1 ▸ List.dropLast_prefix _))
+    _ ≤ ∑ x ∈ S, ∑' y, A x y :=
+        Finset.sum_le_sum fun x _ ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective (A x)
+    _ ≤ ∑' x, ∑' y, A x y := sum_le_tsum S
     _ = ∑' y : {u // T.IsVertex u ∧ u ≠ []}, G y.val :=
         tsum_tsum_ite_exists_eq_append_singleton G
     _ ≤ ∑' u, G u := tsum_comp_le_tsum_of_injective Subtype.val_injective G
