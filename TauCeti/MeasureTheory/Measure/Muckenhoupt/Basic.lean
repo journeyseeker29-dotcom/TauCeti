@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
 /-!
