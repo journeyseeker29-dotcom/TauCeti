@@ -97,7 +97,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
               Real.norm_of_nonneg habs.le]
             have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
               mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
-            simpa [mul_comm] using hz' 
+            simpa [mul_comm] using hz'
           rw [hf _ hmem]
       simp_rw [hconst]
       rw [integral_smul_const]
@@ -114,7 +114,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
               Real.norm_of_nonneg habs.le]
             have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
               mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
-            simpa [mul_comm] using hz' 
+            simpa [mul_comm] using hz'
           rw [hf _ hmem]
       simp_rw [hconst]
       rw [integral_smul_const, integral_neg_eq_self (fun z ↦ φ z) volume]
