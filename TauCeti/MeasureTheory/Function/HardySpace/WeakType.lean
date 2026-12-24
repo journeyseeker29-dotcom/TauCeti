@@ -122,7 +122,8 @@ private theorem tendstoInMeasure_partial_sum
         (Or.inl (ENNReal.div_ne_top hεtop (by norm_num))), mul_comm]
     exact hweak (s N - f) ((hs N).sub hf) (ε / 2)
   have hmul : Tendsto (fun N ↦ ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(s N - f) x‖ₑ ∂μ) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul hL1
+    simp only [s, Pi.sub_apply, Finset.sum_apply]
+    exact ENNReal.Tendsto.const_mul hL1
       (Or.inr (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hε2.ne') hC₁))
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul (fun _ ↦ zero_le) hbound
 
@@ -193,7 +194,7 @@ private theorem eLpNorm_one_le_of_representation
       rw [Finset.sum_range_succ, Finset.sum_range_succ]
       filter_upwards [hstep, ih, (hTu_int N).coeFn_toL1,
         Lp.coeFn_add (∑ n ∈ Finset.range N, v n) (v N)] with x h1 h2 h3 h4
-      rw [h4, Pi.add_apply, h1, Pi.add_apply, h2, h3]
+      rw [← Finset.sum_range_succ, h4, Pi.add_apply, h1, Pi.add_apply, h2, h3]
   have hL1 := tendsto_lintegral_enorm_sum_range_sub (f := f) hu hsum husum
   have hTIM := tendstoInMeasure_partial_sum hC₁ hadd hsmul hweak hu hf hL1
   have hTIM2 : TendstoInMeasure μ (fun N ↦ T (∑ n ∈ Finset.range N, u n)) atTop (⇑(∑' n, v n)) := by
