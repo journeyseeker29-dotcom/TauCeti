@@ -16,20 +16,20 @@ a constant multiple of the logarithm.
 
 ## Main results
 
-* `ArithmeticFunction.IsAdditive.exists_eq_smul_log`: the theorem for additive functions, which
-  are only required to add on coprime products.
+* `ArithmeticFunction.IsAdditive.exists_eq_smul_log`: the theorem for additive functions, whose
+  values add on coprime products.
 * `ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log`: the Erdős–Kátai–Máté theorem for
   completely additive functions.
 
 ## References
 
 * T. Leinster, *Entropy and Diversity: The Axiomatic Approach*, Cambridge University Press, 2021,
-  Theorem 1.2.2.
+  Theorem 1.2.2 and the remark on coprime products after it.
 -/
 
 public section
 
-open Filter Topology
+open Filter
 
 namespace ArithmeticFunction
 
@@ -43,8 +43,7 @@ private theorem eventually_sub_le_apply_add {g : ArithmeticFunction ℝ}
   | succ a ih =>
     filter_upwards [ih (half_pos hε),
       (tendsto_add_atTop_nat a).eventually (hinc _ (half_pos hε))] with n h₁ h₂
-    rw [← add_assoc]
-    linarith
+    linarith [add_assoc n a 1 ▸ h₂]
 
 /-- If `g` is additive, its increments are eventually at least `-ε` for every `ε > 0`, and
 `g M = 0` for some `M ≥ 2`, then `n ↦ g n + δ * log n` is bounded below for every `δ > 0`. -/
@@ -52,11 +51,10 @@ private theorem IsAdditive.exists_forall_le_add_mul_log {g : ArithmeticFunction 
     (hg : IsAdditive g) (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ g (n + 1) - g n) {M : ℕ}
     (hM : 2 ≤ M) (hgM : g M = 0) {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, ∀ n : ℕ, C ≤ g n + δ * Real.log n := by
-  have hM0 : 0 < M := by omega
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 <| (eventually_all_finset (Finset.range (M ^ 2))).2
     fun a _ ↦ eventually_sub_le_apply_add hinc a
       (mul_pos hδ (Real.log_pos (Nat.one_lt_cast.2 hM)))
-  obtain ⟨C, hC⟩ := ((Finset.range (n₀ + M ^ 2)).image g).exists_le
+  obtain ⟨C, hC⟩ := ((Finset.range (n₀ + M ^ 2)).image g).exists_ge
   refine ⟨C, fun n ↦ ?_⟩
   induction n using Nat.strong_induction_on with | _ n ih
   obtain hn | hn := lt_or_ge n (n₀ + M ^ 2)
@@ -100,7 +98,7 @@ private theorem IsAdditive.apply_nonneg_of_apply_eq_zero {g : ArithmeticFunction
       have hm0 : 0 < m := by nlinarith
       have h₂ : Real.log m ≤ Real.log N + Real.log n := by
         rw [← Real.log_mul (by positivity) (by positivity)]
-        exact Real.log_le_log (by positivity) (by exact_mod_cast hm ▸ Nat.le_succ m)
+        exact Real.log_le_log (by positivity) (by exact_mod_cast Nat.le_of_succ_le hm.ge)
       refine ⟨m, by nlinarith, hm0, Nat.Coprime.coprime_mul_right (k := n) (hm ▸ by simp), ?_⟩
       push_cast at h ⊢
       linarith [mul_le_mul_of_nonneg_left h₂ hδ.le]
@@ -116,7 +114,7 @@ private theorem IsAdditive.div_log_le_div_log {f : ArithmeticFunction ℝ}
     (hf : IsAdditive f) (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M N : ℕ}
     (hM : 2 ≤ M) (hN : 2 ≤ N) : f M / Real.log M ≤ f N / Real.log N := by
   have hlog {K : ℕ} (hK : 2 ≤ K) : 0 < Real.log K := Real.log_pos (Nat.one_lt_cast.2 hK)
-  set c := f M / Real.log M with hc
+  set c := f M / Real.log M
   have hg : IsAdditive (f - c • log) :=
     ⟨⟨fun hm hn hmn ↦ by simp [hf.map_mul hm hn hmn, Real.log_mul, hm, hn]; ring⟩,
       by simp [hf.map_one]⟩
@@ -125,9 +123,8 @@ private theorem IsAdditive.div_log_le_div_log {f : ArithmeticFunction ℝ}
   have h := hg.apply_nonneg_of_apply_eq_zero (fun ε hε ↦ by
     filter_upwards [hinc _ (half_pos hε), hlim.eventually_le_const (half_pos hε)] with n h₁ h₂
     simp only [sub_apply, smul_apply, log_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
-    linarith) hM hN (by simp [hc, (hlog hM).ne'])
-  rw [le_div_iff₀ (hlog hN)]
-  simpa using h
+    linarith) hM hN (by simp [c, (hlog hM).ne'])
+  simpa [le_div_iff₀ (hlog hN)] using h
 
 /-- An additive real arithmetic function `f` such that for every `ε > 0` the increments
 `f (n + 1) - f n` are eventually at least `-ε`, that is, `liminf (f (n + 1) - f n) ≥ 0` in the
@@ -140,8 +137,7 @@ theorem IsAdditive.exists_eq_smul_log {f : ArithmeticFunction ℝ} (hf : IsAddit
   · simp [hf.map_one]
   have h := (hf.div_log_le_div_log hinc hn le_rfl).antisymm (hf.div_log_le_div_log hinc le_rfl hn)
   rw [Nat.cast_ofNat] at h
-  rw [← h, smul_apply, log_apply, smul_eq_mul,
-    div_mul_cancel₀ _ (Real.log_pos (Nat.one_lt_cast.2 hn)).ne']
+  simp [← h, (Real.log_pos (Nat.one_lt_cast.2 hn)).ne']
 
 /-- **Erdős–Kátai–Máté theorem.** A completely additive real arithmetic function `f` such that for
 every `ε > 0` the increments `f (n + 1) - f n` are eventually at least `-ε`, that is,
