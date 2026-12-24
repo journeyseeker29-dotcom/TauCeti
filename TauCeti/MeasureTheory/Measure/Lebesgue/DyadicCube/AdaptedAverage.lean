@@ -79,10 +79,9 @@ theorem le_re_dyadicExpectation_of_accretive {b : (ι → ℝ) → ℂ}
   rw [hre, setAverage_eq, smul_eq_mul, Measure.real]
   have hle : volume.real Q * δ ≤ ∫ y in Q, (b y).re := by
     calc volume.real Q * δ = ∫ _ in Q, δ := by
-          rw [setIntegral_const, smul_eq_mul, Measure.real]
-          rfl
+          rw [setIntegral_const, smul_eq_mul]
       _ ≤ ∫ y in Q, (b y).re :=
-        setIntegral_mono_ae_restrict integrableOn_const hint.re
+        setIntegral_mono_ae_restrict (integrableOn_const (hs := volume_dyadicCube_ne_top _ _)) hint.re
           (ae_restrict_of_ae hb_re)
   calc δ = (volume.real Q)⁻¹ * (volume.real Q * δ) := by field_simp
     _ ≤ (volume.real Q)⁻¹ * ∫ y in Q, (b y).re := by gcongr
