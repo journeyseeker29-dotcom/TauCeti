@@ -56,14 +56,6 @@ noncomputable def areaFunctional (μ : Measure X) (α : ℝ) (F : X × ℝ → E
   (∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure) ^
     (1 / 2 : ℝ)
 
-/-- The square of the area functional is the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))` over the
-cone `Γ_α(x)`, with respect to `μ.upperHalfSpaceMeasure`. -/
-theorem areaFunctional_sq (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x : X) :
-    μ.areaFunctional α F x ^ 2 =
-      ∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
-  rw [areaFunctional_def, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
-
 /-- The area functional is the square root of the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))`
 over the cone `Γ_α(x)`. -/
 theorem areaFunctional_def (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x : X) :
@@ -71,6 +63,14 @@ theorem areaFunctional_def (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x :
       (∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure) ^
         (1 / 2 : ℝ) :=
   (rfl)
+
+/-- The square of the area functional is the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))` over the
+cone `Γ_α(x)`, with respect to `μ.upperHalfSpaceMeasure`. -/
+theorem areaFunctional_sq (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x : X) :
+    μ.areaFunctional α F x ^ 2 =
+      ∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
+  rw [areaFunctional_def, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 /-- The area functional of the zero function is zero. -/
 @[simp]
