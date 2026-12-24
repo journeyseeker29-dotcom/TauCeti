@@ -14,7 +14,8 @@ import TauCeti.Probability.Martingale.Difference.Parseval
 
 Let `D_k f = E_k f - E_{k+1} f` be the dyadic differences (`TauCeti.dyadicDifference`) of a function
 `f` on `ℝⁿ = ι → ℝ` with values in a real inner product space `E`, where `E_k f` is the average of
-`f` over the dyadic cube of side `2 ^ k` containing the point. They are orthogonal in `L²`:
+`f` over the dyadic cube of side `2 ^ k` containing the point. This file sums the squares of their
+`L²` norms:
 
 * `MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq`: in positive dimension and for complete
   `E`, `∑ₖ ‖D_k f‖₂² = ‖f‖₂²` for every `f ∈ L²`;
@@ -37,7 +38,6 @@ cubes (`MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub`,
 public section
 
 open MeasureTheory
-open scoped ENNReal
 
 namespace TauCeti
 
@@ -65,10 +65,10 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
   simp only [Equiv.neg_apply, Pi.sub_apply, dyadicDifference_def, dyadicExpectation_def,
     shiftedDyadicIndex_zero, shiftedDyadicCube_zero, neg_sub', sub_neg_eq_add]
 
-/-- **Orthogonality of dyadic differences.** For every function `f` on `ℝⁿ` with values in a real
-inner product space, complete or not, the squared `L²` norms of the dyadic differences `D_k f` sum
-to at most the squared `L²` norm of `f`. The dimension may be `0`. If `f` is not almost everywhere
-strongly measurable, the right side is `∞`. -/
+/-- **Bessel's inequality for dyadic differences.** For every function `f` on `ℝⁿ` with values in a
+real inner product space, complete or not, the squared `L²` norms of the dyadic differences `D_k f`
+sum to at most the squared `L²` norm of `f`. The dimension may be `0`. If `f` is not almost
+everywhere strongly measurable, the right side is `∞`. -/
 theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
     ∑' k : ℤ, eLpNorm (dyadicDifference k f) 2 volume ^ 2 ≤ eLpNorm f 2 volume ^ 2 := by
   by_cases hf : MemLp f 2 volume
