@@ -39,9 +39,10 @@ def anc (T : NetTree X) (k : ℤ) : ℕ → X → X
   | 0, x => x
   | n + 1, x => anc T k n (parent T (k + n) x)
 
-@[simp] theorem anc_zero (T : NetTree X) (k : ℤ) (x : X) : anc T k 0 x = x := rfl
+@[simp] theorem anc_zero (T : NetTree X) (k : ℤ) (x : X) : anc T k 0 x = x := by with_unfolding_all rfl
 
-theorem anc_one (T : NetTree X) (k : ℤ) (x : X) : anc T k 1 x = parent T k x := rfl
+theorem anc_one (T : NetTree X) (k : ℤ) (x : X) : anc T k 1 x = parent T k x := by
+  with_unfolding_all rfl
 
 theorem anc_mem (T : NetTree X) (k : ℤ) : ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) → anc T k n w ∈ Z T k
   | 0, _, hw => by simpa [anc] using hw
