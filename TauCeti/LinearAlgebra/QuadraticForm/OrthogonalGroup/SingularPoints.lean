@@ -61,6 +61,11 @@ difference of two vectors that are not.
   points.
 * `QuadraticMap.polar_rep_mk_eq_zero_iff`: orthogonality to the chosen representative of the
   point `[w]` is orthogonality to `w`.
+* `QuadraticMap.polar_eq_zero_of_forall_mem_span_singleton`: a submodule whose singular vectors are
+  multiples of one singular vector `p` of it is orthogonal to `p`.
+* `QuadraticMap.eq_mk_dotProductEquiv_symm_polarBilin`,
+  `QuadraticMap.orthogonal_iff_polar_rep_eq_zero`: a hyperplane with a single singular point `p`,
+  where `polar Q p` is not zero, is the hyperplane of the points orthogonal to `p`.
 * `QuadraticMap.exists_forall_apply_eq_smul_of_forall_mem_span`: a linear map preserving every
   singular line is a scalar.
 * `QuadraticMap.mem_center_of_forall_smul_eq`: an element of a group of isometries that fixes
@@ -188,24 +193,27 @@ section Tangent
 
 /-! ### Subspaces with a single singular point -/
 
-variable {K : Type*} [Field K]
+/-- **Tangency.** Let `Q` be a quadratic form over a reduced commutative ring, let `W` be a submodule
+and `p ∈ W` a singular vector. If every singular vector of `W` is a multiple of `p`, then `W` is
+orthogonal to `p`. -/
+theorem polar_eq_zero_of_forall_mem_span_singleton {R M : Type*} [CommRing R] [IsReduced R]
+    [AddCommGroup M] [Module R M] {Q : QuadraticForm R M} {W : Submodule R M} {p w : M}
+    (hpW : p ∈ W) (hp : Q p = 0) (h : ∀ x ∈ W, Q x = 0 → x ∈ R ∙ p) (hw : w ∈ W) :
+    polar Q p w = 0 := by
+  -- The vector `polar Q p w • w - Q w • p` of `W` is singular, so `polar Q p w • w` is a multiple
+  -- of `p`, and pairing it with `p` gives `polar Q p w ^ 2 = 0`.
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <|
+    h (polar Q p w • w - Q w • p) (W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ hpW)) <| by
+      rw [apply_sub_smul_of_apply_eq_zero hp, QuadraticMap.map_smul, polar_smul_left,
+        polar_comm Q w p]
+      simp only [smul_eq_mul]
+      ring
+  have h₀ : polar Q p (polar Q p w • w) = 0 := by
+    rw [← sub_add_cancel (polar Q p w • w) (Q w • p), ← hc, ← add_smul, polar_smul_right,
+      polar_self, hp, smul_zero, smul_zero]
+  exact IsReduced.eq_zero _ ⟨2, by rwa [pow_two, ← smul_eq_mul, ← polar_smul_right]⟩
 
-/-- **Tangency.** Let `W` be a subspace and `p ∈ W` a singular vector of the quadratic form `Q`. If
-every singular vector of `W` is a multiple of `p`, then `W` is orthogonal to `p`. -/
-theorem polar_eq_zero_of_forall_mem_span_singleton {V : Type*} [AddCommGroup V] [Module K V]
-    {Q : QuadraticForm K V} {W : Submodule K V} {p w : V} (hpW : p ∈ W) (hp : Q p = 0)
-    (h : ∀ x ∈ W, Q x = 0 → x ∈ K ∙ p) (hw : w ∈ W) : polar Q p w = 0 := by
-  rw [polar_comm]
-  by_contra hne
-  have hs : Q (w - (Q w / polar Q w p) • p) = 0 := by
-    rw [apply_sub_smul_of_apply_eq_zero hp, smul_eq_mul, div_mul_cancel₀ _ hne, sub_self]
-  have hwp : w ∈ K ∙ p := (Submodule.sub_mem_iff_left _
-    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self p))).1
-      (h _ (W.sub_mem hw (W.smul_mem _ hpW)) hs)
-  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hwp
-  exact hne (by rw [polar_smul_left, polar_self, hp, smul_zero, smul_zero])
-
-variable {n : Type*} [Fintype n] {Q : QuadraticForm K (n → K)} {t p : ℙ K (n → K)}
+variable {K n : Type*} [Field K] [Fintype n] {Q : QuadraticForm K (n → K)} {t p : ℙ K (n → K)}
 
 /-- Let `p` be the only singular point of `Q` on the hyperplane with normal `t`. If the linear form
 `polar Q p` is not zero, then its coefficient vector is a normal vector of that hyperplane. -/

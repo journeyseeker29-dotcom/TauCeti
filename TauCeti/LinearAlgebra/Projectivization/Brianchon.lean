@@ -14,9 +14,9 @@ import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 
 This file proves Brianchon's theorem over every field `K`: if the sides of a hexagon in the
 projective plane are tangent to a conic, then its three diagonals pass through one point. The conic
-is the zero set of a quadratic form `Q` on `K³`, the points of contact `p 0, ..., p 5` are assumed to
-contain no collinear triple, and tangency of the side `t i` at `p i` means that `p i` is the only
-point of the line `t i` on the conic. Lines are given by their normals, so the vertices of the
+is the zero set of a quadratic form `Q` on `K³`, no three of the points of contact `p 0, ..., p 5`
+are collinear, and tangency of the side `t i` at `p i` means that `p i` is the only point of the
+line `t i` on the conic. Lines are given by their normals, so the vertices of the
 hexagon are the points `cross (t i) (t (i + 1))`.
 
 If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and these

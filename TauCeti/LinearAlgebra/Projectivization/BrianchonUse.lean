@@ -4,6 +4,10 @@ import TauCeti.LinearAlgebra.Projectivization.Brianchon
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 
+/-! # Use test for Brianchon's theorem -/
+
+public section
+
 open Matrix QuadraticMap Projectivization
 open scoped LinearAlgebra.Projectivization
 
@@ -54,4 +58,4 @@ example : ∃ O : ℙ ℚ (Fin 3 → ℚ), ∀ i ∈ ({0, 1, 2} : Finset (Fin 6)
     IsCollinear {cross (mk ℚ _ (tg_ne ((i : ℕ) : ℚ))) (mk ℚ _ (tg_ne (((i + 1 : Fin 6) : ℕ) : ℚ))),
       cross (mk ℚ _ (tg_ne (((i + 3 : Fin 6) : ℕ) : ℚ)))
         (mk ℚ _ (tg_ne (((i + 4 : Fin 6) : ℕ) : ℚ))), O} :=
-  brianchon_parabola (fun i => ((i : ℕ) : ℚ)) fun i j h => Fin.ext (by exact_mod_cast h)
+  brianchon_parabola (fun i => ((i : ℕ) : ℚ)) fun i j h => by simpa [Fin.ext_iff] using h
