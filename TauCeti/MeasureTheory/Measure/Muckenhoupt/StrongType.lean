@@ -84,10 +84,14 @@ private theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_m
   simp only [div_self hp.ne', ENNReal.rpow_one, eNorm_eq_self, hν hM.aemeasurable,
     hν hg.aemeasurable] at key
   refine key.trans_eq ?_
+  have hpow : (1 / 2 : ℝ) ^ (-q) * (1 / (1 / 2)) ^ (p - q) = 2 ^ p := calc
+    (1 / 2 : ℝ) ^ (-q) * (1 / (1 / 2)) ^ (p - q) = (2 : ℝ) ^ q * (2 : ℝ) ^ (p - q) := by
+      simp only [one_div, inv_inv, Real.rpow_neg_eq_inv_rpow]
+    _ = (2 : ℝ) ^ (q + (p - q)) := (Real.rpow_add two_pos q (p - q)).symm
+    _ = (2 : ℝ) ^ p := by congr 1; ring
   have hc : (2 : ℝ) ^ p * (p / (p - q)) =
       p / (p - q) * (1 / 2) ^ (-q) * (1 / (1 / 2)) ^ (p - q) := by
-    rw [one_div, Real.inv_rpow zero_le_two, ← Real.rpow_neg zero_le_two, neg_neg, one_div, inv_inv,
-      mul_assoc, ← Real.rpow_add two_pos, add_sub_cancel, mul_comm]
+    rw [mul_assoc, hpow, mul_comm]
   have hpq : 0 ≤ p / (p - q) := (div_pos hp (sub_pos.2 hqp)).le
   rw [hc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hpq]
   ring
