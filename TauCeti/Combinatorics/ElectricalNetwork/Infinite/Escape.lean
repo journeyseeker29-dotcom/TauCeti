@@ -11,19 +11,14 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 /-!
 # Escaping from a finite set of vertices
 
-Until it leaves a finite set `S` of vertices with finitely many nonzero conductances, the random
-walk of a possibly infinite network `N` moves like the walk of the finite wired network
-`N.wired S`, in which the vertices outside `S` are merged into one vertex `none`. This transfers
-hitting probabilities, and the formula `TauCeti.ElectricalNetwork.escapeProb_eq` for finite
+Let `S` be a finite set of vertices of a possibly infinite network `N` on a discrete measurable
+vertex type, each with finitely many nonzero conductances. Until it leaves `S`, the random walk of
+`N` moves like the walk of the finite wired network `N.wired S`, in which the vertices outside `S`
+are merged into one vertex `none`. So the hitting probabilities of both walks are the same harmonic
+function on `N.wired S`, and the formula `TauCeti.ElectricalNetwork.escapeProb_eq` for finite
 networks gives the probability of leaving `S` before returning to a vertex `a ∈ S`.
 
-No paths are coupled: merging the vertices outside `S` turns one step of the walk of `N` from a
-vertex of `S` into one step of the walk of `N.wired S`, so both hitting probabilities are harmonic
-for `N.wired S` and uniqueness of the harmonic extension applies.
-
 ## Main results
-
-The vertex type `V` carries a discrete measurable structure.
 
 * `TauCeti.ElectricalNetwork.map_walk_wired`: one step of the walk from `x ∈ S`, with the vertices
   outside `S` merged, is one step of the walk of `N.wired S`.
@@ -57,19 +52,16 @@ theorem map_walk_wired [DecidableEq V] (x : S) (hfin : (Function.support (N.cond
     (N.walk x).map (fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none) =
       (N.wired S).walk (some x) := by
   set φ : V → Option S := fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none with hφ
-  have hφm : Measurable φ := .of_discrete
   have hw := N.weight_wired_some S x hfin
   rcases (N.weight_nonneg x).eq_or_lt with h0 | hpos
   · rw [N.walk_apply_of_weight_eq_zero h0.symm hfin,
-      (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm), Measure.map_dirac' hφm]
+      (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm), Measure.map_dirac' .of_discrete]
     simp [hφ]
   have hsome (y : S) : (N.walk x).map φ {some y} = (N.wired S).walk (some x) {some y} := by
     have hpre : φ ⁻¹' {some y} = {(y : V)} := by
       ext z
-      by_cases hz : z ∈ S
-      · simp [hφ, hz, Subtype.ext_iff]
-      · simpa [hφ, hz] using fun h => hz (h ▸ y.property)
-    rw [Measure.map_apply hφm (measurableSet_singleton _), hpre, N.walk_apply_singleton hpos,
+      simpa [hφ, Subtype.ext_iff] using fun h : z = y => h ▸ y.property
+    rw [Measure.map_apply .of_discrete (measurableSet_singleton _), hpre, N.walk_apply_singleton hpos,
       (N.wired S).walk_apply_singleton (hw ▸ hpos), hw, wired_cond_some_some]
   -- Both are probability measures, so they also agree at `none`.
   have hsum : ∑ o, (N.walk x).map φ {o} = ∑ o, (N.wired S).walk (some x) {o} := by
@@ -102,10 +94,9 @@ theorem hitBefore_wired [DecidableEq V] (hf : ∀ x ∈ S, (Function.support (N.
   have hfφ (y : V) : f (φ y) = h y := by
     by_cases hy : y ∈ S
     · simp [f, hφ, hy]
-    · have hyA : y ∉ Subtype.val '' A := fun ⟨z, _, hz⟩ => hy (hz ▸ z.property)
-      have h1 := markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (κ := N.walk)
-        (show y ∈ (S : Set V)ᶜ from hy) hyA
-      simp [f, hφ, hy, hh, measureReal_def, h1]
+    · simp [f, hφ, hy, hh, measureReal_def,
+        markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (κ := N.walk) (x := y)
+          (A := (S : Set V)ᶜ) (B := Subtype.val '' A) (by simpa) (by simp [hy])]
   refine .trans ?_ (hfφ x)
   refine (N.wired S).apply_eq_of_eqOn_of_harmonicAt (B := {none} ∪ some '' A) (φ x) hx ?_
     (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v _ hv => ?_
@@ -139,10 +130,11 @@ theorem markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one {a : V} (ha 
   let _ : MeasurableSpace (Option S) := ⊤
   have _ : MeasurableSingletonClass (Option S) := ⟨fun _ => trivial⟩
   have hne : some ⟨a, ha⟩ ≠ (none : Option S) := Option.some_ne_none _
-  have hw := N.weight_wired_some S ⟨a, ha⟩ (hf a ha)
   have : Nontrivial (Option S) := ⟨_, _, hne⟩
-  have hpos := (N.wired S).weight_pos_of_preconnected hconn (some ⟨a, ha⟩)
-  have hR := (N.wired S).effResistance_pos hconn hne
+  have hw := N.weight_wired_some S ⟨a, ha⟩ (hf a ha)
+  have hpos : 0 < N.weight a := hw ▸ (N.wired S).weight_pos_of_preconnected hconn _
+  have hR : 0 < N.wiredResistance S a :=
+    N.wiredResistance_of_mem ha ▸ (N.wired S).effResistance_pos hconn hne
   have h : (N.wired S).escapeProb {some ⟨a, ha⟩} {none} (some ⟨a, ha⟩) =
       (markovChainLaw (Measure.dirac a) N.walk).real
         {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1} := by
@@ -156,8 +148,6 @@ theorem markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one {a : V} (ha 
     rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
       measureReal_eq_measureReal_iff] at hy
   rw [(N.wired S).escapeProb_eq hconn hne, hw, ← N.wiredResistance_of_mem ha] at h
-  rw [hw] at hpos
-  rw [← N.wiredResistance_of_mem ha] at hR
   rw [← ENNReal.ofReal_mul hpos.le, ← ENNReal.ofReal_inv_of_pos (mul_pos hpos hR), h,
     ofReal_measureReal]
 
