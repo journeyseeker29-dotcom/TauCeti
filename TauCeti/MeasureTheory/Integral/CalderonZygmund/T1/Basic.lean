@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
-# Normalized bumps, weak boundedness, and off-diagonal kernels
+# Normalized bumps, weak boundedness, off-diagonal kernels, and the pairing `⟨T1, g⟩`
 
 Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
@@ -29,6 +29,8 @@ forms with kernels continuous off the diagonal have the transposed kernel, the s
 difference of the kernels.
 `pairingOne` is `⟨T1, g⟩` for `∫ g = 0`, defined with a centre and a cutoff.
 `HasOffDiagKernel.pairingOne_eq_pairingOne` gives conditions under which it depends on neither.
+`pairingOne` is homogeneous in the pair of form and kernel, and in `g`, and additive in each of them
+if the tails are integrable on the product.
 
 ## References
 
@@ -375,7 +377,13 @@ variable [MeasurableSpace V]
 
 /-- The pairing `⟨T1, g⟩` for a bilinear form `B f g = ⟨Tf, g⟩` with off-diagonal kernel `K`,
 computed with the centre `x₀` and the cutoff `η`:
-`B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ`. -/
+`B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ`.
+
+It stands for `⟨T1, g⟩` only if `∫ g = 0`, `η` has compact support and, for some `r`,
+`tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`. If moreover `K` is a standard kernel and
+`μ (closedBall x r) ≤ A rⁿ` for all `x` and `r > 0`, the value does not depend on `x₀` and `η`
+(`TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne`). For other arguments it has no meaning: an
+integral that does not converge counts as `0`. -/
 noncomputable def pairingOne (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V)
     (x₀ : V) (η g : 𝓢(V, ℂ)) : ℂ :=
   B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ
@@ -385,6 +393,87 @@ theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] �
     (x₀ : V) (η g : 𝓢(V, ℂ)) :
     pairingOne B K μ x₀ η g = B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
   (rfl)
+
+section Algebra
+
+variable {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K K₁ K₂ : V → V → ℂ} {μ : Measure V} {x₀ : V}
+  {η g g₁ g₂ : 𝓢(V, ℂ)}
+
+/-- `TauCeti.pairingOne` is additive in the form with its kernel, if both tails are integrable on
+the product. For standard kernels `TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives
+this. -/
+theorem pairingOne_add [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
+    pairingOne (B₁ + B₂) (K₁ + K₂) μ x₀ η g =
+      pairingOne B₁ K₁ μ x₀ η g + pairingOne B₂ K₂ μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_add_add_comm,
+    ← integral_integral_add h₁ h₂, LinearMap.add_apply, LinearMap.add_apply]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [Pi.add_apply]
+  ring
+
+/-- `TauCeti.pairingOne` of a difference of two forms with their kernels is the difference, if both
+tails are integrable on the product. For standard kernels
+`TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives this. -/
+theorem pairingOne_sub [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
+    pairingOne (B₁ - B₂) (K₁ - K₂) μ x₀ η g =
+      pairingOne B₁ K₁ μ x₀ η g - pairingOne B₂ K₂ μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_sub_add_comm,
+    ← integral_integral_sub h₁ h₂, LinearMap.sub_apply, LinearMap.sub_apply]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [Pi.sub_apply]
+  ring
+
+/-- `TauCeti.pairingOne` is additive in `g`, for a fixed centre and cutoff, if both tails are
+integrable on the product. For a standard kernel
+`TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives this. -/
+theorem pairingOne_add_right [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :
+    pairingOne B K μ x₀ η (g₁ + g₂) = pairingOne B K μ x₀ η g₁ + pairingOne B K μ x₀ η g₂ := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_add_add_comm,
+    ← integral_integral_add h₁ h₂, map_add]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [add_apply]
+  ring
+
+/-- Scaling the form and its kernel scales `TauCeti.pairingOne`. -/
+theorem pairingOne_smul (c : ℂ) :
+    pairingOne (c • B) (c • K) μ x₀ η g = c * pairingOne B K μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, LinearMap.smul_apply,
+    LinearMap.smul_apply, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Negating the form and its kernel negates `TauCeti.pairingOne`. -/
+theorem pairingOne_neg : pairingOne (-B) (-K) μ x₀ η g = -pairingOne B K μ x₀ η g := by
+  simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K, neg_one_mul] using
+    pairingOne_smul (B := B) (K := K) (μ := μ) (x₀ := x₀) (η := η) (g := g) (-1)
+
+/-- `TauCeti.pairingOne` is homogeneous in `g`, for a fixed centre and cutoff. -/
+theorem pairingOne_smul_right (c : ℂ) :
+    pairingOne B K μ x₀ η (c • g) = c * pairingOne B K μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, map_smul, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [smul_apply, smul_eq_mul]
+  ring
+
+end Algebra
 
 private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
     [OpensMeasurableSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}

@@ -412,9 +412,10 @@ sets, and let `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. If `w` is 
 measurable and, almost everywhere, `‖w‖ ≤ M` and `w = 0` on `ball x₀ (2 * r)`, and if `g`
 is integrable and vanishes almost everywhere outside `ball x₀ r`, then
 `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable for the product measure. -/
-theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCountableTopology X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NonUnitalSeminormedRing 𝕜] {K : X → X → 𝕜}
-    {n δ M r : ℝ} {C A : ℝ≥0} {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜}
+theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [NonUnitalSeminormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
+    {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜}
     (h : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hw : AEStronglyMeasurable w μ) (hM : ∀ᵐ y ∂μ, ‖w y‖ ≤ M)
