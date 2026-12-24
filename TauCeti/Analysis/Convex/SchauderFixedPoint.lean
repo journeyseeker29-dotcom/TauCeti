@@ -105,7 +105,7 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   have hL : MapsTo L D C := convexHull_min (range_subset_iff.2 (by simp [L])) (hC.linear_preimage L)
   have hsum y : ∑ i, ρ i y = 1 := by rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
   have h y : ∑ᶠ i, ρ i y • ((y : E) - (i : C)) = y - L (P y) := by
-    simp [P, L, finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum]
+    simp [P, L, finsum_eq_sum_of_fintype, smul_sub, ← Finset.sum_smul, hsum, -Finset.univ_eq_attach]
   -- Brouwer's theorem on `D` gives a fixed point `w` of `P ∘ f ∘ L`.
   let F := (hfK.comp hL).restrict (f ∘ L) D K
   obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex ((finite_range _).isCompact_convexHull ℝ)
@@ -113,8 +113,8 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
     ⟨P ∘ F, hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)⟩
   replace hw : P (F w) = w := by simpa only [ContinuousMap.coe_mk, comp_apply] using hw.eq
   have hF : f (L w) = F w := (MapsTo.val_restrict_apply _ w).symm
-  exact ⟨_, hL w.property, by simpa only [h, hw, hF] using ρ.finsum_smul_mem_convex (mem_univ (F w))
-    (g := fun i y ↦ (y : E) - i) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV⟩
+  exact ⟨_, hL w.prop, by simpa only [h, hw, hF] using (ρ.finsum_smul_mem_convex (mem_univ (F w))
+    (g := fun i y ↦ (y : E) - i) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV)⟩
 
 /-- **Approximate fixed points**: a continuous self-map `f` of a nonempty convex set `C`
 in a real seminormed space, whose image has compact closure, moves some point of `C` by at most `ε`,
