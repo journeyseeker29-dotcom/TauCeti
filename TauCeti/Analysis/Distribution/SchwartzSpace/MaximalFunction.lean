@@ -12,6 +12,8 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.ApproximateIdentity
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 import TauCeti.MeasureTheory.Integral.Radial.Shift
+import TauCeti.MeasureTheory.Measure.Carleson.Embedding
+import TauCeti.MeasureTheory.Measure.Doubling.Haar
 
 /-!
 # Maximal bounds for convolution with dilated Schwartz functions
@@ -19,16 +21,20 @@ import TauCeti.MeasureTheory.Integral.Radial.Shift
 Let `Φ` be a Schwartz function on a real normed space `E` of finite dimension `n`, and for `c ≠ 0`
 write `Φ_c z = |cⁿ| Φ(c z)`. For an additive Haar measure `μ` on `E`, the convolutions `Φ_c ⋆ f`
 are at most a constant times the centred maximal function `M f x` at all points `y` with
-`|c| d(y, x) ≤ α`.
+`|c| d(y, x) ≤ α`. With Carleson's embedding this bounds, for `1 < p < ∞` and any family of scales
+`c i ≠ 0`, the sum of the integrals of `a i * ‖Φ_{c i} ⋆ f‖ᵖ` by the integral of `‖f‖ᵖ`, if the
+weights `a i` satisfy the Carleson condition on all balls.
 
-## Main result
+## Main results
 
 * `SchwartzMap.exists_eNorm_convolution_dilate_le_mul_maximalFunction`: the pointwise bound.
+* `SchwartzMap.exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le`: the bound for the
+  weighted sum over discrete scales.
 
 ## References
 
 * E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
-  Integrals*, Princeton University Press, 1993, Chapter II, §2.
+  Integrals*, Princeton University Press, 1993, Chapter II, §2 and Chapter IV, §4.3.
 -/
 
 public section
@@ -77,5 +83,45 @@ theorem exists_eNorm_convolution_dilate_le_mul_maximalFunction (μ : Measure E)
     (mul_le_of_le_one_left' ContinuousLinearMap.opENorm_lsmul_le).trans <|
       (lintegral_congr fun z ↦ ?_).trans_le key
   simp only [smul_apply, dilate_apply, abs_pow, inv_pow, inv_inv, inv_smul_smul₀ hc'.ne']
+
+/-- **Carleson's embedding for convolutions at discrete scales.** For a Schwartz function `Φ` with
+real or complex values on a real normed space `E` of finite dimension `n`, an additive Haar measure
+`μ` and `1 < p < ∞` there is a constant `C` with the following property. Let `c i ≠ 0` for `i` in
+any index set, and let `a i : E → [0, ∞]` be a.e. measurable with
+`∑ i ∈ s, ∫_{B(x, r)} a i dμ ≤ A * μ (B(x, r))` for all `x`, `r` and all finite sets `s` of indices
+with `|c i|⁻¹ < r`. Then, for every `f : E → F` with a.e. measurable norm,
+`∑ i, ∫ a i * ‖Φ_i ⋆ f‖ᵖ dμ ≤ C * A * ∫ ‖f‖ᵖ dμ`, where `Φ_i z = |(c i)ⁿ| Φ(c i z)`. -/
+theorem exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le (μ : Measure E)
+    [μ.IsAddHaarMeasure] (Φ : 𝓢(E, 𝕜)) {p : ℝ} (hp : 1 < p) :
+    ∃ C : ℝ≥0, ∀ {ι : Type*} {c : ι → ℝ} (hc : ∀ i, c i ≠ 0) {a : ι → E → ℝ≥0∞} {A : ℝ≥0∞},
+      (∀ i, AEMeasurable (a i) μ) →
+      (∀ (x : E) (r : ℝ) (s : Finset ι), (∀ i ∈ s, |c i|⁻¹ < r) →
+        ∑ i ∈ s, ∫⁻ y in ball x r, a i y ∂μ ≤ A * μ (ball x r)) →
+      ∀ {f : E → F}, AEMeasurable (fun z ↦ ‖f z‖ₑ) μ →
+        ∑' i, ∫⁻ y, a i y * ‖((|c i ^ finrank ℝ E| • Φ.dilate (hc i) : 𝓢(E, 𝕜))
+          ⋆[lsmul 𝕜 𝕜, μ] f) y‖ₑ ^ p ∂μ ≤ C * A * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ := by
+  obtain ⟨C, hC⟩ := Φ.exists_eNorm_convolution_dilate_le_mul_maximalFunction (F := F) μ 1
+  have hp0 : 0 ≤ p := zero_le_one.trans hp.le
+  refine ⟨(2 ^ finrank ℝ E) ^ 2 * (C ^ p * (maximalFunctionConst (finrank ℝ E) p).toNNReal),
+    fun {ι c} hc {a A} ha hA {f} hf ↦ ?_⟩
+  refine ((isDoubling_two_pow_finrank μ).tsum_lintegral_mul_le_of_forall_sum_setLIntegral_ball_le
+    (t := fun i ↦ |c i|⁻¹) (H := fun x ↦ (C * maximalFunction μ f x) ^ p)
+    (fun i ↦ inv_pos.2 (abs_pos.2 (hc i))) ha hA fun i x y hxy ↦ ENNReal.rpow_le_rpow
+      (hC (hc i) hf ?_) hp0).trans ?_
+  · rw [← one_div, lt_div_iff₀' (abs_pos.2 (hc i))] at hxy
+    exact hxy.le
+  calc ((2 ^ finrank ℝ E : ℝ≥0) : ℝ≥0∞) ^ 2 * A * ∫⁻ x, (C * maximalFunction μ f x) ^ p ∂μ
+      = ((2 ^ finrank ℝ E : ℝ≥0) : ℝ≥0∞) ^ 2 * A *
+          (C ^ p * ∫⁻ x, maximalFunction μ f x ^ p ∂μ) := by
+        simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hp0]
+        rw [lintegral_const_mul _ ((measurable_maximalFunction μ f).pow_const p)]
+    _ ≤ ((2 ^ finrank ℝ E : ℝ≥0) : ℝ≥0∞) ^ 2 * A *
+          (C ^ p * (maximalFunctionConst (finrank ℝ E) p * ∫⁻ x, ‖f x‖ₑ ^ p ∂μ)) := by
+        gcongr
+        exact lintegral_rpow_maximalFunction_le μ hf hp
+    _ = _ := by
+        simp only [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_rpow_of_nonneg _ hp0,
+          ENNReal.coe_toNNReal (maximalFunctionConst_ne_top _ _)]
+        ring
 
 end SchwartzMap
