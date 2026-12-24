@@ -16,8 +16,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.LocallyFiniteTree
 
-#check @IsFlow.exists_isUnitFlowToInfty
-
 variable (T : LocallyFiniteTree)
 
 /-- The `λ`-biased network on the vertices of `T`: the edge between a vertex `x ≠ []` and its

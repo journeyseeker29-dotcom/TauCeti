@@ -15,8 +15,8 @@ import TauCeti.Algebra.BigOperators.Finprod
 Let a network on the vertices of a locally finite plane tree `T` have conductance `c y` on the edge
 from the parent of `y` to `y`. A flow on `T` of positive strength that vanishes where `c` does,
 divided by its strength, is a unit flow from the root to infinity in the network. Its energy is the
-tree energy `∑ θ(x)² / c(x)` divided by the square of the strength, so a bound on the tree energy
-gives a unit flow to infinity of finite energy.
+tree energy `∑ θ(x)² / c(x)` over the non-root vertices, divided by the square of the strength, so
+a finite tree energy gives a unit flow to infinity of finite energy.
 
 ## Main results
 
@@ -88,7 +88,7 @@ private theorem tsum_tsum_child (k : List ℕ → ℝ≥0∞) :
 conductance `c y` between each non-root vertex `y` and its parent, and let `θ` be a flow on `T` of
 positive strength that vanishes at the non-root vertices where `c` does. Then `N` has a unit flow
 from the root to infinity whose energy is `∑ θ(x)² / c(x)` over the non-root vertices `x`, divided
-by the square of the strength of `θ`. -/
+by the square of the strength of `θ`. The energy is computed in `[0, ∞]`, where `0 / 0 = 0`. -/
 theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.IsFlow θ)
     (hs : 0 < T.strength θ) {N : ElectricalNetwork {u // T.IsVertex u}}
     (hN : ∀ (x y : {u // T.IsVertex u}) (j : ℕ), y.val = x.val ++ [j] → N.cond x y = c y.val)
