@@ -72,28 +72,36 @@ private theorem sum_subset_dyadicCube_le_of_carleson {b : (ι → ℝ) → ℂ}
         ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 ≤
       ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := by
   refine le_trans (le_of_eq ?_) (carleson_lintegral_enorm_dyadicDifference_sq hb hb_norm K m₀)
-  let φ : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} →
-      {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} :=
-    fun q ↦ ⟨q.val, q.property.2⟩
-  have hφ : Function.Injective φ := fun q q' h ↦ Subtype.ext (congrArg Subtype.val h)
-  refine (hφ.tsum_eq ?_).symm
-  rintro ⟨q, hq⟩ hq'
-  have hjK : ¬q.1 ≤ K := fun h ↦ hq' ⟨⟨q, h, hq⟩, rfl⟩
-  have hKj : K < q.1 := not_le.1 hjK
-  have hι : IsEmpty ι := by
-    by_contra hι
-    have : Nonempty ι := not_isEmpty_iff.1 hι
-    have hvol := measure_mono (μ := volume) hq
-    rw [volume_dyadicCube, volume_dyadicCube] at hvol
-    have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two hKj
-    have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) Fintype.card_ne_zero
-    exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
-  have hdiff : dyadicDifference (q.1 - 1) b = 0 := by
-    funext x
-    simp only [dyadicDifference_def, dyadicExpectation_def, Pi.zero_apply, sub_eq_zero]
-    congr 1
-    · congr 1 <;> exact dyadicCube_eq_univ _ _
-  simp [hdiff]
+  rw [tsum_subtype, tsum_subtype]
+  refine tsum_congr fun q ↦ ?_
+  by_cases hq : dyadicCube q.1 q.2 ⊆ dyadicCube K m₀
+  · have hmem : q ∈ {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} := hq
+    by_cases hle : q.1 ≤ K
+    · rw [indicator_of_mem (show q ∈ {q : ℤ × (ι → ℤ) |
+          q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from ⟨hle, hq⟩),
+        indicator_of_mem hmem]
+    · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
+          q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hle h.1),
+        indicator_of_mem hmem]
+      have hKj : K < q.1 := not_le.1 hle
+      have hι : IsEmpty ι := by
+        by_contra hι
+        have : Nonempty ι := not_isEmpty_iff.1 hι
+        have hvol := measure_mono (μ := volume) hq
+        rw [volume_dyadicCube, volume_dyadicCube] at hvol
+        have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two hKj
+        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) Fintype.card_ne_zero
+        exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
+      have hdiff : dyadicDifference (q.1 - 1) b = 0 := by
+        funext x
+        simp only [dyadicDifference_def, dyadicExpectation_def, Pi.zero_apply, sub_eq_zero]
+        congr 1
+        · congr 1 <;> exact dyadicCube_eq_univ _ _
+      simp [hdiff]
+  · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
+        q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hq h.2),
+      indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
+        dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from hq)]
 
 /-- **Carleson-embedding bound for the cross term**
 `∑_k ∫⁻ ‖E_{k+1}(b f)‖ₑ ^ 2 ‖D_k b‖ₑ ^ 2`. -/
@@ -162,7 +170,7 @@ theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
             a q * (⨍⁻ x in dyadicCube q.1 q.2, ‖b x * f x‖ₑ ∂volume) ^ 2)).symm
   calc _ ≤ 4 * ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖b x * f x‖ₑ ^ 2 := hrewrite.trans hcarleson
     _ ≤ 4 * ENNReal.ofReal M ^ 2 * (ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2) :=
-        mul_le_mul' le_rfl (lintegral_enorm_mul_sq_le hb_norm)
+        mul_le_mul' le_rfl (lintegral_eNorm_mul_sq_le hb_norm)
     _ = 4 * ENNReal.ofReal M ^ 4 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by ring
 
 end TauCeti

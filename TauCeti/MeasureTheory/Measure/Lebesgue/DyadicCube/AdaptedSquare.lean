@@ -53,7 +53,7 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
   have hterm1 : ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 ≤
       ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 :=
     (tsum_lintegral_enorm_dyadicDifference_sq_le hbf_loc.aestronglyMeasurable).trans
-      (lintegral_enorm_mul_sq_le hb_norm)
+      (lintegral_eNorm_mul_sq_le hb_norm)
   have hterm2 :=
     tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le hb_loc hbf_loc hb_norm
   have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
