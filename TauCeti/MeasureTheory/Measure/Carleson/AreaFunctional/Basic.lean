@@ -21,6 +21,11 @@ In the namespace `MeasureTheory.Measure`:
 * `areaFunctional`: the area functional `A(F)`.
 * `measurable_areaFunctional`: `A(F)` is measurable when `‖F ·‖ₑ` is a.e. measurable for
   `dμ dt / t`, if `X` is second countable with measurable open sets and `μ` is s-finite.
+
+## References
+
+* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
+  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
 -/
 
 public section
@@ -39,6 +44,8 @@ noncomputable def areaFunctional (μ : Measure X) (F : X × ℝ → E) (x : X) :
   (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^
     (1 / 2 : ℝ)
 
+/-- The square of the area functional is the integral of `‖F p‖ₑ² / μ (B(p.1, p.2))` over the cone
+of aperture one with vertex `x`, with respect to `μ.upperHalfSpaceMeasure`. -/
 theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional F x ^ 2 =
       ∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure := by
@@ -46,12 +53,6 @@ theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
   norm_num
 
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
-
-private theorem measurable_measure_ball_fst_snd [SFinite μ] :
-    Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
-  have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
-    measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
-  simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
 
 omit [SecondCountableTopology X] in
 private theorem areaFunctional_sq_eq_lintegral_indicator
@@ -76,14 +77,12 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) :
     Measurable (μ.areaFunctional F) := by
   obtain ⟨g, hg, hFg⟩ := hF
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} := by
-    simp only [mem_coneAt]
-    exact measurableSet_lt ((measurable_fst.comp measurable_snd).dist measurable_fst)
-      ((measurable_snd.comp measurable_snd).const_mul 1)
+  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} :=
+    measurableSet_setOf_mem_coneAt measurable_dist 1
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
     (((hg.comp measurable_snd).pow_const 2).div
-      (measurable_measure_ball_fst_snd.comp measurable_snd)).indicator hS
+      ((measurable_measure_ball_mul (μ := μ) measurable_dist 1).comp measurable_snd)).indicator hS
   have hEq : μ.areaFunctional F = fun x =>
       (∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure) ^
