@@ -142,7 +142,9 @@ theorem setLIntegral_lintegral_coneAt [MeasurableSpace X] {μ : Measure X} {ν :
         simp_rw [lintegral_indicator (hcone _)]
     _ = ∫⁻ p, ∫⁻ x in E, (coneAt α x).indicator f p ∂μ ∂ν := lintegral_lintegral_swap hjoint
     _ = ∫⁻ p, ∫⁻ x in E, (ball p.1 (α * p.2)).indicator (fun _ => f p) x ∂μ ∂ν := by
-        simp only [indicator, mem_coneAt_iff_mem_ball]
+        simp only [indicator]
+        exact lintegral_congr fun p => lintegral_congr fun x =>
+          if_congr mem_coneAt_iff_mem_ball rfl rfl
     _ = ∫⁻ p, f p * μ (ball p.1 (α * p.2) ∩ E) ∂ν := by
         simp_rw [lintegral_indicator_const (hball _), Measure.restrict_apply (hball _)]
 
