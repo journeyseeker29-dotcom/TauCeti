@@ -12,9 +12,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 # Necessity of the Muckenhoupt condition `A_p`
 
 If the uncentred maximal operator `M_u` of a measure `μ` satisfies a weighted weak or strong type
-`(p, p)` inequality for `w dμ` with constant `C`, where `1 < p`, then `[w]_{A_p} ≤ C`. No doubling
-of `μ` and no measurability of `w` is needed, and the inequality is only used for simple functions
-with values in `ℝ≥0`.
+`(p, p)` inequality for `w dμ` with constant `C`, where `1 < p`, then `[w]_{A_p} ≤ C`. For the
+strong type, open sets are assumed to be measurable. No doubling of `μ` and no measurability of `w`
+is needed, and the inequality is only used for simple functions with values in `ℝ≥0`.
 
 ## Main results
 

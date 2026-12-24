@@ -25,7 +25,7 @@ theorem use_roadmap [OpensMeasurableSpace X] (hp : 1 < p)
   obtain ⟨C, hC⟩ := h
   refine (muckenhouptApConst_le_of_strongType (C := C) hp fun f ↦ ?_).trans_lt ENNReal.coe_lt_top
   have he (x : X) : ‖(((f x : ℝ≥0) : ℝ) : ℂ)‖ₑ = ‖f x‖ₑ := by
-    simp [enorm_eq_nnnorm, eNorm_eq_nnNorm]
+    simp [eNorm_eq_nnNorm]
   have hf : Measurable fun x ↦ (((f x : ℝ≥0) : ℝ) : ℂ) :=
     Complex.measurable_ofReal.comp (measurable_coe_nnreal_real.comp f.measurable)
   have := hC _ hf.stronglyMeasurable.aestronglyMeasurable
