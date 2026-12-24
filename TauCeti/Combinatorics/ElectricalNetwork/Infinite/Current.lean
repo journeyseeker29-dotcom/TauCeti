@@ -218,7 +218,8 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
       tsum_eq_finsum hfs]
     exact ENNReal.ofReal_le_ofReal
       (sq_finsum_div_le_finsum_sq_div (fun y => N.nonneg x y) fun y => hθ.support x y)
-  have hF : ∑ x : S, (∑ y : S, F x y + 2 * ∑' y : ↥((S : Set V)ᶜ), F x y) ≤ ∑' x, ∑' y, F x y := by
+  have hF : ∑ x : S, (∑ y : S, F x y + 2 * ∑' y : ↥((S : Set V)ᶜ), F x y) ≤
+      ∑' x, ∑' y, F x y := by
     rw [tsum_tsum_eq_add_of_symm (s := (S : Set V)) fun x _ y _ => by
       simp only [F, hθ.antisymm x y, neg_sq, N.symm x y]]
     simp only [← tsum_fintype (L := .unconditional _), two_nsmul, two_mul]
