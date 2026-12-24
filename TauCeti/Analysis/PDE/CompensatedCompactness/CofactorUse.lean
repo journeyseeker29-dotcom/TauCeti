@@ -64,6 +64,6 @@ theorem useTest_two (u : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 
 /-- The solenoidal field of a smooth map on the whole space. -/
 theorem useTest_smooth {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     (hu : ContDiff ℝ ∞ u) (i : Fin n) : IsSolenoidalOn volume ⊤ (fderivCofactorRow u i) :=
-  (hu.of_le (by exact_mod_cast le_top)).contDiffOn.isSolenoidalOn_fderivCofactorRow i
+  (contDiff_infty.1 hu 2).contDiffOn.isSolenoidalOn_fderivCofactorRow i
 
 end TauCeti
