@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Combinatorics.ElectricalNetwork.Energy
 import TauCeti.Combinatorics.SimpleGraph.Ray
 
