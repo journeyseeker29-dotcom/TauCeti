@@ -16,18 +16,15 @@ import TauCeti.Analysis.Contour.Cycle.Residue
 Let `h : ℝ → ℝ` be `L`-Lipschitz and let `F` be holomorphic on an open neighbourhood `U` of
 `[-L, L]` in `ℂ`, with values in a complex Banach space. The kernel
 `(x - y)⁻¹ • F ((h x - h y) / (x - y))` is an integral over a contour in `U \ [-L, L]` of the Cauchy
-kernels of the curves `s ↦ ζ * s - h s`, with weight `F ζ`. The contour depends only on `U` and `L`.
+kernels of the curves `s ↦ ζ * s - h s`, with weight `F ζ`. By
+`LipschitzWith.exists_infDist_mul_sub_le_re`, a rotation of each of these curves is accretive.
 
 ## Main results
 
-* `TauCeti.Contour.Cycle.integral_cauchyCurveKernel_smul`: for `h : ℝ → ℂ` and a cycle in an open
-  set `U`, null-homologous in `U` and avoiding `(h x - h y) / (x - y)`, the integral of these Cauchy
-  kernels at `(x, y)` against a holomorphic `F` on `U` with values in a complex Banach space.
-* `TauCeti.exists_cycle_inv_smul_differenceQuotient_eq_integral`: the representation for all
-  `L`-Lipschitz `h : ℝ → ℝ` and all such `F` on `U`, over one cycle in `U \ [-L, L]`.
-
-For `ζ` off `[-L, L]`, `LipschitzWith.exists_infDist_mul_sub_le_re` shows that a rotation of the
-curve `s ↦ ζ * s - h s` is accretive.
+* `TauCeti.Contour.Cycle.integral_cauchyCurveKernel_smul`: the integral of `F ζ` times these Cauchy
+  kernels over a cycle that is null-homologous in `U`, for `h : ℝ → ℂ`.
+* `TauCeti.exists_cycle_inv_smul_differenceQuotient_eq_integral`: the representation, over one cycle
+  in `U \ [-L, L]` for all `F` and all `h`.
 
 ## References
 
@@ -60,9 +57,8 @@ theorem Contour.Cycle.integral_cauchyCurveKernel_smul (hU : IsOpen U) {F : ℂ �
       ((x : ℂ) - y)⁻¹ • (ζ - (h x - h y) / (x - y))⁻¹ • F ζ := by
     rcases eq_or_ne x y with rfl | hxy
     · simp
-    have hxy' : (x : ℂ) - y ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy)
     have hmul : ((x : ℂ) - y) * (ζ - (h x - h y) / (x - y)) = ζ * x - h x - (ζ * y - h y) := by
-      rw [mul_sub, mul_div_cancel₀ _ hxy']
+      rw [mul_sub, mul_div_cancel₀ _ (sub_ne_zero.2 (ofReal_injective.ne hxy))]
       ring
     rw [cauchyCurveKernel_apply, smul_smul, ← mul_inv, hmul]
   simp only [hker]
@@ -71,9 +67,8 @@ theorem Contour.Cycle.integral_cauchyCurveKernel_smul (hU : IsOpen U) {F : ℂ �
 /-- **Contour representation of a holomorphic function of difference quotients.** Let `U ⊆ ℂ` be
 open and contain `[-L, L]`. There is a cycle `Γ` in `U \ [-L, L]` such that, for every `F`
 holomorphic on `U` with values in a given complex Banach space, every `L`-Lipschitz `h : ℝ → ℝ` and
-all real `x`, `y`, the kernel `(x - y)⁻¹ • F ((h x - h y) / (x - y))` is `(2πi)⁻¹` times the
-integral over `ζ ∈ Γ` of the Cauchy kernel of the curve `s ↦ ζ * s - h s` at `(x, y)` times
-`F ζ`. -/
+all real `x`, `y`, the kernel `(x - y)⁻¹ • F ((h x - h y) / (x - y))` is `(2πi)⁻¹` times the integral
+over `ζ ∈ Γ` of `F ζ` times the Cauchy kernel of `s ↦ ζ * s - h s` at `(x, y)`. -/
 theorem exists_cycle_inv_smul_differenceQuotient_eq_integral (hU : IsOpen U) {L : ℝ≥0}
     (hLU : ofReal '' Icc (-(L : ℝ)) L ⊆ U) :
     ∃ Γ : Contour.Cycle, Γ.IsIn (U \ ofReal '' Icc (-(L : ℝ)) L) ∧
@@ -84,9 +79,8 @@ theorem exists_cycle_inv_smul_differenceQuotient_eq_integral (hU : IsOpen U) {L 
     (isCompact_Icc.image continuous_ofReal).exists_cycle_windingNumber_eq_one hU hLU
   refine ⟨Γ, hΓU, fun F hF h hh x y ↦ ?_⟩
   have hle : |(h x - h y) / (x - y)| ≤ L := by
-    rw [abs_div]
-    exact div_le_of_le_mul₀ (abs_nonneg _) L.coe_nonneg
-      (by simpa only [Real.dist_eq] using hh.dist_le_mul x y)
+    simpa only [Real.dist_eq, abs_div] using
+      div_le_of_le_mul₀ dist_nonneg L.coe_nonneg (hh.dist_le_mul x y)
   have hq : ((h x : ℂ) - h y) / (x - y) ∈ ofReal '' Icc (-(L : ℝ)) L :=
     ⟨_, abs_le.1 hle, by simp⟩
   have hint := Contour.Cycle.integral_cauchyCurveKernel_smul (h := fun s ↦ (h s : ℂ)) hU hF
