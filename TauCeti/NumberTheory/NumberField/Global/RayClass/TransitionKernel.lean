@@ -183,7 +183,9 @@ theorem coprimeResidueRayClass_apply (hc : IsCoprime 𝔮.finitePart 𝔪.finite
 private theorem mul_infinitePart_subset (hinf : 𝔮.infinitePart ⊆ 𝔪.infinitePart) :
     (𝔮 * 𝔪).infinitePart ⊆ 𝔪.infinitePart := by
   rw [Modulus.mul_infinitePart]
-  exact @Finset.union_subset _ _ _ _ _ hinf (Finset.Subset.refl _)
+  -- `convert` identifies the decidability instance of this union with the classical one.
+  classical
+  convert Finset.union_subset hinf (Finset.Subset.refl 𝔪.infinitePart)
 
 /-- **Exactness at the ray class group of the product.** When `𝔮` and `𝔪` have coprime finite parts
 and every real place of `𝔮` is a real place of `𝔪`, the image of `coprimeResidueRayClass` is the
