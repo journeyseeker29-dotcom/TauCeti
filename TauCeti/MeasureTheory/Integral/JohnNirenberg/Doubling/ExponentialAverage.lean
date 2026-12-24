@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg.Doubling
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
 
 /-!
 # Exponential averages of functions of bounded mean oscillation on doubling spaces
@@ -47,6 +47,25 @@ open scoped ENNReal NNReal
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {D : ℝ≥0} {f : X → F}
 
+/-- The exponential tail bound on every ball, for every `a` that is at least the level
+`2 D³ (1 + D²) ‖f‖_{BMO}` of the geometric form. -/
+private theorem measure_lt_norm_sub_setAverage_ball_le_of_mul_bmoSeminorm_le (hD : IsDoubling μ D)
+    (hf : AEStronglyMeasurable f μ) {a : ℝ≥0}
+    (ha : 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ ≤ a) (x₀ : X) (r₀ s : ℝ) :
+    μ {x ∈ ball x₀ r₀ | s < ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖} ≤
+      ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / a))) * μ (ball x₀ r₀) := by
+  refine measure_lt_le_two_mul_exp_of_forall_measure_lt_le (fun N ↦ ?_) s
+  refine (hD.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow hf x₀ r₀ N).trans'
+    (measure_mono fun x hx ↦ ⟨hx.1, ?_⟩)
+  calc (N : ℝ≥0∞) * (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
+      ≤ N * a := by gcongr
+    _ = ENNReal.ofReal (N * a) := by
+        rw [ENNReal.ofReal_mul N.cast_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
+    _ < ENNReal.ofReal ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ :=
+        (ENNReal.ofReal_lt_ofReal_iff
+          ((mul_nonneg N.cast_nonneg a.coe_nonneg).trans_lt hx.2)).2 hx.2
+    _ = ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ₑ := ofReal_norm _
+
 /-- **The John–Nirenberg inequality on doubling spaces.** Let `μ` be a doubling measure with
 constant `D` on a pseudometric Borel space, and let `f` be almost everywhere strongly measurable
 with values in a real normed space and `‖f‖_{BMO} ≤ M`. Then for every ball `B` and every `s`,
@@ -59,44 +78,11 @@ theorem measure_lt_norm_sub_setAverage_ball_le (hD : IsDoubling μ D)
     μ {x ∈ ball x₀ r₀ | s < ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / (2 * D ^ 3 * (1 + D ^ 2) * M)))) *
         μ (ball x₀ r₀) := by
-  set a : ℝ≥0 := 2 * D ^ 3 * (1 + D ^ 2) * M with ha
-  have haR : (2 * D ^ 3 * (1 + D ^ 2) * M : ℝ) = a := by simp [ha]
-  rw [haR]
-  set N := ⌊s / a⌋₊
-  -- The set lies in the superlevel set at `N a ≤ s`, of measure at most `2⁻ᴺ μ(B)`.
-  have hN : μ {x ∈ ball x₀ r₀ | s < ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖} ≤
-      2⁻¹ ^ N * μ (ball x₀ r₀) := by
-    rcases le_or_gt s 0 with hs | hs
-    · have hN0 : N = 0 := Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg hs a.coe_nonneg)
-      rw [hN0, pow_zero, one_mul]
-      exact measure_mono (sep_subset _ _)
-    refine (hD.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow hf x₀ r₀ N).trans'
-      (measure_mono fun x hx ↦ ⟨hx.1, ?_⟩)
-    calc (N : ℝ≥0∞) * (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
-        ≤ N * a := by
-          rw [ha]
-          push_cast
-          gcongr
-      _ = ENNReal.ofReal (N * a) := by
-          rw [ENNReal.ofReal_mul N.cast_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
-      _ ≤ ENNReal.ofReal s := ENNReal.ofReal_le_ofReal
-          (mul_le_of_le_div₀ hs.le a.coe_nonneg (Nat.floor_le (div_nonneg hs.le a.coe_nonneg)))
-      _ < ENNReal.ofReal ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ :=
-          (ENNReal.ofReal_lt_ofReal_iff (hs.trans hx.2)).2 hx.2
-      _ = ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ₑ := ofReal_norm _
-  refine hN.trans (mul_le_mul_left ?_ _)
-  -- Since `s / a < N + 1`, `2⁻ᴺ ≤ 2 exp (-(log 2) s / a)`.
-  rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_pow (by norm_num)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc (2 : ℝ)⁻¹ ^ N = Real.exp (-(N * Real.log 2)) := by
-        rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos, inv_pow]
-    _ ≤ Real.exp (Real.log 2 + -(Real.log 2 * s / a)) := by
-        refine Real.exp_le_exp.2 ?_
-        have := mul_lt_mul_of_pos_left (Nat.lt_floor_add_one (s / a)) (Real.log_pos one_lt_two)
-        rw [mul_div_assoc]
-        linarith
-    _ = 2 * Real.exp (-(Real.log 2 * s / a)) := by rw [Real.exp_add, Real.exp_log two_pos]
+  have hcast : (2 * D ^ 3 * (1 + D ^ 2) * M : ℝ) = (2 * D ^ 3 * (1 + D ^ 2) * M : ℝ≥0) := by simp
+  rw [hcast]
+  refine measure_lt_norm_sub_setAverage_ball_le_of_mul_bmoSeminorm_le hD hf ?_ x₀ r₀ s
+  push_cast
+  gcongr
 
 /-- **Exponential integrability of functions of bounded mean oscillation on doubling spaces.** Let
 `μ` be a doubling measure with constant `D` on a pseudometric Borel space, and let `f` be almost
@@ -107,44 +93,13 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two (hD : IsDoubling μ 
     (hσ : 6 * D ^ 3 * (1 + D ^ 2) * σ * M ≤ Real.log 2) (x₀ : X) (r₀ : ℝ) :
     ⨍⁻ x in ball x₀ r₀, ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖)) ∂μ ≤
       2 := by
-  set B := ball x₀ r₀
-  rcases eq_or_ne (μ B) 0 with h0 | h0
-  · simp [Measure.restrict_eq_zero.2 h0]
-  rcases eq_or_ne (μ B) ∞ with htop | htop
-  · simp [setLAverage_eq, htop]
-  rw [setLAverage_eq, ENNReal.div_le_iff h0 htop]
-  rcases le_or_gt σ 0 with hσ0 | hσ0
-  · -- For `σ ≤ 0` the integrand is at most `1`.
-    calc _ ≤ ∫⁻ _ in B, 1 ∂μ := lintegral_mono fun x ↦ ENNReal.ofReal_le_one.2
-            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hσ0 (norm_nonneg _)))
-      _ = μ B := setLIntegral_one B
-      _ ≤ 2 * μ B := le_mul_of_one_le_left' one_le_two
-  have hD0 : 0 < D := one_pos.trans_le <| not_lt.1 fun h ↦
-    (hD.measure_ball_eq_zero_or_top_of_lt_one h x₀ r₀).elim h0 htop
-  -- Replace `M` by the largest admissible bound `M'`, for which the tails decay at the rate `3 σ`.
-  set K : ℝ := 6 * D ^ 3 * (1 + D ^ 2)
-  set M' : ℝ := Real.log 2 / (K * σ)
-  have hM' : 0 < M' := div_pos (Real.log_pos one_lt_two) (by positivity)
-  have hMM' : bmoSeminorm f μ ≤ M'.toNNReal := by
-    refine hM.trans (ENNReal.coe_le_coe.2 ((Real.le_toNNReal_iff_coe_le hM'.le).2 ?_))
-    rw [le_div_iff₀ (by positivity)]
-    linarith
-  have hrate (s : ℝ) : Real.log 2 * s / (2 * D ^ 3 * (1 + D ^ 2) * M') = 3 * σ * s := by
-    have := (Real.log_pos one_lt_two).ne'
-    simp only [M', K]
-    field_simp
-    ring
-  have hexp := Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le (ν := μ.restrict B)
-    (g := fun x ↦ ‖f x - ⨍ y in B, f y ∂μ‖) (ae_of_all _ fun _ ↦ norm_nonneg _)
+  refine setLAverage_exp_mul_le_two_of_forall_measure_lt_le (A := 2 * D ^ 3 * (1 + D ^ 2) * M)
+    (g := fun x ↦ ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖)
+    (ae_of_all _ fun _ ↦ norm_nonneg _)
     (hf.restrict.sub aestronglyMeasurable_const).norm.aemeasurable
-    (a := 2 * μ B) (c := 3 * σ) (σ := σ) (by linarith) fun s _ ↦ by
-      rw [Measure.restrict_apply' measurableSet_ball, inter_comm]
-      refine (hD.measure_lt_norm_sub_setAverage_ball_le hf hMM' x₀ r₀ s).trans_eq ?_
-      rw [Real.coe_toNNReal _ hM'.le, hrate, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-      ring
-  refine hexp.trans_eq ?_
-  rw [Measure.restrict_apply_univ, show σ / (3 * σ - σ) = 2⁻¹ by field_simp; ring,
-    ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat, mul_right_comm,
-    ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul, two_mul]
+    (hσ.trans_eq' (by ring)) fun a ha hMa s _ ↦ ?_
+  lift a to ℝ≥0 using ha.le
+  refine measure_lt_norm_sub_setAverage_ball_le_of_mul_bmoSeminorm_le hD hf ?_ x₀ r₀ s
+  exact (mul_le_mul_right hM _).trans (by exact_mod_cast hMa)
 
 end TauCeti.IsDoubling
