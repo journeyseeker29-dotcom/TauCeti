@@ -18,21 +18,16 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 /-!
 # The Coifman–Lions–Meyer–Semmes div–curl lemma
 
-In dimension `n ≥ 2`, the product `⟪V, ∇ π⟫` of a solenoidal field `V ∈ Lᵖ` and the gradient in `L^q`
-of a `C¹` function `π`, for conjugate `p, q ≠ ∞`, has an integrable smooth maximal function.
+Ball-integral bounds, obtained by integrating by parts against a solenoidal vector field on an
+open set (`TauCeti.IsSolenoidalOn.integral_mul_inner_gradient_eq_neg`), underlying the
+Coifman–Lions–Meyer–Semmes (1993) div–curl lemma (J. Math. Pures Appl. (9) 72 (1993), 247–286),
+and the lemma itself for `C¹` potentials, in terms of the smooth maximal function.
 
 ## Main results
 
-* `TauCeti.IsSolenoidalOn.enorm_integral_comp_inv_smul_sub_mul_inner_gradient_le`: a bound for ball
-  integrals, obtained by integrating by parts against `V`.
 * `TauCeti.IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le`: the pointwise bound by
-  Hardy–Littlewood maximal functions of powers of `‖V‖` and `‖∇ π‖`.
+  Hardy–Littlewood maximal functions.
 * `TauCeti.exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le`: the div–curl lemma.
-
-## References
-
-* R. Coifman, P.-L. Lions, Y. Meyer and S. Semmes, *Compensated compactness and Hardy spaces*,
-  J. Math. Pures Appl. (9) 72 (1993), 247–286.
 -/
 
 public section
@@ -115,9 +110,9 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
         (μ (ball x t) ^ α⁻¹ * μ (ball x t) ^ β⁻¹) =
       ENNReal.ofReal (M * (K * μ.real (ball (0 : E) 1))) := by
   have hr : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
-  set r := μ.real (ball (0 : E) 1) with hr_def
+  set r := μ.real (ball (0 : E) 1)
   have hball : μ (ball x t) = ENNReal.ofReal (t ^ finrank ℝ E * r) := by
-    rw [Measure.addHaar_ball_of_pos μ x ht, ENNReal.ofReal_mul (by positivity), hr_def,
+    rw [Measure.addHaar_ball_of_pos μ x ht, ENNReal.ofReal_mul (by positivity),
       ofReal_measureReal measure_ball_lt_top.ne]
   have hpow : (t ^ finrank ℝ E * r) ^ (1 + (finrank ℝ E : ℝ)⁻¹) =
       t ^ finrank ℝ E * r * (t * r ^ (finrank ℝ E : ℝ)⁻¹) := by
@@ -168,7 +163,8 @@ theorem IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le [μ.IsAddHaarMeas
         (setLIntegral_rpow_rpow_inv_ball_le_measure_mul_maximalFunction (zero_le_one.trans hβ)
           measure_ball_lt_top.ne) _)))) _).trans_eq ?_
   rw [← ofReal_mul_ofReal_mul_measure_ball_rpow (inv_nonneg.2 hconj.nonneg)
-    (inv_nonneg.2 (zero_le_one.trans hβ)) (mul_nonneg (by positivity) hconj.symm.nonneg) hexp M x ht]
+    (inv_nonneg.2 (zero_le_one.trans hβ)) (mul_nonneg (by positivity) hconj.symm.nonneg) hexp M x
+    ht]
   ring
 
 /-- For `n ≥ 2` and real conjugate exponents `p` and `q` there are `1 < α < p` and `1 ≤ β < q` with
@@ -180,8 +176,7 @@ private theorem exists_inv_add_inv_eq_one_add_inv {n : ℕ} (hn : 2 ≤ n) {p q 
   have hn1 : (n : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
   obtain ⟨a, ha, ha'⟩ := exists_between (show max p⁻¹ (n : ℝ)⁻¹ < min 1 (p⁻¹ + (n : ℝ)⁻¹) by
     simp [hn0, hn1, h.pos, inv_lt_one_of_one_lt₀ h.lt])
-  rw [max_lt_iff] at ha
-  rw [lt_min_iff] at ha'
+  simp only [max_lt_iff, lt_min_iff] at ha ha'
   have hpq := h.inv_add_inv_eq_one
   exact ⟨a⁻¹, (1 + (n : ℝ)⁻¹ - a)⁻¹, (one_lt_inv₀ (hn0.trans ha.2)).2 ha'.1,
     inv_lt_of_inv_lt₀ h.pos ha.1, (one_le_inv₀ (by linarith)).2 (by linarith),
@@ -204,10 +199,9 @@ theorem exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le (μ : Me
   set K : ℝ := 2 ^ (finrank ℝ E + 5) * α.conjExponent * μ.real (ball (0 : E) 1)
   set Cα := maximalFunctionConst (finrank ℝ E) (p.toReal / α) ^ (1 / p.toReal)
   set Cβ := maximalFunctionConst (finrank ℝ E) (q.toReal / β) ^ (1 / q.toReal)
-  have hC : ENNReal.ofReal K * (Cα * Cβ) ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.mul_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg (by positivity) (maximalFunctionConst_ne_top _ _))
-      (ENNReal.rpow_ne_top_of_nonneg (by positivity) (maximalFunctionConst_ne_top _ _)))
+  have hC : ENNReal.ofReal K * (Cα * Cβ) ≠ ∞ := by
+    finiteness [maximalFunctionConst_ne_top (finrank ℝ E) (p.toReal / α),
+      maximalFunctionConst_ne_top (finrank ℝ E) (q.toReal / β)]
   refine ⟨(ENNReal.ofReal K * (Cα * Cβ)).toNNReal, fun V π φ M hV hπ hφ hsupp hM ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hC]
   have hVm : AEStronglyMeasurable V μ := (locallyIntegrableOn_univ.1
