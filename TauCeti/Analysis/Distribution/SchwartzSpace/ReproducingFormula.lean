@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.RadialWavelet
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # A discrete reproducing formula with compactly supported factors
@@ -129,11 +130,12 @@ theorem exists_convolution_dilate_two_mul_sub_eq [CompleteSpace F] {r : ℝ} (hr
     have h2 : 𝓕 φ₂ (c⁻¹ • ξ) = 𝓕 φ ((2 * c)⁻¹ • ξ) := by
       rw [hφ₂, fourier_abs_smul_dilate_apply, smul_smul, mul_inv]
     simp only [FourierTransform.fourierCLE_apply, FourierTransform.fourier_sub,
-      FourierTransform.fourier_add, FourierTransform.fourier_smul, fourier_convolution, sub_apply,
-      add_apply, smul_apply, pairing_apply_apply, lsmul_apply, fourier_abs_smul_dilate_apply, h2,
-      smul_smul, ← sub_smul]
+      fourier_convolution, sub_apply, pairing_apply_apply, lsmul_apply,
+      fourier_abs_smul_dilate_apply, h2]
+    simp only [FourierTransform.fourier_add, FourierTransform.fourier_smul, fourier_convolution,
+      add_apply, smul_apply, pairing_apply_apply, lsmul_apply, h2, smul_eq_mul, smul_smul,
+      ← sub_smul]
     congr 1
-    simp only [smul_eq_mul]
     ring
 
 end SchwartzMap
