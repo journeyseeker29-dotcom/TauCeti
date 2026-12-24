@@ -59,7 +59,7 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
       _ = μ (ball p.1 p.2) := by rw [← mul_assoc, ENNReal.mul_div_cancel (by norm_num) (by norm_num), one_mul]
   have hadd : μ (ball p.1 p.2) = μ (ball p.1 p.2 ∩ O) + μ (ball p.1 p.2 \ O) := by
     rw [← measure_union disjoint_sdiff_inter.symm (measurableSet_ball.diff hO), inter_union_sdiff]
-  refine (ENNReal.add_le_add_iff_left (hfin _ _)).1 ?_
+  refine (ENNReal.add_le_add_iff_left (hfin p.1 p.2)).1 ?_
   calc μ (ball p.1 p.2) + μ (ball p.1 p.2) = 2 * μ (ball p.1 p.2) := (two_mul _).symm
     _ = 2 * μ (ball p.1 p.2 ∩ O) + 2 * μ (ball p.1 p.2 \ O) := by rw [hadd, mul_add]
     _ ≤ μ (ball p.1 p.2) + 2 * μ (ball p.1 p.2 \ O) := by gcongr
@@ -90,13 +90,13 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
         (measurableSet_lt measurable_const (measurable_areaFunctional hF)) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ ≤
       ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) :=
-    (setLIntegral_mono measurable_const fun x hx => pow_le_pow_left (not_lt.1 hx.2) 2).trans <| by
+    (setLIntegral_mono measurable_const fun x hx => pow_le_pow_left (not_lt.1 (hx.2 : x \notin O (k + 1))) 2).trans <| by
       rw [setLIntegral_const]; gcongr; exact sdiff_subset
   calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ := h1
     _ ≤ 2 * (((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k)) := by gcongr
     _ = 8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by
-      rw [zpow_add_one₀ (by norm_num) (by norm_num), mul_pow]; ring
+      rw [zpow_add_one₀ (a := (2 : ℝ≥0∞)) (by norm_num) k, mul_pow]; ring
 
 /-- **A stopping-time layer of the duality pairing.** Under the hypotheses of
   `setLIntegral_enorm_sq_tent_diff_le`, if also `‖G ·‖ₑ` is a.e. measurable for `dμ dt / t`,
@@ -137,8 +137,9 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
-        ring
+        have hm : μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ) = μ (Ω k) := by
+          rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
+        linear_combination (8 ^ (1 / 2 : ℝ) * 2 ^ k * ↑D * νG.carlesonNorm μ ^ (1 / 2 : ℝ)) * hm
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
