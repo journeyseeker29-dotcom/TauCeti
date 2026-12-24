@@ -81,7 +81,7 @@ theorem wiredVoltage_mem_Icc (S : Finset V) (a x : V) :
     N.wiredVoltage S a x ∈ Set.Icc 0 (N.wiredResistance S a) := by
   classical
   by_cases ha : a ∈ S
-  · rw [wiredVoltage_def, dif_pos ha, wiredResistance_of_mem _ ha]
+  · rw [wiredVoltage_def, dite_eq_left ha, wiredResistance_of_mem _ ha]
     exact ⟨voltage_nonneg _ _ _ _, voltage_le_effResistance _ _ _ _⟩
   · simp [wiredVoltage_def, ha]
 
@@ -116,7 +116,7 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T) (hf : ∀ x ∈ S, (s
     rw [finsum_sub_distrib ((hf y hy).subset fun z hz => left_ne_zero_of_mul hz)
       ((hf y hy).subset fun z hz => left_ne_zero_of_mul hz),
       finsum_cond_mul_wiredVoltage_sub hS.preconnected a hy (hf y hy),
-      finsum_cond_mul_wiredVoltage_sub hT a y.2 (hf y hy), sub_self]
+      finsum_cond_mul_wiredVoltage_sub hT a y.property (hf y hy), sub_self]
   -- By the maximum principle it is at most one of its values outside `S`, which are nonpositive.
   obtain ⟨o, ho, -, hle⟩ := (N.wired T).exists_mem_le_of_harmonicAt (some ⟨x, hST hx⟩)
     ⟨none, by simp, hT _ _⟩ fun o _ => hharm o
