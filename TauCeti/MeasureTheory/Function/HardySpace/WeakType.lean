@@ -150,7 +150,7 @@ private theorem eLpNorm_one_le_of_representation
   have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.const_mul (c n)
   have hs : ∀ N, Integrable (∑ n ∈ Finset.range N, u n) μ :=
     fun N ↦ (integrable_finsetSum _ fun n _ ↦ hu n).congr (Eventually.of_forall fun _ ↦
-      Finset.sum_apply _ _ _).symm)
+      (Finset.sum_apply _ _ _).symm)
   have huint : ∀ n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≤ ‖c n‖ₑ := fun n ↦ by
     simp only [u, eNorm_mul]
     rw [lintegral_const_mul' _ _ eNorm_ne_top,
