@@ -49,6 +49,9 @@ theorem exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (
     have he (j : ℤ) (hj : j ∈ T) : m + ((j - m).toNat : ℤ) = j := by
       have : m ≤ j := hm (mem_coe.2 hj)
       omega
+    have hinj : Set.InjOn (fun j : ℤ ↦ (j - m).toNat) (T : Set ℤ) := fun j hj j' hj' hjj' ↦ by
+      rw [← he j (mem_coe.1 hj), ← he j' (mem_coe.1 hj')]
+      exact congrArg (fun i : ℕ ↦ m + (i : ℤ)) hjj'
     have hterm (i : ℕ) : f (m + i) =
         ((2 : ℝ) ^ m) ^ s * (((2 : ℝ) ^ i) ^ s * (1 + 2 ^ i * (2 ^ m * r)) ^ (-t)) := by
       have hi : (2 : ℝ) ^ (m + (i : ℤ)) = 2 ^ m * 2 ^ i := by
@@ -62,9 +65,7 @@ theorem exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (
     calc ∑ j ∈ T, f j = ∑ j ∈ T, f (m + ((j - m).toNat : ℤ)) :=
           sum_congr rfl fun j hj ↦ by rw [he j hj]
       _ = ∑ i ∈ T.image (fun j ↦ (j - m).toNat), f (m + (i : ℤ)) := by
-          refine (sum_image fun j hj j' hj' hjj' ↦ ?_).symm
-          rw [← he j (mem_coe.1 hj), ← he j' (mem_coe.1 hj')]
-          exact congrArg (fun i : ℕ ↦ m + (i : ℤ)) hjj'
+          rw [sum_image hinj]
       _ = ((2 : ℝ) ^ m) ^ s * ∑ i ∈ T.image (fun j ↦ (j - m).toNat),
             ((2 : ℝ) ^ i) ^ s * (1 + 2 ^ i * (2 ^ m * r)) ^ (-t) := by
           rw [mul_sum]
