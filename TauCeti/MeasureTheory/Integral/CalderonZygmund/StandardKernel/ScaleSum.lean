@@ -96,7 +96,7 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n δ t : ℝ} (hn : 0 < n) (hδ 
       have hd : ‖(∑' j, (f j - g j)) - ((∑' j, f j) - ∑' j, g j)‖ = 0 := by
         rw [← dist_eq_norm, dist_comm]
         have hc₁ := (hf.sub hg).hasSum
-        have hc₂ := hf.hasSum.sub hg.hasSum
+        have hc₂ : HasSum (f - g) ((∑' j, f j) - ∑' j, g j) := hf.hasSum.sub hg.hasSum
         unfold HasSum at hc₁ hc₂
         exact tendsto_nhds_unique_dist hc₁ hc₂
       have h := abs_norm_sub_norm_le (∑' j, (f j - g j)) ((∑' j, f j) - ∑' j, g j)
