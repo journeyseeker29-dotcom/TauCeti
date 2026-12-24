@@ -28,7 +28,7 @@ hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7`, a point of `centers (k + n)` with
   `dist w (T.ancestor k n w) ≤ ∑ i < n, δ ^ (k + i)`, for every scale.
 * `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_le`,
   `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_lt`: the geometric bounds
-  `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k` for `0 < δ < 1` and
+  `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k` for `δ ≠ 1` and
   `dist w (T.ancestor k n w) < δ ^ k / (1 - δ)` for `0 < δ < 1`.
 * `TauCeti.DyadicSystem.Construction.NetTree.ancestor_eq_of_dist_lt`: for `0 < δ ≤ 1 / 7`, a point
   of `centers (k + n)` within `(1 / 3) * δ ^ k` of `z ∈ centers k` has ancestor `z`.
@@ -50,6 +50,14 @@ namespace TauCeti.DyadicSystem.Construction
 namespace NetTree
 
 variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
+
+/-- A scale `δ` that carries a net tree on a space with a point `x` is positive: some net point
+lies at distance less than `δ ^ (1 : ℤ) = δ` from `x`. -/
+theorem delta_pos (T : NetTree X δ) (x : X) : 0 < δ := by
+  obtain ⟨z, -, hz⟩ := T.exists_mem_dist_lt 1 x
+  rw [zpow_one] at hz
+  exact dist_nonneg.trans_lt hz
+
 
 /-- `n`-step ancestor from level `k + n` to level `k`. -/
 noncomputable def ancestor (T : NetTree X δ) (k : ℤ) : ℕ → X → X
@@ -109,18 +117,19 @@ theorem dist_ancestor_le_sum (T : NetTree X δ) (k : ℤ) :
       _ = ∑ i ∈ Finset.range (n + 1), δ ^ (k + (i : ℤ)) := by
           rw [Finset.sum_range_succ]; ring
 
-/-- Geometric distance bound along ancestor chains, for `0 < δ < 1`:
+/-- Geometric distance bound along ancestor chains, for `δ ≠ 1`:
 `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k`. -/
-theorem dist_ancestor_le (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) (k : ℤ) (n : ℕ) (w : X) :
+theorem dist_ancestor_le (T : NetTree X δ) (hδ₁ : δ ≠ 1) (k : ℤ) (n : ℕ) (w : X) :
     dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  rw [← geom_sum_zpow_add_eq hδ₀.ne' hδ₁.ne]
+  rw [← geom_sum_zpow_add_eq (delta_pos T w).ne' hδ₁]
   exact dist_ancestor_le_sum T k n w
 
 /-- For `0 < δ < 1`, the ancestor `T.ancestor k n w` lies at distance less than `δ ^ k / (1 - δ)`
 from `w`, uniformly in `n`. -/
-theorem dist_ancestor_lt (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) (k : ℤ) (n : ℕ) (w : X) :
+theorem dist_ancestor_lt (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (n : ℕ) (w : X) :
     dist w (T.ancestor k n w) < δ ^ k / (1 - δ) := by
-  have hle := dist_ancestor_le T hδ₀ hδ₁ k n w
+  have hδ₀ : 0 < δ := delta_pos T w
+  have hle := dist_ancestor_le T hδ₁.ne k n w
   have hpos : 0 < δ ^ n * δ ^ k := mul_pos (pow_pos hδ₀ n) (zpow_pos hδ₀ k)
   have hden : 0 < 1 - δ := by linarith
   rw [div_mul_eq_mul_div, le_div_iff₀ hden] at hle
@@ -129,17 +138,18 @@ theorem dist_ancestor_lt (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) 
 
 /-- For `0 < δ ≤ 1 / 7`, points in `centers (k + n)` within `(1 / 3) * δ ^ k` of
 `z ∈ centers k` have ancestor `z`. -/
-theorem ancestor_eq_of_dist_lt (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₇ : δ ≤ 1 / 7)
+theorem ancestor_eq_of_dist_lt (T : NetTree X δ) (hδ₇ : δ ≤ 1 / 7)
     {k : ℤ} {n : ℕ} {w z : X}
     (hw : w ∈ centers T (k + n)) (hz : z ∈ centers T k)
     (hdist : dist w z < (1 / 3) * δ ^ k) :
     ancestor T k n w = z := by
+  have hδ₀ : 0 < δ := delta_pos T w
   have hδ₁ : δ < 1 := by linarith
   rcases n with _ | m
   · simp only [Nat.cast_zero, add_zero, ancestor_zero] at hw ⊢
     by_contra hne
     linarith [T.pairwise_le_dist k hw hz hne, zpow_pos hδ₀ k]
-  have hwu := dist_ancestor_lt T hδ₀ hδ₁ (k + 1) m w
+  have hwu := dist_ancestor_lt T hδ₁ (k + 1) m w
   have hzpow : 0 < δ ^ k := zpow_pos hδ₀ k
   have hstep : δ ^ (k + 1) = δ ^ k * δ := zpow_add_one₀ hδ₀.ne' k
   have hden : 0 < 1 - δ := by linarith
