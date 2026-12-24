@@ -73,7 +73,7 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
   -- Over large cubes they tend to `0`, since nonempty tail events have infinite measure.
   have hleft : Tendsto (fun j ↦ eLpNorm (A j - 0) 2 volume) atBot (𝓝 0) := by
     have h := hmart.tendsto_eLpNorm_restrict_atBot_zero (S := univ) (fun s hs ↦ ?_)
-      one_lt_two ENNReal.ofNat_ne_top (hL 0)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top (hL 0)
     · simpa only [Measure.restrict_univ, sub_zero] using h
     · rw [Measure.restrict_univ]
       rcases s.eq_empty_or_nonempty with rfl | hne
