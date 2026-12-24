@@ -112,7 +112,7 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
     (convex_convexHull ℝ _) ⟨_, (P ⟨_, hfK hne.some_mem⟩).property⟩
     ⟨P ∘ F, hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)⟩
   replace hw : P (F w) = w := by simpa only [ContinuousMap.coe_mk, comp_apply] using hw.eq
-  have hF : f (L w) = F w := (MapsTo.val_restrict_apply _ w).symm
+  have hF : f (L w) = F w := (MapsTo.val_restrict_apply (hfK.comp hL) w).symm
   exact ⟨_, hL w.prop, by simpa only [h, hw, hF] using (ρ.finsum_smul_mem_convex (mem_univ (F w))
     (g := fun i y ↦ (y : E) - i) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV)⟩
 
