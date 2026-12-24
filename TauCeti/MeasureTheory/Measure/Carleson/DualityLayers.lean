@@ -143,7 +143,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
         have hm : (μ (Ω k) ^ (1 / 2 : ℝ)) ^ 2 = μ (Ω k) := by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
-        ring
+        ring_nf
         rw [hm]
         ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
