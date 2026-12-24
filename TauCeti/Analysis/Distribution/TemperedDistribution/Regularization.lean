@@ -528,6 +528,7 @@ theorem integral_smul_eq_apply_convolution [CompleteSpace X] (u : 𝓢(E, ℂ) �
   by_cases hx : φ x = 0
   · simp [hx]
   · simp only [ha x hx, toPointwiseConvergenceCLM_apply]
+    rfl
 
 end TemperedDistribution
 
