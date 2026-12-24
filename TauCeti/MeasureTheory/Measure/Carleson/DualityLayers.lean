@@ -136,6 +136,8 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     _ ≤ (8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k)) ^ (1 / 2 : ℝ) *
           ((D : ℝ≥0∞) ^ 2 * νG.carlesonNorm μ * μ (Ω k)) ^ (1 / 2 : ℝ) := by
         gcongr
+        · exact setLIntegral_enorm_sq_tent_diff_le hD hF k
+        · exact hG_R
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
@@ -143,7 +145,6 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
           rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
         calc _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
               ((2 : ℝ≥0∞) ^ k * (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ))) := by ring
-          _ = _ := by rw [hm]; ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
