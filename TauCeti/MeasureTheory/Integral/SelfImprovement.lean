@@ -13,23 +13,22 @@ import TauCeti.MeasureTheory.Integral.LayerCake.Threshold
 /-!
 # Higher integrability from a level-set estimate
 
-Let `m r` be an increasing family of measures on a radius interval `[r₀, r₁]`, such as the
-restrictions of one measure to concentric balls, and let `w ≥ 0`. Suppose that for `r < s` the
-integral of `w` over `{w > t}` with respect to `m r` is at most `A t (m s) {w > c t}`, for every
-height `t` above a threshold that grows like a power of `(s - r)⁻¹`. Then `w` has slightly more
-than one power: for some `ε > 0` depending only on `A`, `c` and the power, `∫ w ^ (1 + ε) d(m r₀)`
-is bounded by `∫ w d(m r₁)` times the `ε`-th power of the threshold at `r₀ < r₁`
-(`TauCeti.exists_lintegral_rpow_le_of_forall_level_set`).
+Consider measures `m r`, such as the restrictions of one measure to concentric balls. If for `r < s`
+the integral of `w ≥ 0` over `{w > t}` with respect to `m r` is controlled by `t (m s) {w > c t}`,
+for all `t` above a suitable threshold, then `w` has slightly more than one integrable power: see
+`TauCeti.exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt` for the precise statement.
 
-This is the self-improvement step in the proofs of Gehring's lemma and of the reverse Hölder
-inequality for Muckenhoupt weights. For small `ε`, integrating the estimate over the heights bounds
-a truncation of `∫ w ^ (1 + ε) d(m r)` by half of the same quantity at `s` plus a multiple of a
-power of `(s - r)⁻¹`, and the absorption lemma applies.
+This is the self-improvement step in Gehring's lemma and in the reverse Hölder inequality for
+Muckenhoupt weights. The argument is the scheme of Gehring and of Giaquinta–Modica.
 
 ## References
 
 * F. W. Gehring, *The `Lᵖ`-integrability of the partial derivatives of a quasiconformal mapping*,
-  Acta Math. **130** (1973), 265–277.
+  Acta Math. **130** (1973), 265–277, Lemma 3.
+* M. Giaquinta, G. Modica, *Regularity results for some classes of higher order nonlinear elliptic
+  systems*, J. Reine Angew. Math. **311/312** (1979), 145–169.
+* M. Giaquinta, L. Martinazzi, *An Introduction to the Regularity Theory for Elliptic Systems,
+  Harmonic Maps and Minimal Graphs*, 2nd ed., Section 6.4, Theorem 6.38.
 * R. R. Coifman, C. Fefferman, *Weighted norm inequalities for maximal functions and singular
   integrals*, Studia Math. **51** (1974), 241–250.
 -/
@@ -41,11 +40,10 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-universe u
-
-/-- The integrated level-set estimate, truncated at `k`: if `∫_{w > t} w dq ≤ A t p {w > c t}` for
-every finite `t > 0` with `t ≥ t₀`, and `c ≤ 1`, then `∫ w min(w, k) ^ ε dq` is at most
-`t₀ ^ ε ∫ w dq` plus a multiple of `∫ w min(w, k) ^ ε dp` that is small when `ε` is. -/
+/-- The integrated level-set estimate, truncated at `k`. Let `w` be almost everywhere measurable for
+`p` and `q`, let `c ≤ 1` and `ε > 0`, and suppose that `∫_{w > t} w dq ≤ A t p {w > c t}` for every
+finite `t > 0` with `t ≥ t₀`. Then `∫ w min(w, k) ^ ε dq` is at most `t₀ ^ ε ∫ w dq` plus
+`A (ε / (1 + ε)) c⁻¹ ^ (1 + ε)` times `∫ w min(w, k) ^ ε dp`. -/
 private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q : Measure α}
     {w : α → ℝ≥0∞} (hp : AEMeasurable w p) (hq : AEMeasurable w q) {A c t₀ : ℝ≥0∞} (hc : c ≤ 1)
     {ε : ℝ} (hε : 0 < ε) (k : ℝ≥0)
@@ -75,7 +73,8 @@ private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q
   gcongr
   exact min_le_left _ _
 
-/-- A gain `ε > 0` for which the coefficient in `lintegral_mul_min_rpow_le` is at most `1 / 2`. -/
+/-- If `A < ∞` and `0 < c ≤ 1`, then for some `ε > 0` the coefficient in
+`lintegral_mul_min_rpow_le` is at most `1 / 2`. -/
 private theorem exists_gain {A c : ℝ≥0∞} (hA : A ≠ ∞) (hc0 : c ≠ 0) (hc : c ≤ 1) :
     ∃ ε : ℝ, 0 < ε ∧ A * ENNReal.ofReal (ε / (1 + ε)) * c⁻¹ ^ (1 + ε) ≤ 2⁻¹ := by
   have hK : A * c⁻¹ ^ (2 : ℝ) ≠ ∞ := ENNReal.mul_ne_top hA
@@ -101,9 +100,9 @@ everywhere measurable with `∫ w d(m r₁) < ∞`. Suppose that for `r₀ ≤ r
 `∫_{w > t} w d(m r) ≤ A t (m s) {w > c t}` for every finite `t > 0` with `t ≥ a (s - r) ^ (-γ)`.
 
 Then `∫ w ^ (1 + ε) d(m r₀) ≤ C (a (r₁ - r₀) ^ (-γ)) ^ ε ∫ w d(m r₁)`. -/
-theorem exists_lintegral_rpow_le_of_forall_level_set {A c : ℝ≥0∞} (hA : A ≠ ∞) (hc : c ≠ 0)
-    (γ : ℝ) :
-    ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ≥0, ∀ {α : Type u} [MeasurableSpace α] {m : ℝ → Measure α}
+theorem exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt {A c : ℝ≥0∞}
+    (hA : A ≠ ∞) (hc : c ≠ 0) (γ : ℝ) :
+    ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ≥0, ∀ {α : Type*} [MeasurableSpace α] {m : ℝ → Measure α}
       {w : α → ℝ≥0∞} {r₀ r₁ : ℝ} {a : ℝ≥0∞}, r₀ < r₁ → (∀ r ∈ Icc r₀ r₁, m r ≤ m r₁) →
       AEMeasurable w (m r₁) → ∫⁻ x, w x ∂m r₁ ≠ ∞ →
       (∀ r s, r₀ ≤ r → r < s → s ≤ r₁ → ∀ t : ℝ≥0, 0 < t →
@@ -113,7 +112,8 @@ theorem exists_lintegral_rpow_le_of_forall_level_set {A c : ℝ≥0∞} (hA : A 
         C * (a * ENNReal.ofReal ((r₁ - r₀) ^ (-γ))) ^ ε * ∫⁻ x, w x ∂m r₁ := by
   -- Lowering `c` weakens the level-set estimate, so it may be assumed to be at most `1`.
   obtain ⟨ε, hε, hgain⟩ := exists_gain hA (c := min c 1) (by simpa using hc) (min_le_right _ _)
-  obtain ⟨C, hC⟩ := exists_le_mul_ofReal_rpow_add_of_le_mul_add ENNReal.one_half_lt_one (γ * ε)
+  obtain ⟨C, -, hC⟩ :=
+    exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add ENNReal.one_half_lt_one (γ * ε)
   refine ⟨ε, hε, C, fun {α _ m w r₀ r₁ a} hr hm hw hI h ↦ ?_⟩
   set I := ∫⁻ x, w x ∂m r₁
   have hpow : ∀ d : ℝ, 0 < d → (a * ENNReal.ofReal (d ^ (-γ))) ^ ε * I =
