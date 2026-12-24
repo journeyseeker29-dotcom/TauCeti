@@ -65,6 +65,7 @@ private theorem coeff_indicator_map_eq_sum_spin {ι : Type*} {m : ℕ} {f : (ι 
     {p : MvPolynomial ι ℝ} (hp : p ∈ restrictDegree ι ℝ 1) (hpf : ExactlyRepresents p f)
     (e : Fin m ↪ ι) : p.coeff (Finsupp.indicator (univ.map e) fun _ _ ↦ 1) = (-1) ^ m / 2 *
       ∑ z, (∏ i, spin z i) * (1 - boolSign (f (Function.extend e z fun _ ↦ false))) := by
+  classical
   rw [coeff_indicator_eq_sum_powerset_eval hp, mul_sum]
   -- The input `z` corresponds to the set of the variables `e i` with `z i = true`.
   refine (sum_nbij' (fun z ↦ ({i | z i = true} : Finset _).map e) (fun T i ↦ decide (e i ∈ T))
@@ -83,8 +84,7 @@ private theorem coeff_indicator_map_eq_sum_spin {ι : Type*} {m : ℕ} {f : (ι 
     rw [hz, hpf.eval_bit, ← bit_def f, bit_eq_one_sub_spin_div_two, spin_eq_boolSign f]
     ring
 
-/-- **The sensitivity theorem.** The degree of a Boolean function is at most the square of its
-sensitivity. -/
+/-- **The sensitivity theorem**: a Boolean function `f` has degree at most `sensitivity f ^ 2`. -/
 theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) :
     exactDegree f ≤ sensitivity f ^ 2 := by
   rcases eq_or_ne (exactDegree f) 0 with h0 | h0
