@@ -89,13 +89,22 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
     congr 1
     have h := TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
       (inv_pos.2 hc) (fun y ↦ φ y)
-    simpa only [inv_pow, inv_inv, smul_apply, coe_dilate,
-      abs_of_pos (pow_pos hc (finrank ℝ E))] using h
+    simp only [inv_pow, inv_inv] at h
+    rw [integral_smul] at h
+    simpa only [smul_apply, coe_dilate, abs_of_pos (pow_pos hc (finrank ℝ E))] using h
   · have hφ0 : φ = 0 := by
       ext y
       by_contra hy
       exact hR (lt_of_le_of_lt dist_nonneg (mem_ball.1 (hφ (subset_tsupport _ hy))))
-    simp [hφ0]
+    subst hφ0
+    have hz : (|c ^ finrank ℝ E| • (0 : 𝓢(E, ℂ)).dilate hc.ne') = 0 := by ext y; simp
+    rw [hz]
+    by_cases hF : CompleteSpace F
+    · have := convolution_apply (lsmul ℂ ℂ) (0 : 𝓢(E, ℂ)) f x
+      rw [show convolution (lsmul ℂ ℂ) (0 : 𝓢(E, ℂ)) f x = _ from this]
+      simp
+    · rw [convolution_eq_zero_of_not_completeSpace_target _ hF]
+      simp
 
 /-- If `‖f‖ ≤ M`, the convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are
 at most `(∫ ‖φ‖) * M`. -/
@@ -107,7 +116,8 @@ theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 
     rw [integral_const_mul, ← smul_eq_mul]
     have h' := TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
       (fun y ↦ φ y) (inv_ne_zero hc)
-    simpa only [inv_pow, inv_inv, norm_smul, Real.norm_eq_abs, abs_abs] using h'
+    simp only [inv_pow, inv_inv] at h'
+    simpa only [smul_eq_mul] using h'
   rw [convolution_lsmul_apply, MeasureTheory.convolution_def, ← h, ← integral_mul_const]
   refine norm_integral_le_of_norm_le
     ((|c ^ finrank ℝ E| • φ.dilate hc).integrable.norm.mul_const M) (.of_forall fun y ↦ ?_)
