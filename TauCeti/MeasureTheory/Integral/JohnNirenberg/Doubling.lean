@@ -252,7 +252,7 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
           hf.restrict (fun z hz ↦ hz.1.2) (havg y y.property)
       -- If `F` is not complete, then every average is zero by convention.
       refine measure_mono fun z hz ↦ ⟨hz.2, ?_⟩
-      simpa only [average_eq, integral_of_not_completeSpace hF, smul_zero] using
+      simpa only [average_of_not_completeSpace hF] using
         le_self_add.trans_lt hz.1.2
     have hE : E ≤ᵐ[μ] ⋃ y ∈ u, E ∩ ball y (ρ y) := by
       filter_upwards [hcov] with x hx hxE
