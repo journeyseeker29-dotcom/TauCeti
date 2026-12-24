@@ -6,20 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
-public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyAdditive
+public import TauCeti.NumberTheory.ArithmeticFunction.Additive
 
 /-!
 # The Erdős–Kátai–Máté theorem
 
-A real additive arithmetic function `f` whose increments `f (n + 1) - f n` are eventually at least
-`-ε` for every `ε > 0` is a constant multiple of the logarithm.
+A real function `f` on the positive integers that turns products into sums, and whose increments
+`f (n + 1) - f n` are eventually at least `-ε` for every `ε > 0`, is a multiple of the logarithm.
 
 ## Main results
 
-* `ArithmeticFunction.IsAdditive.exists_eq_smul_log`: the theorem for additive functions, whose
-  values add on coprime products.
-* `ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log`: the Erdős–Kátai–Máté theorem for
-  completely additive functions.
+* `ArithmeticFunction.IsAdditive.exists_eq_smul_log`: the theorem for additive arithmetic
+  functions, whose values add on coprime products.
+* `TauCeti.exists_eq_mul_log_of_logarithmic`: the theorem for a function `f : ℕ → ℝ` with
+  `f (m * n) = f m + f n` for all positive `m` and `n`.
 
 ## References
 
@@ -46,7 +46,8 @@ private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
     | succ a ih =>
       filter_upwards [ih _ (half_pos hε),
         (tendsto_add_atTop_nat a).eventually (hinc _ (half_pos hε))] with n h₁ h₂
-      linarith [add_assoc n a 1 ▸ h₂]
+      rw [← add_assoc]
+      linarith
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 <| (eventually_all_finset (Finset.range (M ^ 2))).2
     fun a _ ↦ hstep a _ (mul_pos hδ (Real.log_pos (Nat.one_lt_cast.2 hM)))
   obtain ⟨C, hC⟩ := ((Finset.range (n₀ + M ^ 2)).image f).exists_ge
@@ -65,7 +66,7 @@ private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
   rw [hf.map_mul_of_coprime hm, hfM, zero_add, ← hmn] at h₂
   have h₃ : Real.log M + Real.log m ≤ Real.log n := by
     rw [← Real.log_mul (by positivity) (by positivity)]
-    exact Real.log_le_log (by positivity) (by exact_mod_cast hmn ▸ Nat.le_add_right _ _)
+    exact Real.log_le_log (by positivity) (mod_cast (by omega : M * m ≤ n))
   linarith [mul_le_mul_of_nonneg_left h₃ hδ.le]
 
 /-- If `f` is additive, its increments are eventually at least `-ε` for every `ε > 0`, and
@@ -81,64 +82,64 @@ private theorem IsAdditive.apply_nonneg_of_apply_eq_zero (hf : IsAdditive f)
     ⟨-f N / 4 / Real.log N, div_pos (by linarith) hlog, div_mul_cancel₀ _ hlog.ne'⟩
   obtain ⟨C, hC⟩ := hf.exists_forall_le_add_mul_log hinc hM hfM hδ
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 (hinc (-f N / 4) (by linarith))
-  -- Along `n ↦ N * n - 1` the function `f n + δ * log n` drops by at least `-f N / 2`.
-  have key (j : ℕ) : ∃ n, n₀ ≤ n ∧ 0 < n ∧ N.Coprime n ∧ f n + δ * Real.log n ≤
-      f (N * n₀ + 1) + δ * Real.log (N * n₀ + 1 : ℕ) + j * (f N / 2) := by
-    induction j with
-    | zero => exact ⟨N * n₀ + 1, by nlinarith, by omega, by simp, by simp⟩
-    | succ j ih =>
-      obtain ⟨n, hn, hn0, hcop, h⟩ := ih
-      obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ N * n by nlinarith)
-      have h₁ := hn₀ m (by nlinarith)
-      rw [← hm, hf.map_mul_of_coprime hcop] at h₁
-      have hm0 : 0 < m := by nlinarith
-      have h₂ : Real.log m ≤ Real.log N + Real.log n := by
-        rw [← Real.log_mul (by positivity) (by positivity)]
-        exact Real.log_le_log (by positivity) (by exact_mod_cast Nat.le_of_succ_le hm.ge)
-      refine ⟨m, by nlinarith, hm0, Nat.Coprime.coprime_mul_right (k := n) (hm ▸ by simp), ?_⟩
-      push_cast at h ⊢
-      linarith [mul_le_mul_of_nonneg_left h₂ hδ.le]
-  obtain ⟨j, hj⟩ := exists_lt_nsmul (show 0 < -f N / 2 by linarith)
-    (f (N * n₀ + 1) + δ * Real.log (N * n₀ + 1 : ℕ) - C)
-  obtain ⟨n, -, -, -, h⟩ := key j
-  linarith [hC n, nsmul_eq_mul j (-f N / 2) ▸ hj]
-
-/-- If `f` is additive and its increments are eventually at least `-ε` for every `ε > 0`, then
-`f M / log M ≤ f N / log N` for all `M, N ≥ 2`. -/
-private theorem IsAdditive.div_log_le_div_log (hf : IsAdditive f)
-    (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M N : ℕ} (hM : 2 ≤ M) (hN : 2 ≤ N) :
-    f M / Real.log M ≤ f N / Real.log N := by
-  have hlog {K : ℕ} (hK : 2 ≤ K) : 0 < Real.log K := Real.log_pos (Nat.one_lt_cast.2 hK)
-  set c := f M / Real.log M
-  have hg : IsAdditive (f - c • log) :=
-    ⟨⟨fun hm hn hmn ↦ by simp [hf.map_mul hm hn hmn, Real.log_mul, hm, hn]; ring⟩,
-      by simp [hf.map_one]⟩
-  have hlim := Real.tendsto_log_nat_add_one_sub_log.const_mul c
-  rw [mul_zero] at hlim
-  have h := hg.apply_nonneg_of_apply_eq_zero (fun ε hε ↦ by
-    filter_upwards [hinc _ (half_pos hε), hlim.eventually_le_const (half_pos hε)] with n h₁ h₂
-    simp only [sub_apply, smul_apply, log_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
-    linarith) hM (by simp [c, (hlog hM).ne']) N
-  simpa [le_div_iff₀ (hlog hN)] using h
+  -- If `n` is coprime to `N`, then so is `N * n - 1`, where `f + δ * log` is less by `-f N / 2`.
+  let s : Set ℝ := (fun n : ℕ ↦ f n + δ * Real.log n) '' {n | n₀ < n ∧ N.Coprime n}
+  obtain ⟨_, ⟨n, ⟨hn, hcop⟩, rfl⟩, h⟩ := Real.lt_sInf_add_pos (s := s)
+    ⟨_, N * n₀ + 1, ⟨by nlinarith, by simp⟩, rfl⟩ (show 0 < -f N / 2 by linarith)
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ N * n by nlinarith)
+  have hnm : n₀ < m := by nlinarith
+  have hcop' : (N * n).Coprime m := by rw [hm]; simp
+  have h₁ := hn₀ m hnm.le
+  rw [← hm, hf.map_mul_of_coprime hcop] at h₁
+  have h₂ : Real.log m ≤ Real.log N + Real.log n := by
+    rw [← Real.log_mul (by positivity) (Nat.cast_ne_zero.2 (by omega))]
+    exact Real.log_le_log (Nat.cast_pos.2 (by omega)) (mod_cast (by omega : m ≤ N * n))
+  have h₃ : sInf s ≤ f m + δ * Real.log m := csInf_le
+    ⟨C, by rintro _ ⟨k, -, rfl⟩; exact hC k⟩ ⟨m, ⟨hnm, hcop'.coprime_mul_right⟩, rfl⟩
+  dsimp only at h
+  linarith [mul_le_mul_of_nonneg_left h₂ hδ.le]
 
 /-- An additive real arithmetic function `f` such that for every `ε > 0` the increments
 `f (n + 1) - f n` are eventually at least `-ε`, that is, `liminf (f (n + 1) - f n) ≥ 0` in the
 extended reals, is a constant multiple of the logarithm. -/
 theorem IsAdditive.exists_eq_smul_log (hf : IsAdditive f)
     (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) : ∃ c : ℝ, f = c • log := by
+  have hlog {K : ℕ} (hK : 2 ≤ K) : 0 < Real.log K := Real.log_pos (Nat.one_lt_cast.2 hK)
+  have key {M N : ℕ} (hM : 2 ≤ M) (hN : 2 ≤ N) : f M / Real.log M ≤ f N / Real.log N := by
+    set c := f M / Real.log M
+    have hg : IsAdditive (f - c • log) := IsAdditiveOnCoprime.isAdditive
+      ⟨fun hm hn hmn ↦ by simp [hf.map_mul hm hn hmn, Real.log_mul, hm, hn]; ring⟩
+    have hlim := Real.tendsto_log_nat_add_one_sub_log.const_mul c
+    rw [mul_zero] at hlim
+    have h := hg.apply_nonneg_of_apply_eq_zero (fun ε hε ↦ by
+      filter_upwards [hinc _ (half_pos hε), hlim.eventually_le_const (half_pos hε)] with n h₁ h₂
+      simp only [sub_apply, smul_apply, log_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
+      linarith) hM (by simp [c, (hlog hM).ne']) N
+    simpa [le_div_iff₀ (hlog hN)] using h
   refine ⟨f 2 / Real.log 2, ext fun n ↦ ?_⟩
   obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by omega
   · simp
   · simp [hf.map_one]
-  have h := (hf.div_log_le_div_log hinc hn le_rfl).antisymm (hf.div_log_le_div_log hinc le_rfl hn)
+  have h := (key hn le_rfl).antisymm (key le_rfl hn)
   rw [Nat.cast_ofNat] at h
-  simp [← h, (Real.log_pos (Nat.one_lt_cast.2 hn)).ne']
-
-/-- **Erdős–Kátai–Máté theorem.** A completely additive real arithmetic function `f` such that for
-every `ε > 0` the increments `f (n + 1) - f n` are eventually at least `-ε`, that is,
-`liminf (f (n + 1) - f n) ≥ 0` in the extended reals, is a constant multiple of the logarithm. -/
-theorem IsCompletelyAdditive.exists_eq_smul_log (hf : IsCompletelyAdditive f)
-    (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) : ∃ c : ℝ, f = c • log :=
-  hf.isAdditive.exists_eq_smul_log hinc
+  simp [← h, (hlog hn).ne']
 
 end ArithmeticFunction
+
+/-- **Erdős–Kátai–Máté theorem.** If `f : ℕ → ℝ` satisfies `f (m * n) = f m + f n` for all
+positive `m` and `n`, and for every `ε > 0` the increments `f (n + 1) - f n` are eventually at
+least `-ε`, then there is a real `c` with `f n = c * log n` for all positive `n`. -/
+theorem TauCeti.exists_eq_mul_log_of_logarithmic {f : ℕ → ℝ}
+    (hmul : ∀ m n, 0 < m → 0 < n → f (m * n) = f m + f n)
+    (hdiff : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) :
+    ∃ c : ℝ, ∀ n, 0 < n → f n = c * Real.log n := by
+  -- The arithmetic function that agrees with `f` away from `0`.
+  let g : ArithmeticFunction ℝ := ⟨Function.update f 0 0, by simp⟩
+  have hgf {n : ℕ} (hn : 0 < n) : g n = f n := Function.update_of_ne hn.ne' _ _
+  have hg : g.IsAdditive := ArithmeticFunction.IsAdditiveOnCoprime.isAdditive ⟨fun hm hn _ ↦ by
+    rw [← Nat.pos_iff_ne_zero] at hm hn
+    rw [hgf (Nat.mul_pos hm hn), hgf hm, hgf hn, hmul _ _ hm hn]⟩
+  obtain ⟨c, hc⟩ := hg.exists_eq_smul_log fun ε hε ↦ by
+    filter_upwards [hdiff ε hε, eventually_gt_atTop 0] with n h hn
+    rwa [hgf n.succ_pos, hgf hn]
+  exact ⟨c, fun n hn ↦ by simp [← hgf hn, hc]⟩
