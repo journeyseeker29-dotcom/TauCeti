@@ -59,21 +59,6 @@ private theorem dyadicDifference_eq_zero_of_isEmpty (hι : IsEmpty ι) (k : ℤ)
 /-- The packing bound, extended to all dyadic cubes contained in a given cube. Cubes of level
 `j > K` contained in a cube of level `K` exist only in dimension zero, where every difference
 vanishes. -/
-/-- If a dyadic cube of level `j` is contained in a dyadic cube of level `K < j`, then the
-dimension is zero. -/
-private theorem isEmpty_of_dyadicCube_subset_of_lt {j K : ℤ} (hjK : K < j) {m m' : ι → ℤ}
-    (h : dyadicCube j m ⊆ dyadicCube K m') : IsEmpty ι := by
-  by_contra hι
-  have hne : Nonempty ι := not_isEmpty_iff.1 hι
-  have hvol := measure_mono (μ := volume) h
-  rw [volume_dyadicCube, volume_dyadicCube] at hvol
-  have hlt : (2 : ℝ) ^ K < 2 ^ j := zpow_lt_zpow_right₀ one_lt_two hjK
-  have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
-  exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
-
-/-- The packing bound, extended to all dyadic cubes contained in a given cube. Cubes of level
-`j > K` contained in a cube of level `K` exist only in dimension zero, where every difference
-vanishes. -/
 private theorem tsum_subset_dyadicCube_setLIntegral_enorm_dyadicDifference_sq_le
     {b : (ι → ℝ) → ℂ} (hb : AEStronglyMeasurable b volume) {M : ℝ}
     (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M) (K : ℤ) (m₀ : ι → ℤ) :
@@ -82,14 +67,19 @@ private theorem tsum_subset_dyadicCube_setLIntegral_enorm_dyadicDifference_sq_le
       ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := by
   let F : ℤ × (ι → ℤ) → ℝ≥0∞ := fun q ↦
     ∫⁻ x in dyadicCube q.1 q.2, ‖dyadicDifference (q.1 - 1) b x‖ₑ ^ 2
-  -- Write both subtype sums as sums over all cubes, with the indicator of the index set.
-  have hsub : ∀ P : ℤ × (ι → ℤ) → Prop,
-      ∑' q : {q : ℤ × (ι → ℤ) // P q}, F q =
-        ∑' q, {q : ℤ × (ι → ℤ) | P q}.indicator F q := fun P ↦
-    ((Equiv.subtypeEquivRight fun _ ↦ Iff.rfl).tsum_eq
-      fun q : ↥{q : ℤ × (ι → ℤ) | P q} ↦ F q).symm.trans (tsum_subtype _ _)
+  -- Write both subtype sums as sums over all cubes, with the indicator of the index set. The
+  -- packing bound sums over `{q // P q}`, which is carried to `↥{q | P q}` by an equivalence.
+  have hset : ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}, F q.val =
+      ∑' q, {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}.indicator F q :=
+    tsum_subtype _ _
+  have hsub : ∑' q : {q : ℤ × (ι → ℤ) //
+        q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}, F q.val =
+      ∑' q, {q : ℤ × (ι → ℤ) |
+        q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}.indicator F q :=
+    ((Equiv.subtypeEquivRight fun _ ↦ Iff.rfl).tsum_eq fun q : {q : ℤ × (ι → ℤ) |
+      q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} ↦ F q.val).symm.trans (tsum_subtype _ _)
   refine le_trans (le_of_eq ?_) (carleson_lintegral_enorm_dyadicDifference_sq hb hb_norm K m₀)
-  rw [hsub, hsub]
+  rw [hset, hsub]
   refine tsum_congr fun q ↦ ?_
   by_cases hq : dyadicCube q.1 q.2 ⊆ dyadicCube K m₀
   · have hmem : q ∈ {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} := hq
@@ -100,7 +90,14 @@ private theorem tsum_subset_dyadicCube_setLIntegral_enorm_dyadicDifference_sq_le
     · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
           q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hle h.1),
         indicator_of_mem hmem]
-      have hι : IsEmpty ι := isEmpty_of_dyadicCube_subset_of_lt (not_le.1 hle) hq
+      have hι : IsEmpty ι := by
+        by_contra hι
+        have hne : Nonempty ι := not_isEmpty_iff.1 hι
+        have hvol := measure_mono (μ := volume) hq
+        rw [volume_dyadicCube, volume_dyadicCube] at hvol
+        have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two (not_le.1 hle)
+        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
+        exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
       have hdiff : dyadicDifference (q.1 - 1) b = 0 :=
         dyadicDifference_eq_zero_of_isEmpty hι (q.1 - 1) b
       simp [F, hdiff]

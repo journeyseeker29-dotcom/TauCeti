@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Convex.Integral
 
 /-!
 # Dyadic conditional expectations and martingale differences
@@ -33,6 +35,9 @@ orthogonality, Carleson packing, and adapted square function bounds.
 
 * `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
+* `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
+  if `δ ≤ (b y).re` almost everywhere on the level-`k` dyadic cube containing `x`, then
+  `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
 -/
 
 public section
@@ -224,5 +229,29 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
 
 end DyadicAverage
+
+section Accretive
+
+variable {b : (ι → ℝ) → ℂ} {δ : ℝ} {k : ℤ} {x : ι → ℝ}
+
+/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+everywhere on it, then `δ ≤ (E_k b x).re`. -/
+theorem le_re_dyadicExpectation_of_accretive
+    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
+    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
+    δ ≤ (dyadicExpectation k b x).re := by
+  rw [dyadicExpectation_def]
+  exact convex_halfSpace_re_ge.set_average_mem (isClosed_le continuous_const Complex.continuous_re)
+    (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _) hb_re hb
+
+/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+everywhere on it, then `δ ≤ ‖E_k b x‖`. -/
+theorem le_norm_dyadicExpectation_of_accretive
+    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
+    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
+    δ ≤ ‖dyadicExpectation k b x‖ :=
+  (le_re_dyadicExpectation_of_accretive hb hb_re).trans (Complex.re_le_norm _)
+
+end Accretive
 
 end TauCeti

@@ -10,90 +10,106 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
 /-!
 # Adapted dyadic averages and differences
 
-For `b, f : (ι → ℝ) → ℂ`, the **level-`k` adapted dyadic average** of `f` with respect to
+For `b, f : (ι → ℝ) → ℂ`, the **level-`k` adapted dyadic expectation** of `f` with respect to
 `b` is `E_k^b f = E_k(b f) / E_k b`, and the **level-`k` adapted dyadic difference** is
-`D_k^b f = E_k^b f - E_{k+1}^b f`.
+`D_k^b f = E_k^b f - E_{k+1}^b f`. They build the `b`-adapted dyadic square function
+`∑_k |D_k^b f|²` of the accretive `T(b)` theory: if `b` is locally integrable and `δ ≤ Re b`
+almost everywhere for some `δ > 0`, then `δ ≤ ‖E_k b x‖` (`le_norm_dyadicExpectation_of_accretive`),
+so `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`, and the splitting of `D_k^b f` reduces its estimates to
+those for the ordinary differences `D_k(b f)` and `D_k b`.
 
 ## Main results
 
-* `TauCeti.adaptedDyadicAverage`, `TauCeti.adaptedDyadicDifference`: the adapted averages and
-  differences.
-* `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
-  if `δ ≤ (b x).re` almost everywhere, then `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
-* `TauCeti.adaptedDyadicDifference_eq_sub`: the splitting
-  `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
+* `TauCeti.adaptedDyadicExpectation`, `TauCeti.adaptedDyadicDifference`: the adapted expectations
+  and differences.
+* `TauCeti.adaptedDyadicDifference_eq_sub`: whenever `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`, the
+  splitting `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
 
 ## References
 
 * A. McIntosh and Y. Meyer, *Algèbres d'opérateurs définis par des intégrales singulières*,
   C. R. Acad. Sci. Paris 301 (1985), 395–397.
+* G. David, J.-L. Journé and S. Semmes, *Opérateurs de Calderón–Zygmund, fonctions para-accrétives
+  et interpolation*, Rev. Mat. Iberoamericana 1 (1985), no. 4, 1–56.
 -/
 
 public section
 
 open MeasureTheory
-open scoped ENNReal
 
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The **level-`k` adapted dyadic average** of `f : (ι → ℝ) → ℂ` with respect to `b`:
-`E_k^b f = E_k(b f) / E_k b`. -/
-noncomputable def adaptedDyadicAverage (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ)
+/-- The **level-`k` adapted dyadic expectation** of `f : (ι → ℝ) → ℂ` with respect to `b`:
+`E_k^b f = E_k(b f) / E_k b` (with value `0` where `E_k b x = 0`; this cannot happen if `b` is
+integrable on the cube and `δ ≤ Re b` almost everywhere there for some `δ > 0`, see
+`le_norm_dyadicExpectation_of_accretive`). -/
+noncomputable def adaptedDyadicExpectation (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) : ℂ :=
   dyadicExpectation k (fun y ↦ b y * f y) x / dyadicExpectation k b x
+
+theorem adaptedDyadicExpectation_def (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
+    adaptedDyadicExpectation b k f x =
+      dyadicExpectation k (fun y ↦ b y * f y) x / dyadicExpectation k b x :=
+  (rfl)
 
 /-- The **level-`k` adapted dyadic difference** `D_k^b f = E_k^b f - E_{k+1}^b f`. -/
 noncomputable def adaptedDyadicDifference (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) : ℂ :=
-  adaptedDyadicAverage b k f x - adaptedDyadicAverage b (k + 1) f x
+  adaptedDyadicExpectation b k f x - adaptedDyadicExpectation b (k + 1) f x
+
+theorem adaptedDyadicDifference_def (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
+    adaptedDyadicDifference b k f x =
+      adaptedDyadicExpectation b k f x - adaptedDyadicExpectation b (k + 1) f x :=
+  (rfl)
 
 @[simp]
-theorem adaptedDyadicAverage_zero (b : (ι → ℝ) → ℂ) (k : ℤ) (x : ι → ℝ) :
-    adaptedDyadicAverage b k 0 x = 0 := by
-  simp [adaptedDyadicAverage]
+theorem adaptedDyadicExpectation_zero (b : (ι → ℝ) → ℂ) (k : ℤ) (x : ι → ℝ) :
+    adaptedDyadicExpectation b k 0 x = 0 := by
+  simp [adaptedDyadicExpectation_def]
 
 @[simp]
 theorem adaptedDyadicDifference_zero (b : (ι → ℝ) → ℂ) (k : ℤ) (x : ι → ℝ) :
     adaptedDyadicDifference b k 0 x = 0 := by
-  simp [adaptedDyadicDifference]
+  simp [adaptedDyadicDifference_def]
 
-/-- If `δ ≤ (b x).re` almost everywhere and `b` is locally integrable, then every dyadic average
-of `b` satisfies `δ ≤ (E_k b x).re`. -/
-theorem le_re_dyadicExpectation_of_accretive {b : (ι → ℝ) → ℂ}
-    (hb_loc : LocallyIntegrable b volume) {δ : ℝ} (hb_re : ∀ᵐ x, δ ≤ (b x).re) (k : ℤ)
-    (x : ι → ℝ) :
-    δ ≤ (dyadicExpectation k b x).re := by
-  let Q := dyadicCube k (dyadicIndex k x)
-  have hQ_pos : 0 < volume.real Q :=
-    ENNReal.toReal_pos (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _)
-  have hint : IntegrableOn b Q volume :=
-    (hb_loc.integrableOn_isCompact (isCompact_closedBall _ _)).mono_set
-      (dyadicCube_subset_closedBall _ _)
-  have hre : (dyadicExpectation k b x).re = ⨍ y in Q, (b y).re ∂volume := by
-    rw [dyadicExpectation_def, setAverage_eq, setAverage_eq, Complex.real_smul, Complex.mul_re,
-      Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, smul_eq_mul,
-      show (∫ y in Q, b y).re = ∫ y in Q, (b y).re from
-        (Complex.reCLM.integral_comp_comm hint).symm]
-  rw [hre, setAverage_eq, smul_eq_mul, Measure.real]
-  have hle : volume.real Q * δ ≤ ∫ y in Q, (b y).re := by
-    calc volume.real Q * δ = ∫ _ in Q, δ := by
-          rw [setIntegral_const, smul_eq_mul]
-      _ ≤ ∫ y in Q, (b y).re :=
-        setIntegral_mono_ae_restrict
-          (integrableOn_const (hs := volume_dyadicCube_ne_top _ _)) hint.re
-          (ae_restrict_of_ae hb_re)
-  calc δ = (volume.real Q)⁻¹ * (volume.real Q * δ) := by field_simp
-    _ ≤ (volume.real Q)⁻¹ * ∫ y in Q, (b y).re := by gcongr
+theorem adaptedDyadicExpectation_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (h : dyadicExpectation k b x ≠ 0) (c : ℂ) :
+    adaptedDyadicExpectation b k (fun _ ↦ c) x = c := by
+  have hmul : (fun y ↦ b y * c) = fun y ↦ c • b y := by
+    funext y
+    rw [mul_comm, smul_eq_mul]
+  rw [adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul, smul_eq_mul,
+    mul_div_cancel_right₀ c h]
 
-/-- If `δ ≤ (b x).re` almost everywhere and `b` is locally integrable, then
-`δ ≤ ‖E_k b x‖`. -/
-theorem le_norm_dyadicExpectation_of_accretive {b : (ι → ℝ) → ℂ}
-    (hb_loc : LocallyIntegrable b volume) {δ : ℝ} (hb_re : ∀ᵐ x, δ ≤ (b x).re) (k : ℤ)
+theorem adaptedDyadicDifference_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
+    (h1 : dyadicExpectation k b x ≠ 0) (h2 : dyadicExpectation (k + 1) b x ≠ 0) (c : ℂ) :
+    adaptedDyadicDifference b k (fun _ ↦ c) x = 0 := by
+  rw [adaptedDyadicDifference_def, adaptedDyadicExpectation_const h1,
+    adaptedDyadicExpectation_const h2, sub_self]
+
+theorem adaptedDyadicExpectation_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
-    δ ≤ ‖dyadicExpectation k b x‖ :=
-  (le_re_dyadicExpectation_of_accretive hb_loc hb_re k x).trans (Complex.re_le_norm _)
+    adaptedDyadicExpectation b k (c • f) x = c • adaptedDyadicExpectation b k f x := by
+  have hmul : (fun y ↦ b y * (c • f) y) = fun y ↦ c • (b y * f y) := by
+    funext y; simp only [Pi.smul_apply, smul_eq_mul]; ring
+  rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul,
+    smul_div_assoc]
+
+theorem adaptedDyadicExpectation_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
+    adaptedDyadicExpectation b k (-f) x = -adaptedDyadicExpectation b k f x := by
+  simpa only [neg_one_smul] using adaptedDyadicExpectation_smul b k (-1) f x
+
+theorem adaptedDyadicDifference_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
+    (x : ι → ℝ) :
+    adaptedDyadicDifference b k (c • f) x = c • adaptedDyadicDifference b k f x := by
+  rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def, adaptedDyadicExpectation_smul,
+    adaptedDyadicExpectation_smul, smul_sub]
+
+theorem adaptedDyadicDifference_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
+    adaptedDyadicDifference b k (-f) x = -adaptedDyadicDifference b k f x := by
+  simpa only [neg_one_smul] using adaptedDyadicDifference_smul b k (-1) f x
 
 /-- **Algebraic splitting of `D_k^b f`.** Whenever `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`,
 `D_k^b f x = D_k(b f) x / E_k b x - E_{k+1}(b f) x * D_k b x / (E_k b x * E_{k+1} b x)`. -/
@@ -104,7 +120,7 @@ theorem adaptedDyadicDifference_eq_sub {b : (ι → ℝ) → ℂ} {k : ℤ} {x :
       dyadicDifference k (fun y ↦ b y * f y) x / dyadicExpectation k b x -
         dyadicExpectation (k + 1) (fun y ↦ b y * f y) x * dyadicDifference k b x /
           (dyadicExpectation k b x * dyadicExpectation (k + 1) b x) := by
-  simp only [adaptedDyadicDifference, adaptedDyadicAverage, dyadicDifference_def]
+  simp only [adaptedDyadicDifference_def, adaptedDyadicExpectation_def, dyadicDifference_def]
   field_simp [h1, h2]
   ring
 
