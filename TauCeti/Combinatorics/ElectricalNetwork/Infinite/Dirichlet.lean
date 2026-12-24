@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
+import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Dirichlet's principle and exhaustion by wired networks
@@ -124,13 +125,13 @@ filter, and frequently have energy at most `E`, then `g` has energy at most `E`.
 theorem potentialEnergy_le_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → V → ℝ} {g : V → ℝ}
     (hfg : ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x))) {E : ℝ≥0∞}
     (hE : ∃ᶠ i in l, N.potentialEnergy (f i) ≤ E) : N.potentialEnergy g ≤ E := by
-  simp only [potentialEnergy_def, ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top,
-    ← tsum_prod] at hE ⊢
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun F => le_of_tendsto_of_frequently (tendsto_finsetSum F fun p _ =>
-    (ENNReal.continuous_ofReal.tendsto _).comp
-      ((((hfg p.1).sub (hfg p.2)).pow 2).const_mul (N.cond p.1 p.2))) ?_
-  exact hE.mono fun i hi => (sum_le_tsum F).trans hi
+  simp only [potentialEnergy_def, ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top] at hE ⊢
+  have hlsc : LowerSemicontinuous fun u : V → ℝ =>
+      ∑' x, ∑' y, ENNReal.ofReal (N.cond x y * (u x - u y) ^ 2) :=
+    lowerSemicontinuous_tsum fun x => lowerSemicontinuous_tsum fun y =>
+      (ENNReal.continuous_ofReal.comp (by fun_prop)).lowerSemicontinuous
+  exact (hlsc.isClosed_preimage (E * 2)).mem_of_frequently_of_tendsto (f := f) (x := g) hE
+    (tendsto_pi_nhds.2 hfg)
 
 /-- On a finite network the two notions of Dirichlet energy agree. -/
 theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
