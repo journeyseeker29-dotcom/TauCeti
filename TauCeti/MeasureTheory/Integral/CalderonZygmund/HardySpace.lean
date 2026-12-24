@@ -47,6 +47,7 @@ open scoped ENNReal NNReal
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+omit [PseudoMetricSpace X] in
 /-- If `f ∈ L²` has the size `‖f‖₂ ≤ μ(s)^{-1/2}` of a `(1, 2)`-atom on `s` and `μ t ≤ D² μ s`, then
 the integral of `‖T f‖` over `t` is at most `D ‖T‖`. -/
 private theorem setLIntegral_enorm_apply_le_of_eLpNorm_two_le (T : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ)
@@ -88,7 +89,8 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
     eLpNorm (T f) 1 μ ≤ D * ‖T‖ₑ + B := by
   rcases hf.mono_exponent one_le_two hq with @⟨x₀, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · rcases eq_or_ne f 0 with rfl | h0
-    · simp [eLpNorm_congr_ae (Lp.coeFn_zero F 2 μ)]
+    · rw [map_zero, eLpNorm_congr_ae (Lp.coeFn_zero F 2 μ), eLpNorm_zero]
+      exact zero_le
     -- On a ball of infinite measure the size bound of an atom reads `‖f‖₂ ≤ 0`.
     have htop : μ (ball x₀ r) ≠ ∞ := fun htop ↦ h0 <| eNorm_eq_zero.1 <| le_bot_iff.1 <| by
       rw [Lp.eNorm_def]
