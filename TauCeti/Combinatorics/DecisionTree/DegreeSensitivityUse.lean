@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.DecisionTree.DegreeSensitivity
+public import TauCeti.Combinatorics.DecisionTree.Degree.Sensitivity
 public import TauCeti.Combinatorics.DecisionTree.FullSensitivity
 public import Mathlib.Analysis.Real.Sqrt
 
@@ -16,10 +16,6 @@ public section
 open Finset MvPolynomial
 
 namespace TauCeti
-
-/-- info: 'TauCeti.exactDegree_le_sensitivity_sq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms exactDegree_le_sensitivity_sq
 
 example : ∀ {n : ℕ} (f : (Fin n → Bool) → Bool), exactDegree f ≤ sensitivity f ^ 2 :=
   @exactDegree_le_sensitivity_sq

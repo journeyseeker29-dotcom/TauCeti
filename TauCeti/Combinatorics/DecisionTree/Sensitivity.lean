@@ -367,8 +367,8 @@ theorem exists_sensitivityAt_eq_sensitivity : ∃ x, sensitivityAt f x = sensiti
 theorem sensitivityAt_const (b : Bool) : sensitivityAt (fun _ : Fin n → Bool => b) x = 0 := by
   simp [sensitivityAt_eq_card]
 
-/-- Fixing the variables outside the range of `e` to the values of `a` does not raise the
-sensitivity: at `z`, the function `fun y => f (Function.extend e y a)` of `m` variables has
+/-- Fixing the variables outside the range of an embedding `e` to the values of `a` does not raise
+the sensitivity: at `z`, the function `fun y => f (Function.extend e y a)` of `m` variables has
 sensitivity at most that of `f` at `Function.extend e z a`. -/
 theorem sensitivityAt_extend_le {m : ℕ} {e : Fin m ↪ Fin n} {a : Fin n → Bool} {z : Fin m → Bool} :
     sensitivityAt (fun y => f (Function.extend e y a)) z ≤
