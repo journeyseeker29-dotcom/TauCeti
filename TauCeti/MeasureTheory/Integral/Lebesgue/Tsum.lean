@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!
 # Lebesgue integrals of countable sums
