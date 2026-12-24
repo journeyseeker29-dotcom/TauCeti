@@ -48,18 +48,6 @@ private theorem lintegral_eq_tsum_dyadicCube (k : ℤ) (g : (ι → ℝ) → ℝ
     fun _ _ hne ↦ disjoint_dyadicCube.2 hne
   rw [← setLIntegral_univ, huniv, lintegral_iUnion (fun m ↦ measurableSet_dyadicCube k m) hdisj]
 
-/-- A dyadic cube contained in a cube of a strictly coarser level exists only in dimension zero. -/
-omit [Fintype ι] in
-private theorem isEmpty_of_dyadicCube_subset_of_lt {j K : ℤ} {m m₀ : ι → ℤ}
-    (hsub : dyadicCube j m ⊆ dyadicCube K m₀) (hKj : K < j) : IsEmpty ι := by
-  by_contra hι
-  have hne : Nonempty ι := not_isEmpty_iff.1 hι
-  have hvol := measure_mono (μ := volume) hsub
-  rw [volume_dyadicCube, volume_dyadicCube] at hvol
-  have hlt : (2 : ℝ) ^ K < 2 ^ j := zpow_lt_zpow_right₀ one_lt_two hKj
-  have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
-  exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
-
 /-- In dimension zero every dyadic difference vanishes. -/
 private theorem dyadicDifference_eq_zero_of_isEmpty (hι : IsEmpty ι) (k : ℤ)
     (b : (ι → ℝ) → ℂ) : dyadicDifference k b = 0 := by
@@ -95,10 +83,16 @@ private theorem sum_subset_dyadicCube_le_of_carleson {b : (ι → ℝ) → ℂ}
     · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
           q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hle h.1),
         indicator_of_mem hmem]
+      have hι : IsEmpty ι := by
+        by_contra hι
+        have hne : Nonempty ι := not_isEmpty_iff.1 hι
+        have hvol := measure_mono (μ := volume) hq
+        rw [volume_dyadicCube, volume_dyadicCube] at hvol
+        have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two (not_le.1 hle)
+        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
+        exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
       have hdiff : dyadicDifference (q.1 - 1) b = 0 :=
-        dyadicDifference_eq_zero_of_isEmpty
-          (isEmpty_of_dyadicCube_subset_of_lt hq (not_le.1 hle))
-          (q.1 - 1) b
+        dyadicDifference_eq_zero_of_isEmpty hι (q.1 - 1) b
       simp [hdiff]
   · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
         q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hq h.2),
@@ -157,9 +151,11 @@ theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
         a q * ‖⨍ x in dyadicCube q.1 q.2, b x * f x ∂volume‖ₑ ^ 2 := by
     calc _ ≤ ∑' k : ℤ, ∑' m : ι → ℤ,
             a (k + 1, m) * ‖⨍ x in dyadicCube (k + 1) m, b x * f x ∂volume‖ₑ ^ 2 :=
-          tsum_le_tsum fun k ↦ by
-            simpa only [a] using
-              lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le b f k
+          by
+            refine tsum_le_tsum fun k ↦
+              (lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le b f k).trans_eq
+                (tsum_congr fun m ↦ ?_)
+            rfl
       _ = ∑' j : ℤ, ∑' m : ι → ℤ,
             a (j, m) * ‖⨍ x in dyadicCube j m, b x * f x ∂volume‖ₑ ^ 2 :=
           (Equiv.addRight (1 : ℤ)).tsum_eq fun j ↦
