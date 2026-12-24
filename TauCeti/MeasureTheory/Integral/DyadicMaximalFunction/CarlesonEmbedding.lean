@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Carleson
 # The dyadic Carleson embedding theorem
 
 Let `a_Q ≥ 0` be weights on the dyadic cubes of `ℝⁿ = ι → ℝ` that satisfy the Carleson packing
-condition `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. This file proves that the weighted
-`ℓᵖ` norm of the averages of a function over the dyadic cubes is controlled by its `Lᵖ` norm.
+condition `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then the `ℓᵖ` norm, with weights
+`a_Q`, of the averages of a function over the dyadic cubes is controlled by its `Lᵖ` norm.
 
 ## Main results
 
@@ -25,8 +25,8 @@ condition `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. This file
 
 ## References
 
-* A. McIntosh and Y. Meyer, *Algèbres d'opérateurs définis par des intégrales singulières*,
-  C. R. Acad. Sci. Paris Sér. I Math. **301** (1985), 395–397.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter II, §2.2, for measures on the half-space.
 -/
 
 public section
@@ -61,8 +61,9 @@ private theorem withDensity_count_le
     rwa [mem_dyadicCube.1 hqm] at h
   have hT : T ⊆ z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2 := fun q hq ↦ mem_biUnion hq <|
     mem_dyadicCarlesonBox.2 ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
-  exact ((measure_mono hT).trans (Measure.le_map_apply hzm.aemeasurable _)).trans
-    (((μ.map z).measure_biUnion_dyadicCarlesonBox_le T).trans (by gcongr))
+  calc μ T ≤ μ.map z (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) :=
+        (measure_mono hT).trans (Measure.le_map_apply hzm.aemeasurable _)
+    _ ≤ A * _ := ((μ.map z).measure_biUnion_dyadicCarlesonBox_le T).trans (by gcongr)
 
 /-- **The dyadic Carleson embedding theorem.** Let `a_Q ≥ 0` be weights on the dyadic cubes with
 `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then for every `1 < p < ∞` and every
@@ -76,8 +77,7 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
   have hp0 : 0 < p := zero_lt_one.trans hp
   set μ := Measure.count.withDensity a
   let avg : ℤ × (ι → ℤ) → ℝ≥0∞ := fun q ↦ ⨍⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ
-  have hlevel (t : ℝ≥0∞) :
-      μ {q | t < avg q} ≤ (A • volume) {x | t < dyadicMaximalFunction f x} := by
+  have hlevel (t) : μ {q | t < avg q} ≤ (A • volume) {x | t < dyadicMaximalFunction f x} := by
     refine (withDensity_count_le ha _).trans ?_
     rw [smul_apply, smul_eq_mul]
     gcongr
@@ -95,10 +95,8 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
             ENNReal.ofReal (t ^ (p - 1)) := by gcongr; exact hlevel _
     _ = A * ∫⁻ x, dyadicMaximalFunction f x ^ p := by
         rw [← lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul _
-          (measurable_dyadicMaximalFunction f).aemeasurable hp0, lintegral_smul_measure,
-          smul_eq_mul]
-    _ ≤ A * (ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ x, ‖f x‖ₑ ^ p) := by
-        gcongr; exact lintegral_dyadicMaximalFunction_rpow_le f hp
+          (measurable_dyadicMaximalFunction f).aemeasurable hp0, lintegral_smul_measure, smul_eq_mul]
+    _ ≤ A * _ := by gcongr; exact lintegral_dyadicMaximalFunction_rpow_le f hp
     _ = _ := by ring
 
 /-- **The `L²` dyadic Carleson embedding theorem.** Let `a_Q ≥ 0` be weights on the dyadic cubes
