@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.PoissonIntegral.Euclidean
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
+import TauCeti.Analysis.PDE.PoissonIntegral.Nontangential
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
+import TauCeti.MeasureTheory.Measure.Carleson.Embedding
 import TauCeti.MeasureTheory.Measure.Carleson.Tent
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -118,5 +120,103 @@ theorem isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
   rw [isCarlesonMeasure_iff]
   refine ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top (by finiteness) hball) ?_
   exact (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hc₀) ENNReal.ofReal_ne_top).ne'
+
+/-- Lebesgue measure on `ℝⁿ` is doubling with constant `2ⁿ`. -/
+private theorem isDoubling_volume_euclideanSpace (n : ℕ) :
+    IsDoubling (volume : Measure (EuclideanSpace ℝ (Fin n))) (2 ^ n) := fun x r => by
+  rw [addHaar_ball_two_mul, finrank_euclideanSpace_fin]
+  simp
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The Poisson integral `(y, t) ↦ ∫ P_t(y - z) f(z) dz` of an a.e. strongly measurable `f` is
+strongly measurable on `ℝⁿ × ℝ`. -/
+private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
+    {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume) :
+    StronglyMeasurable fun q : EuclideanSpace ℝ (Fin n) × ℝ =>
+      ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z := by
+  have hEq : (fun q : EuclideanSpace ℝ (Fin n) × ℝ =>
+      ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z) =
+      fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • hf.mk f z :=
+    funext fun q => integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
+  rw [hEq]
+  refine StronglyMeasurable.integral_prod_right' ?_
+  have hker : Measurable fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
+      euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) := by
+    simp only [euclideanPoissonKernel_def]
+    fun_prop
+  exact hker.stronglyMeasurable.smul (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
+
+/-- **The Poisson test, necessity.** Let `ν` be a measure on `ℝⁿ × ℝ` with `ν {q | q.2 ≤ 0} = 0`
+that is a Carleson measure with respect to Lebesgue measure, and let `1 < p < ∞`. Then for every
+a.e. strongly measurable `f` on `ℝⁿ` with values in a real normed space,
+`∫⁻ ‖∫ P_t(y - z) f(z) dz‖ᵖ dν(y, t) ≤ 2²ⁿ 2^{(n+1)p} C(n, p) ‖ν‖_C ∫⁻ ‖f‖ᵖ`, where `C(n, p)` is
+`TauCeti.maximalFunctionConst n p`. -/
+theorem lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le
+    (hν : ν {q | q.2 ≤ 0} = 0) (hcar : ν.IsCarlesonMeasure volume) (hp : 1 < p)
+    {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume) :
+    ∫⁻ q, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ (p : ℝ) ∂ν ≤
+      2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * p) * maximalFunctionConst n p *
+        ν.carlesonNorm volume * ∫⁻ x, ‖f x‖ₑ ^ (p : ℝ) := by
+  have hp0 : (0 : ℝ) ≤ p := p.coe_nonneg
+  have hD := isDoubling_volume_euclideanSpace n
+  -- Carleson's embedding applied to the Poisson integral.
+  have hemb := hD.lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow hν
+    (F := fun q : EuclideanSpace ℝ (Fin n) × ℝ =>
+      ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z)
+    (stronglyMeasurable_integral_euclideanPoissonKernel_smul hf).enorm.measurable.aemeasurable hp0
+  -- On the cone of aperture one, the Poisson integral is at most `2ⁿ⁺¹ M f`.
+  have hcone (x : EuclideanSpace ℝ (Fin n)) :
+      ⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ≤
+        2 ^ (n + 1) * maximalFunction volume f x := by
+    simpa using
+      iSup_coneAt_eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction f zero_le_one x
+  have hN : ∫⁻ x, (⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ) ^ (p : ℝ) ≤
+      2 ^ (((n : ℝ) + 1) * p) * ∫⁻ x, maximalFunction volume f x ^ (p : ℝ) := by
+    calc ∫⁻ x, (⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ) ^ (p : ℝ)
+        ≤ ∫⁻ x, (2 ^ (n + 1) * maximalFunction volume f x) ^ (p : ℝ) :=
+          lintegral_mono fun x => ENNReal.rpow_le_rpow (hcone x) hp0
+      _ = ∫⁻ x, 2 ^ (((n : ℝ) + 1) * p) * maximalFunction volume f x ^ (p : ℝ) := by
+          refine lintegral_congr fun x => ?_
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hp0, ← ENNReal.rpow_natCast (2 : ℝ≥0∞) (n + 1),
+            ← ENNReal.rpow_mul]
+          push_cast
+          rfl
+      _ = 2 ^ (((n : ℝ) + 1) * p) * ∫⁻ x, maximalFunction volume f x ^ (p : ℝ) :=
+          lintegral_const_mul'' _ ((measurable_maximalFunction volume f).pow_const _).aemeasurable
+  have hmax := lintegral_rpow_maximalFunction_le volume hf.enorm (p := p) (by exact_mod_cast hp)
+  have hD2 : ((2 ^ n : ℝ≥0) : ℝ≥0∞) ^ 2 = 2 ^ (2 * n) := by
+    push_cast
+    rw [← pow_mul, mul_comm]
+  calc ∫⁻ q, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ (p : ℝ) ∂ν
+      ≤ ((2 ^ n : ℝ≥0) : ℝ≥0∞) ^ 2 * ν.carlesonNorm volume *
+          ∫⁻ x, (⨆ q ∈ coneAt 1 x,
+            ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ) ^ (p : ℝ) := hemb
+    _ ≤ 2 ^ (2 * n) * ν.carlesonNorm volume *
+          (2 ^ (((n : ℝ) + 1) * p) * (maximalFunctionConst n p * ∫⁻ x, ‖f x‖ₑ ^ (p : ℝ))) := by
+        rw [hD2]
+        gcongr
+        exact hN.trans (by gcongr)
+    _ = 2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * p) * maximalFunctionConst n p *
+          ν.carlesonNorm volume * ∫⁻ x, ‖f x‖ₑ ^ (p : ℝ) := by ring
+
+/-- **The Poisson test.** Let `ν` be a measure on `ℝⁿ × ℝ` with `ν {q | q.2 ≤ 0} = 0`, and let
+`1 < p < ∞`. Then `ν` is a Carleson measure with respect to Lebesgue measure if and only if the
+Poisson integral `f ↦ ∫ P_t(y - z) f(z) dz` is bounded from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)`. -/
+theorem isCarlesonMeasure_iff_exists_forall_memLp_lintegral_euclideanPoissonKernel_le
+    (hν : ν {q | q.2 ≤ 0} = 0) (hp : 1 < p) :
+    ν.IsCarlesonMeasure volume ↔
+      ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, MemLp f p volume →
+        ∫⁻ q, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) * f z‖ₑ ^ (p : ℝ) ∂ν ≤
+          C * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) := by
+  refine ⟨fun hcar => ⟨_, ?_, fun f hf => ?_⟩, fun ⟨C, hC, h⟩ =>
+    isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
+      (zero_lt_one.trans hp).ne' hC h⟩
+  · have hK : 2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * (p : ℝ)) * maximalFunctionConst n p ≠ ∞ := by
+      finiteness [maximalFunctionConst_ne_top]
+    exact ENNReal.mul_ne_top hK hcar.ne
+  · simpa only [smul_eq_mul] using
+      lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le hν hcar hp
+        hf.aestronglyMeasurable
 
 end MeasureTheory.Measure
