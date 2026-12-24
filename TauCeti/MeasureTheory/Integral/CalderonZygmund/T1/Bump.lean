@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Constructing normalized bumps
@@ -18,6 +19,11 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
 * `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: if a Schwartz function has
   topological support in `ball x₀ R`, `R > 0`, and derivatives of order `k ≤ N` at most
   `C * R ^ (-k)` on this support, it is `C` times a normalized bump of order `N`.
+* `ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt`: the translated and scaled cutoffs
+  `φ (s⁻¹ • (· - y))`, `s > 0`, are normalized bumps at `y` of scale `l * s`, up to a constant that
+  does not depend on `y` and `s`, if `l > φ.rOut`.
+* `TauCeti.IsNormalizedBump.inv_smul_of_le`: a normalized bump of order `N` of scale `R` is
+  `(R' / R) ^ N` times a normalized bump of order `N` of any scale `R' ≥ R`.
 * `TauCeti.IsNormalizedBump.inv_smul_of_eq_mul`: if `ψ` is a normalized bump of order `N` at `y` of
   scale `R`, and the derivatives of `g` of order `i ≤ N` are at most `B * R ^ (-i)` on `ball y R`,
   then a Schwartz function equal to `g * ψ` is `2 ^ N * B` times a normalized bump.
@@ -94,9 +100,10 @@ theorem inv_smul_of_eq_mul (hψ : IsNormalizedBump ψ N y R) {g : V → ℂ} {B 
   have huS : u ∈ {v | ψ v ≠ 0} := fun h : ψ u = 0 ↦ hu (by rw [hθ, h, mul_zero])
   have hub : u ∈ ball y R := hsupp (subset_tsupport _ hu)
   have hg : ContDiffOn ℝ m g {v | ψ v ≠ 0} :=
-    ((θ.smooth m).contDiffOn.div (ψ.smooth m).contDiffOn fun _ h ↦ h).congr fun v hv ↦ by
-      change g v = θ v / ψ v
-      rw [hθ, mul_div_cancel_right₀ _ hv]
+    ((θ.smooth m).contDiffOn.mul ((ψ.smooth m).contDiffOn.inv fun _ h ↦ h)).congr
+      fun v (hv : ψ v ≠ 0) ↦ by
+        change g v = θ v * (ψ v)⁻¹
+        rw [hθ, mul_inv_cancel_right₀ hv]
   change ‖iteratedFDeriv ℝ m θ u‖ ≤ _
   rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m hS huS]
   calc _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
