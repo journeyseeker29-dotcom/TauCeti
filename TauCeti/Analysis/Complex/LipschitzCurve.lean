@@ -82,7 +82,9 @@ theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L :
     exact ⟨I, norm_I, fun x y _ ↦ by simp [hζ]⟩
   have hd : 0 < ‖ζ - k‖ := norm_pos_iff.2 (sub_ne_zero.2 hζ)
   have hd' : (‖ζ - k‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hd.ne'
-  refine ⟨conj (ζ - k) / ‖ζ - k‖, by simp [hd.ne'], fun x y hxy ↦ ?_⟩
+  have hu : ‖conj (ζ - k) / ‖ζ - k‖‖ = 1 := by
+    rw [norm_div, RCLike.norm_conj, norm_real, norm_norm, div_self hd.ne']
+  refine ⟨conj (ζ - k) / ‖ζ - k‖, hu, fun x y hxy ↦ ?_⟩
   rcases hxy.eq_or_lt with rfl | hxy
   · simp
   have hxy' : (y : ℂ) - x ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy.ne')
@@ -102,9 +104,6 @@ theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L :
     ring
   rw [hsplit, re_ofReal_mul, sub_re, hself]
   calc ‖ζ - k‖ * (y - x) = (y - x) / ‖ζ - k‖ * ‖ζ - k‖ ^ 2 := by field_simp
-    _ ≤ _ := by
-      gcongr
-      · exact div_nonneg (sub_nonneg.2 hxy.le) hd.le
-      · linarith
+    _ ≤ _ := by gcongr; linarith
 
 end TauCeti
