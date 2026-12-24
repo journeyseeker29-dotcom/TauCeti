@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Algebra.Field.GeomSum
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Linarith
@@ -65,9 +64,9 @@ theorem geom_sum_le_pow_div_sub_one {K : Type*} [Field K] [LinearOrder K]
 /-- The geometric sum `∑ i < n, δ ^ (k + i)` with an integer starting level `k`: for `δ ≠ 0` and
 `δ ≠ 1` it equals `(1 - δ ^ n) / (1 - δ) * δ ^ k`.
 For `δ = 0` the closed form fails when the level `k` is negative, since `0 ^ 0 = 1`. -/
-theorem geom_sum_zpow_add_eq {δ : ℝ} (hδ : δ ≠ 0) (hδ₁ : δ ≠ 1) {n : ℕ} (k : ℤ) :
+theorem geom_sum_zpow_add_eq {K : Type*} [Field K] {δ : K} (hδ : δ ≠ 0) (hδ₁ : δ ≠ 1) {n : ℕ} (k : ℤ) :
     ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  have hne : (1 : ℝ) - δ ≠ 0 := sub_ne_zero.2 hδ₁.symm
+  have hne : (1 : K) - δ ≠ 0 := sub_ne_zero.2 hδ₁.symm
   have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ k * δ ^ i := fun i => by
     rw [zpow_add₀ hδ, zpow_natCast]
   have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
