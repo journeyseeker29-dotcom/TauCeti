@@ -6,20 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
-import TauCeti.Analysis.SpecificLimits.DyadicSum.LargeScales
+import TauCeti.Analysis.SpecificLimits.DyadicSum.TwoSided
 
 /-!
 # Standard kernels as sums over dyadic scales
 
 A Calderón–Zygmund operator is often built scale by scale, as a sum over `j ∈ ℤ` of kernels `k j`
-which at scale `2 ^ (-j)` look like a smooth bump: for an exponent `n > 0`, `k j x y` is of size
-`(2 ^ j) ^ n`, has differences in either variable of size `(2 ^ j) ^ (n + 1)` times the distance,
-and vanishes when `dist x y` is at least a fixed multiple of `2 ^ (-j)`. This file shows that the
-sum is a standard kernel with growth exponent `n` and smoothness exponent `1`
+which at the scale `2 ^ (-j)` look like a smooth bump with decay: for exponents `n, δ > 0` and
+`t > n + δ`, up to a common constant, `k j x y` is at most `(2 ^ j) ^ n`, and its difference in
+either variable, at a distance `d` with `2 * d < dist x y`, is at most `(2 ^ j) ^ (n + δ) * d ^ δ`,
+both times the factor `(1 + 2 ^ j * dist x y) ^ (-t)`. This file shows that the sum is a standard
+kernel with growth exponent `n` and smoothness exponent `δ`
 (`TauCeti.exists_isStandardKernel_tsum_of_dyadic`).
-
-At a point off the diagonal only the scales `2 ^ (-j) ≳ dist x y` contribute, and over these the
-bounds form a geometric series (`TauCeti.summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow`).
 
 ## References
 
@@ -36,61 +34,60 @@ namespace TauCeti
 
 variable {X G : Type*} [MetricSpace X] [NormedAddCommGroup G] [CompleteSpace G]
 
-/-- **A sum of bump kernels over the dyadic scales is a standard kernel.** For `n > 0` and `ρ ≥ 0`
-there is a constant `C` with the following property. Let the kernels `k j`, `j ∈ ℤ`, on a metric
-space, with values in a complete normed group, satisfy for some `A ≥ 0`
+/-- **A sum of decaying bump kernels over the dyadic scales is a standard kernel.** For `n > 0`,
+`δ > 0` and `t > n + δ` there is a constant `C` with the following property. Let the kernels `k j`,
+`j ∈ ℤ`, on a metric space, with values in a complete normed group, satisfy for some `A ≥ 0`
 
-* `k j x y = 0` if `ρ ≤ 2 ^ j * dist x y`;
-* `‖k j x y‖ ≤ A * (2 ^ j) ^ n`;
-* `‖k j x y - k j x y'‖ ≤ A * (2 ^ j) ^ (n + 1) * dist y y'`, and the same in the first variable.
+* `‖k j x y‖ ≤ A * (2 ^ j) ^ n * (1 + 2 ^ j * dist x y) ^ (-t)`;
+* `‖k j x y - k j x y'‖ ≤ A * dist y y' ^ δ * (2 ^ j) ^ (n + δ) * (1 + 2 ^ j * dist x y) ^ (-t)`
+  if `2 * dist y y' < dist x y`, and the same for `‖k j y x - k j y' x‖`.
 
 Then `∑ j, k j` is a standard kernel of growth exponent `n`, with constant `C * A` and smoothness
-exponent `1`. -/
-theorem exists_isStandardKernel_tsum_of_dyadic {n : ℝ} (hn : 0 < n) (ρ : ℝ≥0) :
+exponent `δ`. -/
+theorem exists_isStandardKernel_tsum_of_dyadic {n δ t : ℝ} (hn : 0 < n) (hδ : 0 < δ)
+    (ht : n + δ < t) :
     ∃ C : ℝ≥0, ∀ {A : ℝ≥0} {k : ℤ → X → X → G},
-      (∀ j x y, ρ ≤ (2 : ℝ) ^ j * dist x y → k j x y = 0) →
-      (∀ j x y, ‖k j x y‖ ≤ A * ((2 : ℝ) ^ j) ^ n) →
-      (∀ j x y y', ‖k j x y - k j x y'‖ ≤ A * ((2 : ℝ) ^ j) ^ (n + 1) * dist y y') →
-      (∀ j x x' y, ‖k j x y - k j x' y‖ ≤ A * ((2 : ℝ) ^ j) ^ (n + 1) * dist x x') →
-      IsStandardKernel (fun x y ↦ ∑' j, k j x y) n (C * A) 1 := by
-  set c : ℝ → ℝ := fun s ↦ 2 * (1 - (2 : ℝ) ^ (-s))⁻¹
-  refine ⟨(max (c n * ρ ^ n) (2 * (c (n + 1) * (2 * ρ) ^ (n + 1)))).toNNReal,
-    fun {A k} h0 hsize hsnd hfst ↦ ?_⟩
-  have hsum {x y : X} (hxy : 0 < dist x y) := summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow hn
-    hxy ρ.coe_nonneg (fun j ↦ h0 j x y) fun j ↦ hsize j x y
-  refine ⟨one_pos, fun x y hxy ↦ ?_, fun x y y' hy ↦ ?_⟩
+      (∀ j x y, ‖k j x y‖ ≤ A * ((2 : ℝ) ^ j) ^ n * (1 + 2 ^ j * dist x y) ^ (-t)) →
+      (∀ j (x y y' : X), 2 * dist y y' < dist x y → ‖k j x y - k j x y'‖ ≤
+        A * dist y y' ^ δ * ((2 : ℝ) ^ j) ^ (n + δ) * (1 + 2 ^ j * dist x y) ^ (-t)) →
+      (∀ j (x y y' : X), 2 * dist y y' < dist x y → ‖k j y x - k j y' x‖ ≤
+        A * dist y y' ^ δ * ((2 : ℝ) ^ j) ^ (n + δ) * (1 + 2 ^ j * dist x y) ^ (-t)) →
+      IsStandardKernel (fun x y ↦ ∑' j, k j x y) n (C * A) δ := by
+  obtain ⟨C₁, -, h₁⟩ := exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le hn (by linarith : n < t)
+  obtain ⟨C₂, -, h₂⟩ := exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le (add_pos hn hδ) ht
+  refine ⟨(max C₁ (2 * C₂)).toNNReal, fun {A k} hsize hsnd hfst ↦ ?_⟩
+  have hsum {x y : X} (hxy : 0 < dist x y) : Summable fun j ↦ k j x y :=
+    .of_norm_bounded ((h₁ _ hxy).1.mul_left (A : ℝ)) fun j ↦
+      (hsize j x y).trans_eq (mul_assoc _ _ _)
+  refine ⟨hδ, fun x y hxy ↦ ?_, fun x y y' hy ↦ ?_⟩
   · have hd := dist_pos.2 hxy
-    calc _ ≤ c n * A * (ρ / dist x y) ^ n := (hsum hd).2
-      _ = c n * ρ ^ n * A / dist x y ^ n := by
-        rw [Real.div_rpow ρ.coe_nonneg hd.le]; ring
+    have h := tsum_of_norm_bounded (f := fun j ↦ k j x y)
+      ((h₁ _ hd).1.mul_left (A : ℝ)).hasSum fun j ↦ (hsize j x y).trans_eq (mul_assoc _ _ _)
+    rw [tsum_mul_left] at h
+    calc _ ≤ _ := h
+      _ ≤ A * (C₁ * dist x y ^ (-n)) := mul_le_mul_of_nonneg_left (h₁ _ hd).2 A.coe_nonneg
+      _ = C₁ * A / dist x y ^ n := by rw [Real.rpow_neg hd.le]; ring
       _ ≤ _ := by
         push_cast
         gcongr
         exact (le_max_left _ _).trans (Real.le_coe_toNNReal _)
   · have hd : 0 < dist x y := (by positivity : 0 ≤ 2 * dist y y').trans_lt hy
-    have hyy' : dist x y / 2 ≤ dist x y' := by linarith [dist_triangle_right x y y']
-    have hd' : 0 < dist x y' := by linarith
-    -- Both `k j x y` and `k j x y'` vanish when `2 * ρ ≤ 2 ^ j * dist x y`.
-    have hle {j : ℤ} (hj : 2 * ρ ≤ (2 : ℝ) ^ j * dist x y) :
-        ρ ≤ (2 : ℝ) ^ j * dist x y ∧ ρ ≤ (2 : ℝ) ^ j * dist x y' := by
-      have : (2 : ℝ) ^ j * (dist x y / 2) ≤ 2 ^ j * dist x y' := by gcongr
-      constructor <;> linarith [ρ.coe_nonneg]
-    have h₁ := (summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow (f := fun j ↦ k j x y - k j x y')
-      (B := A * dist y y') (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ))
-      (fun j hj ↦ by
-        rw [h0 j x y (hle hj).1, h0 j x y' (hle hj).2, sub_zero])
-      fun j ↦ (hsnd j x y y').trans_eq (by ring)).2
-    have h₂ := (summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow (f := fun j ↦ k j y x - k j y' x)
-      (B := A * dist y y') (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ))
-      (fun j hj ↦ by
-        rw [h0 j y x (dist_comm x y ▸ (hle hj).1), h0 j y' x (dist_comm x y' ▸ (hle hj).2),
-          sub_zero])
-      fun j ↦ (hfst j y y' x).trans_eq (by ring)).2
-    rw [(hsum hd).1.tsum_sub (hsum hd').1] at h₁
-    rw [(hsum (dist_comm x y ▸ hd)).1.tsum_sub (hsum (dist_comm x y' ▸ hd')).1] at h₂
-    calc _ ≤ _ := add_le_add h₁ h₂
-      _ = 2 * (c (n + 1) * (2 * ρ) ^ (n + 1)) * A * dist y y' ^ (1 : ℝ) / dist x y ^ (n + 1) := by
-        rw [Real.div_rpow (by positivity) hd.le, Real.rpow_one]; ring
+    have hd' : 0 < dist x y' := by
+      linarith [dist_triangle_right x y y', dist_nonneg (x := y) (y := y')]
+    have hdiff {f : ℤ → G} (hf : ∀ j, ‖f j‖ ≤ A * dist y y' ^ δ * ((2 : ℝ) ^ j) ^ (n + δ) *
+        (1 + 2 ^ j * dist x y) ^ (-t)) :
+        ‖∑' j, f j‖ ≤ A * dist y y' ^ δ * (C₂ * dist x y ^ (-(n + δ))) := by
+      have h := tsum_of_norm_bounded (f := f)
+        ((h₂ _ hd).1.mul_left (A * dist y y' ^ δ)).hasSum fun j ↦ (hf j).trans_eq (mul_assoc _ _ _)
+      rw [tsum_mul_left] at h
+      exact h.trans (mul_le_mul_of_nonneg_left (h₂ _ hd).2 (by positivity))
+    have e₁ := hdiff (f := fun j ↦ k j x y - k j x y') fun j ↦ hsnd j x y y' hy
+    have e₂ := hdiff (f := fun j ↦ k j y x - k j y' x) fun j ↦ hfst j x y y' hy
+    rw [(hsum hd).tsum_sub (hsum hd')] at e₁
+    rw [(hsum (dist_comm x y ▸ hd)).tsum_sub (hsum (dist_comm x y' ▸ hd'))] at e₂
+    calc _ ≤ _ := add_le_add e₁ e₂
+      _ = 2 * C₂ * A * dist y y' ^ δ / dist x y ^ (n + δ) := by
+        rw [Real.rpow_neg hd.le]; ring
       _ ≤ _ := by
         push_cast
         gcongr
