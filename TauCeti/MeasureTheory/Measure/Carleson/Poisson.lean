@@ -142,8 +142,8 @@ private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
       fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • hf.mk f z :=
     funext fun q => integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
   rw [hEq]
-  refine StronglyMeasurable.integral_prod_right' (E := F)
-    (ν := (volume : Measure (EuclideanSpace ℝ (Fin n)))) ?_
+  refine StronglyMeasurable.integral_prod_right' (α := EuclideanSpace ℝ (Fin n) × ℝ)
+    (β := EuclideanSpace ℝ (Fin n)) (E := F) (ν := volume) ?_
   have hker : Measurable fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
       euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) := by
     simp only [euclideanPoissonKernel_def]
@@ -151,12 +151,12 @@ private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
   exact hker.stronglyMeasurable.smul (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
 
 /-- **The Poisson test, necessity.** Let `ν` be a measure on `ℝⁿ × ℝ` with `ν {q | q.2 ≤ 0} = 0`
-that is a Carleson measure with respect to Lebesgue measure, and let `1 < p < ∞`. Then for every
+and let `1 < p < ∞`. Then for every
 a.e. strongly measurable `f` on `ℝⁿ` with values in a real normed space,
 `∫⁻ ‖∫ P_t(y - z) f(z) dz‖ᵖ dν(y, t) ≤ 2²ⁿ 2^{(n+1)p} C(n, p) ‖ν‖_C ∫⁻ ‖f‖ᵖ`, where `C(n, p)` is
 `TauCeti.maximalFunctionConst n p`. -/
 theorem lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le
-    (hν : ν {q | q.2 ≤ 0} = 0) (hcar : ν.IsCarlesonMeasure volume) (hp : 1 < p)
+    (hν : ν {q | q.2 ≤ 0} = 0) (hp : 1 < p)
     {f : EuclideanSpace ℝ (Fin n) → F} (hf : AEStronglyMeasurable f volume) :
     ∫⁻ q, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ (p : ℝ) ∂ν ≤
       2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * p) * maximalFunctionConst n p *
@@ -219,9 +219,9 @@ theorem isCarlesonMeasure_iff_exists_forall_memLp_lintegral_euclideanPoissonKern
       (zero_lt_one.trans hp).ne' hC h⟩
   · have hK : 2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * (p : ℝ)) * maximalFunctionConst n p ≠ ∞ := by
       finiteness [maximalFunctionConst_ne_top]
-    exact ENNReal.mul_ne_top hK (ne_of_lt hcar)
+    exact ENNReal.mul_ne_top hK (isCarlesonMeasure_iff.1 hcar).ne
   · simpa only [smul_eq_mul] using
-      lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le hν hcar hp
+      lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le hν hp
         hf.aestronglyMeasurable
 
 end MeasureTheory.Measure
