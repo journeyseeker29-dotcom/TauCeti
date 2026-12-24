@@ -38,7 +38,9 @@ and by the dyadic series `1 + ∑ₖ 2^k 1{2^k < y}`. Applied pointwise to
 a nonnegative function and integrated, this bounds its integral by a weighted sum of the measures
 of its dyadic level sets. More generally, for `N > 1` and `p > 0`, the power `tᵖ` is compared
 with the series `∑ₖ N^{kp} 1{Nᵏ < t}` from both sides:
-`tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}` and `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+`tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}` and `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`, and the
+upper bound extends to the two-sided integer sum
+`∑_{k ∈ ℤ} N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ` (`ENNReal.tsum_zpow_indicator_le_mul_rpow`).
 
 A finite product of infinite sums in `ℝ≥0∞` expands as the infinite sum over the dependent
 product type of the products of terms (`ENNReal.prod_tsum`), and a fiber-constant series over `A`
@@ -91,6 +93,7 @@ infinite.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
+* `ENNReal.tsum_zpow_indicator_le_mul_rpow`: `∑_{k ∈ ℤ} N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
 * `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
@@ -365,6 +368,76 @@ theorem ENNReal.tsum_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < 
 
 /-- A reflected finite geometric sum is at most the full geometric series:
 `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`. -/
+/-- Two-sided geometric level-set bound over all integers: for `N > 1` and `p > 0`,
+`∑_{k ∈ ℤ} (N ^ p) ^ k * 1_{N ^ k < t} ≤ (1 - (N ^ p)⁻¹)⁻¹ * t ^ p`. -/
+theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp : 0 < p) (hN : 1 < N)
+    (t : ℝ≥0∞) :
+    ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) t ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * t ^ p := by
+  rcases eq_or_ne N ⊤ with rfl | hNt
+  · rw [ENNReal.top_rpow_of_pos hp, ENNReal.inv_top, tsub_zero, inv_one, one_mul]
+    rw [tsum_eq_single (0 : ℤ) fun k hk => ?_]
+    · simp only [zpow_zero, Set.indicator_apply, Set.mem_ofPred_eq]
+      split_ifs with ht
+      · exact ENNReal.one_le_rpow ht.le hp
+      · exact zero_le
+    · rcases lt_or_gt_of_ne hk with hklt | hkgt
+      · have hpos : 0 < (-k).toNat := by omega
+        have hk0 : (⊤ : ℝ≥0∞) ^ k = 0 := by
+          rw [show k = -((-k).toNat : ℤ) by omega, zpow_neg, zpow_natCast,
+            ENNReal.top_pow hpos.ne', ENNReal.inv_top]
+        simp [hk0]
+      · have hpos : 0 < k.toNat := by omega
+        have hktop : (⊤ : ℝ≥0∞) ^ k = ⊤ := by
+          rw [show k = (k.toNat : ℤ) by omega, zpow_natCast, ENNReal.top_pow hpos.ne']
+        exact Set.indicator_of_notMem (by simp [hktop]) _
+  set M := N ^ p
+  have hM1 : 1 < M := ENNReal.one_lt_rpow hN hp
+  have hM0 : M ≠ 0 := (zero_lt_one.trans hM1).ne'
+  have hMt : M ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp.le hNt
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp
+  rcases eq_or_ne t ⊤ with rfl | htop
+  · rw [ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.inv_ne_zero.2
+      (ENNReal.sub_ne_top ENNReal.one_ne_top))]
+    exact le_top
+  obtain ⟨m, hm1, hm2⟩ := ENNReal.exists_mem_Ioc_zpow ht0 htop hN
+  have hle : ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t ≤
+      ∑' n : ℕ, M ^ (m - (n : ℤ)) := by
+    have hsplit : ∑' k : ℤ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) t ≤
+        ∑' k : ℤ, if k ≤ m then M ^ k else 0 := by
+      refine tsum_le_tsum fun k => ?_
+      by_cases hk : k ≤ m
+      · rw [ite_eq_left hk]
+        simp only [Set.indicator_apply, Set.mem_ofPred_eq]
+        split_ifs <;> simp
+      · have hnot : ¬N ^ k < t :=
+          not_lt.2 (hm2.trans (ENNReal.zpow_le_of_le hN.le (by omega)))
+        rw [ite_eq_right hk, Set.indicator_of_notMem hnot]
+    refine hsplit.trans_eq ?_
+    have heq : (fun n : ℕ => M ^ (m - (n : ℤ))) =
+        (fun k : ℤ => if k ≤ m then M ^ k else 0) ∘ (fun n : ℕ => m - (n : ℤ)) := by
+      ext n; simp
+    rw [heq]
+    refine (Function.Injective.tsum_eq (g := fun n : ℕ => m - (n : ℤ))
+      (f := fun k : ℤ => if k ≤ m then M ^ k else 0)
+      (fun a b (hab : m - (a : ℤ) = m - (b : ℤ)) => by omega) fun k hk => ?_).symm
+    by_cases hkm : k ≤ m
+    · exact ⟨(m - k).toNat, by simp only; omega⟩
+    · simp [hkm] at hk
+  refine hle.trans ?_
+  have hgeom : ∑' n : ℕ, M ^ (m - (n : ℤ)) = M ^ m * (1 - M⁻¹)⁻¹ := by
+    have hfac (n : ℕ) : M ^ (m - (n : ℤ)) = M ^ m * (M⁻¹) ^ n := by
+      rw [ENNReal.zpow_sub hM0 hMt, zpow_natCast, ENNReal.inv_pow]
+    simp_rw [hfac]
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+  rw [hgeom, mul_comm]
+  have hMp : M ^ m = (N ^ m) ^ p := by
+    rw [← ENNReal.rpow_intCast, ← ENNReal.rpow_intCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+      mul_comm]
+  rw [hMp]
+  exact mul_le_mul_left' (ENNReal.rpow_le_rpow hm1.le hp.le) _
+
 theorem ENNReal.sum_range_pow_sub_le_inv_one_sub (a : ℝ≥0∞) (m : ℕ) :
     ∑ j ∈ Finset.range (m + 1), a ^ (m - j) ≤ (1 - a)⁻¹ := by
   rw [← ENNReal.tsum_geometric]
