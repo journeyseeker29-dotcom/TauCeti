@@ -22,9 +22,10 @@ of the averages of `‖f‖ₑ` over the cubes containing `x`, one of each level
 
 ## Main results
 
-* `TauCeti.DyadicSystem.iSup_setLAverage_le_mul_uncenteredMaximalFunction`: if `μ` is doubling
-  with constant `D`, then the supremum of the averages of `‖f‖ₑ` over the cubes containing `x`
-  is at most `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
+* `TauCeti.DyadicSystem.dyadicMaximalFunction`: the dyadic maximal function `M_𝒟 f`.
+* `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `μ` is
+  doubling with constant `D`, then `M_𝒟 f x` is at most
+  `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
 
 ## References
 
@@ -46,19 +47,53 @@ namespace TauCeti.DyadicSystem
 
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} [ENorm F]
 
+/-- **Dyadic maximal function:** for `f : X → F` with an extended norm,
+`M_𝒟 f x = ⨆_{Q ∈ 𝒟, x ∈ Q} ⨍⁻_Q ‖f‖ₑ`. -/
+noncomputable def dyadicMaximalFunction (𝒟 : DyadicSystem X μ) (f : X → F) (x : X) :
+    ℝ≥0∞ :=
+  ⨆ (k : ℤ) (z : 𝒟.centers k) (_ : x ∈ 𝒟.cube k z),
+    ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ
+
+/-- Definitional unfolding of `TauCeti.DyadicSystem.dyadicMaximalFunction`. -/
+theorem dyadicMaximalFunction_def (𝒟 : DyadicSystem X μ) (f : X → F) (x : X) :
+    𝒟.dyadicMaximalFunction f x =
+      ⨆ (k : ℤ) (z : 𝒟.centers k) (_ : x ∈ 𝒟.cube k z),
+        ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ :=
+  (rfl)
+
+/-- Every dyadic average over a cube containing `x` is at most `M_𝒟 f x`. -/
+theorem setLAverage_le_dyadicMaximalFunction (𝒟 : DyadicSystem X μ) (f : X → F) {k : ℤ}
+    {z : 𝒟.centers k} {x : X} (hx : x ∈ 𝒟.cube k z) :
+    ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ ≤ 𝒟.dyadicMaximalFunction f x :=
+  le_iSup_of_le k (le_iSup_of_le z (le_iSup_of_le hx le_rfl))
+
+/-- Upper bound for `M_𝒟 f x`. -/
+theorem dyadicMaximalFunction_le (𝒟 : DyadicSystem X μ) {f : X → F} {x : X} {a : ℝ≥0∞}
+    (h : ∀ (k : ℤ) (z : 𝒟.centers k), x ∈ 𝒟.cube k z →
+      ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ ≤ a) :
+    𝒟.dyadicMaximalFunction f x ≤ a :=
+  iSup_le fun k ↦ iSup_le fun z ↦ iSup_le (h k z)
+
+/-- Characterization of `t < M_𝒟 f x`. -/
+theorem lt_dyadicMaximalFunction_iff (𝒟 : DyadicSystem X μ) {f : X → F} {x : X}
+    {t : ℝ≥0∞} :
+    t < 𝒟.dyadicMaximalFunction f x ↔
+      ∃ (k : ℤ) (z : 𝒟.centers k), x ∈ 𝒟.cube k z ∧
+        t < ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ := by
+  simp only [dyadicMaximalFunction, lt_iSup_iff, exists_prop]
+
 /-- **Comparison with the uncentred maximal function.** Let `𝒟` be a dyadic system on a
 pseudometric measurable space and `μ` a measure that is doubling with constant `D`. Then at every
-`x`, the supremum of the averages of `‖f‖ₑ` over the cubes of `𝒟` containing `x` is at most
+`x`, the dyadic maximal function `M_𝒟 f x` is at most
 `D (C₀ / c₀) ^ (log₂ D)` times the uncentred maximal function of `f`. -/
-theorem iSup_setLAverage_le_mul_uncenteredMaximalFunction (𝒟 : DyadicSystem X μ) {D : ℝ≥0}
+theorem dyadicMaximalFunction_le_mul_uncenteredMaximalFunction (𝒟 : DyadicSystem X μ)
+    {D : ℝ≥0}
     (hD : IsDoubling μ D) (f : X → F) (x : X) :
-    ⨆ k : ℤ, ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂μ ≤
+    𝒟.dyadicMaximalFunction f x ≤
       ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) *
         uncenteredMaximalFunction μ f x := by
   set K : ℝ≥0∞ := ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D)
-  refine iSup_le fun k ↦ ?_
-  set z := 𝒟.centerOf k x
-  have hx : x ∈ 𝒟.cube k z := 𝒟.mem_cube_centerOf k x
+  refine 𝒟.dyadicMaximalFunction_le fun k z hx ↦ ?_
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
   have hxB : x ∈ ball z.val (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k z hx
   have hratio : (𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = 𝒟.C₀ / 𝒟.c₀ := by
