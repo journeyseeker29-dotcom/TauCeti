@@ -107,8 +107,8 @@ theorem treeKey_parent_succ (T : NetTree X) (k : ℤ) (n : ℕ) (w : X) :
     T.treeKey (k + 1) w (some (n + 1)) = T.treeKey k (parent T k w) (some n) := by
   show Sum.inr (anc T (k + 1 - ((n + 1 : ℕ) : ℤ)) (n + 1) w) =
     .inr (anc T (k - n) n (parent T k w))
-  rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega, ← anc_one T _ w, ← anc_add]
-  congr 2; omega
+  rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega,
+    anc_add, anc_one, show k - (n : ℤ) + (n : ℤ) = k by omega]
 
 
 theorem treeLT_irrefl (T : NetTree X) (k : ℤ) (z : X) : ¬T.treeLT k z z :=
@@ -142,7 +142,7 @@ theorem treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z
     · exact Or.inr ⟨i, fun j hj ↦ (hi j hj).symm, h⟩
   by_cases hq : T.treeKey k z₁ none = T.treeKey k z₂ none
   swap
-  · exact lex none (fun j hj ↦ nomatch j) hq
+  · exact lex none (fun j hj ↦ absurd hj (by rcases j <;> simp [coordLT])) hq
   -- same tree: the centres merge `Nat.find hex` levels above `k`
   obtain ⟨N, hN⟩ : ∃ N : ℕ, anc T (k - N) N z₁ = anc T (k - N) N z₂ := by
     obtain ⟨m, hm, -, heq⟩ := Quotient.exact (Sum.inl.inj hq)
