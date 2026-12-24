@@ -130,15 +130,17 @@ variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.Is
 /-- The weak gradient `∇(u + i v) = ∇u + i ∇v` in `L²(Ω; ℂ^ι)` of a complex Sobolev function on an
 open subset `Ω` of `ℝ^ι`, as a continuous `ℂ`-linear map. -/
 def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) :=
-  (Lp.complexificationEuclideanEquiv (μ.restrict Ω) : _ →L[ℂ] _).comp
+  (Lp.complexificationEuclideanEquiv
+      (μ.restrict Ω)).toContinuousLinearEquiv.toContinuousLinearMap.comp
     (W1p.gradient (mu := μ) (Omega := Ω) (p := 2)).complexifyL2
 
 /-- Under the identification of `L²(Ω; ℂ^ι)` with the complexification of `L²(Ω; ℝ^ι)`, the weak
 gradient is the complexification of the real one. -/
 private theorem complexificationEuclideanEquiv_symm_gradient (u : ComplexW12 μ Ω) :
     (Lp.complexificationEuclideanEquiv (μ.restrict Ω)).symm (gradient u) =
-      (W1p.gradient (p := 2)).complexifyL2 u :=
-  (Lp.complexificationEuclideanEquiv (μ.restrict Ω)).symm_apply_apply _
+      (W1p.gradient (p := 2)).complexifyL2 u := by
+  simp only [gradient, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_apply_apply]
 
 /-- The componentwise real part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is the weak gradient of
 the real part of `u`. -/
