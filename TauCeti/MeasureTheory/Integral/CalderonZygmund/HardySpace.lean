@@ -84,7 +84,7 @@ namespace ContinuousLinearMap
 
 open TauCeti
 
-variable {𝕜 : Type*} [RCLike 𝕜] {D : ℝ≥0} {K : X → X → 𝕜 →L[ℝ] F}
+variable {𝕜 : Type*} [RCLike 𝕜] {D : ℝ≥0}
 
 /-- **Singular integral operators are uniformly bounded in `L¹` on Hardy atoms.** Let `μ` be a
 doubling measure with constant `D`, and `T` a bounded linear operator on `Lᵖ(μ)`, `1 ≤ p`, such that
@@ -93,7 +93,7 @@ almost everywhere, where the strongly measurable kernel `K` satisfies Hörmander
 `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`, `y'`. If `f ∈ Lᵖ(μ)` is a
 `(1, q)`-atom with `p ≤ q`, then `‖T f‖₁ ≤ D^{1 - 1/p} ‖T‖ + B`. -/
 theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (T : Lp 𝕜 p μ →L[ℝ] Lp F p μ) (hD : IsDoubling μ D)
+    (T : Lp 𝕜 p μ →L[ℝ] Lp F p μ) (hD : IsDoubling μ D) {K : X → X → 𝕜 →L[ℝ] F}
     (hK : StronglyMeasurable (Function.uncurry K))
     (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
     (hrep : ∀ (b : Lp 𝕜 p μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
@@ -145,7 +145,7 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
 strongly measurable kernel with Hörmander's condition: if `f ∈ L²(μ)` is a `(1, q)`-atom with
 `2 ≤ q`, then `‖T f‖₁ ≤ D^{1/2} ‖T‖ + B`. -/
 theorem eLpNorm_one_le_of_isHardyAtom_of_hormander_two (T : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ)
-    (hD : IsDoubling μ D) (hK : StronglyMeasurable (Function.uncurry K))
+    (hD : IsDoubling μ D) {K : X → X → 𝕜 →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K))
     (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
     (hrep : ∀ (b : Lp 𝕜 2 μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
       ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
