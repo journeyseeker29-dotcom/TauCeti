@@ -24,7 +24,6 @@ John–Nirenberg inequality on spaces of homogeneous type, and its geometric for
 * `TauCeti.IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow`: for a doubling measure
   on a Borel space, an a.e. strongly measurable `f` and every ball `B`, the set of `x ∈ B` with
   `‖f x - f_B‖ > N · 2 D³ (1 + D²) ‖f‖_{BMO}` has measure at most `2⁻ᴺ μ(B)`.
-
 * `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a `D`-doubling space with
   `bmoSeminorm f μ ≤ M`, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
   on `B(y, r)` from `f_{B(x₀, r₀)}` is at most `D³ (1 + D²) M`.
@@ -173,10 +172,10 @@ theorem exists_vitali_ball_cover_mul_tsum_measure_le [OpensMeasurableSpace X]
   · have hE' : E' = ∅ := subset_empty_iff.1 (hE'B.trans (by simp [ball_eq_empty.2 (not_lt.1 hr₀)]))
     exact ⟨∅, by simp [hE']⟩
 
-/-- **One Vitali step.** Let `μ` be doubling with constant `D ≥ 1`, let `f` have nonzero BMO seminorm,
-and let `β = 2 D³ (1 + D²) ‖f‖_{BMO}` be finite. Almost all points of `B = B(x₀, r₀)` where
-`‖f - f_B‖ > β` are covered by countably many balls of total measure at most `μ(B) / 2`, on each of
-which the mean deviation of `f` from `f_B` is at most `β`. -/
+/-- **One Vitali step.** Let `μ` be doubling with constant `D ≥ 1`, let `f` have nonzero BMO
+seminorm, and let `β = 2 D³ (1 + D²) ‖f‖_{BMO}` be finite. Almost all points of `B = B(x₀, r₀)`
+where `‖f - f_B‖ > β` are covered by countably many balls of total measure at most `μ(B) / 2`, on
+each of which the mean deviation of `f` from `f_B` is at most `β`. -/
 private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hD1 : 1 ≤ D) {f : X → F}
     (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) {β : ℝ≥0∞} (hβtop : β ≠ ∞)
@@ -200,11 +199,12 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
     (by linarith [hpos y (huE hy)]) (by linarith [hlt y (huE hy)]), ?_⟩
   · refine (ENNReal.mul_le_mul_iff_right (a := β) (by
       rw [hβ]; simp [h0, (zero_lt_one.trans_le hD1).ne']) hβtop).1 ?_
+    have h4 (y : u) : μ (ball (y : X) (4 * ρ y)) ≤ (D : ℝ≥0∞) ^ 2 * μ (ball (y : X) (ρ y)) := by
+      simpa [show (4 : ℝ) = 2 ^ 2 by norm_num] using hD.measure_ball_two_pow_mul_le y (ρ y) 2
     calc β * ∑' y : u, μ (ball (y : X) (4 * ρ y))
-        ≤ (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) := by
-          rw [mul_left_comm, ← ENNReal.tsum_mul_left]
-          refine mul_le_mul_right (tsum_le_tsum fun y ↦ ?_) _
-          simpa [show (4 : ℝ) = 2 ^ 2 by norm_num] using hD.measure_ball_two_pow_mul_le y (ρ y) 2
+        ≤ (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) :=
+          (mul_le_mul_right (tsum_le_tsum h4) β).trans_eq <| by
+            rw [ENNReal.tsum_mul_left, mul_left_comm]
       _ ≤ (D : ℝ≥0∞) ^ 2 * (D * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ * μ (ball x₀ r₀)) := by
           refine mul_le_mul_right (hsum.trans ?_) _
           gcongr; exact le_self_pow₀ (ENNReal.one_le_coe_iff.2 hD1) two_ne_zero
@@ -218,6 +218,7 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
   have := Measure.isLocallyFiniteMeasure_of_le ((withDensity_mono (μ := μ) (.of_forall fun y ↦
     min_le_right ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))).trans (withDensity_const _).le)
   filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+    (f := fun y ↦ min ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))
     ((hf.sub aestronglyMeasurable_const).eNorm.min aemeasurable_const)] with x hx hxB hxβ
   obtain ⟨r, hr, hr₂⟩ := ((hx.eventually (lt_mem_nhds
     (lt_min hxβ (ENNReal.lt_add_right hβtop one_ne_zero)))).and
