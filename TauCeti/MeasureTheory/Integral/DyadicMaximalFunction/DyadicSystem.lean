@@ -20,6 +20,10 @@ function of `f : X → F` for a measure `ν` is the supremum of the averages of 
 against `ν` over the cubes of `𝒟` containing `x`. It is the analogue, for a dyadic system,
 of `TauCeti.dyadicMaximalFunction` (the standard dyadic cubes on `ℝⁿ` with Lebesgue measure).
 
+When `ν` is doubling, the comparison `M_𝒟 f ≤ C M_u f` proved below carries bounds for the
+uncentred maximal function `M_u` over to `M_𝒟`, as stopping-time arguments over a dyadic
+system need.
+
 ## Main results
 
 * `TauCeti.DyadicSystem.dyadicMaximalFunction`: the dyadic maximal function `M_𝒟 f`.
@@ -31,11 +35,6 @@ of `TauCeti.dyadicMaximalFunction` (the standard dyadic cubes on `ℝⁿ` with L
 
 * M. Christ, *A `T(b)` theorem with remarks on analytic capacity and the Cauchy integral*,
   Colloq. Math. 60/61 (1990), 601–628.
-* Adapted from the source branch `rvha/layer1`
-  (https://github.com/journeyseeker29-dotcom/TauCeti/tree/rvha/layer1 at commit
-  4c0e09b12a10034360fc2e79afa6936aa42549fb), file
-  `MeasureTheory/Covering/DyadicCubes/Basic.lean`,
-  `dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`.
 -/
 
 public section
