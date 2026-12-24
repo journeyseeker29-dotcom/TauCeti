@@ -15,13 +15,15 @@ Let `ψ` be a smooth real function which, together with its gradient, is bounded
 subset `Ω` of a finite-dimensional real inner product space. Multiplication by `ψ` is a continuous
 complex-linear operator `TauCeti.ComplexW12.contDiffSMulL` on `W^{1,2}(Ω; ℂ)`, of norm at most
 `2 M`: the complexification of the operator `TauCeti.W1p.contDiffSMulL` on the real space. The
-value of `ψ u` is `ψ u` and, on an open subset of `ℝ^ι`, its weak gradient is `ψ ∇u + u ∇ψ`.
+value of the product is `ψ` times the value of `u` and, on an open subset of `ℝ^ι`, its weak
+gradient is `ψ ∇u + u ∇ψ`, both almost everywhere on `Ω`.
 
 ## Main declarations
 
 * `TauCeti.ComplexW12.contDiffSMulL`: multiplication by `ψ` on `W^{1,2}(Ω; ℂ)`.
 * `TauCeti.ComplexW12.norm_contDiffSMulL_le`: its norm is at most `2 M`.
-* `TauCeti.ComplexW12.value_contDiffSMulL_ae`: the value of `ψ u`.
+* `TauCeti.ComplexW12.value_contDiffSMulL_ae`: the value of the product is `ψ` times the value
+  of `u`.
 * `TauCeti.ComplexW12.gradient_contDiffSMulL_ae`: the Leibniz rule.
 
 ## References
@@ -59,8 +61,8 @@ theorem norm_contDiffSMulL_le (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM :
   (ContinuousLinearMap.norm_complexifyL2 _).trans_le
     (W1p.norm_contDiffSMulL_le hψ hM hψM hgradM)
 
-/-- The value of `ψ u` is `ψ u` almost everywhere, for `u ∈ W^{1,2}(Ω; ℂ)` and a smooth real
-function `ψ` with `|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω`. -/
+/-- The value of the product of `u ∈ W^{1,2}(Ω; ℂ)` with a smooth real function `ψ` with `|ψ| ≤ M`
+and `‖∇ψ‖ ≤ M` on `Ω` is `ψ` times the value of `u`, almost everywhere on `Ω`. -/
 theorem value_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
@@ -82,7 +84,7 @@ variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.Is
 
 /-- **The Leibniz rule in `W^{1,2}(Ω; ℂ)`**: for an open subset `Ω` of `ℝ^ι` and a smooth real
 function `ψ` with `|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω`, the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`
-almost everywhere. -/
+almost everywhere on `Ω`. -/
 theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
@@ -105,7 +107,6 @@ theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     contDiffSMulL, hψu.1, hψu.2, hu]
   ext i
   apply Complex.ext <;> simp
-  all_goals ring
 
 end Euclidean
 
