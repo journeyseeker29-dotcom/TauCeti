@@ -87,6 +87,8 @@ Schwartz topology (`SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulL
   sequence of smooth compactly supported functions converging to `u` against every Schwartz test.
 * `TemperedDistribution.apply_convolution_eq_integral_smul`: `u (g ⋆ φ)` is the integral of
   `φ x • u (g (· - x))`.
+* `TemperedDistribution.integral_smul_eq_apply_convolution`: if `a x = u (g (· - x))` on the support
+  of `φ`, for a continuous linear map `u` on the Schwartz space, then `∫ φ x • a x = u (g ⋆ φ)`.
 * `TauCeti.eNorm_apply_convolution_convolution_le`: for a separately continuous bilinear map `B`,
   the norm of `B (g ⋆ φ) (g' ⋆ φ')` is at most the double integral of
   `‖φ x‖ * ‖B (g (· - x)) (g' (· - y))‖ * ‖φ' y‖`.
@@ -514,6 +516,19 @@ theorem apply_convolution_eq_integral_smul [CompleteSpace X] (u : 𝓢'(E, X)) (
   have h (x : E) : g.compSubConstCLM ℂ x = reflectTranslateCLM ℂ x gr := by ext z; simp [gr]
   simp only [h, ← schwartzConvolution_apply]
   rw [integral_smul_schwartzConvolution, hg]
+
+/-- **A continuous linear map passes under a convolution.** Let `u` be a continuous linear map from
+the Schwartz space to a complex Banach space, and let `a x = u (g (· - x))` for all `x` in the
+support of `φ`. Then `∫ φ x • a x dx` is the value `u (g ⋆ φ)`. -/
+theorem integral_smul_eq_apply_convolution [CompleteSpace X] (u : 𝓢(E, ℂ) →L[ℂ] X) {a : E → X}
+    {g φ : 𝓢(E, ℂ)} (ha : ∀ x ∈ Function.support φ, a x = u (g.compSubConstCLM ℂ x)) :
+    ∫ x, φ x • a x = u (convolution (lsmul ℂ ℂ) g φ) := by
+  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans
+    (apply_convolution_eq_integral_smul (toPointwiseConvergenceCLM _ _ _ _ u) g φ).symm
+  by_cases hx : φ x = 0
+  · simp [hx]
+  · simp only [ha x hx, toPointwiseConvergenceCLM_apply]
+    rfl
 
 end TemperedDistribution
 
