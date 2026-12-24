@@ -1,0 +1,65 @@
+{
+ "name": "write-test-b",
+ "request": "c6e2816d1e602f7617b8635a7d8cfd54e5222775",
+ "compiled": true,
+ "sorries": 0,
+ "finished": true,
+ "statements_changed": [
+  "mul_mul_mul_add_add_le"
+ ],
+ "errors": [],
+ "questions": [
+  "NOTE could not run: words (exit 2): bodynames.py: REFUSED - ../TauCetiRoadmap/TauCetiRoadmap is missing",
+  "NEAR mul_mul_mul_add_add_le: TauCeti/Analysis/PDE/Regularity/Hessian/HalfSpace/ContinuousCoefficient.lean:85 private theorem le_mul_add_add_of_le {L a \u03b2 \u03b3 K m\u2081 m\u2082 F G V : \u211d} (ha : 0 \u2264 a) (h\u03b2 : 0 \u2264 \u03b2) (h\u03b3 : 0 \u2264 \u03b3) (hK : 0 \u2264 K) (hm\u2081 : 0 \u2264 m\u2081) (hm\u2082 : 0 \u2264 m\u2082) (hF : 0 \u2264 F) (hG : 0 \u2264 G) (hV : 0 \u2264 V) (h : L \u2264 a * (F + \u03b2 * G + \u03b3 * V) + K * (m\u2081 *"
+ ],
+ "claude": "success",
+ "minutes": 5.9,
+ "turns": 41,
+ "tools": 33,
+ "tokens": {
+  "in": 16,
+  "cache_write": 58225,
+  "cache_read": 270051,
+  "out": 22150
+ },
+ "compiles": 9,
+ "compile_s": {
+  "median": 2.3,
+  "max": 40.6
+ },
+ "hook_s": [
+  4.6,
+  29.1,
+  2.9,
+  2.4,
+  2.5,
+  2.5,
+  4.5,
+  9.4,
+  10.1,
+  5.1,
+  26.1,
+  4.7,
+  41.4,
+  4.2,
+  4.1,
+  4.1,
+  32.4
+ ],
+ "caught": [
+  "FAIL documentation_proof_words: TauCeti/Algebra/Order/RunnerTestE.lean:26: the docstring says `used below`: a docstring says what the statement gives, not where it is used or how it is proved",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:22: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order file: <reason>",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:122: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order TauCeti.pow_three_mul_add_mul_m",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:123: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order TauCeti.pow_three_mul_add_mul_m",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:25: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order file: <reason>",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:126: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order TauCeti.pow_three_mul_add_mul_m",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:24: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order file: <reason>",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:125: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order TauCeti.pow_three_mul_add_mul_m",
+  "ASK linear_order: TauCeti/Algebra/Order/RunnerTestE.lean:125: `[LinearOrder]`: does the statement or proof use antisymmetry, min/max or a decidable order? If not, `[Preorder R]` with `[@Std.Total R (\u00b7 \u2264 \u00b7)]` is enough Change it, or answer in steps.md: ask linear_order TauCeti.mul_mul_mul_add_add_le:",
+  "NEAR mul_mul_mul_add_add_le: TauCeti/Analysis/PDE/Regularity/Hessian/HalfSpace/ContinuousCoefficient.lean:85 private theorem le_mul_add_add_of_le {L a \u03b2 \u03b3 K m\u2081 m\u2082 F G V : \u211d} (ha : 0 \u2264 a) (h\u03b2 : 0 \u2264 \u03b2) (h\u03b3 : 0 \u2264 \u03b3) (hK : 0 \u2264 K) (hm\u2081 : 0 \u2264 m\u2081) (hm\u2082 : 0 \u2264 m\u2082) (hF : 0 \u2264 F) (hG : 0 \u2264 G) (hV : 0 \u2264 V) (h : ",
+  "ASK source_in_file: TauCeti/Algebra/Order/RunnerTestE.lean: the description names the source 'G. H. Hardy, J. E. Littlewood, G. P\u00f3lya, *Inequalities*, Chapter II (the inequality of the' and no file of the piece names Hardy: add it to the `## References` section of the header Change it, or answer in ",
+  "NOTE could not run: words (exit 2): bodynames.py: REFUSED - ../TauCetiRoadmap/TauCetiRoadmap is missing"
+ ],
+ "early": 6,
+ "stops_refused": 0
+}

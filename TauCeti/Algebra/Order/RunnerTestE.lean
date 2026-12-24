@@ -6,12 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
-# A symmetric inequality of degree four
+# A cyclic inequality of degree four
 
-`TauCeti.mul_mul_mul_add_add_le` bounds `x * y * z * (x + y + z)` by the sum of the fourth powers.
+`TauCeti.mul_mul_mul_add_add_le` bounds the sum of
+`x ^ 3 * y + y ^ 3 * z + z ^ 3 * x` and `x * y * z * (x + y + z)` by twice the sum of the fourth
+powers, in a linearly ordered commutative semiring in which `a ≤ b` implies `b = a + c` for
+some `c`.
+
+## References
+
+* G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities*, Chapter II, for the inequality of the
+  arithmetic and geometric means.
 -/
 
 public section
@@ -22,7 +30,8 @@ variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
 /-! ### Identities of degree nine
 
-They are used below. -/
+The product of `(a + b + c) ^ 8` and `a + n` does not depend on the order of the factors and of the
+summands `a`, `b`, `c`, for `n` from `1` to `90`. -/
 
 example (a b c : K) : (a + b + c) ^ 8 * (a + 1) = (a + 1) * (c + b + a) ^ 8 := by ring
 example (a b c : K) : (a + b + c) ^ 8 * (a + 2) = (a + 2) * (c + b + a) ^ 8 := by ring
@@ -115,10 +124,21 @@ example (a b c : K) : (a + b + c) ^ 8 * (a + 88) = (a + 88) * (c + b + a) ^ 8 :=
 example (a b c : K) : (a + b + c) ^ 8 * (a + 89) = (a + 89) * (c + b + a) ^ 8 := by ring
 example (a b c : K) : (a + b + c) ^ 8 * (a + 90) = (a + 90) * (c + b + a) ^ 8 := by ring
 
-/-- For all `x`, `y`, `z` in a linearly ordered field, `x * y * z * (x + y + z)` is at
-most `x ^ 4 + y ^ 4 + z ^ 4`. -/
-theorem mul_mul_mul_add_add_le (x y z : K) :
+/-- For all `x`, `y`, `z` in a linearly ordered commutative semiring in which `a ≤ b` implies
+`b = a + c` for some `c`, the sum of `x ^ 3 * y + y ^ 3 * z + z ^ 3 * x` and
+`x * y * z * (x + y + z)` is at most `2 * (x ^ 4 + y ^ 4 + z ^ 4)`. -/
+theorem mul_mul_mul_add_add_le {R : Type*} [CommSemiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] (x y z : R) :
     x ^ 3 * y + y ^ 3 * z + z ^ 3 * x + x * y * z * (x + y + z) ≤ 2 * (x ^ 4 + y ^ 4 + z ^ 4) := by
-  sorry
+  have h (a b c d e f : R) : 2 * a * b + 2 * c * d + 2 * e * f ≤
+      a ^ 2 + b ^ 2 + (c ^ 2 + d ^ 2) + (e ^ 2 + f ^ 2) :=
+    add_le_add_three (two_mul_le_add_sq a b) (two_mul_le_add_sq c d) (two_mul_le_add_sq e f)
+  -- Compare four times both sides, with the same multiple of the mixed squares added.
+  refine le_of_nsmul_le_nsmul_right (n := 4) (by decide) ?_
+  refine le_of_add_le_add_right (a := 6 • (x ^ 2 * y ^ 2 + y ^ 2 * z ^ 2 + z ^ 2 * x ^ 2)) ?_
+  convert add_le_add_three
+    (nsmul_le_nsmul_right (h (x ^ 2) (y ^ 2) (y ^ 2) (z ^ 2) (z ^ 2) (x ^ 2)) 3)
+    (nsmul_le_nsmul_right (h (x ^ 2) (x * y) (y ^ 2) (y * z) (z ^ 2) (z * x)) 2)
+    (nsmul_le_nsmul_right (h (x * y) (y * z) (y * z) (z * x) (z * x) (x * y)) 2) using 1 <;> ring
 
 end TauCeti
