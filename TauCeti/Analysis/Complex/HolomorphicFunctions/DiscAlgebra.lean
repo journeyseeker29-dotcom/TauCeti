@@ -16,7 +16,6 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Operator.Banach
-import Mathlib.RingTheory.EuclideanDomain
 import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule

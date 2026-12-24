@@ -83,11 +83,11 @@ private theorem exists_norm_le_mul_aeval_eq {H : Type*} [NormedAddCommGroup H]
         (ζ + 1) ^ n * r.eval ((ζ - 1) / (ζ + 1)) := by
       simpa [← sub_eq_add_neg] using
         eval_homogSubst hr !![1, -1; 1, 1] (x := ζ) (by simpa using hζ1)
-    have hre : I * ((ζ - 1) / (ζ + 1)) = -(I * (1 - ζ) / (1 + ζ)) := by ring
     rw [heval (le_max_left _ _), heval (le_max_right _ _),
       mul_div_mul_left _ _ (pow_ne_zero n hζ1)]
     refine hc _ ?_
-    rw [← I_mul_im, hre, neg_im, im_I_mul_sub_div_add, neg_lt_zero]
+    rw [← I_mul_im, show I * ((ζ - 1) / (ζ + 1)) = -(I * (1 - ζ) / (1 + ζ)) by ring, neg_im,
+      im_I_mul_sub_div_add, neg_lt_zero]
     refine div_pos ?_ (normSq_pos.2 (by rwa [add_comm]))
     rw [normSq_one, normSq_eq_norm_sq, sub_pos]
     exact pow_lt_one₀ (norm_nonneg ζ) hζ two_ne_zero
@@ -158,7 +158,7 @@ example (hA : ∀ x : H, (⟪A x, x⟫_ℂ).re ≤ 0) : ‖Ring.inverse (A - 1)�
 
 -- a cancelled zero on the boundary: `X / X` with `A = 0`
 example (x : H) : ‖aeval (0 : H →L[ℂ] H) X x‖ ≤ 1 * ‖aeval (0 : H →L[ℂ] H) X x‖ :=
-  norm_aeval_apply_le_mul_norm_aeval_apply_of_re_inner_nonpos (by simp) X_ne_zero
+  norm_aeval_apply_le_mul_norm_aeval_apply_of_re_inner_nonpos (by simp) (p := X) (q := X) X_ne_zero
     (fun z hz => by rw [div_self (by rw [eval_X]; rintro rfl; simp at hz)]; simp) x
 
 #check @DiscAlgebra.exists_mul_aeval_coord_eq
