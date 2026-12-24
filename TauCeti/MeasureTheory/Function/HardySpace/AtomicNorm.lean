@@ -236,14 +236,6 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     eAtomicNorm f q μ ≤ μ (ball x r) ^ (1 - 1 / q.toReal) * eLpNorm f q μ := by
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
   set B := ball x r
-  -- `f` is integrable: it is in `L^q`, `1 ≤ q`, and vanishes outside a set of finite measure.
-  have hint : Integrable f μ := by
-    have : IsFiniteMeasure (μ.restrict B) := ⟨by
-      rw [Measure.restrict_apply_univ]
-      exact lt_top_iff_ne_top.2 hB⟩
-    have hres : Integrable f (μ.restrict B) := (hf.restrict B).integrable hq
-    exact IntegrableOn.integrable_of_ae_notMem_eq_zero hres
-      (by filter_upwards [hsupp] with y hy hyB using hy hyB)
   -- If `f = 0` almost everywhere, both sides vanish or the left side does.
   by_cases hf0 : f =ᵐ[μ] 0
   · rw [eAtomicNorm_congr_ae hf0, eAtomicNorm_zero hq]
