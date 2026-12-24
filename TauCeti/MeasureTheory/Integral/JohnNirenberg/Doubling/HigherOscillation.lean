@@ -58,8 +58,7 @@ real normed space. Then for every `0 < q` and every ball `B`,
 theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
     (hf : AEStronglyMeasurable f μ) (hq : 0 < q) (x₀ : X) (r₀ : ℝ) :
     ⨍⁻ x in ball x₀ r₀, ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ₑ ^ q ∂μ ≤
-      ENNReal.ofReal (2 * (6 * D ^ 3 * (1 + D ^ 2) * q / Real.log 2) ^ q) *
-        bmoSeminorm f μ ^ q := by
+      ENNReal.ofReal (2 * (6 * D ^ 3 * (1 + D ^ 2) * q / Real.log 2) ^ q) * bmoSeminorm f μ ^ q := by
   set B := ball x₀ r₀
   rcases eq_or_ne (μ B) 0 with h0 | h0
   · simp [Measure.restrict_eq_zero.2 h0]
@@ -87,9 +86,7 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
   have hσ : 0 < σ := by positivity
   have hexp := hD.setLAverage_exp_mul_norm_sub_setAverage_ball_le_two hf hM.ge (σ := σ)
     (by simp only [σ, K]; field_simp; rfl) x₀ r₀
-  have hqσ : q / σ = K * q / Real.log 2 * M := by
-    simp only [σ]
-    field_simp
+  have hqσ : q / σ = K * q / Real.log 2 * M := by simp only [σ]; field_simp
   calc ⨍⁻ x in B, ‖f x - ⨍ y in B, f y ∂μ‖ₑ ^ q ∂μ
       ≤ ⨍⁻ x in B, ENNReal.ofReal ((q / σ) ^ q) *
           ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in B, f y ∂μ‖)) ∂μ := by
