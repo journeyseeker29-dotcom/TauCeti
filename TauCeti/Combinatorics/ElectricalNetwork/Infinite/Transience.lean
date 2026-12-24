@@ -26,7 +26,7 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
 ## Main results
 
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.`
-  `markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty`: the
+  `markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv`: the
   probability of never returning.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
@@ -49,7 +49,7 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V] [Infinite V
 /-- **The probability of never returning.** On a locally finite preconnected network with infinitely
 many vertices, the walk started at `a` never returns to `a` with probability `1 / (c a * R)`, where
 `c a` is the weight of `a` and `R` its resistance to infinity; this is `0` when `R = ∞`. -/
-theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty
+theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) (a : V) :
     markovChainLaw (Measure.dirac a) N.walk {ω | Function.hittingAfter ω {a} 1 = ⊤} =
       (ENNReal.ofReal (N.weight a) * N.resistanceToInfty a)⁻¹ := by
@@ -62,10 +62,10 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
       ∀ S : Finset V, Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
     by_cases ha : N.walk.IsRecurrent a
     · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
-    filter_upwards [ae_all_iff.2 fun S : Finset V =>
-      Measure.ae_finite_setOf_mem_markovChainLaw (Measure.dirac a) N.walk S.finite_toSet
-        fun y _ => Kernel.isTransient_iff_return_probability_lt_one.1
-          ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))] with ω hω _ S htop
+    have htr (y : V) := Kernel.isTransient_iff_return_probability_lt_one.1
+      ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))
+    filter_upwards [ae_all_iff.2 fun S : Finset V => Measure.ae_finite_setOf_mem_markovChainLaw
+      (Measure.dirac a) N.walk S.finite_toSet fun y _ => htr y] with ω hω _ S htop
     refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
     simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
   have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤}
@@ -89,7 +89,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
   have hrow := N.isLocallyFiniteNetwork_def.1 hlf
   symm
   exact
-    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
+    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv
       (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
       (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected
 
@@ -104,7 +104,7 @@ theorem isTransient_walk_iff_resistanceToInfty_lt_top (hlf : N.IsLocallyFiniteNe
   have hc := prob_compl_eq_zero_iff (μ := markovChainLaw (Measure.dirac a) N.walk)
     (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton a) 1)
   simp only [Set.compl_ofPred, not_not,
-    hlf.markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty hN a,
+    hlf.markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv hN a,
     ENNReal.inv_eq_zero] at hc
   rw [Kernel.isTransient_iff, Kernel.isRecurrent_iff, ← hc, ENNReal.mul_eq_top]
   simp [hw, lt_top_iff_ne_top]
