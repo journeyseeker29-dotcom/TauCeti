@@ -60,15 +60,10 @@ theorem lintegral_rpow_le_add_of_measure_lt_le_rpow_mul {α β : Type*} [Measura
       F₀ t + A * F₁ t := fun t (ht : 0 < t) ↦ by
     rcases lt_or_ge (ENNReal.ofReal t) t₀ with htt | htt
     · refine le_add_right ?_
-      simp only [F₀, htt]
+      simp only [F₀, htt, ofPred_true]
       gcongr
-      exact fun _ ↦ trivial
+      exact subset_univ _
     · refine le_add_left ?_
-      have hlevel : {y | ENNReal.ofReal t < g y / c} = {y | c * ENNReal.ofReal t < g y} := by
-        ext y
-        simp only [mem_ofPred_eq]
-        rw [ENNReal.lt_div_iff_mul_lt (.inr ENNReal.ofReal_ne_top)
-          (.inr (ENNReal.ofReal_pos.2 ht).ne'), mul_comm]
       have hpow : ENNReal.ofReal (t ^ (a + δ - 1)) =
           ENNReal.ofReal t ^ a * ENNReal.ofReal (t ^ (δ - 1)) := by
         rw [ENNReal.ofReal_rpow_of_pos ht, ← ENNReal.ofReal_mul (by positivity),
@@ -77,7 +72,8 @@ theorem lintegral_rpow_le_add_of_measure_lt_le_rpow_mul {α β : Type*} [Measura
       calc _ ≤ A * ENNReal.ofReal t ^ a * m {y | c * ENNReal.ofReal t < g y} *
               ENNReal.ofReal (t ^ (δ - 1)) := mul_le_mul_left hlt _
         _ = A * F₁ t := by
-          simp only [F₁, hlevel, hpow]
+          simp only [F₁, ENNReal.lt_div_iff_mul_lt (.inr ENNReal.ofReal_ne_top)
+            (.inr (ENNReal.ofReal_pos.2 ht).ne'), mul_comm _ c, hpow]
           ring
   have hI₀ : ENNReal.ofReal δ * ∫⁻ t in Ioi (0 : ℝ), F₀ t = t₀ ^ δ * n univ := by
     rw [← lintegral_const]

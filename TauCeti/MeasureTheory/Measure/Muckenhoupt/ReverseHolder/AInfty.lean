@@ -13,16 +13,16 @@ import TauCeti.MeasureTheory.Measure.Muckenhoupt.ReverseHolder
 /-!
 # The reverse Hölder inequality from an `A_∞` condition
 
-Let `μ` be a doubling measure on a pseudometric space and `w` a weight such that `w dμ` is doubling.
-If `w` satisfies the `(α, β)` `A_∞` condition on balls, with `α > 0` and `β < 1`, then there are
-`ε > 0` and `C < ∞` with
+Let `μ` be a doubling measure on a pseudometric space with its Borel σ-algebra, and `w` an almost
+everywhere measurable weight such that `w dμ` is doubling. If `w` satisfies the `(α, β)` `A_∞`
+condition on balls, with `α > 0` and `β < 1`, then there are `ε > 0` and `C < ∞` with
 
 `(⨍_B w ^ (1 + ε) dμ) ^ (1 / (1 + ε)) ≤ C ⨍_B w dμ`
 
-for every ball `B` (`TauCeti.exists_reverseHolder_of_aInfty`). The numbers `ε` and `C` depend only
-on `α`, `β` and the two doubling constants. The `(α, β)` condition on a ball `B'` says that
-`μ(E) ≤ α μ(B')` implies `w(E) ≤ β w(B')` for every measurable `E ⊆ B'`; for the inequality on
-`B(x, r)` it is needed on the balls contained in `B(x, 2 r)`.
+for every ball `B` (`TauCeti.exists_setLAverage_rpow_rpow_inv_le_mul_setLAverage_of_aInfty`). The
+numbers `ε` and `C` depend only on `α`, `β` and the two doubling constants. The `(α, β)` condition
+on a ball `B'` says that `μ(E) ≤ α μ(B')` implies `w(E) ≤ β w(B')` for every measurable `E ⊆ B'`;
+for the inequality on `B(x, r)` it is needed on the balls contained in `B(x, 2 r)`.
 
 ## References
 
@@ -41,9 +41,10 @@ namespace TauCeti
 
 /-- From a bound for `∫_B w ^ (1 + ε)` by integrals over a larger set `B'` to averages over `B`,
 when `w dμ` gives `B'` at most `Dw` times the mass of `B`. -/
-private theorem setLAverage_rpow_le_of_setLIntegral_le {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} {w : α → ℝ≥0∞} {B B' : Set α} (hBB' : B ⊆ B') {ε : ℝ} (hε : 0 < ε)
-    {C K Dw : ℝ≥0} (hB' : ∫⁻ z in B', w z ∂μ ≤ Dw * ∫⁻ z in B, w z ∂μ)
+private theorem setLAverage_rpow_rpow_inv_le_mul_setLAverage_of_setLIntegral_le {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {w : α → ℝ≥0∞} {B B' : Set α} (hBB' : B ⊆ B')
+    {ε : ℝ} (hε : 0 ≤ ε) {C K Dw : ℝ≥0}
+    (hB' : ∫⁻ z in B', w z ∂μ ≤ Dw * ∫⁻ z in B, w z ∂μ)
     (h : ∫⁻ z in B, w z ^ (1 + ε) ∂μ ≤
       C * (K * ⨍⁻ z in B', w z ∂μ) ^ ε * ∫⁻ z in B', w z ∂μ) :
     (⨍⁻ z in B, w z ^ (1 + ε) ∂μ) ^ (1 + ε)⁻¹ ≤
@@ -62,9 +63,9 @@ private theorem setLAverage_rpow_le_of_setLIntegral_le {α : Type*} [MeasurableS
     _ = C * (K * Dw * ⨍⁻ z in B, w z ∂μ) ^ ε * (Dw * ⨍⁻ z in B, w z ∂μ) := by
         rw [setLAverage_eq μ w B, mul_div_assoc, mul_div_assoc, mul_assoc (K : ℝ≥0∞)]
     _ = _ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hε.le, ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le,
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hε, ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε,
           ENNReal.rpow_one]
-        push_cast [ENNReal.coe_rpow_of_nonneg _ hε.le]
+        push_cast [ENNReal.coe_rpow_of_nonneg _ hε]
         ring
 
 /-- **Reverse Hölder inequality from an `A_∞` condition.** Let `D` and `Dw` be finite, `α > 0` and
@@ -75,7 +76,8 @@ constant `D`, let `w` be almost everywhere measurable, and let `ν = w dμ` be d
 `μ(E) ≤ α μ(B')` has `ν(E) ≤ β ν(B')`, then for `B = B(x, r)`
 
 `(⨍_B w ^ (1 + ε) dμ) ^ (1 / (1 + ε)) ≤ C ⨍_B w dμ`. -/
-theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (hα : α ≠ 0) (hβ : β < 1) :
+theorem exists_setLAverage_rpow_rpow_inv_le_mul_setLAverage_of_aInfty (D Dw : ℝ≥0)
+    {α β : ℝ≥0∞} (hα : α ≠ 0) (hβ : β < 1) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ≥0, ∀ {X : Type u} [PseudoMetricSpace X] [MeasurableSpace X]
       [BorelSpace X] {μ : Measure X} {w : X → ℝ≥0∞}, IsDoubling μ D →
       IsDoubling (μ.withDensity w) Dw → AEMeasurable w μ → ∀ (x : X) (r : ℝ),
@@ -86,7 +88,7 @@ theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (h�
   have hA : (Dw : ℝ≥0∞) * D * α⁻¹ ≠ ∞ := by finiteness
   have hc : (1 - β) / 2 ≠ 0 := (ENNReal.half_pos (tsub_pos_of_lt hβ).ne').ne'
   set γ := Real.logb 2 D
-  obtain ⟨ε, hε, C, hC⟩ := exists_lintegral_rpow_le_of_forall_level_set.{u} hA hc γ
+  obtain ⟨ε, hε, C, hC⟩ := exists_lintegral_rpow_le_of_setLIntegral_lt_le_mul_measure_lt.{u} hA hc γ
   have hε' : 0 < 1 + ε := by linarith
   set K : ℝ≥0 := (D ^ 2 * 4 ^ γ : ℝ).toNNReal
   -- Adding `1` to the constant covers weights with infinite integral over the ball.
@@ -124,8 +126,8 @@ theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (h�
         ← Measure.restrict_apply₀ (hlevel hw.restrict _)] at hF
   rw [show 2 * r - r = r by ring, ha r hr, show 2 * (2 * r) / r = 4 by field_simp; norm_num,
     ← ENNReal.ofNNReal_toNNReal] at key
-  refine (setLAverage_rpow_le_of_setLIntegral_le (K := K) (ball_subset_ball (by linarith)) hε hI2
-    key).trans ?_
+  refine (setLAverage_rpow_rpow_inv_le_mul_setLAverage_of_setLIntegral_le (K := K)
+    (ball_subset_ball (by linarith)) hε.le hI2 key).trans ?_
   gcongr
   exact le_self_add
 
