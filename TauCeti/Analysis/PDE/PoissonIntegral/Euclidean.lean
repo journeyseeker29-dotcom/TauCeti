@@ -36,7 +36,7 @@ namespace TauCeti
 
 open MeasureTheory Metric Real
 
-open scoped RealInnerProductSpace
+open scoped Pointwise RealInnerProductSpace
 
 variable {n : ℕ}
 
@@ -204,7 +204,7 @@ theorem setIntegral_ball_euclideanPoissonKernel_sub {t : ℝ} (ht : 0 < t)
     (euclideanPoissonKernel t : EuclideanSpace ℝ (Fin n) → ℝ) (ball 0 r) ht
   simp only [hscale, hsmul, integral_const_mul, finrank_euclideanSpace_fin, smul_eq_mul] at hcomp
   rw [hball, (Measure.measurePreserving_sub_left volume x).setIntegral_preimage_emb
-    (MeasurableEquiv.subLeft x).measurableEmbedding]
+    (measurableEmbedding_subLeft x)]
   exact (mul_left_cancel₀ (inv_ne_zero (pow_ne_zero n ht.ne')) hcomp).symm
 
 end TauCeti
