@@ -69,7 +69,6 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
     (hD.measure_ball_eq_zero_or_top_of_lt_one h x₀ r₀).elim h0 htop
   have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
   set K : ℝ := 6 * D ^ 3 * (1 + D ^ 2)
-  have hK : 0 < K := by positivity
   rcases eq_or_ne (bmoSeminorm f μ) ∞ with hMtop | hMtop
   · rw [hMtop, ENNReal.top_rpow_of_pos hq,
       ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']

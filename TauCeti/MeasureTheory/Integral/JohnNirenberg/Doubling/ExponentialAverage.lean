@@ -68,11 +68,11 @@ theorem measure_lt_norm_sub_setAverage_ball_le (hD : IsDoubling μ D)
   have hN : μ {x ∈ ball x₀ r₀ | s < ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖} ≤
       2⁻¹ ^ N * μ (ball x₀ r₀) := by
     rcases le_or_gt s 0 with hs | hs
-    · rw [show N = 0 from Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg hs a.2), pow_zero,
+    · rw [show N = 0 from Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg hs a.coe_nonneg), pow_zero,
         one_mul]
       exact measure_mono (sep_subset _ _)
-    refine (measure_mono fun x hx ↦ ⟨hx.1, ?_⟩).trans
-      (hD.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow hf x₀ r₀ N)
+    refine (hD.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow hf x₀ r₀ N).trans'
+      (measure_mono fun x hx ↦ ⟨hx.1, ?_⟩)
     calc (N : ℝ≥0∞) * (2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
         ≤ N * a := by
           rw [ha]
@@ -81,7 +81,7 @@ theorem measure_lt_norm_sub_setAverage_ball_le (hD : IsDoubling μ D)
       _ = ENNReal.ofReal (N * a) := by
           rw [ENNReal.ofReal_mul N.cast_nonneg, ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
       _ ≤ ENNReal.ofReal s := ENNReal.ofReal_le_ofReal
-          (mul_le_of_le_div₀ hs.le a.2 (Nat.floor_le (div_nonneg hs.le a.2)))
+          (mul_le_of_le_div₀ hs.le a.coe_nonneg (Nat.floor_le (div_nonneg hs.le a.coe_nonneg)))
       _ < ENNReal.ofReal ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ :=
           (ENNReal.ofReal_lt_ofReal_iff (hs.trans hx.2)).2 hx.2
       _ = ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ₑ := ofReal_norm _
@@ -124,7 +124,6 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two (hD : IsDoubling μ 
     (hD.measure_ball_eq_zero_or_top_of_lt_one h x₀ r₀).elim h0 htop
   -- Replace `M` by the largest admissible bound `M'`, for which the tails decay at the rate `3 σ`.
   set K : ℝ := 6 * D ^ 3 * (1 + D ^ 2)
-  have hK : 0 < K := by positivity
   set M' : ℝ := Real.log 2 / (K * σ)
   have hM' : 0 < M' := div_pos (Real.log_pos one_lt_two) (by positivity)
   have hMM' : bmoSeminorm f μ ≤ M'.toNNReal := by
