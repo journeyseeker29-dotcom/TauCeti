@@ -125,7 +125,7 @@ theorem potentialEnergy_le_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → V
     (hfg : ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x))) {E : ℝ≥0∞}
     (hE : ∃ᶠ i in l, N.potentialEnergy (f i) ≤ E) : N.potentialEnergy g ≤ E := by
   simp only [potentialEnergy_def, ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top,
-    ← ENNReal.tsum_prod] at hE ⊢
+    ← tsum_prod] at hE ⊢
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F => le_of_tendsto_of_frequently (tendsto_finsetSum F fun p _ =>
     (ENNReal.continuous_ofReal.tendsto _).comp
