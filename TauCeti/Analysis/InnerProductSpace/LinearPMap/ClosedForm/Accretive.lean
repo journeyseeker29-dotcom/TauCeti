@@ -28,8 +28,10 @@ proof below.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re`: under
   Gårding's inequality on a Hilbert space `V`, if `γ * ‖j u‖ ^ 2 ≤ re (q u u)`, the shifted form
   `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator for every `z` with `-γ < re z`.
-* `ContinuousLinearMap.existsUnique_accretive_of_closed_form`: Kato's first representation theorem
-  for accretive forms.
+* `ContinuousLinearMap.existsUnique_accretive_of_closed_form`: Kato's first representation theorem.
+  If `V` is a Hilbert space, `j` is injective with dense range and `q` is accretive and satisfies
+  Gårding's inequality, exactly one maximal accretive operator is represented by `q`. The space `H`
+  need not be complete.
 
 ## References
 
