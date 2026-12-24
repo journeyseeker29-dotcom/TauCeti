@@ -143,7 +143,7 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
           (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v).re := by
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
   have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
-    (contDiff_const.mul hφ).exp
+    ContDiff.exp (contDiff_const.mul hφ)
   have hB := (abs_nonneg _).trans (hb 0).2.1
   have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
     (fun x _ ↦ (hb x).2.2) u
@@ -182,8 +182,8 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
   · rw [← RCLike.re_eq_complex_re, ← integral_re (L2.integrable_inner _ _)]
     refine integral_congr_ae (hv.mono fun x hx ↦ ?_)
     simp only [hx, RCLike.re_eq_complex_re]
-    rw [← smul_eq_mul, inner_smul_right, Complex.re_ofReal_mul, ← RCLike.re_eq_complex_re,
-      inner_self_eq_norm_sq]
+    rw [← smul_eq_mul (_ : ℂ), inner_smul_right, Complex.re_ofReal_mul,
+      ← RCLike.re_eq_complex_re, inner_self_eq_norm_sq]
   · rw [← RCLike.re_eq_complex_re, ← integral_re hint]
     congr 1
     exact integral_congr_ae (hgv.mono fun x hx ↦ by simp only [hx, RCLike.re_eq_complex_re])
