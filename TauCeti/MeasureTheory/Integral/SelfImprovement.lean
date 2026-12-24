@@ -57,8 +57,8 @@ private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q
   have hε' : 0 < 1 + ε := by linarith
   -- The truncation `min w k` satisfies the same level-set estimate, because `c ≤ 1`.
   have hT := lintegral_rpow_le_add_of_measure_lt_le_rpow_mul (n := q.withDensity w)
-    (f := fun x ↦ min (w x) k) (hp.min aemeasurable_const) (a := 1) hε.le hε' (A := A) (c := c)
-    (t₀ := t₀) fun t ht htt ↦ by
+    (f := fun x ↦ min (w x) k) (g := fun x ↦ min (w x) k) (hp.min aemeasurable_const) (a := 1)
+    hε.le hε' (A := A) (c := c) (t₀ := t₀) fun t ht htt ↦ by
       rcases lt_or_ge (t : ℝ≥0∞) k with htk | htk
       · have hct : c * t < k := (mul_le_of_le_one_left' hc).trans_lt htk
         simp only [lt_min_iff, htk, hct, and_true, ENNReal.rpow_one]
@@ -82,13 +82,12 @@ private theorem exists_gain {A c : ℝ≥0∞} (hA : A ≠ ∞) (hc0 : c ≠ 0) 
     ∃ ε : ℝ, 0 < ε ∧ A * ENNReal.ofReal (ε / (1 + ε)) * c⁻¹ ^ (1 + ε) ≤ 2⁻¹ := by
   have hK : A * c⁻¹ ^ (2 : ℝ) ≠ ∞ := ENNReal.mul_ne_top hA
     (ENNReal.rpow_ne_top_of_nonneg zero_le_two (ENNReal.inv_ne_top.2 hc0))
+  have h0 : Tendsto ENNReal.ofReal (𝓝[>] 0) (𝓝 0) := by
+    simpa using (ENNReal.continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds
   have hlim : Tendsto (fun ε : ℝ ↦ A * c⁻¹ ^ (2 : ℝ) * ENNReal.ofReal ε) (𝓝[>] 0) (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul
-      (ENNReal.tendsto_ofReal (tendsto_id.mono_left nhdsWithin_le_nhds)) (.inr hK)
-  obtain ⟨ε, hlt, hε1, hε⟩ := ((hlim.eventually_lt_const (u := 2⁻¹) (by simp)).and
-    ((nhdsWithin_le_nhds (Iio_mem_nhds one_pos)).and self_mem_nhdsWithin)).exists
-  rw [mem_Ioi] at hε
-  rw [mem_Iio] at hε1
+    simpa using ENNReal.Tendsto.const_mul h0 (.inr hK)
+  obtain ⟨ε, hlt, hε, hε1⟩ := ((hlim.eventually_lt_const (u := 2⁻¹) (by simp)).and
+    (eventually_mem_set.2 (Ioo_mem_nhdsGT one_pos))).exists
   refine ⟨ε, hε, le_trans ?_ hlt.le⟩
   rw [mul_right_comm]
   gcongr
@@ -137,7 +136,7 @@ theorem exists_lintegral_rpow_le_of_forall_level_set {A c : ℝ≥0∞} (hA : A 
       have hstep := lintegral_mul_min_rpow_le (hwm s ⟨hr'.trans hrs.le, hs⟩) (hwm r hrm)
         (min_le_right c 1) hε k fun t ht htt ↦ (h r s hr' hrs hs t ht htt).trans (by
           gcongr
-          exact fun hx ↦ (mul_le_mul_left (min_le_left _ _) _).trans_lt hx)
+          exact (mul_le_mul_left (min_le_left c 1) (t : ℝ≥0∞)).trans_lt)
       rw [add_zero, ← hpow _ (sub_pos.2 hrs), add_comm]
       refine hstep.trans ?_
       gcongr
