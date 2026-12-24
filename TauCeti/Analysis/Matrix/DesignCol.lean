@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -26,6 +28,8 @@ its inner products, and the span of the columns indexed by a finite set.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `Matrix.norm_designCol_adjugate_le`: Hadamard's inequality for the adjugate: column `i` of
+  `A.adjugate` has norm at most the product of the norms of the rows of `A` other than row `i`.
 * `Matrix.toEuclideanLin_apply_single`: `X eⱼ = X_j`.
 * `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
   orthogonal to those columns vanishes.
@@ -39,7 +43,7 @@ public section
 
 noncomputable section
 
-open scoped RealInnerProductSpace Matrix
+open scoped InnerProductSpace RealInnerProductSpace Matrix
 
 namespace Matrix
 
@@ -155,6 +159,26 @@ theorem finrank_columnSpan_le [StrongRankCondition 𝕜] (X : Matrix m ι 𝕜) 
 end Span
 
 variable {𝕜 m ι : Type*} [RCLike 𝕜]
+
+/-- **Hadamard's inequality for the adjugate.** Column `i` of the adjugate of a square matrix `A`
+has Euclidean norm at most the product of the Euclidean norms of the rows of `A` other than
+row `i`. -/
+theorem norm_designCol_adjugate_le [Fintype ι] [DecidableEq ι] (A : Matrix ι ι 𝕜) (i : ι) :
+    ‖A.adjugate.designCol i‖ ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (A k)‖ := by
+  set v := A.adjugate.designCol i
+  -- Replace row `i` of `A` by the conjugate of `v`: the determinant becomes `‖v‖ ^ 2`.
+  have hdet : (A.updateRow i (star v.ofLp)).det = ⟪v, v⟫_𝕜 := by
+    rw [det_updateRow_eq_dotProduct_adjugate, EuclideanSpace.inner_eq_star_dotProduct]
+    simp [v, dotProduct]
+  have hstar : ‖WithLp.toLp 2 (star v.ofLp)‖ = ‖v‖ := by simp [EuclideanSpace.norm_eq]
+  have h := norm_det_le_prod_norm_toLp (A.updateRow i (star v.ofLp))
+  rw [hdet, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm, sq,
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), updateRow_self, hstar,
+    Finset.prod_congr rfl fun k hk ↦ by rw [updateRow_ne (Finset.ne_of_mem_erase hk)]] at h
+  rcases (norm_nonneg v).eq_or_lt with h0 | h0
+  · rw [← h0]
+    exact Finset.prod_nonneg fun _ _ ↦ norm_nonneg _
+  · exact le_of_mul_le_mul_left h h0
 
 /-- A vector lies in the span of the columns indexed by `s` exactly when it is the image `Xβ` of
 a vector `β` vanishing outside `s`. -/
