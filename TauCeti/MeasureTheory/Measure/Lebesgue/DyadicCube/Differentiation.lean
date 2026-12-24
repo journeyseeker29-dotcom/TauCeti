@@ -7,11 +7,12 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
+import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
 import TauCeti.Probability.Martingale.Convergence.Relative
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
-# Lebesgue differentiation along shifted dyadic grids
+# Convergence of averages along shifted dyadic grids
 
 The averages of a locally integrable Banach-valued function over the cubes of a fixed shifted
 dyadic grid that shrink to a point converge to the function almost everywhere
@@ -26,6 +27,13 @@ Banach-valued counterpart, for shifted grids and general measures, of the differ
 along the standard dyadic grid `TauCeti.ae_tendsto_setLAverage_dyadicCube`, and the `ℝⁿ`
 counterpart of `TauCeti.unitInterval.tendsto_ae_condExp_dyadicFiltration`.
 
+For `f ∈ Lᵖ` the averages also converge in `Lᵖ`:
+
+* `MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub`: over small cubes to `f`,
+  for a measure finite on compact sets, `1 ≤ p < ∞` and Banach-valued `f`;
+* `MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_atBot_zero`: over large cubes
+  to `0`, in positive dimension, for an additive Haar measure and `1 < p < ∞`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer,
@@ -35,7 +43,7 @@ counterpart of `TauCeti.unitInterval.tendsto_ae_condExp_dyadicFiltration`.
 public section
 
 open MeasureTheory Filter
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -72,5 +80,42 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_setAverage_shiftedDyad
   filter_upwards [hu.tendsto_ae_of_isRelativeCondExp (fun N _ => havg N) hlim] with x hx
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   exact hx
+
+/-- **Dyadic averages over small cubes converge in `Lᵖ`.** For a measure finite on compact sets,
+`1 ≤ p < ∞` and a Banach-valued `f ∈ Lᵖ`, the averages of `f` over the cubes of side `2⁻ⁿ` of a
+shifted dyadic grid converge to `f` in `Lᵖ` as `n → ∞`. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub {p : ℝ≥0∞}
+    {f : (ι → ℝ) → E} (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (a : ι → Fin 3) :
+    Tendsto (fun n : ℤ => eLpNorm ((fun x => ⨍ y in shiftedDyadicCube a (-n)
+      (shiftedDyadicIndex a (-n) x), f y ∂μ) - f) p μ) atTop (𝓝 0) := by
+  have hf' := hf.locallyIntegrable hp
+  refine hf.tendsto_eLpNorm_of_isRelativeCondExp_int (k := 0) hp hp_top
+    (fun n _ => isRelativeCondExp_shiftedDyadicFiltration a hf' n)
+    (((hf'.sigmaIntegrable_shiftedDyadicFiltration a 0).mono_measurableSpace
+      (le_iSup (shiftedDyadicFiltration a) 0)).isRelativeCondExp_self ?_)
+  rw [iSup_shiftedDyadicFiltration]
+  exact hf.aestronglyMeasurable
+
+omit [IsFiniteMeasureOnCompacts μ] [CompleteSpace E] in
+/-- **Dyadic averages over large cubes tend to zero in `Lᵖ`.** In positive dimension, for an
+additive Haar measure, `1 < p < ∞` and `f ∈ Lᵖ` with values in a normed space, the averages of `f`
+over the cubes of side `2⁻ⁿ` of a shifted dyadic grid tend to `0` in `Lᵖ` as `n → -∞`. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_atBot_zero
+    [Nonempty ι] [μ.IsAddHaarMeasure] {p : ℝ≥0∞} {f : (ι → ℝ) → E} (hf : MemLp f p μ)
+    (hp : 1 < p) (hp_top : p ≠ ∞) (a : ι → Fin 3) :
+    Tendsto (fun n : ℤ => eLpNorm (fun x => ⨍ y in shiftedDyadicCube a (-n)
+      (shiftedDyadicIndex a (-n) x), f y ∂μ) p μ) atBot (𝓝 0) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · -- Averages in an incomplete space are `0` by definition.
+    simp [setAverage_eq, integral_of_not_completeSpace hE]
+  have hf' := hf.locallyIntegrable hp.le
+  have h := (hf'.martingaleOnCover_shiftedDyadicFiltration a).tendsto_eLpNorm_restrict_atBot_zero
+    (S := Set.univ) (fun s hs => ?_) hp hp_top
+    ((isRelativeCondExp_shiftedDyadicFiltration a hf' 0).memLp hp.le hf)
+  · simpa only [Measure.restrict_univ] using h
+  · rw [Measure.restrict_univ]
+    exact s.eq_empty_or_nonempty.imp (by rintro rfl; exact measure_empty)
+      (measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration hs)
 
 end TauCeti
