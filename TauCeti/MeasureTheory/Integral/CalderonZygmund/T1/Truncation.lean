@@ -23,8 +23,7 @@ dimension (`TauCeti.exists_norm_apply_sum_sum_convolution_le`):
 
 `‖B (∑ j ∈ s, θ_j ⋆ (ψ_j ⋆ f)) (∑ k ∈ t, θ_k ⋆ (ψ_k ⋆ g))‖ ≤ D (C_K + C_W) ‖f‖₂ ‖g‖₂`.
 
-By a reproducing formula such sums approximate `f` and `g`. By continuity, `B (θ_j ⋆ F) (θ_k ⋆ G)`
-is the integral of `F x * G y * B (θ_j (· - x)) (θ_k (· - y))`. So the bound follows from almost
+By a reproducing formula such sums approximate `f` and `g`. The bound follows from almost
 orthogonality at all pairs of scales and the square function bound for `ψ`.
 
 ## References
@@ -138,12 +137,10 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
       (fun j x ↦ hT (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x))
       (fun j x ↦ hT' (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x)) _ _).trans
     (mul_le_mul' (mul_le_mul' le_rfl (hC f)) (hC g))
-  have hf := (f.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
-  have hg := (g.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
+  have hL (h : 𝓢(V, ℂ)) := (h.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
   have hW0 := hW.nonneg
-  have hres := ENNReal.toReal_mono (by finiteness) hle
-  rw [toReal_eNorm] at hres
-  refine hres.trans_eq ?_
+  have hres := ENNReal.toReal_mono (by finiteness [hL f, hL g]) hle
+  refine ((toReal_eNorm _).symm.trans_le hres).trans_eq ?_
   simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul,
     Real.coe_toNNReal D hD.le]
   rw [ENNReal.toReal_ofReal (by positivity)]
