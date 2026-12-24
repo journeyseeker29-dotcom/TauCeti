@@ -10,8 +10,25 @@ public import TauCeti.MeasureTheory.Measure.Carleson.CarlesonFunctional
 /-!
 # The tent space `T^∞₂`
 
-Membership in the tent space `T^∞₂`, `MeasureTheory.Measure.MemTentInfty`, its characterizations
-through the Carleson functional, and its basic API.
+For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the tent space `T^∞₂`
+consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `‖F‖ₑ² dμ dt / t` is a
+Carleson measure with respect to `μ` (`MeasureTheory.Measure.MemTentInfty`). Membership is
+characterized by boundedness of the pointwise supremum `⨆ x, C(F)(x)` of the Carleson functional
+(`memTentInfty_iff_iSup_carlesonFunctional_lt_top`), which agrees with `C(F) ∈ L^∞(μ)` when nonempty
+open sets have positive measure, since `C(F)` is lower semicontinuous.
+
+## Main results
+
+* `memTentInfty_iff_iSup_carlesonFunctional_lt_top`: `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ`
+  is a.e. measurable for `dμ dt / t` and `C(F)` is bounded.
+* `MemTentInfty.mono`: `T^∞₂` is closed under a.e. domination of extended norms.
+
+## References
+
+* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
+  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter II, §2.5.
 -/
 
 public section
