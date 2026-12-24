@@ -142,7 +142,7 @@ private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
       fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • hf.mk f z :=
     funext fun q => integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
   rw [hEq]
-  refine StronglyMeasurable.integral_prod_right'
+  refine StronglyMeasurable.integral_prod_right' (E := F)
     (ν := (volume : Measure (EuclideanSpace ℝ (Fin n)))) ?_
   have hker : Measurable fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
       euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) := by
@@ -167,7 +167,7 @@ theorem lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le
   have hemb := hD.lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow hν
     (F := fun q : EuclideanSpace ℝ (Fin n) × ℝ =>
       ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z)
-    (stronglyMeasurable_integral_euclideanPoissonKernel_smul hf).measurable.enorm.aemeasurable hp0
+    (stronglyMeasurable_integral_euclideanPoissonKernel_smul hf).eNorm.aemeasurable hp0
   -- On the cone of aperture one, the Poisson integral is at most `2ⁿ⁺¹ M f`.
   have hcone (x : EuclideanSpace ℝ (Fin n)) :
       ⨆ q ∈ coneAt 1 x, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ≤
@@ -219,7 +219,7 @@ theorem isCarlesonMeasure_iff_exists_forall_memLp_lintegral_euclideanPoissonKern
       (zero_lt_one.trans hp).ne' hC h⟩
   · have hK : 2 ^ (2 * n) * 2 ^ (((n : ℝ) + 1) * (p : ℝ)) * maximalFunctionConst n p ≠ ∞ := by
       finiteness [maximalFunctionConst_ne_top]
-    exact ENNReal.mul_ne_top hK hcar.ne_top
+    exact ENNReal.mul_ne_top hK (ne_of_lt hcar)
   · simpa only [smul_eq_mul] using
       lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le hν hcar hp
         hf.aestronglyMeasurable
