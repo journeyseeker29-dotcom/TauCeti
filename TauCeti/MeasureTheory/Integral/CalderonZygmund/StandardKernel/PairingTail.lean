@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Ring.Basic
-import TauCeti.MeasureTheory.Measure.Typeclasses.LocallyFinite
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # The tail in the pairing of a Calderón–Zygmund operator with `1`
@@ -18,9 +18,9 @@ The pairing of `T1` with a function `g` that is supported in `ball x₀ r` conta
 `ball x₀ (2 * r)`. This file proves, for a standard kernel `K` and a measure with
 `μ (closedBall x₀ ρ) ≤ A ρⁿ`:
 
-* `TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul`: for bounded `w` the integrand is
+* `TauCeti.IsStandardKernel.integrable_prod_sub_left_mul_mul`: for bounded `w` the integrand is
   integrable on the product;
-* `TauCeti.IsStandardKernel.norm_integral_integral_sub_mul_mul_le`: for `w` of growth
+* `TauCeti.IsStandardKernel.norm_integral_integral_sub_left_mul_mul_le`: for `w` of growth
   `dist y x₀ ^ α`, with `α` less than the smoothness exponent of `K`, the integral is at most a
   constant times `r ^ α * ∫ ‖g‖`.
 
@@ -40,7 +40,7 @@ namespace IsStandardKernel
 /-- The bound for one `x ∈ ball x₀ r` behind the two theorems on the tail below: if, almost
 everywhere, `‖w y‖ ≤ H * dist y x₀ ^ α` with `0 ≤ α < δ` and `w = 0` on `ball x₀ (2 * r)`, then
 `∫⁻ y, ‖(K x y - K x₀ y) * w y * a‖ₑ` is at most `C A 2ⁿ / (2^(δ - α) - 1) * r ^ α * H * ‖a‖`. -/
-private theorem lintegral_enorm_sub_mul_mul_le {X 𝕜 : Type*}
+private theorem lintegral_enorm_sub_left_mul_mul_le {X 𝕜 : Type*}
     [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [NonUnitalSeminormedRing 𝕜]
     {K : X → X → 𝕜} {n δ α r : ℝ} {C A H : ℝ≥0} {μ : Measure X} {x₀ x : X} {w : X → 𝕜}
     (h : IsStandardKernel K n C δ) (hα₀ : 0 ≤ α) (hα : α < δ)
@@ -85,7 +85,7 @@ sets, and let `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. If `w` is 
 measurable and, almost everywhere, `‖w‖ ≤ M` and `w = 0` on `ball x₀ (2 * r)`, and if `g`
 is integrable and vanishes almost everywhere outside `ball x₀ r`, then
 `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable for the product measure. -/
-theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X]
+theorem integrable_prod_sub_left_mul_mul {X 𝕜 : Type*} [MetricSpace X]
     [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
     [NonUnitalSeminormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
     {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜}
@@ -121,8 +121,8 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X]
       exact hy.trans (Real.le_coe_toNNReal M)
     obtain ⟨D, hD, hle⟩ : ∃ D : ℝ≥0∞, D ≠ ∞ ∧ ∀ x ∈ ball x₀ r,
         ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ ≤ D * ‖g x‖ₑ :=
-      ⟨_, by finiteness, fun x hx ↦ (h.lintegral_enorm_sub_mul_mul_le le_rfl h.exponent_pos hμ hMw
-        hw0 hx (g x)).trans_eq (mul_assoc _ _ _).symm⟩
+      ⟨_, by finiteness, fun x hx ↦ (h.lintegral_enorm_sub_left_mul_mul_le le_rfl h.exponent_pos hμ
+        hMw hw0 hx (g x)).trans_eq (mul_assoc _ _ _).symm⟩
     calc _ ≤ ∫⁻ x, ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ ∂ν := lintegral_prod_le _
       _ ≤ ∫⁻ x, D * ‖g x‖ₑ ∂ν := by
         refine lintegral_mono_ae (hg0.mono fun x hx ↦ ?_)
@@ -140,7 +140,7 @@ normed ring, not necessarily unital, that is a real normed space, and let
 almost everywhere outside `ball x₀ r`, then
 `‖∫ x, ∫ y, (K x y - K x₀ y) * w y * g x‖` is at most
 `C * A * (2 ^ n / (2 ^ (δ - α) - 1)) * H * r ^ α * ∫ x, ‖g x‖`. -/
-theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpace X]
+theorem norm_integral_integral_sub_left_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [NonUnitalNormedRing 𝕜] [NormedSpace ℝ 𝕜]
     {K : X → X → 𝕜} {n δ α r : ℝ} {C A H : ℝ≥0} {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜}
     (h : IsStandardKernel K n C δ) (hα₀ : 0 ≤ α) (hα : α < δ)
@@ -156,7 +156,7 @@ theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpac
   swap
   · simp [hx hxr]
   have hr : 0 < r := pos_of_mem_ball hxr
-  have hle := h.lintegral_enorm_sub_mul_mul_le hα₀ hα hμ hw hw0 hxr (g x)
+  have hle := h.lintegral_enorm_sub_left_mul_mul_le hα₀ hα hμ hw hw0 hxr (g x)
   set c : ℝ := 2 ^ n / (2 ^ (δ - α) - 1)
   have hcr : 0 ≤ c * r ^ α := mul_nonneg (div_nonneg (by positivity)
     (sub_nonneg.2 (Real.one_le_rpow one_le_two (sub_nonneg.2 hα.le)))) (by positivity)

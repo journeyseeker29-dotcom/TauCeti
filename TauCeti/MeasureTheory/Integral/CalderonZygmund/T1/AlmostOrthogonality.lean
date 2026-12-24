@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.NormRpow.ScaleKernel
-import TauCeti.MeasureTheory.Measure.Haar.ClosedBall
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -42,7 +42,7 @@ If the supports are not far apart, only a part of the pairing is given by the ke
 bumps `f` of order at least `1` and scale `r` and `g` at `y` of scale `s`, on a finite-dimensional
 real normed space with an additive Haar measure:
 
-* `TauCeti.IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le`: let `χ` be `1` on
+* `TauCeti.IsStandardKernel.norm_integral_integral_sub_left_mul_sub_mul_mul_le`: let `χ` be `1` on
   `ball y (2 * s)`, with `‖1 - χ u‖ ≤ 1` for all `u`. Then the kernel `K u v - K y v`, tested
   against `(f v - f y) * (1 - χ v)` and `g u`, is at most a constant times `s ^ n * (s / r) ^ α`,
   where `0 ≤ α ≤ 1`, `α < δ` and `n` is the dimension.
@@ -189,7 +189,7 @@ variable [MeasurableSpace V] [BorelSpace V]
 one of any order at `y` of scale `s`, and let `χ` be `1` on `ball y (2 * s)` with `‖1 - χ u‖ ≤ 1`
 for all `u`. Then, for an additive Haar measure, the kernel `K u v - K y v`, tested against
 `(f v - f y) * (1 - χ v)` and `g u`, is at most a constant times `s ^ n * (s / r) ^ α`. -/
-theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V → V → ℂ}
+theorem IsStandardKernel.norm_integral_integral_sub_left_mul_sub_mul_mul_le {K : V → V → ℂ}
     {μ : Measure V} [μ.IsAddHaarMeasure] {C : ℝ≥0} {α δ : ℝ} {M : ℕ} {χ : V → ℂ}
     (hK : IsStandardKernel K (Module.finrank ℝ V) C δ) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) (hα : α < δ)
     (hf : IsNormalizedBump f M x r) (hM : 1 ≤ M) (hg : IsNormalizedBump g N y s)
@@ -207,7 +207,7 @@ theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V �
     refine (norm_mul_le_of_le (hf.norm_sub_le_rpow hM hα₀ hα₁ v y) (hχ₁ v)).trans_eq ?_
     rw [Real.div_rpow dist_nonneg hr.le, hA]
     ring
-  refine (hK.norm_integral_integral_sub_mul_mul_le hα₀ hα
+  refine (hK.norm_integral_integral_sub_left_mul_mul_le hα₀ hα
     (μ.addHaar_closedBall_le_mul_ofReal_rpow y) (.of_forall hw)
     (.of_forall fun u hu ↦ by rw [hχ u hu, sub_self, mul_zero]) g.integrable
     (.of_forall fun u hu ↦ image_eq_zero_of_notMem_tsupport fun h ↦
@@ -290,7 +290,7 @@ theorem exists_norm_apply_sub_mul_pairingOne_le {α δ : ℝ} (hα₀ : 0 ≤ α
     simp only [θ, sub_apply, smul_apply, smulLeftCLM_apply_apply f.hasTemperateGrowth, smul_eq_mul]
     ring
   have hloc := hW.norm_apply_le_of_eq_sub_mul hf hg hsr hC₀ (hφ y hs) hθ
-  have htail := hK.norm_integral_integral_sub_mul_sub_mul_mul_le (μ := μ) hα₀ hα₁ hα hf
+  have htail := hK.norm_integral_integral_sub_left_mul_sub_mul_mul_le (μ := μ) hα₀ hα₁ hα hf
     (le_max_right _ _) hg hχ (φ.norm_one_sub_cutoffAt_le_one y hs.ne')
   rw [hB.pairingOne_eq_pairingOne hK hμ hηc hη hg.tsupport_subset
       (φ.hasCompactSupport_cutoffAt y hs.ne') hχ hg.tsupport_subset hg0,

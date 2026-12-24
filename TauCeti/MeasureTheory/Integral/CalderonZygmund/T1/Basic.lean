@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
-import TauCeti.MeasureTheory.Measure.Typeclasses.LocallyFinite
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -466,7 +466,7 @@ theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
       hg.trans <| ball_subset_closedBall.trans <| closedBall_subset_closedBall (le_max_left r 1)).1
       (Measure.integrableOn_of_bounded hball g.continuous.aestronglyMeasurable
         (.of_forall (g.norm_le_seminorm ℝ)))
-  exact hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
+  exact hK.integrable_prod_sub_left_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
     (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
     (.of_forall fun y hy ↦ by simp [hη y hy]) hgi
     (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h))
@@ -687,7 +687,7 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [OpensMeasurab
   obtain ⟨hG, hBρ⟩ := hB.integrable_and_apply_eq_integral_prod hK hρc hgc isOpen_ball hρ0
     fun x hx ↦ ball_subset_ball (by linarith [pos_of_mem_ball (hg hx)]) (hg hx)
   have hF : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1) (μ.prod μ) :=
-    hK.integrable_prod_sub_mul_mul hμ (by fun_prop) (.of_forall fun y ↦ ρ.norm_le_seminorm ℝ y)
+    hK.integrable_prod_sub_left_mul_mul hμ (by fun_prop) (.of_forall fun y ↦ ρ.norm_le_seminorm ℝ y)
       (.of_forall hρ0) hgi
       (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h))
   have hF₁ := hK.integrable_pairingOne_tail hμ hη hg
