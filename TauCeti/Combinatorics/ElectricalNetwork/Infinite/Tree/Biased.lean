@@ -135,6 +135,31 @@ theorem connected_graph_biasedNetwork (hlam : 0 < lam) :
     exact (ih hu.of_append).trans
       (ElectricalNetwork.reachable_of_cond_pos _ (by simp [biasedNetwork_cond, hlam]))
 
+open scoped Classical in
+/-- Let `0 < λ`, and let `x` have no prefix in `C` and `y` have one. If `x` and `y` are joined in the
+`λ`-biased network, then `y` is a child of `x` and lies in `C`, and the conductance is
+`λ ^ (-|y|)`. -/
+private theorem ofReal_biasedNetwork_cond_le (hlam : 0 < lam) {C : Set (List ℕ)}
+    {x y : {u // T.IsVertex u}} (hx : ∀ u ∈ C, ¬u <+: x.val) (hy : ∃ u ∈ C, u <+: y.val) :
+    ENNReal.ofReal ((T.biasedNetwork lam).cond x y) ≤
+      if ∃ j, y.val = x.val ++ [j] then
+        C.indicator (fun u ↦ (lam : ℝ≥0∞)⁻¹ ^ u.length) y.val else 0 := by
+  obtain ⟨u, hu, huy⟩ := hy
+  by_cases h : ∃ j, y.val = x.val ++ [j]
+  · have ⟨j, hj⟩ := h
+    obtain rfl : u = y.val := by
+      rw [hj, List.prefix_concat_iff] at huy
+      exact (huy.resolve_right (hx u hu)).trans hj.symm
+    have hc : (T.biasedNetwork lam).cond x y = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
+      simp [biasedNetwork_cond, hj]
+    rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
+    simp [h, hu, ENNReal.inv_pow]
+  · rw [biasedNetwork_cond, ite_eq_right]
+    · simp
+    rintro (⟨h0, h1⟩ | ⟨-, h1⟩)
+    · exact h ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
+    · exact hx u hu (huy.trans (h1 ▸ List.dropLast_prefix _))
+
 /-- **The cutset bound**: on an infinite locally finite tree, for every `λ ≥ 0` and every cutset
 `C`, finite or not, the reciprocal of the resistance of the `λ`-biased network from the root to
 infinity is at most the sum of `λ ^ (-|x|)` over `x ∈ C`, computed in `[0, ∞]`. -/
@@ -161,6 +186,7 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
     (fun x : S ↦ (ElectricalNetwork.isLocallyFiniteNetwork_def _).1
       (T.isLocallyFiniteNetwork_biasedNetwork lam) x) S.exists_notMem
   let G : List ℕ → ℝ≥0∞ := C.indicator fun u ↦ (lam : ℝ≥0∞)⁻¹ ^ u.length
+  -- The conductance of an edge leaving `S` is at most `A x y`.
   let A (x y : {u // T.IsVertex u}) : ℝ≥0∞ := if ∃ j, y.val = x.val ++ [j] then G y.val else 0
   calc ((T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩)⁻¹
       ≤ ∑ x ∈ S, ∑' y : ↥((S : Set {u // T.IsVertex u})ᶜ),
@@ -168,24 +194,8 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
         ElectricalNetwork.inv_resistanceToInfty_le_sum_tsum_cond hwired.preconnected
           ((hS _).2 fun u hu h ↦ hC.ne_nil hu (List.prefix_nil.1 h))
     _ ≤ ∑ x ∈ S, ∑' y : ↥((S : Set {u // T.IsVertex u})ᶜ), A x y := by
-        -- An edge leaving `S` goes from a vertex to a child in `C`.
-        gcongr with x hx ⟨y, hy⟩
-        have hx := (hS x).1 hx
-        obtain ⟨u, hu, huy⟩ : ∃ u ∈ C, u <+: y.val := by simpa [hS] using hy
-        by_cases h : ∃ j, y.val = x.val ++ [j]
-        · have ⟨j, hj⟩ := h
-          obtain rfl : u = y.val := by
-            rw [hj, List.prefix_concat_iff] at huy
-            exact (huy.resolve_right (hx u hu)).trans hj.symm
-          have hc : (T.biasedNetwork lam).cond x y = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
-            simp [biasedNetwork_cond, hj]
-          rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
-          simp [A, G, h, hu, ENNReal.inv_pow]
-        · rw [biasedNetwork_cond, ite_eq_right]
-          · simp
-          rintro (⟨h0, h1⟩ | ⟨-, h1⟩)
-          · exact h ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
-          · exact hx u hu (huy.trans (h1 ▸ List.dropLast_prefix _))
+        gcongr with x hx y
+        exact ofReal_biasedNetwork_cond_le hlam ((hS x).1 hx) (by simpa [hS] using y.property)
     _ ≤ ∑ x ∈ S, ∑' y, A x y :=
         Finset.sum_le_sum fun x _ ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective (A x)
     _ ≤ ∑' x, ∑' y, A x y := sum_le_tsum S
