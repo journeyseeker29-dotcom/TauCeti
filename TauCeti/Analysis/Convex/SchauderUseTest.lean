@@ -6,6 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SchauderFixedPoint
+import TauCeti.Analysis.Calculus.PlumEnclosure
+import TauCeti.Analysis.Convex.KakutaniFixedPoint
+import TauCeti.Analysis.Convex.KnasterKuratowskiMazurkiewicz
+import TauCeti.Analysis.Normed.Operator.Algebra.Lomonosov
+import TauCeti.Analysis.PDE.Quasilinear.ContinuousFrozenSolution
+import TauCeti.Analysis.PDE.Quasilinear.Existence
+import TauCeti.Analysis.PDE.Quasilinear.Interval
 
 /-! # Use test -/
 
