@@ -142,8 +142,7 @@ theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K)) (p t : Fin
   have hdiag {a b : ℙ K (Fin 3 → K)} (h : (cross a b).orthogonal O) : IsCollinear {a, b, O} := by
     rcases eq_or_ne a b with rfl | hab
     · simp [isCollinear_pair]
-    · exact isCollinear_iff_exists_orthogonal.2 ⟨cross a b, by
-        simp [orthogonal_cross_left hab, orthogonal_cross_right hab, orthogonal_comm.1 h]⟩
+    · exact (isCollinear_iff_orthogonal_cross hab).2 (orthogonal_comm.1 h)
   exact ⟨O, hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
 
 end Projectivization

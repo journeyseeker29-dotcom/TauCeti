@@ -123,4 +123,24 @@ theorem isCollinear_iff_exists_orthogonal {S : Set (ℙ F (Fin 3 → F))} :
         dotProductEquiv_apply_apply, dotProduct_comm]
       exact hw _ hp
 
+/-- Three points `a`, `b`, `c` of the projective plane, with `a ≠ b`, are collinear exactly when `c` is
+orthogonal to the cross product of a and b, that is, lies on the line through a and b. -/
+theorem isCollinear_iff_orthogonal_cross {a b c : ℙ F (Fin 3 → F)} (hab : a ≠ b) :
+    IsCollinear {a, b, c} ↔ c.orthogonal (cross a b) := by
+  constructor
+  · intro h
+    obtain ⟨w, hw⟩ := isCollinear_iff_exists_orthogonal.1 h
+    have hwab : w = cross a b :=
+      eq_cross_of_orthogonal hab (hw a (by simp)) (hw b (by simp))
+    rw [← hwab]
+    exact hw c (by simp)
+  · intro h
+    refine isCollinear_iff_exists_orthogonal.2 ⟨cross a b, fun q hq => ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hq
+    rcases hq with rfl | rfl | rfl
+    · exact orthogonal_comm.1 (cross_orthogonal_left hab)
+    · exact orthogonal_comm.1 (cross_orthogonal_right hab)
+    · exact h
+
+
 end Projectivization
