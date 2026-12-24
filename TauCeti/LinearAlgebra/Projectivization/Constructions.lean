@@ -123,15 +123,4 @@ theorem isCollinear_iff_exists_orthogonal {S : Set (ℙ F (Fin 3 → F))} :
         dotProductEquiv_apply_apply, dotProduct_comm]
       exact hw _ hp
 
-/-- If `a ≠ b`, then `a`, `b` and `c` are collinear exactly when `c` lies on the line with normal
-`cross a b`. -/
-theorem isCollinear_triple_iff_cross_orthogonal {a b c : ℙ F (Fin 3 → F)} (hab : a ≠ b) :
-    IsCollinear {a, b, c} ↔ (cross a b).orthogonal c := by
-  rw [isCollinear_iff_exists_orthogonal]
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
-  refine ⟨fun ⟨w, ha, hb, hc⟩ => ?_, fun hc => ⟨cross a b, orthogonal_cross_left hab,
-    orthogonal_cross_right hab, orthogonal_comm.1 hc⟩⟩
-  rwa [← eq_cross_of_orthogonal hab (orthogonal_comm.1 ha) (orthogonal_comm.1 hb),
-    orthogonal_comm]
-
 end Projectivization
