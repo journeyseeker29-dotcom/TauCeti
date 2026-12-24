@@ -25,6 +25,11 @@ from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)`, then `ν` is a Carleson measure for Lebesgue 
 on indicators of balls: the Poisson integral of the indicator of `B(x, 2r)` is at least
 `c₀ = ∫_{B(0, 1)} P_1 > 0` on the Carleson box over `B(x, r)`.
 
+Conversely, if `ν` gives no mass to `{q | q.2 ≤ 0}` and `1 < p < ∞`, a Carleson measure `ν` makes
+the Poisson integral bounded from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)`. This direction combines Carleson's
+embedding, the bound of the Poisson integral by the maximal function on cones, and the strong-type
+maximal inequality.
+
 ## Main results
 
 In the namespace `MeasureTheory.Measure`:
@@ -35,6 +40,11 @@ In the namespace `MeasureTheory.Measure`:
 * `isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le`: `ν` is a Carleson
   measure if, for some real `p > 0` and some `C < ∞`,
   `∫⁻ |∫ P_t(y - z) f(z) dz|ᵖ dν(y, t) ≤ C ∫⁻ |f|ᵖ` for every `f ∈ Lᵖ(ℝⁿ)`.
+* `lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le`: the converse bound, for
+  `ν {q | q.2 ≤ 0} = 0` and `1 < p < ∞`.
+* `isCarlesonMeasure_iff_exists_forall_memLp_lintegral_euclideanPoissonKernel_le`: for
+  `ν {q | q.2 ≤ 0} = 0` and `1 < p < ∞`, `ν` is a Carleson measure if and only if the Poisson
+  integral is bounded from `Lᵖ(ℝⁿ)` to `Lᵖ(ν)`.
 
 ## References
 
@@ -185,8 +195,7 @@ theorem lintegral_rpow_enorm_integral_euclideanPoissonKernel_smul_le
           refine lintegral_congr fun x => ?_
           rw [ENNReal.mul_rpow_of_nonneg _ _ hp0, ← ENNReal.rpow_natCast (2 : ℝ≥0∞) (n + 1),
             ← ENNReal.rpow_mul]
-          push_cast
-          rfl
+          rw [Nat.cast_add_one]
       _ = 2 ^ (((n : ℝ) + 1) * p) * ∫⁻ x, maximalFunction volume f x ^ (p : ℝ) :=
           lintegral_const_mul'' _ ((measurable_maximalFunction volume f).pow_const _).aemeasurable
   have hmax := lintegral_rpow_maximalFunction_le volume hf.eNorm (p := p) (by exact_mod_cast hp)

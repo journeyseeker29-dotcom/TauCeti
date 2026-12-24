@@ -35,6 +35,10 @@ In the namespace `TauCeti.IsDoubling`:
 
 * L. Carleson, *Interpolations by bounded analytic functions and the corona problem*, Ann. of
   Math. (2) **76** (1962), 547–559.
+* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
+  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter II, §2.2.
 -/
 
 public section
@@ -49,21 +53,6 @@ open Carleson
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E]
   {μ : Measure X} {D : ℝ≥0}
 
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- The nontangential maximal function `x ↦ ⨆ p ∈ Γ(x), ‖F p‖ₑ` is lower semicontinuous: the set
-where it exceeds `s` is the union of the balls `B(p.1, p.2)` over the points `p` with
-`s < ‖F p‖ₑ`. -/
-private theorem lowerSemicontinuous_iSup_coneAt_enorm (F : X × ℝ → E) :
-    LowerSemicontinuous fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ := by
-  rw [lowerSemicontinuous_iff_isOpen_preimage]
-  intro s
-  have hEq : (fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ⁻¹' Ioi s =
-      ⋃ (p : X × ℝ) (_ : s < ‖F p‖ₑ), ball p.1 (1 * p.2) := by
-    ext x
-    simp only [mem_preimage, mem_Ioi, lt_iSup_iff, mem_iUnion, exists_prop,
-      mem_coneAt_iff_mem_ball, and_comm]
-  rw [hEq]
-  exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
 
 /-- **Carleson's embedding theorem.** Let open subsets of `X` be measurable, and let `μ` be a
 locally finite doubling measure with constant `D` that is positive on nonempty open sets. Let `ν`
@@ -76,7 +65,7 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFini
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) :
     ∫⁻ p, ‖F p‖ₑ ∂ν ≤ D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ ∂μ := by
   have hN : Measurable fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ :=
-    (lowerSemicontinuous_iSup_coneAt_enorm F).measurable
+    (Carleson.lowerSemicontinuous_biSup_coneAt_enorm 1 F).measurable
   rw [lintegral_eq_lintegral_measure_ofReal_le ν hF,
     lintegral_eq_lintegral_measure_ofReal_le μ hN.aemeasurable]
   calc ∫⁻ s in Ioi (0 : ℝ), ν {p : X × ℝ | ENNReal.ofReal s ≤ ‖F p‖ₑ}
@@ -116,10 +105,10 @@ theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {ν : Measure (X × ℝ)}
     (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 ≤ r) :
-    ∫⁻ p, ENNReal.rpow ‖F p‖ₑ r ∂ν ≤
-      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, ENNReal.rpow (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) r ∂μ := by
+    ∫⁻ p, ‖F p‖ₑ ^ r ∂ν ≤
+      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ^ r ∂μ := by
   have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt hD hν
-    (F := fun p => ENNReal.rpow ‖F p‖ₑ r) (by simpa using hF.pow_const r)
+    (F := fun p => ‖F p‖ₑ ^ r) (by simpa using hF.pow_const r)
   simp only [eNorm_eq_self] at h1
   refine h1.trans ?_
   gcongr with x

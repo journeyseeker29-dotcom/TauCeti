@@ -76,6 +76,7 @@ theorem snocLinearIsometryEquiv_apply_castSucc (w : WithLp 2 (𝕜 × EuclideanS
     (i : Fin n) : snocLinearIsometryEquiv n w i.castSucc = w.snd i := by
   simp [snocLinearIsometryEquiv]
 
+@[simp]
 /-- The inner product of the last standard basis vector with
 `EuclideanSpace.snocLinearIsometryEquiv n w` is the first component of `w`. -/
 theorem inner_single_last_snocLinearIsometryEquiv (w : WithLp 2 (𝕜 × EuclideanSpace 𝕜 (Fin n))) :
