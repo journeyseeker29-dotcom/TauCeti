@@ -20,11 +20,9 @@ kernel `K` with **Hörmander's condition** `∫_{dist x y' > 2 dist y y'} ‖K x
 This file proves `‖T a‖₁ ≤ D ‖T‖ + B` for every `(1, q)`-atom `a`, `2 ≤ q ≤ ∞`
 (`TauCeti.IsHardyAtom`): the bound does not depend on the atom.
 
-For an atom on a ball `B(x₀, r)`, Hölder's inequality, the `L²` bound and doubling bound the
-integral of `‖T a‖` over `closedBall x₀ (2 r) ⊆ B(x₀, 4 r)` by `D ‖T‖`. Off that ball the mean zero
-of `a` and Hörmander's condition give `B`
-(`TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander`). The constant atom of a finite
-measure needs only the `L²` bound.
+For an atom on `B(x₀, r)`, Hölder's inequality, the `L²` bound and doubling bound the integral of
+`‖T a‖` over `closedBall x₀ (2 r) ⊆ B(x₀, 4 r)` by `D ‖T‖`. Off that ball the mean zero of `a` and
+Hörmander's condition give `B`. The constant atom of a finite measure needs only the `L²` bound.
 
 ## Main declarations
 
@@ -96,7 +94,7 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
       rw [Lp.eNorm_def]
       exact hnorm.trans_eq (by rw [htop]; exact ENNReal.top_rpow_of_neg (by norm_num))
     have := hD.sigmaFinite_of_measure_ball_ne_top hr htop
-    have hrep' := hrep f x₀ r <|
+    have hsupp' : ∀ᵐ y ∂μ, y ∉ closedBall x₀ r → f y = 0 :=
       hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')
     have hS := measurableSet_closedBall (x := x₀) (ε := 2 * r)
     rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← lintegral_add_compl _ hS]
@@ -104,13 +102,12 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
     · exact (measure_mono (closedBall_subset_ball (by linarith))).trans
         (hD.measure_ball_two_pow_mul_le x₀ r 2)
     by_cases hF : CompleteSpace F
-    · refine (setLIntegral_compl_closedBall_enorm_le_of_hormander hK hB hf.integrable
-        (hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')) hmean hrep').trans
-          (mul_le_of_le_one_right' ?_)
+    · refine (setLIntegral_compl_closedBall_enorm_le_of_hormander hK hB hf.integrable hsupp' hmean
+        (hrep f x₀ r hsupp')).trans (mul_le_of_le_one_right' ?_)
       rw [← eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
       exact hf.eLpNorm_one_le_one
     · -- If `F` is not complete, the kernel integrals are `0` by convention.
-      rw [setLIntegral_congr_fun_ae (g := 0) hS.compl (hrep'.mono fun x hx h ↦ by
+      rw [setLIntegral_congr_fun_ae (g := 0) hS.compl ((hrep f x₀ r hsupp').mono fun x hx h ↦ by
         simp [hx fun h' ↦ h (closedBall_subset_closedBall (by linarith) h'),
           integral_of_not_completeSpace hF])]
       simp
