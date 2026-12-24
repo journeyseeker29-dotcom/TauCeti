@@ -12,9 +12,6 @@ public section
 open Complex Set Metric TauCeti Contour
 open scoped NNReal Real
 
-#check @Contour.Cycle.integral_cauchyCurveKernel_smul
-#check @exists_cycle_inv_smul_differenceQuotient_eq_integral
-#check @LipschitzWith.exists_infDist_mul_sub_le_re
 
 /-- The form with a circle, for functions holomorphic on a larger disc. -/
 theorem use_circle {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) {R R' : ℝ} (hLR : (L : ℝ) < R)

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
@@ -19,9 +18,9 @@ This file provides elementary metric estimates for curves `z : ℝ → ℂ`:
   bilipschitz bound `δ * dist x y ≤ ‖z x - z y‖`.
 * `LipschitzWith.add_I_mul`: the graph `t ↦ t + I * h t` of an `L`-Lipschitz function
   `h : ℝ → ℝ` is Lipschitz with constant `√(1 + L²)`.
-* `LipschitzWith.exists_infDist_mul_sub_le_re`: for an `L`-Lipschitz function `h : ℝ → ℝ` and
-  `ζ : ℂ`, a rotation of the curve `s ↦ ζ * s - h s` satisfies the accretivity inequality with
-  constant the distance from `ζ` to `[-L, L]`.
+* `LipschitzWith.exists_infDist_mul_sub_le_re`: for an `L`-Lipschitz `h : ℝ → ℝ`, a rotation of
+  `s ↦ ζ * s - h s` satisfies the accretivity inequality with constant the distance from `ζ` to
+  `[-L, L]`.
 -/
 
 public section
@@ -82,23 +81,19 @@ theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L :
     exact ⟨I, norm_I, fun x y _ ↦ by simp [hζ]⟩
   have hd : 0 < ‖ζ - k‖ := norm_pos_iff.2 (sub_ne_zero.2 hζ)
   have hd' : (‖ζ - k‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hd.ne'
-  have hu : ‖conj (ζ - k) / ‖ζ - k‖‖ = 1 := by
-    rw [norm_div, RCLike.norm_conj, norm_real, norm_norm, div_self hd.ne']
-  refine ⟨conj (ζ - k) / ‖ζ - k‖, hu, fun x y hxy ↦ ?_⟩
+  refine ⟨conj (ζ - k) / ‖ζ - k‖, by simp [-map_sub, hd.ne'], fun x y hxy ↦ ?_⟩
   rcases hxy.eq_or_lt with rfl | hxy
   · simp
   have hxy' : (y : ℂ) - x ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy.ne')
   have hle : |(h y - h x) / (y - x)| ≤ L := by
-    rw [abs_div]
-    exact div_le_of_le_mul₀ (abs_nonneg _) L.coe_nonneg
-      (by simpa only [Real.dist_eq] using hh.dist_le_mul y x)
+    simpa only [Real.dist_eq, abs_div] using
+      div_le_of_le_mul₀ dist_nonneg L.coe_nonneg (hh.dist_le_mul y x)
   have hq := hvar _ (mem_image_of_mem ofReal (abs_le.1 hle))
   rw [Complex.inner] at hq
   have hself : ((ζ - k) * conj (ζ - k)).re = ‖ζ - k‖ ^ 2 := by
     rw [mul_conj', ← ofReal_pow, ofReal_re]
   have hsplit (v : ℂ) : v / ‖ζ - k‖ * (ζ * y - h y) - v / ‖ζ - k‖ * (ζ * x - h x) =
-      ((y - x) / ‖ζ - k‖ : ℝ) *
-        ((ζ - k) * v - (((h y - h x) / (y - x) : ℝ) - k) * v) := by
+      ((y - x) / ‖ζ - k‖ : ℝ) * ((ζ - k) * v - (((h y - h x) / (y - x) : ℝ) - k) * v) := by
     push_cast
     field_simp
     ring
