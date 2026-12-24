@@ -658,8 +658,8 @@ theorem vertexCount_eq_one_add_sum :
 /-! ### Sums over the children of a vertex -/
 
 open scoped Classical in
-/-- A family indexed by the vertices that vanishes off the children of a vertex `x` has finite
-support. -/
+/-- For a vertex `x`, the family of the vertices that is `f y` at each child `y` of `x` and `0` at
+every other vertex has finite support. -/
 theorem hasFiniteSupport_ite_exists_eq_append_singleton {M : Type*} [Zero M] (f : List ℕ → M)
     (x : {u // T.IsVertex u}) :
     Function.HasFiniteSupport fun y : {u // T.IsVertex u} ↦
