@@ -49,4 +49,25 @@ theorem exists_isSeparated_isCover (ε : ℝ≥0) (s : Set X) :
     simpa only [Metric.isSeparated_iff_setRelIsSeparated] using hmax
   exact ⟨N, hmax'.prop.1, hmax'.prop.2, Metric.IsCover.of_maximal_isSeparated hmax'⟩
 
+omit [PseudoEMetricSpace X] in
+/-- For `r > 0`, every subset `s` of a pseudometric space contains an `r`-separated subset
+`N ⊆ s` (pairwise distances `≥ r`) such that every point of `s` lies at distance `< r` from some
+point of `N`. -/
+theorem exists_separated_forall_exists_dist_lt [PseudoMetricSpace X] {r : ℝ}
+    (hr : 0 < r) (s : Set X) :
+    ∃ N ⊆ s, (N.Pairwise fun a b ↦ r ≤ dist a b) ∧ ∀ x ∈ s, ∃ z ∈ N, dist x z < r := by
+  let U : SetRel X X := {p | dist p.1 p.2 < r}
+  have hrefl : U.IsRefl := ⟨fun x ↦ show dist x x < r by simpa using hr⟩
+  have hsymm : U.IsSymm := ⟨fun x y h ↦ show dist y x < r by
+    rw [dist_comm]; exact show dist x y < r from h⟩
+  obtain ⟨N, -, hN⟩ :=
+    (SetRel.IsSeparated.empty (R := U)).exists_le_maximal (Set.empty_subset s)
+  refine ⟨N, hN.prop.1, fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩
+  · have h := hN.prop.2 ha hb hab
+    exact not_lt.1 (show ¬ dist a b < r from h)
+  · obtain ⟨z, hz, hzx⟩ :=
+      have := hrefl; have := hsymm
+      SetRel.IsCover.of_maximal_isSeparated (U := U) hN hx
+    exact ⟨z, hz, show dist x z < r from hzx⟩
+
 end TauCeti.Metric

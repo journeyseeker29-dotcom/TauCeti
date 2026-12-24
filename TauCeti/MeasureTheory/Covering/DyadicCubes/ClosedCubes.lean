@@ -77,7 +77,7 @@ theorem closedCube_subset_closedBall (T : NetTree X) (k : ℤ) (z : X) :
 theorem closedCube_subset_ball (T : NetTree X) (k : ℤ) (z : X) :
     closedCube T k z ⊆ ball z (2 * scale ^ k) :=
   (closedCube_subset_closedBall T k z).trans
-    (closedBall_subset_ball (by linarith [zpow_scale_pos k]))
+    (closedBall_subset_ball (by linarith [scale_zpow_pos k]))
 
 /-- For `z ∈ centers T k`, the ball of radius `scale ^ k / 3` around `z` misses the preliminary
 closed cube of every other point `z'` at level `k`. -/
@@ -88,7 +88,7 @@ theorem disjoint_ball_closedCube (T : NetTree X) {k : ℤ} {z z' : X} (hz : z �
   obtain ⟨n, hwZ, hwanc⟩ := mem_iUnion.1 hw_desc
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [Nat.cast_zero, add_zero, ancestor_zero] at hwZ hwanc; subst hwanc
-    linarith [T.pairwise_le_dist k hwZ hz hne, mem_ball.1 hw_ball, zpow_scale_pos k]
+    linarith [T.pairwise_le_dist k hwZ hz hne, mem_ball.1 hw_ball, scale_zpow_pos k]
   · exact hne (hwanc.symm.trans (ancestor_eq_of_dist_lt T hwZ hz (mem_ball.1 hw_ball)))
 
 /-- Each point lies in only finitely many level-`k` preliminary closed cubes. -/
@@ -113,10 +113,10 @@ theorem exists_mem_closedCube (T : NetTree X) (k : ℤ) (x : X) :
     have hpow : scale ^ (k + (n : ℕ)) ≤ scale ^ k := by
       rw [zpow_add₀ scale_pos.ne', zpow_natCast]
       exact
-        mul_le_of_le_one_right (zpow_scale_pos k).le (pow_le_one₀ scale_pos.le scale_lt_one.le)
+        mul_le_of_le_one_right (scale_zpow_pos k).le (pow_le_one₀ scale_pos.le scale_lt_one.le)
     rw [mem_ball, dist_comm]
     linarith [hwd n, dist_ancestor_lt T k n (hwZ n), dist_triangle x (w n) (a n),
-      zpow_scale_pos k]
+      scale_zpow_pos k]
   obtain ⟨z, ⟨hzZ, -⟩, hinf⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo (f := a)
     (fun n _ ↦ ha_sub n) (finite_inter_ball T k x (3 * scale ^ k))
   refine ⟨z, hzZ, Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
@@ -139,17 +139,17 @@ theorem ball_subset_closedCube (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ cen
 `k + 1`. -/
 private theorem mem_closure_children_descendants (T : NetTree X) {k : ℤ} {z : X}
     (hz : z ∈ centers T k) :
-    z ∈ closure (⋃ w ∈ {w ∈ centers T (k + 1) | parent T k w = z},
+    z ∈ closure (⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z},
       ⋃ m : ℕ, {u ∈ centers T ((k + 1) + m) | ancestor T (k + 1) m u = w}) := by
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
-    ((tendsto_zpow_scale (k + 1)).eventually_lt_const (lt_min hε (by linarith [zpow_scale_pos k])))
+    ((tendsto_zpow_scale (k + 1)).eventually_lt_const (lt_min hε (by linarith [scale_zpow_pos k])))
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt ((k + 1) + m) z
   have hvZ' : v ∈ centers T (k + (1 + m : ℕ)) := by
     rwa [show k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) by omega]
   have hvd' := (hm m le_rfl).trans_le (min_le_right _ _)
   have hdist_vz : dist v z < (1 / 3) * scale ^ k := by rw [dist_comm]; exact hvd.trans hvd'
-  have hanc : parent T k (ancestor T (k + 1) m v) = z := by
+  have hanc : parentPt T k (ancestor T (k + 1) m v) = z := by
     rw [← ancestor_one_add]; exact ancestor_eq_of_dist_lt T hvZ' hz hdist_vz
   exact ⟨v, mem_biUnion ⟨ancestor_mem T (k + 1) m hvZ, hanc⟩
     (mem_iUnion.2 ⟨m, hvZ, rfl⟩), hvd.trans ((hm m le_rfl).trans_le (min_le_left _ _))⟩
@@ -158,14 +158,15 @@ private theorem mem_closure_children_descendants (T : NetTree X) {k : ℤ} {z : 
 `z`. -/
 theorem closedCube_eq_biUnion_children (T : NetTree X) (k : ℤ) (z : X) :
     closedCube T k z =
-      ⋃ w ∈ {w ∈ centers T (k + 1) | parent T k w = z}, closedCube T (k + 1) w := by
-  set C : Set X := {w ∈ centers T (k + 1) | parent T k w = z}
+      ⋃ w ∈ {w ∈ centers T (k + 1) | parentPt T k w = z}, closedCube T (k + 1) w := by
+  set C : Set X := {w ∈ centers T (k + 1) | parentPt T k w = z}
   have hC_fin : C.Finite :=
     (finite_inter_ball T (k + 1) z (scale ^ k)).subset
       fun w ⟨hwZ, hpw⟩ ↦
         ⟨hwZ, by simpa [mem_ball, ← hpw] using dist_parent_lt T k hwZ⟩
   have hcl : (⋃ w ∈ C, closedCube T (k + 1) w) =
-      closure (⋃ w ∈ C, ⋃ m : ℕ, {u ∈ centers T ((k + 1) + m) | ancestor T (k + 1) m u = w}) :=
+      closure
+        (⋃ w ∈ C, ⋃ m : ℕ, {u ∈ centers T ((k + 1) + m) | ancestor T (k + 1) m u = w}) :=
     (hC_fin.closure_biUnion
       (f := fun w ↦
         ⋃ m : ℕ, {u ∈ centers T ((k + 1) + m) | ancestor T (k + 1) m u = w})).symm
@@ -178,13 +179,13 @@ theorem closedCube_eq_biUnion_children (T : NetTree X) (k : ℤ) (z : X) :
     · obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
       have huZ : u ∈ centers T ((k + 1) + m) := by
         rwa [show (k + 1) + (m : ℤ) = k + ((1 + m : ℕ) : ℤ) by omega]
-      have hanc : parent T k (ancestor T (k + 1) m u) = z := by
+      have hanc : parentPt T k (ancestor T (k + 1) m u) = z := by
         rw [← ancestor_one_add]; exact hu.2
       exact subset_closure (mem_biUnion ⟨ancestor_mem T (k + 1) m huZ, hanc⟩
         (mem_iUnion.2 ⟨m, huZ, rfl⟩))
   · refine iUnion₂_subset fun w hw ↦
       iUnion_subset fun m u hu ↦ mem_iUnion.2 ⟨1 + m, ?_, ?_⟩
     · rwa [show k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) by omega]
-    · rw [ancestor_one_add]; exact (congrArg (parent T k) hu.2).trans hw.2
+    · rw [ancestor_one_add]; exact (congrArg (parentPt T k) hu.2).trans hw.2
 
 end TauCeti.DyadicSystem.Construction.NetTree
