@@ -94,6 +94,7 @@ theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
   -- `θ x ≤ (λ / t) ^ |x| * c x`, and `∑ (λ / t) ^ n` converges.
   have hw (n : ℕ) : (t ^ n)⁻¹ = (lam / t) ^ n * (lam ^ n)⁻¹ := by
     have := hlam.ne'
+    rw [div_pow]
     field_simp
   have hsum : ∑' n, (((lam / t) ^ n : ℝ≥0) : ℝ≥0∞) ≠ ⊤ :=
     ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_geometric ((div_lt_one ht0).2 hlt))
