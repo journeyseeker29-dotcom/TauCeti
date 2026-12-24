@@ -170,8 +170,9 @@ most `a` on which the average of `w` exceeds `t`, while the averages over the ba
 `(a, 2 * a]` are at most `t`. Then `S` lies in a measurable set whose `μ.withDensity w`-measure is
 controlled on any measurable `T` that contains the balls `B(y, 2 * a)`. -/
 private theorem exists_superset_withDensity_le_of_aInfty [TopologicalSpace.SeparableSpace X]
-    (hD : IsDoubling μ D) (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ) {α β t : ℝ≥0∞} (hβ1 : β < 1)
-    {S T : Set X} {a : ℝ} (hT : MeasurableSet T) (hST : ∀ y ∈ S, ball y (2 * a) ⊆ T)
+    (hD : IsDoubling μ D) (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ)
+    {α β t : ℝ≥0∞} (hβ1 : β < 1) {S T : Set X} {a : ℝ} (hT : MeasurableSet T)
+    (hST : ∀ y ∈ S, ball y (2 * a) ⊆ T)
     (hsmall : ∀ y ∈ S, ∃ ρ, 0 < ρ ∧ ρ ≤ a ∧ t < ⨍⁻ z in ball y ρ, w z ∂μ)
     (hlarge : ∀ y ∈ S, ∀ ρ, a < ρ → ρ ≤ 2 * a → ⨍⁻ z in ball y ρ, w z ∂μ ≤ t)
     (hαβ : ∀ (y : X) (ρ : ℝ), ball y ρ ⊆ T → ∀ E : Set X, MeasurableSet E → E ⊆ ball y ρ →
@@ -251,9 +252,9 @@ theorem IsDoubling.withDensity_ball_inter_lt_le_of_aInfty (hD : IsDoubling μ D)
   refine (measure_mono_ae ?_).trans hU
   filter_upwards [withDensity_absolutelyContinuous μ w
     (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hw)] with y hy ⟨hyr, hyt⟩
-  obtain ⟨ρ, h1, h2, h3⟩ := ((hy.eventually (Ioi_mem_nhds hyt)).and
-    ((nhdsWithin_le_nhds (Iio_mem_nhds (half_pos (sub_pos.2 hrs)))).and self_mem_nhdsWithin)).exists
-  exact hSU ⟨hyr, ρ, h3, le_of_lt h2, h1⟩
+  obtain ⟨ρ, h1, h2, h3⟩ := ((hy.eventually (lt_mem_nhds hyt)).and
+    (Filter.eventually_mem_set.2 (Ioo_mem_nhdsGT (half_pos (sub_pos.2 hrs))))).exists
+  exact hSU ⟨hyr, ρ, h2, h3.le, h1⟩
 
 end LevelSet
 
