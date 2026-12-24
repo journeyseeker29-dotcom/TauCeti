@@ -77,8 +77,8 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike �
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
-/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
 omit [PseudoMetricSpace X] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] in
+/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
 private theorem ae_eq_zero_of_weakType_bound
     (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
       t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
@@ -97,8 +97,9 @@ private theorem tendstoInMeasure_partial_sum
     {u : ℕ → X → 𝕜} {f : X → 𝕜} (hu : ∀ n, Integrable (u n) μ) (hf : Integrable f μ)
     (hL1 : Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - f x‖ₑ ∂μ) atTop (𝓝 0)) :
     TendstoInMeasure μ (fun N ↦ T (∑ n ∈ Finset.range N, u n)) atTop (T f) := by
-  set s : ℕ → X → 𝕜 := fun N x ↦ ∑ n ∈ Finset.range N, u n x
-  have hs : ∀ N, Integrable (s N) μ := fun N ↦ integrable_finsetSum _ fun n _ ↦ hu n
+  set s : ℕ → X → 𝕜 := fun N ↦ ∑ n ∈ Finset.range N, u n
+  have hs : ∀ N, Integrable (s N) μ := fun N ↦
+    (integrable_finsetSum _ fun n _ ↦ hu n).congr (Eventually.of_forall fun _ ↦ Finset.sum_apply _ _ _)
   have hneg : ∀ g, Integrable g μ → T (-g) =ᵐ[μ] -T g := fun g hg ↦ by
     simpa [neg_one_smul] using hsmul (-1 : 𝕜) g hg
   have hdiff : ∀ N, T (s N - f) =ᵐ[μ] T (s N) - T f := fun N ↦ by
@@ -148,7 +149,8 @@ private theorem eLpNorm_one_le_of_representation
   set u : ℕ → X → 𝕜 := fun n x ↦ c n * a n x
   have hu : ∀ n, Integrable (u n) μ := fun n ↦ (ha n).integrable.const_mul (c n)
   have hs : ∀ N, Integrable (∑ n ∈ Finset.range N, u n) μ :=
-    fun N ↦ integrable_finsetSum _ fun n _ ↦ hu n
+    fun N ↦ (integrable_finsetSum _ fun n _ ↦ hu n).congr (Eventually.of_forall fun _ ↦
+      Finset.sum_apply _ _ _)
   have huint : ∀ n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≤ ‖c n‖ₑ := fun n ↦ by
     simp only [u, eNorm_mul]
     rw [lintegral_const_mul' _ _ eNorm_ne_top,
@@ -165,7 +167,7 @@ private theorem eLpNorm_one_le_of_representation
   have hTu : ∀ n, eLpNorm (T (u n)) 1 μ ≤ C_at * ‖c n‖ₑ := fun n ↦ by
     have h1 : T (u n) =ᵐ[μ] c n • T (a n) := hsmul (c n) (a n) (ha n).integrable
     rw [eLpNorm_congr_ae h1, eLpNorm_const_smul, mul_comm]
-    exact mul_le_mul_right (hatom _ (ha n)) _
+    exact mul_le_mul_left (hatom _ (ha n)) _
   have hTu_int : ∀ n, Integrable (T (u n)) μ := fun n ↦
     memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
       (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top)
@@ -188,7 +190,7 @@ private theorem eLpNorm_one_le_of_representation
           T (∑ n ∈ Finset.range N, u n) + T (u N) := by
         rw [Finset.sum_range_succ]
         exact hadd _ _ (hs N) (hu N)
-      rw [Finset.sum_range_succ]
+      rw [Finset.sum_range_succ, Finset.sum_range_succ]
       filter_upwards [hstep, ih, (hTu_int N).coeFn_toL1,
         Lp.coeFn_add (∑ n ∈ Finset.range N, v n) (v N)] with x h1 h2 h3 h4
       rw [h4, Pi.add_apply, h1, Pi.add_apply, h2, h3]
