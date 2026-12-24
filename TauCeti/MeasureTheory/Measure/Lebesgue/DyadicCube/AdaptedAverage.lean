@@ -90,27 +90,27 @@ theorem adaptedDyadicDifference_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : 
   rw [adaptedDyadicDifference_def, adaptedDyadicExpectation_const h1,
     adaptedDyadicExpectation_const h2, sub_self]
 
-theorem adaptedDyadicExpectation_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
+theorem adaptedDyadicExpectation_const_mul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
-    adaptedDyadicExpectation b k (fun y ↦ c • f y) x = c • adaptedDyadicExpectation b k f x := by
-  have hmul : (fun y ↦ b y * (c • f y)) = fun y ↦ c • (b y * f y) := by
+    adaptedDyadicExpectation b k (fun y ↦ c * f y) x = c * adaptedDyadicExpectation b k f x := by
+  have hmul : (fun y ↦ b y * (c * f y)) = fun y ↦ c • (b y * f y) := by
     funext y; simp only [smul_eq_mul]; ring
   rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul,
-    smul_div_assoc]
+    smul_eq_mul, mul_div_assoc]
 
 theorem adaptedDyadicExpectation_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
     adaptedDyadicExpectation b k (fun y ↦ -f y) x = -adaptedDyadicExpectation b k f x := by
-  simpa only [neg_one_smul] using adaptedDyadicExpectation_smul b k (-1) f x
+  simpa only [neg_one_mul] using adaptedDyadicExpectation_const_mul b k (-1) f x
 
-theorem adaptedDyadicDifference_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
+theorem adaptedDyadicDifference_const_mul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
-    adaptedDyadicDifference b k (fun y ↦ c • f y) x = c • adaptedDyadicDifference b k f x := by
-  rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def, adaptedDyadicExpectation_smul,
-    adaptedDyadicExpectation_smul, smul_sub]
+    adaptedDyadicDifference b k (fun y ↦ c * f y) x = c * adaptedDyadicDifference b k f x := by
+  rw [adaptedDyadicDifference_def, adaptedDyadicDifference_def,
+    adaptedDyadicExpectation_const_mul, adaptedDyadicExpectation_const_mul, mul_sub]
 
 theorem adaptedDyadicDifference_neg (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ) (x : ι → ℝ) :
     adaptedDyadicDifference b k (fun y ↦ -f y) x = -adaptedDyadicDifference b k f x := by
-  simpa only [neg_one_smul] using adaptedDyadicDifference_smul b k (-1) f x
+  simpa only [neg_one_mul] using adaptedDyadicDifference_const_mul b k (-1) f x
 
 /-- `adaptedDyadicExpectation b k` is additive at `x` when `b * f` and `b * g` are integrable on
 the level-`k` dyadic cube containing `x`. -/
