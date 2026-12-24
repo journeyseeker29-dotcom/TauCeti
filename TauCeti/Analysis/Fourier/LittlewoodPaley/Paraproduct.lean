@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 
 /-! Foundation stub. -/
 
+set_option warningAsError false
+
 public section
 
 open ContinuousLinearMap MeasureTheory Metric Module

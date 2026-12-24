@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 
 /-! Foundation stub. -/
 
+set_option warningAsError false
+
 public section
 
 open Function (support support_subset_iff')

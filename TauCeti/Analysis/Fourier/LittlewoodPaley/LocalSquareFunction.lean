@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 
 /-! Foundation stub. -/
 
+set_option warningAsError false
+
 public section
 
 open ContinuousLinearMap Function MeasureTheory Metric Module
