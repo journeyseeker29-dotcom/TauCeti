@@ -32,8 +32,7 @@ set of an open cover.
 
 In a pseudometric space, a measure carried by a compact set is finite as soon as the closed balls
 of some fixed radius centred in that set have finite mass, in particular under a growth bound
-`C rᵅ` on those balls. A measure is locally finite as soon as the closed balls about one point have
-finite mass.
+`C rᵅ` on those balls.
 
 ## Main results
 
@@ -41,7 +40,6 @@ finite mass.
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
-* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top`
 * `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
@@ -109,14 +107,6 @@ theorem Measure.isLocallyFiniteMeasure_of_integrable_of_continuous {X : Type*}
       simp only [mem_ofPred_eq]
       exact half_lt_self (hpos x))
   · exact hμ.measure_gt_lt_top (half_pos (hpos x))
-
-/-- A measure on a pseudometric space is locally finite if all closed balls of positive radius about
-one point have finite mass. -/
-theorem Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top {X : Type*}
-    [PseudoMetricSpace X] [MeasurableSpace X] (μ : Measure X) {x₀ : X}
-    (hfin : ∀ r, 0 < r → μ (Metric.closedBall x₀ r) < ∞) : IsLocallyFiniteMeasure μ :=
-  ⟨fun x ↦ ⟨Metric.closedBall x₀ (dist x x₀ + 1),
-    Metric.closedBall_mem_nhds_of_mem (Metric.mem_ball.2 (lt_add_one _)), hfin _ (by positivity)⟩⟩
 
 /-- Scaling a locally finite measure by a finite extended nonnegative scalar preserves
 local finiteness. -/

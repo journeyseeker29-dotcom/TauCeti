@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.PairingTail
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
-import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.Measure.Typeclasses.LocallyFinite
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 

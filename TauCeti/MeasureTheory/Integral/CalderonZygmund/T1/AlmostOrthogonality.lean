@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.NormRpow.ScaleKernel
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Haar.ClosedBall
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -208,15 +208,13 @@ theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V �
     rw [Real.div_rpow dist_nonneg hr.le, hA]
     ring
   refine (hK.norm_integral_integral_sub_mul_mul_le hα₀ hα
-    (A := (μ (ball (0 : V) 1)).toNNReal) (fun ρ hρ ↦ ?_) (.of_forall hw)
+    (μ.addHaar_closedBall_le_mul_ofReal_rpow y) (.of_forall hw)
     (.of_forall fun u hu ↦ by rw [hχ u hu, sub_self, mul_zero]) g.integrable
     (.of_forall fun u hu ↦ image_eq_zero_of_notMem_tsupport fun h ↦
       hu (hg.tsupport_subset h))).trans ?_
-  · refine (μ.addHaar_closedBall_le_mul_rpow y ρ).trans_eq ?_
-    rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast]
-  · refine (mul_le_mul_of_nonneg_left (hg.integral_norm_le μ) (by positivity)).trans_eq ?_
-    rw [ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, hA, Real.div_rpow hs.le hr.le]
-    ring
+  refine (mul_le_mul_of_nonneg_left (hg.integral_norm_le μ) (by positivity)).trans_eq ?_
+  rw [ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, hA, Real.div_rpow hs.le hr.le]
+  ring
 
 end Tail
 
@@ -283,10 +281,7 @@ theorem exists_norm_apply_sub_mul_pairingOne_le {α δ : ℝ} (hα₀ : 0 ≤ α
     fun {B K C_K C_W f g η x y r s} hB hK hW hf hg hsr hg0 hηc hη ↦ ?_⟩
   have hs := hg.radius_pos
   have hr := hf.radius_pos
-  have hμ (z : V) (ρ : ℝ) (hρ : 0 < ρ) :
-      μ (closedBall z ρ) ≤ (μ (ball (0 : V) 1)).toNNReal * ENNReal.ofReal (ρ ^ (n : ℝ)) := by
-    refine (μ.addHaar_closedBall_le_mul_rpow z ρ).trans_eq ?_
-    rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast]
+  have hμ := μ.addHaar_closedBall_le_mul_ofReal_rpow
   set χ : 𝓢(V, ℂ) := φ.cutoffAt y hs.ne'
   have hχ : ∀ u ∈ ball y (2 * s), χ u = 1 := fun u hu ↦
     φ.cutoffAt_eq_one_of_mem_closedBall hs (by rw [mul_comm]; exact ball_subset_closedBall hu)
