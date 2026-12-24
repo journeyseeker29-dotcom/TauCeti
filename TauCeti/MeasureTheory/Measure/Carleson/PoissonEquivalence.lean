@@ -101,7 +101,7 @@ theorem lintegral_enorm_integral_euclideanPoissonKernel_mul_rpow_le
     calc (⨆ q ∈ coneAt 1 x, ‖F q‖ₑ) ^ p
         ≤ ((1 + 1 : ℝ≥0∞) ^ (n + 1) * maximalFunction volume f x) ^ p := by
           gcongr
-          simpa [ENNReal.ofReal_ofNat] using h
+          simpa only [ENNReal.ofReal_ofNat] using h
       _ = (2 : ℝ≥0∞) ^ ((n + 1) * p) * maximalFunction volume f x ^ p := by
           rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_natCast,
             ← ENNReal.rpow_mul]
