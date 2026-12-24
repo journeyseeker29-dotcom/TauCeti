@@ -61,7 +61,7 @@ private theorem apply_finsetSum_ae_eq_sum
   | insert n s hn ih =>
     have hs : Integrable (∑ i ∈ s, u i) μ := integrable_finsetSum' _ fun i _ ↦ hu i
     rw [Finset.sum_insert hn, Finset.sum_insert hn]
-    filter_upwards [hadd _ _ hs (hu n), ih] with x h1 h2
+    filter_upwards [hadd _ _ (hu n) hs, ih] with x h1 h2
     simp only [Pi.add_apply] at h1 h2 ⊢
     rw [h1, h2]
 
@@ -103,9 +103,11 @@ private theorem eLpNorm_one_le_of_representation
     calc ∑ n ∈ Finset.range N, eLpNorm (T (u n)) 1 μ
         ≤ ∑ n ∈ Finset.range N, C_at * ‖c n‖ₑ := Finset.sum_le_sum fun n _ ↦ hTu n
       _ = C_at * ∑ n ∈ Finset.range N, ‖c n‖ₑ := by rw [Finset.mul_sum]
-      _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact ENNReal.sum_le_tsum _
+      _ ≤ C_at * ∑' n, ‖c n‖ₑ := by gcongr; exact sum_le_tsum _ fun _ _ ↦ zero_le
   -- The partial sums converge to `f` in `L¹`, so their images converge to `T f` in measure.
-  have hL1 := tendsto_lintegral_enorm_sum_range_sub (g := f) hmeasu hsum husum
+  have hL1 : Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n) x - f x‖ₑ ∂μ) atTop (𝓝 0) := by
+    simpa only [Finset.sum_apply] using
+      tendsto_lintegral_enorm_sum_range_sub (g := f) hmeasu hsum husum
   have hTIM := tendstoInMeasure_of_weakType_of_tendsto_lintegral
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
     hC₁ hadd hsmul hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
