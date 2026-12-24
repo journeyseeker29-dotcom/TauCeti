@@ -162,86 +162,16 @@ theorem methodOfRotationsKernel_riesz (h : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) 
         (‖x - y‖ ^ 2 + (h x - h y) ^ 2) * (‖x - y‖ ^ 2)⁻¹ := by
       rw [div_pow]; field_simp [hr.ne']
     have hpow_pos : 0 < ‖x - y‖ ^ 2 + (h x - h y) ^ 2 := by positivity
-    have hrad : ((‖x - y‖ ^ 2)⁻¹) ^ (-(((n : ℝ) + 1) / 2)) = ‖x - y‖ ^ n * ‖x - y‖ := by
-      rw [Real.inv_rpow (by positivity), ← neg_div, Real.sq_rpow_div_two hr.le,
-        Real.rpow_neg hr.le, inv_inv, ← Nat.cast_succ, Real.rpow_natCast, pow_succ]
-    rw [hsum, Real.mul_rpow hpow_pos.le (by positivity), hrad]
-    field_simp [hr.ne']
-  exact_mod_cast hreal
-
-end Riesz
-
-section RieszKernel
-
-open scoped RealInnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- When `h = 0` on a real inner product space `E`, the Riesz specialization of
-`methodOfRotationsKernel` in direction `v` is `(rieszConst E)⁻¹` times the Riesz transform
-kernel `rieszKernel v (x - y)`. -/
-theorem methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel (v x y : E) :
-    methodOfRotationsKernel 0 (fun θ ↦ (⟪θ, v⟫ : ℂ))
-        (fun q ↦ (((1 + q ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) : ℝ) : ℂ)) x y =
-      (((rieszConst E)⁻¹ * rieszKernel v (x - y) : ℝ) : ℂ) := by
-  have hriesz := methodOfRotationsKernel_riesz 0 ((innerₗ E).flip v) x y
-  simp only [LinearMap.flip_apply, innerₗ_apply_apply, Pi.zero_apply, sub_self,
-    zero_pow two_ne_zero, add_zero] at hriesz
-  rw [hriesz]
-  have hreal : ⟪x - y, v⟫ * (‖x - y‖ ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) =
-      (rieszConst E)⁻¹ * rieszKernel v (x - y) := by
-    rw [← neg_div, Real.sq_rpow_div_two (norm_nonneg _), Real.rpow_neg (norm_nonneg _),
-      ← Nat.cast_succ, Real.rpow_natCast, rieszKernel_apply, div_eq_mul_inv]
-    have hc : rieszConst E ≠ 0 := (rieszConst_pos E).ne'
-    field_simp [hc]
-  exact_mod_cast hreal
-
-end RieszKernel
-
-section Polar
-
-open MeasureTheory Metric Set
-
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  [NormedAddCommGroup G] [NormedSpace ℂ G]
-
-/-- **The method of rotations** for truncated integrals. On a nontrivial finite-dimensional real
-normed space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity and let
-`y ↦ K (x, y) • f y` be integrable over `ε < ‖x - y‖`, where `K` is the method-of-rotations kernel
-of `h`, `Ω`, `F`, and `f` has values in a complex normed space. Then the integral over
-`ε < ‖x - y‖` is half the integral over the directions `θ` of the unit sphere, with weight `Ω θ`,
-of the truncated integrals `∫ F ((h x - h (x - s • θ)) / s) f (x - s • θ) ds / s`, `ε < |s|`,
-along the line through `x` in the direction `θ`. -/
-theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → ℂ}
-    (hpar : ∀ θ w, Ω (-θ) * F (-w) = -(Ω θ * F w)) (h : E → ℝ) (f : E → G) (x : E) (ε : ℝ)
-    (hint : IntegrableOn (fun y ↦ methodOfRotationsKernel h Ω F x y • f y)
-      {y | ε < ‖x - y‖} μ) :
-    ∫ y in {y | ε < ‖x - y‖}, methodOfRotationsKernel h Ω F x y • f y ∂μ =
-      (2 : ℝ)⁻¹ • ∫ θ : sphere (0 : E) 1, Ω θ • (∫ s in {s : ℝ | ε < |s|},
-        (F ((h x - h (x - s • (θ : E))) / s) * (s : ℂ)⁻¹) • f (x - s • (θ : E))) ∂μ.toSphere := by
-  have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hT : MeasurableSet {s : ℝ | ε < |s|} := measurableSet_lt (by fun_prop) (by fun_prop)
-  rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,
-    integral_eq_inv_two_smul_integral_toSphere_integral _
-      ((hint.integrable_indicator hS).comp_sub_left x)]
-  refine congrArg _ (integral_congr_ae (ae_of_all _ fun θ ↦ ?_))
-  dsimp only
-  rw [← integral_smul, ← integral_indicator hT]
-  refine integral_congr_ae ?_
-  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with s hs
-  have hnorm : ‖x - (x - s • (θ : E))‖ = |s| := by
-    rw [sub_sub_cancel, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs]
-  by_cases hεs : ε < |s|
-  · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
+    have hsgn : (SignType.sign s : ℂ) * s = (|s| : ℝ) := by
+      rcases hs.lt_or_gt with h0 | h0 <;> simp [h0, abs_of_neg, abs_of_pos]
     have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
         ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
-      rw [← pow_sub_one_mul Module.finrank_pos.ne' |s|]
-      rcases hs.lt_or_gt with h0 | h0
-      · simp [sign_neg h0, abs_of_neg h0]
-        field_simp
-      · simp [sign_pos h0, abs_of_pos h0]
-        field_simp
+      rw [eq_inv_iff_mul_eq_one₀ (Complex.ofReal_ne_zero.2 hs)]
+      calc _ = ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) * ((SignType.sign s : ℂ) * s) *
+            ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹ := by ring
+        _ = 1 := by
+          rw [hsgn, ← Complex.ofReal_mul, pow_sub_one_mul Module.finrank_pos.ne', mul_inv_cancel₀]
+          exact Complex.ofReal_ne_zero.2 (pow_ne_zero _ (abs_ne_zero.2 hs))
     rw [indicator_of_mem (by simpa only [mem_ofPred_eq, hnorm]),
       indicator_of_mem (by simpa only [mem_ofPred_eq]),
       methodOfRotationsKernel_sub_smul_of_ne_zero hpar h x (norm_eq_of_mem_sphere θ) hs,
