@@ -531,13 +531,12 @@ theorem sub_re_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ}
     (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (z : 𝕜)
     (x : A.domain) : (γ - RCLike.re z) * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖ := by
   have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - z • (x : E)) (x : E)
-  rw [inner_sub_left, inner_smul_left, inner_self_eq_norm_sq_to_K, norm_sub_rev] at hle
+  rw [inner_sub_left, map_sub, inner_smul_left, RCLike.mul_re, norm_sub_rev] at hle
+  simp only [RCLike.conj_re, inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero] at hle
   rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
   · rw [← h0, mul_zero]
     exact norm_nonneg _
-  · refine le_of_mul_le_mul_right ?_ hpos
-    simp [← RCLike.ofReal_pow] at hle
-    nlinarith [hγ x]
+  · exact le_of_mul_le_mul_right (by nlinarith [hγ x]) hpos
 
 /-- **A real shift of a semibounded map is bounded below.** If `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on the
 domain of `A`, then `(γ - t) ‖x‖ ≤ ‖t • x - A x‖` for every real `t`. -/
