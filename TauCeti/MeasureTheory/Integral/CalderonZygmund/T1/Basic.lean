@@ -409,12 +409,12 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V] [Bor
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
   have hgi : Integrable g μ := g.continuous.integrable_of_hasCompactSupport hgc
-  have hF₁ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₁ y) (r := r₁) (by finiteness)
+  have hF₁ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₁ y) (r := r₁)
     (hμ x₁) (by fun_prop) (.of_forall fun y ↦ (norm_sub_le _ _).trans
       (add_le_add_right (η₁.norm_le_seminorm ℝ y) _))
     (.of_forall fun y hy ↦ by simp [hη₁ y hy]) hgi
     (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg₁ h))
-  have hF₂ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₂ y) (r := r₂) (by finiteness)
+  have hF₂ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₂ y) (r := r₂)
     (hμ x₂) (by fun_prop) (.of_forall fun y ↦ (norm_sub_le _ _).trans
       (add_le_add_right (η₂.norm_le_seminorm ℝ y) _))
     (.of_forall fun y hy ↦ by simp [hη₂ y hy]) hgi

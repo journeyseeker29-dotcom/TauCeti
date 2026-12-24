@@ -406,19 +406,21 @@ theorem continuousOn_of_notMem (h : IsStandardKernel K n C δ) {x : X} {s : Set 
     fun y hy ↦ show x ≠ y from fun hxy ↦ hx (hxy ▸ hy)
 
 /-- **The tail in the pairing with `T1` converges.** Let `K` be a standard kernel with values in a
-normed ring, and let `μ (closedBall x₀ r) ≤ A rⁿ` for all `r > 0`, with `A` finite. If, almost
-everywhere, `‖w‖ ≤ M` and `w` vanishes on `ball x₀ (2 * r)`, and if `g` is integrable and vanishes
-almost everywhere outside `ball x₀ r`, then `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable
-for the product measure. -/
+normed ring, and let `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. If `w` is almost everywhere
+strongly measurable and, almost everywhere, `‖w‖ ≤ M` and `w = 0` on `ball x₀ (2 * r)`, and if `g`
+is integrable and vanishes almost everywhere outside `ball x₀ r`, then
+`(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable for the product measure. -/
 theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCountableTopology X]
-    [MeasurableSpace X] [BorelSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C : ℝ≥0}
-    {μ ν : Measure X} [SFinite μ] {A : ℝ≥0∞} {x₀ : X} {w g : X → 𝕜}
-    (h : IsStandardKernel K n C δ) (hA : A ≠ ∞)
-    (hμ : ∀ r, 0 < r → μ (closedBall x₀ r) ≤ A * ENNReal.ofReal (r ^ n))
+    [MeasurableSpace X] [BorelSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
+    {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜} (h : IsStandardKernel K n C δ)
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hw : AEStronglyMeasurable w μ) (hM : ∀ᵐ y ∂μ, ‖w y‖ ≤ M)
     (hw0 : ∀ᵐ y ∂μ, y ∈ ball x₀ (2 * r) → w y = 0) (hg : Integrable g ν)
     (hg0 : ∀ᵐ x ∂ν, x ∉ ball x₀ r → g x = 0) :
     Integrable (fun p : X × X ↦ (K p.1 p.2 - K x₀ p.2) * w p.2 * g p.1) (ν.prod μ) := by
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
+    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
+    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
   constructor
   · -- `K` is continuous on `ball x₀ r ×ˢ (ball x₀ (2 * r))ᶜ`, outside which the product vanishes.
     set S : Set (X × X) := ball x₀ r ×ˢ (ball x₀ (2 * r))ᶜ
@@ -457,10 +459,14 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCoun
                 have hyT : y ∈ T := by
                   simp only [mem_ball, not_lt] at hxr hy
                   exact (by linarith : 2 * dist x x₀ < 2 * r).trans_le hy
-                rw [indicator_of_mem hyT, mul_assoc]
-                refine eNorm_smul_le.trans (mul_le_mul_right (eNorm_smul_le.trans ?_) _)
-                gcongr
-                exact (ofReal_norm (w y)).symm.trans_le (ENNReal.ofReal_le_ofReal hyM)
+                rw [indicator_of_mem hyT, ← ofReal_norm]
+                calc _ ≤ ENNReal.ofReal (‖K x y - K x₀ y‖ * (M * ‖g x‖)) := by
+                      rw [mul_assoc]
+                      gcongr
+                      exact norm_mul_le_of_le le_rfl (norm_mul_le_of_le hyM le_rfl)
+                  _ = _ := by
+                      rw [ENNReal.ofReal_mul (norm_nonneg _), ENNReal.ofReal_mul' (norm_nonneg _),
+                        ofReal_norm, ofReal_norm]
             _ = (∫⁻ y in T, ‖K x y - K x₀ y‖ₑ ∂μ) * (ENNReal.ofReal M * ‖g x‖ₑ) := by
                 rw [lintegral_mul_const' _ _ (by finiteness), lintegral_indicator hT]
             _ ≤ _ := by
