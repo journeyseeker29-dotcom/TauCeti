@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Differentiation
 import TauCeti.Probability.Martingale.Difference.Parseval
 
@@ -20,7 +21,9 @@ Let `D_k f = E_k f - E_{k+1} f` be the dyadic differences (`TauCeti.dyadicDiffer
 * `MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq`: in positive dimension and for complete
   `E`, `∑ₖ ‖D_k f‖₂² = ‖f‖₂²` for every `f ∈ L²`;
 * `TauCeti.tsum_eLpNorm_dyadicDifference_sq_le`: `∑ₖ ‖D_k f‖₂² ≤ ‖f‖₂²` for every function `f`, in
-  every dimension and without completeness.
+  every dimension and without completeness;
+* `TauCeti.tsum_setLIntegral_eNorm_dyadicDifference_sq_le`: Bessel's inequality on a cube `Q` of
+  level `K`, for the differences `D_k f` with `k < K`.
 
 The averages `E_{-n} f` form a martingale on a cover for the dyadic filtration, so the identity is
 Parseval's identity for martingale differences
@@ -37,7 +40,7 @@ cubes (`MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub`,
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -90,5 +93,30 @@ theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
     have := not_nonempty_iff.1 hι
     exact hD fun k ↦ by ext x; simp
   exact hf.tsum_eLpNorm_dyadicDifference_sq.le
+
+/-- **Bessel's inequality on a dyadic cube.** For `f` almost everywhere strongly measurable on the
+cube `Q = dyadicCube K m`, the squared `L²(Q)` norms of the differences `D_k f` with `k < K` sum to
+at most `∫⁻ x in Q, ‖f x‖ₑ ^ 2`. -/
+theorem tsum_setLIntegral_eNorm_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ) {f : (ι → ℝ) → E}
+    (hf : AEStronglyMeasurable f (volume.restrict (dyadicCube K m))) :
+    ∑' k : Iio K, ∫⁻ x in dyadicCube K m, ‖dyadicDifference k f x‖ₑ ^ 2 ≤
+      ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
+  have hQ := measurableSet_dyadicCube K m
+  set g := (dyadicCube K m).indicator f
+  calc ∑' k : Iio K, ∫⁻ x in dyadicCube K m, ‖dyadicDifference k f x‖ₑ ^ 2
+      ≤ ∑' k : Iio K, eLpNorm (dyadicDifference k g) 2 volume ^ 2 := by
+        refine tsum_le_tsum fun k ↦ ?_
+        rw [eLpNorm_two_sq_eq_lintegral
+          (stronglyMeasurable_dyadicDifference k.val g).aestronglyMeasurable,
+          setLIntegral_congr_fun hQ fun x hx ↦ by
+            rw [← dyadicDifference_indicator_dyadicCube k.property hx f]]
+        exact setLIntegral_le_lintegral _ _
+    _ ≤ ∑' k : ℤ, eLpNorm (dyadicDifference k g) 2 volume ^ 2 :=
+        tsum_comp_le_tsum_of_injective (f := fun k : Iio K ↦ (k : ℤ)) Subtype.val_injective
+          fun k ↦ eLpNorm (dyadicDifference k g) 2 volume ^ 2
+    _ ≤ eLpNorm g 2 volume ^ 2 := tsum_eLpNorm_dyadicDifference_sq_le g
+    _ = ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict hQ.nullMeasurableSet,
+          eLpNorm_two_sq_eq_lintegral hf]
 
 end TauCeti
