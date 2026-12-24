@@ -33,7 +33,7 @@ closed ball of radius `(1 + C₀) δ ^ k` about `x` and are pairwise `c₀ δ ^ 
 public section
 
 open MeasureTheory Metric Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.DyadicSystem
 
