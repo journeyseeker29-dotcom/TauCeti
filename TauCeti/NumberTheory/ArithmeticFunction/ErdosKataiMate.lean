@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyAdditive
 
 /-!
-# Additive functions with asymptotically nonnegative increments
+# The Erdős–Kátai–Máté theorem
 
 A real additive arithmetic function `f` whose increments `f (n + 1) - f n` are eventually at least
 `-ε` for every `ε > 0` is a constant multiple of the logarithm.
@@ -35,25 +35,20 @@ namespace ArithmeticFunction
 
 variable {f : ArithmeticFunction ℝ}
 
-/-- If for every `ε > 0` the increments `f (n + 1) - f n` are eventually at least `-ε`, then so are
-the increments `f (n + a) - f n` over a fixed step `a`. -/
-private theorem eventually_sub_le_apply_add (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n)
-    (a : ℕ) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ n in atTop, f n - ε ≤ f (n + a) := by
-  induction a generalizing ε with
-  | zero => exact .of_forall fun n ↦ by simpa using hε.le
-  | succ a ih =>
-    filter_upwards [ih (half_pos hε),
-      (tendsto_add_atTop_nat a).eventually (hinc _ (half_pos hε))] with n h₁ h₂
-    linarith [add_assoc n a 1 ▸ h₂]
-
 /-- If `f` is additive, its increments are eventually at least `-ε` for every `ε > 0`, and
 `f M = 0` for some `M ≥ 2`, then `n ↦ f n + δ * log n` is bounded below for every `δ > 0`. -/
 private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
     (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M : ℕ} (hM : 2 ≤ M) (hfM : f M = 0)
     {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ, ∀ n : ℕ, C ≤ f n + δ * Real.log n := by
+  have hstep (a : ℕ) (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop, f n - ε ≤ f (n + a) := by
+    induction a generalizing ε with
+    | zero => exact .of_forall fun n ↦ by simpa using hε.le
+    | succ a ih =>
+      filter_upwards [ih _ (half_pos hε),
+        (tendsto_add_atTop_nat a).eventually (hinc _ (half_pos hε))] with n h₁ h₂
+      linarith [add_assoc n a 1 ▸ h₂]
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 <| (eventually_all_finset (Finset.range (M ^ 2))).2
-    fun a _ ↦ eventually_sub_le_apply_add hinc a
-      (mul_pos hδ (Real.log_pos (Nat.one_lt_cast.2 hM)))
+    fun a _ ↦ hstep a _ (mul_pos hδ (Real.log_pos (Nat.one_lt_cast.2 hM)))
   obtain ⟨C, hC⟩ := ((Finset.range (n₀ + M ^ 2)).image f).exists_ge
   refine ⟨C, fun n ↦ ?_⟩
   induction n using Nat.strong_induction_on with | _ n ih
@@ -61,8 +56,7 @@ private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
   · exact (hC _ (Finset.mem_image_of_mem f (Finset.mem_range.2 hn))).trans
       (le_add_of_nonneg_right (mul_nonneg hδ.le (Real.log_natCast_nonneg n)))
   -- Write `n = M * m + a` with `m` coprime to `M` and `a < M ^ 2`.
-  obtain ⟨m, a, hm0, ha, hmn, hm⟩ :
-      ∃ m a, 0 < m ∧ a < M ^ 2 ∧ n = M * m + a ∧ M.Coprime m := by
+  obtain ⟨m, a, hm0, ha, hmn, hm⟩ : ∃ m a, 0 < m ∧ a < M ^ 2 ∧ n = M * m + a ∧ M.Coprime m := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show M ≤ n by nlinarith)
     exact ⟨M * (k / M ^ 2) + 1, k % M ^ 2, by omega, Nat.mod_lt _ (by positivity),
       by linarith [Nat.div_add_mod k (M ^ 2)], by simp⟩
