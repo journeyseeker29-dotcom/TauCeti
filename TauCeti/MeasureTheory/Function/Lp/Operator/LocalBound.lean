@@ -24,6 +24,8 @@ This is the estimate of the local part of a function in the Calderón–Zygmund 
 
 ## Main declarations
 
+* `ContinuousLinearMap.setLIntegral_enorm_apply_le`: `∫_t ‖T g‖ dν ≤ ‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`
+  for every `g ∈ Lᵖ`, not only for cut-off functions.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator`: the bound above.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le`: the bound
   `D^{1/p} ‖T‖ ‖f‖_{L^∞(s)} ν t` when `q = p` and `μ s ≤ D * ν t`.
@@ -41,6 +43,19 @@ variable {X Y 𝕜 𝕜' E F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {�
   [RingHomIsometric σ] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
   [NormedSpace 𝕜' F] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
+/-- If `T : Lᵖ(μ) → L^q(ν)` is bounded, `1 ≤ p, q`, and `g ∈ Lᵖ(μ)`, then the integral of `‖T g‖`
+over a set `t` is at most `‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`, by Hölder's inequality on `t`. -/
+theorem setLIntegral_enorm_apply_le (T : Lp E p μ →SL[σ] Lp F q ν) (g : Lp E p μ) (t : Set Y) :
+    ∫⁻ y in t, ‖T g y‖ₑ ∂ν ≤ ‖T‖ₑ * ‖g‖ₑ * ν t ^ (1 - q.toReal⁻¹) := by
+  have hT := (Lp.aestronglyMeasurable (T g)).restrict (s := t)
+  have h := eLpNorm_restrict_le_mul_measure_rpow_of_subset (Fact.out : 1 ≤ q) subset_rfl hT
+  rw [eLpNorm_one_eq_lintegral_eNorm hT, ENNReal.toReal_one, inv_one] at h
+  refine h.trans ?_
+  gcongr
+  refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
+  rw [← Lp.eNorm_def]
+  exact T.le_opENorm g
+
 /-- If `g ∈ Lᵖ(μ)`, `1 ≤ p`, agrees almost everywhere with a function `f` cut off to a set `s`,
 and `T : Lᵖ(μ) → L^q(ν)` is bounded with `1 ≤ q`, then the integral of `‖T g‖` over a set `t` is
 at most `‖T‖ ‖f‖_{L^∞(s)} (μ s)^{1/p} (ν t)^{1 - 1/q}`, by Hölder's inequality and the bound for
@@ -50,21 +65,11 @@ theorem setLIntegral_enorm_apply_le_of_ae_eq_indicator (T : Lp E p μ →SL[σ] 
     ∫⁻ y in t, ‖T g y‖ₑ ∂ν ≤
       ‖T‖ₑ * (eLpNorm f ∞ (μ.restrict s) * μ s ^ p.toReal⁻¹) *
         ν t ^ (1 - q.toReal⁻¹) := by
-  have hq : 1 ≤ q := Fact.out
   calc ∫⁻ y in t, ‖T g y‖ₑ ∂ν
-      = eLpNorm (T g) 1 (ν.restrict t) :=
-        (eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _).restrict).symm
-    _ ≤ eLpNorm (T g) q (ν.restrict t) * ν t ^ (1 - q.toReal⁻¹) := by
-        refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := q) hq
-          (Lp.aestronglyMeasurable _).restrict).trans_eq ?_
-        rw [Measure.restrict_apply_univ]
-        simp
+      ≤ ‖T‖ₑ * ‖g‖ₑ * ν t ^ (1 - q.toReal⁻¹) := T.setLIntegral_enorm_apply_le g t
     _ ≤ ‖T‖ₑ * (eLpNorm f ∞ (μ.restrict s) * μ s ^ p.toReal⁻¹) *
           ν t ^ (1 - q.toReal⁻¹) := by
         gcongr
-        refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
-        rw [← Lp.eNorm_def]
-        refine T.le_opENorm_of_le ?_
         rw [Lp.eNorm_def, eLpNorm_congr_ae hg, mul_comm, ← one_div]
         exact eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top
           ((Lp.aestronglyMeasurable g).congr hg) p
