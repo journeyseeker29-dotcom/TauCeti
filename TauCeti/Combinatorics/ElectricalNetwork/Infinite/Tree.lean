@@ -173,7 +173,8 @@ theorem IsCutset.inv_tsum_le_resistanceToInfty {C : Set (List ℕ)} (hC : T.IsCu
     refine ((T.finite_setOf_isVertex_length_le n).preimage
       Subtype.val_injective.injOn).subset fun x hx ↦ ⟨x.property, ?_⟩
     by_contra! h
-    obtain ⟨k, -, -, hk⟩ := hn (x.val.take n) (x.property.of_prefix (List.take_prefix _ _)) (by simp [h.le])
+    obtain ⟨k, -, -, hk⟩ := hn (x.val.take n) (x.property.of_prefix (List.take_prefix _ _))
+      (by simp [h.le])
     exact hx _ hk ((List.take_prefix _ _).trans (List.take_prefix _ _))
   have hS : ∀ x ∈ hU.toFinset, ∀ y : {u : List ℕ // T.IsVertex u}, y.val <+: x.val →
       y ∈ hU.toFinset := fun x hx y hyx ↦
@@ -206,10 +207,14 @@ the `λ`-biased network from the root to infinity is infinite. -/
 theorem resistanceToInfty_biasedNetwork_eq_top (hT : ¬T.IsFinite)
     (hbr : T.branchingNumber < lam) :
     (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ = ⊤ := by
-  rw [← ENNReal.inv_eq_zero, ← nonpos_iff_eq_zero]
-  refine (le_iInf₂ fun C hC ↦ ENNReal.inv_le_iff_inv_le.1
-    (IsCutset.inv_tsum_le_resistanceToInfty hC hT lam)).trans ?_
-  by_contra h
-  exact hbr.not_ge (branchingNumber_def ▸ le_sSup (not_le.1 h))
+  have h : ((T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩)⁻¹ ≤
+      ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C),
+        ∑' x : C, (lam : ℝ≥0∞)⁻¹ ^ (x : List ℕ).length :=
+    le_iInf₂ fun C hC ↦ ENNReal.inv_le_iff_inv_le.1
+      (IsCutset.inv_tsum_le_resistanceToInfty hC hT lam)
+  rw [← ENNReal.inv_eq_zero]
+  by_contra h0
+  rw [branchingNumber_def] at hbr
+  exact hbr.not_ge (le_sSup ((pos_iff_ne_zero.2 h0).trans_le h))
 
 end TauCeti.LocallyFiniteTree
