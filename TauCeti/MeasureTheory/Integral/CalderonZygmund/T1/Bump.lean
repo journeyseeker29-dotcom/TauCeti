@@ -26,8 +26,14 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
   of scale `R ≤ r`, and `f` is differentiable on `ball y R` with derivatives of order
   `1 ≤ i ≤ max N 1` at most `A * r ^ (-i)` there, then a Schwartz function equal to
   `(f - f y) * ψ` is `2 ^ N * A * (R / r)` times a normalized bump.
+* `TauCeti.IsNormalizedBump.compSubConstCLM_dilate`: for `c > 0`, the function `u ↦ φ (c (u - y))`
+  is a normalized bump of scale `c⁻¹ * R` at `y + c⁻¹ x₀`, if `φ` is one of scale `R` at `x₀`.
 * `SchwartzMap.exists_isNormalizedBump_inv_smul`: every Schwartz function with topological support
   in `ball x₀ R`, `R > 0`, is a constant times a normalized bump at `x₀` of scale `R`.
+
+For a weakly bounded form `B` and compactly supported `χ` and `g`, the values `B (φ χ) g` are
+bounded uniformly in all normalized bumps `φ` of scale at least `1`
+(`TauCeti.HasWeakBoundedness.exists_norm_apply_le_of_eq_mul`).
 
 ## References
 
@@ -150,6 +156,27 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
         simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
       _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
 
+/-- Let `φ` be a normalized bump of order `N` at `x₀` of scale `R`, and let `c > 0`. Then
+`u ↦ φ (c (u - y))` is a normalized bump of order `N` at `y + c⁻¹ x₀` of scale `c⁻¹ * R`. -/
+theorem compSubConstCLM_dilate (h : IsNormalizedBump φ N x₀ R) {c : ℝ} (hc : 0 < c) (y : V) :
+    IsNormalizedBump ((φ.dilate hc.ne').compSubConstCLM ℂ y) N (y + c⁻¹ • x₀) (c⁻¹ * R) := by
+  have hR := h.radius_pos
+  have hφ : ⇑((φ.dilate hc.ne').compSubConstCLM ℂ y) = fun u ↦ φ (c • (u - y)) := by
+    ext u; simp
+  refine ⟨by positivity, fun u hu ↦ ?_, fun k hk u ↦ ?_⟩
+  · rw [hφ] at hu
+    have hu' := h.tsupport_subset (tsupport_comp_subset_preimage φ
+      (f := fun u ↦ c • (u - y)) (by fun_prop) hu)
+    have he : u - (y + c⁻¹ • x₀) = c⁻¹ • (c • (u - y) - x₀) := by
+      rw [smul_sub, inv_smul_smul₀ hc.ne', sub_sub]
+    rw [mem_ball_iff_norm] at hu' ⊢
+    rw [he, norm_smul, Real.norm_of_nonneg (by positivity)]
+    gcongr
+  · rw [funext (compSubConstCLM_apply (𝕜 := ℂ) (φ.dilate hc.ne') y), iteratedFDeriv_comp_sub,
+      iteratedFDeriv_dilate, norm_smul, Real.norm_of_nonneg (by positivity)]
+    calc _ ≤ c ^ k * R ^ (-(k : ℤ)) := by gcongr; exact h.norm_iteratedFDeriv_le k hk _
+      _ = _ := by rw [mul_zpow, inv_zpow, zpow_neg c, inv_inv, zpow_natCast]
+
 end TauCeti.IsNormalizedBump
 
 /-- The cutoffs `φ.cutoffAt y hs.ne'`, `s > 0`, are normalized bumps up to a constant: for every
@@ -191,3 +218,29 @@ theorem SchwartzMap.exists_isNormalizedBump_inv_smul (θ : 𝓢(V, ℂ)) (N : �
       gcongr
       exact (Finset.single_le_sum (fun k _ ↦ h0 k) (Finset.mem_range_succ_iff.2 hk)).trans
         (le_add_of_nonneg_left zero_le_one)
+
+/-- Let the bilinear form `B` have the weak boundedness property of order `N`, and let `χ` and `g`
+be Schwartz functions with compact support. Then there is `C` such that `‖B θ g‖ ≤ C` for every
+Schwartz function `θ = φ * χ`, where `φ` is a normalized bump of order `N` of scale `R ≥ 1`, at any
+point. -/
+theorem TauCeti.HasWeakBoundedness.exists_norm_apply_le_of_eq_mul [FiniteDimensional ℝ V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {N : ℕ} {C_W : ℝ}
+    (hB : TauCeti.HasWeakBoundedness B N C_W) {χ g : 𝓢(V, ℂ)} (hχ : HasCompactSupport χ)
+    (hg : HasCompactSupport g) :
+    ∃ C : ℝ, ∀ {φ θ : 𝓢(V, ℂ)} {x : V} {R : ℝ}, 1 ≤ R → TauCeti.IsNormalizedBump φ N x R →
+      (∀ u, θ u = φ u * χ u) → ‖B θ g‖ ≤ C := by
+  obtain ⟨S, hS1, hS⟩ := (hχ.isCompact.union hg.isCompact).isBounded.subset_ball_lt 1 0
+  have hS0 : 0 < S := one_pos.trans hS1
+  obtain ⟨a, ha, haχ⟩ := χ.exists_isNormalizedBump_inv_smul N hS0 (subset_union_left.trans hS)
+  obtain ⟨b, hb, hbg⟩ := g.exists_isNormalizedBump_inv_smul N hS0 (subset_union_right.trans hS)
+  refine ⟨2 ^ N * S ^ N * a * b * (C_W * S ^ Module.finrank ℝ V), fun {φ θ x R} hR hφ hθ ↦ ?_⟩
+  have h := haχ.inv_smul_of_eq_mul (θ := a⁻¹ • θ) (g := φ) (B := S ^ N) (fun i hi u _ ↦ ?_)
+    fun u ↦ by rw [smul_apply, smul_apply, hθ, mul_smul_comm]
+  · rw [smul_smul, ← mul_inv] at h
+    exact hB.norm_le_of_inv_smul (by positivity) hb h hbg
+  · calc _ ≤ R ^ (-(i : ℤ)) := hφ.norm_iteratedFDeriv_le i hi u
+      _ ≤ 1 := by rw [zpow_neg, zpow_natCast]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hR)
+      _ ≤ S ^ N * S ^ (-(i : ℤ)) := by
+        rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, one_le_div (by positivity)]
+        gcongr
+        exact hS1.le

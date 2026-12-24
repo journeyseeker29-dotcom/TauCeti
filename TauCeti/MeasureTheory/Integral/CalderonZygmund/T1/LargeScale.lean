@@ -7,14 +7,15 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Bumps of large scale
 
 Let the bilinear form `B` on Schwartz functions on a real normed space `V` of dimension `n` have the
-weak boundedness property and an off-diagonal kernel of size at most `C |x - y| ^ (-n)`. For a fixed
-`g` with compact support, `‖B φ g‖ ≤ C' * R ^ (n / 2)` for all normalized bumps `φ` of scale `R ≥ 1`,
-at any point (`TauCeti.HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow`).
+weak boundedness property and an off-diagonal kernel of size at most `C |x - y| ^ (-n)`. For a
+fixed `g` with compact support, `‖B φ g‖ ≤ C' * R ^ (n / 2)` for all normalized bumps `φ` of scale
+`R ≥ 1`, at any point (`TauCeti.HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow`).
 
 The normalization of `φ` in `L¹` is `R ^ (-n) φ`. So, if `n ≥ 1`, the contribution of the scale `R`
 to a decomposition of the first argument of `B` tends to `0` as `R → ∞`. No cancellation of `φ` or
@@ -66,7 +67,8 @@ private theorem norm_integral_mul_le_mul_sqrt_pow {C : ℝ≥0}
         (hK u y (dist_pos.1 (one_pos.trans_le hy1)))
     by_cases hy : y ∈ ball u √R
     · rw [indicator_of_mem hy]
-      exact (hKy.trans (div_le_self C.2 (one_le_pow₀ hy1))).trans (le_add_of_nonneg_right h₂)
+      exact (hKy.trans (div_le_self C.coe_nonneg (one_le_pow₀ hy1))).trans
+        (le_add_of_nonneg_right h₂)
     · rw [indicator_of_mem hyR]
       refine (hKy.trans ?_).trans (le_add_of_nonneg_left h₁)
       rw [div_eq_mul_inv]
@@ -95,49 +97,27 @@ theorem HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow (hB : HasOffDiagKerne
     ∃ C : ℝ, ∀ {φ : 𝓢(V, ℂ)} {x : V} {R : ℝ}, 1 ≤ R → IsNormalizedBump φ N x R →
       ‖B φ g‖ ≤ C * √R ^ finrank ℝ V := by
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 1 0
-  have hρ0 : 0 < ρ := one_pos.trans hρ
-  -- `χ` is `1` on `ball 0 (2 * ρ)`. Both `χ` and `g` are multiples of bumps of scale `S`.
+  -- `χ` is a cutoff equal to `1` on `ball 0 (2 * ρ)`.
   let b : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hs : 0 < 2 * ρ := by positivity
+  have hs : 0 < 2 * ρ := by linarith
   set χ : 𝓢(V, ℂ) := b.cutoffAt 0 hs.ne'
-  set S := 5 * ρ
-  have hS1 : 1 ≤ S := by simp only [S]; linarith
-  have hS0 : 0 < S := one_pos.trans_le hS1
-  obtain ⟨a, ha, haχ⟩ := χ.exists_isNormalizedBump_inv_smul N hS0
-    ((b.tsupport_cutoffAt_subset_closedBall 0 hs).trans
-      (closedBall_subset_ball (by simp only [b, S]; linarith)))
-  obtain ⟨c, hc, hcg⟩ := g.exists_isNormalizedBump_inv_smul N hS0
-    (hgρ.trans (ball_subset_ball (by simp only [S]; linarith)))
-  refine ⟨a * (2 ^ N * S ^ N * c * (C_W * S ^ finrank ℝ V)) +
-    2 * C_K * μ.real (ball (0 : V) 1) * ∫ u, ‖g u‖ ∂μ, fun {φ x R} hR hφ ↦ ?_⟩
-  have hR0 := hφ.radius_pos
-  set θ : 𝓢(V, ℂ) := smulLeftCLM ℂ φ (a⁻¹ • χ)
-  have hθ (u : V) : θ u = φ u * (a⁻¹ • χ) u := smulLeftCLM_apply_apply φ.hasTemperateGrowth _ _
-  -- Near the support of `g`: weak boundedness.
-  have hnear : ‖B θ g‖ ≤ 2 ^ N * S ^ N * c * (C_W * S ^ finrank ℝ V) := by
-    refine hW.norm_le_of_inv_smul (by positivity) hc
-      (haχ.inv_smul_of_eq_mul (B := S ^ N) (fun i hi u _ ↦ ?_) hθ) hcg
-    calc _ ≤ R ^ (-(i : ℤ)) := hφ.norm_iteratedFDeriv_le i hi u
-      _ ≤ 1 := by rw [zpow_neg, zpow_natCast]; exact inv_le_one_of_one_le₀ (one_le_pow₀ hR)
-      _ ≤ S ^ N * (S ^ i)⁻¹ := by
-        rw [← div_eq_mul_inv, one_le_div (by positivity)]; gcongr; exact hS1
-      _ = _ := by rw [zpow_neg, zpow_natCast]
-  -- Away from it: the kernel.
-  set ω := φ - a • θ
-  have hω (y : V) : ω y = φ y * (1 - χ y) := by
-    simp only [ω, sub_apply, smul_apply, hθ, Complex.real_smul]
-    push_cast
-    field_simp
+  obtain ⟨C, hC⟩ := hW.exists_norm_apply_le_of_eq_mul (b.hasCompactSupport_cutoffAt 0 hs.ne') hg
+  refine ⟨C + 2 * C_K * μ.real (ball (0 : V) 1) * ∫ u, ‖g u‖ ∂μ, fun {φ x R} hR hφ ↦ ?_⟩
+  set θ : 𝓢(V, ℂ) := smulLeftCLM ℂ φ χ
+  have hθ (u : V) : θ u = φ u * χ u := smulLeftCLM_apply_apply φ.hasTemperateGrowth _ _
+  -- `ω` is `φ` away from the support of `g`, where the kernel gives `B`.
+  set ω := φ - θ
+  have hω (y : V) : ω y = φ y * (1 - χ y) := by rw [sub_apply, hθ, mul_one_sub]
   have hω0 (y : V) (hy : y ∈ ball (0 : V) (2 * ρ)) : ω y = 0 := by
     rw [hω, b.cutoffAt_eq_one_of_mem_closedBall hs (by simpa [b] using ball_subset_closedBall hy),
       sub_self, mul_zero]
   have hωR (y : V) (hy : y ∉ ball x R) : ω y = 0 := by
     rw [hω, image_eq_zero_of_notMem_tsupport fun h ↦ hy (hφ.tsupport_subset h), zero_mul]
-  have hωc : HasCompactSupport ω := .of_support_subset_closedBall (x := x) (r := R) fun y hy ↦
-    ball_subset_closedBall (not_not.1 (mt (hωR y) hy))
-  have hdisj : Disjoint (tsupport ω) (tsupport g) := by
-    refine disjoint_of_subset (closure_minimal (fun y hy ↦ mt (hω0 y) hy)
-      isOpen_ball.isClosed_compl) (hgρ.trans (ball_subset_ball (by linarith))) disjoint_compl_left
+  have hωc : HasCompactSupport ω := .intro (isCompact_closedBall x R) fun y hy ↦
+    hωR y fun h ↦ hy (ball_subset_closedBall h)
+  have hdisj : Disjoint (tsupport ω) (tsupport g) := disjoint_compl_left.mono
+    (closure_minimal (fun y hy ↦ mt (hω0 y) hy) isOpen_ball.isClosed_compl)
+    (hgρ.trans (ball_subset_ball (by linarith)))
   have hfar : ‖B ω g‖ ≤ 2 * C_K * μ.real (ball (0 : V) 1) * √R ^ finrank ℝ V *
       ∫ u, ‖g u‖ ∂μ := by
     rw [hB.eq_integral ω g hωc hg hdisj, ← integral_const_mul]
@@ -147,21 +127,18 @@ theorem HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow (hB : HasOffDiagKerne
     · simp [hu]
     have hu' : dist u 0 < ρ := hgρ (subset_tsupport _ hu)
     gcongr
-    refine norm_integral_mul_le_mul_sqrt_pow hK (fun y ↦ ?_) hR0 hωR fun y hy ↦ hω0 y ?_
+    refine norm_integral_mul_le_mul_sqrt_pow hK (fun y ↦ ?_) hφ.radius_pos hωR fun y hy ↦ hω0 y ?_
     · rw [hω, norm_mul]
-      exact mul_le_one₀ (hφ.norm_le_one y) (norm_nonneg _) (b.norm_one_sub_cutoffAt_le_one _ _ y)
+      exact (mul_le_of_le_one_left (norm_nonneg _) (hφ.norm_le_one y)).trans
+        (b.norm_one_sub_cutoffAt_le_one _ _ y)
     · rw [mem_ball] at hy ⊢
       linarith [dist_triangle y u 0]
-  have h1 : 1 ≤ √R ^ finrank ℝ V := one_le_pow₀ (Real.one_le_sqrt.2 hR)
-  have hW0 := hW.nonneg
-  calc ‖B φ g‖ = ‖a • B θ g + B ω g‖ := by
-        simp only [ω, map_sub, LinearMap.sub_apply, LinearMap.map_smul_of_tower,
-          LinearMap.smul_apply, add_sub_cancel]
-    _ ≤ a * (2 ^ N * S ^ N * c * (C_W * S ^ finrank ℝ V)) * √R ^ finrank ℝ V +
+  calc ‖B φ g‖ = ‖B θ g + B ω g‖ := by simp [ω]
+    _ ≤ C * √R ^ finrank ℝ V +
         2 * C_K * μ.real (ball (0 : V) 1) * √R ^ finrank ℝ V * ∫ u, ‖g u‖ ∂μ := by
-        refine norm_add_le_of_le ?_ hfar
-        rw [norm_smul, Real.norm_of_nonneg ha.le]
-        exact (mul_le_mul_of_nonneg_left hnear ha.le).trans (le_mul_of_one_le_right (by positivity) h1)
+      have h := hC hR hφ hθ
+      exact norm_add_le_of_le (h.trans (le_mul_of_one_le_right ((norm_nonneg _).trans h)
+        (one_le_pow₀ (Real.one_le_sqrt.2 hR)))) hfar
     _ = _ := by ring
 
 end TauCeti
