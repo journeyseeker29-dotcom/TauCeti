@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Closed forms and semibounded self-adjoint operators
@@ -64,28 +63,14 @@ theorem denseRange_toFormSpace_domain_operator (hq : q.IsClosed)
       q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩ := by
   let : CompleteSpace (q.FormSpace α hα) :=
     (q.isClosed_iff_completeSpace hα).1 hq
-  have hJ : (fun x : (q.operator hd).domain ↦
-      q.toFormSpace hα ⟨x, q.domain_operator_le hd x.property⟩) =
-        toFormSpaceOfLE (q.domain_operator_le hd) hα :=
-    funext fun x ↦ (toFormSpaceOfLE_apply _ hα x).symm
-  rw [hJ, DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top,
-    Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
-  intro w hw
-  obtain ⟨u, rfl⟩ := (q.toFormSpace hα).surjective w
-  -- Solve `(A + α) x = u`; then `0 = ⟪x, u⟫_α = ⟪(A + α) x, u⟫ = ‖u‖ ^ 2`.
-  obtain ⟨x, hx⟩ : ∃ x : (q.operator hd).domain, q.operator hd x + (α : 𝕜) • (x : H) = u := by
-    obtain ⟨x, hx⟩ := (LinearPMap.isResolventAt_resolvent
-      (q.neg_ofReal_mem_continuousResolventSet_operator hα hd hq)).smul_sub_surjective (-(u : H))
-    exact ⟨x, neg_injective (by simpa [neg_smul, sub_eq_add_neg, add_comm] using hx)⟩
-  have h := hw _ (LinearMap.mem_range_self (toFormSpaceOfLE (q.domain_operator_le hd) hα) x)
-  rw [toFormSpaceOfLE_apply, inner_toFormSpace, shiftedInner_def, form_eq_inner_operator] at h
-  have hu' : ⟪(u : H), (u : H)⟫_𝕜 = ⟪q.operator hd x + (α : 𝕜) • (x : H), (u : H)⟫_𝕜 := by
-    rw [hx]
-  have hu : ⟪(u : H), (u : H)⟫_𝕜 = 0 := by
-    rw [hu', inner_add_left, inner_smul_left, conj_ofReal]
-    exact h
-  have hu0 : u = 0 := Subtype.ext (inner_self_eq_zero.1 hu)
-  rw [hu0, _root_.map_zero]
+  have h := ContinuousLinearMap.dense_preimage_closedFormDomain (q.inclusion hα)
+    (q.inclusion_injective hα) (q.formCLM hα) (z := α) <| by
+      rw [ContinuousLinearMap.scalarShiftedForm_ofReal]
+      exact ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_shiftedForm _ one_pos le_rfl
+        (q.norm_sq_le_re_formCLM_add hα)
+  rw [← ContinuousLinearMap.domain_closedFormOperator _ (q.inclusion_injective hα)
+    (q.denseRange_inclusion hα hd), ← q.operator_eq_closedFormOperator hα hd] at h
+  exact h.mono fun w hw ↦ ⟨⟨_, hw⟩, q.inclusion_injective hα (q.inclusion_toFormSpace hα _)⟩
 
 /-- **Lower bounds of a closed form are those of its operator.** -/
 theorem isLowerBound_iff_forall_operator (hq : q.IsClosed)
