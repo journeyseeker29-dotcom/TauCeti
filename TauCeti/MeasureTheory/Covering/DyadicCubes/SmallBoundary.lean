@@ -87,7 +87,8 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
     cube T (k + (j + 2 : ℕ)) w ⊆ boundaryLayer T k z j := by
   obtain ⟨x, hxQ, -, hxinf⟩ := hmeet
   obtain ⟨y, hyc, hxy⟩ := infEDist_lt_iff.1 hxinf
-  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_pos scale_pos _))] at hxy
+  rw [edist_dist,
+    ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_pos scale_pos _))] at hxy
   have hpow : scale ^ (k + ((j + 2 : ℕ) : ℤ)) = (1 / 64 : ℝ) * scale ^ (k + (j : ℤ)) := by
     rw [show k + ((j + 2 : ℕ) : ℤ) = 2 + (k + (j : ℤ)) by omega, zpow_add₀ scale_pos.ne',
       show scale ^ (2 : ℤ) = 1 / 64 by norm_num [scale]]
@@ -98,7 +99,8 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
   have h1 := mem_ball.1 (cube_subset_ball T _ w huQ)
   have h2 := mem_ball.1 (cube_subset_ball T _ w hxQ)
   rw [hpow] at h1 h2
-  linarith [dist_triangle u w x, dist_comm x w, dist_triangle u x y, zpow_pos scale_pos (k + (j : ℤ))]
+  linarith [dist_triangle u w x, dist_comm x w, dist_triangle u x y,
+    zpow_pos scale_pos (k + (j : ℤ))]
 
 /-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/

@@ -137,6 +137,6 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     small_boundary := fun _ z _ ht _ ↦
       measure_infEDist_compl_le T hD z.property hη hκ hκ_pos ht
   }, rfl, rfl, rfl, by change κ = _; rw [hκ, hη],
-    by change (6 : ℝ) ^ κ * η⁻¹ = _; rw [hη]⟩
+    by change (6 : ℝ) ^ κ * η⁻¹ = _; exact congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
 
 end TauCeti

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Ancestors
 import TauCeti.Data.Set.Infinite
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Preliminary closed cubes in a net tree
