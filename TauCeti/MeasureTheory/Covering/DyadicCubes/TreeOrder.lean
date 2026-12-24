@@ -138,14 +138,15 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
         T.treeGerm k x = T.treeGerm k y ∧
           ∃ n : ℕ, (∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y) ∧
             WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) :=
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI iG := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
   letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  have hg : ∀ a b : Germ (atTop : Filter ℕ) X, a < b ↔ WellOrderingRel a b := fun a b ↦
+    Eq.to_iff (congrFun (congrFun (congrArg LT.lt
+      (Subsingleton.elim (inferInstance : LT (Germ (atTop : Filter ℕ) X)) iG.toLT)) a) b)
   show Prod.Lex (· < ·) (· < ·)
       (T.treeGerm k x, toColex fun n : ℕ ↦ ancestor T (k - n) n x)
       (T.treeGerm k y, toColex fun n : ℕ ↦ ancestor T (k - n) n y) ↔ _ from
-    Prod.lex_iff.trans (or_congr
-      (Eq.to_iff (congrFun (congrFun (congrArg LT.lt (Subsingleton.elim _ _)) _ _))
-      (and_congr Iff.rfl Iff.rfl)))
+    Prod.lex_iff.trans (or_congr (hg _ _) (and_congr Iff.rfl Iff.rfl))
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
