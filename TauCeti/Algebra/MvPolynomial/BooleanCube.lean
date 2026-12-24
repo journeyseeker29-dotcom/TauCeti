@@ -22,14 +22,14 @@ degree less than the number of variables. If `D` is nonzero at `0`, then `D` is 
 other point of `{0, 1} ^ E`. The proof applies the Combinatorial Nullstellensatz to
 `D - c ∏ e, (X e - 1)`, with the constant `c` chosen so that this polynomial vanishes at `0`.
 
-The coefficients of a polynomial over a commutative ring that has degree at most `1` in each
-variable are alternating sums of its values on the cube.
+If a polynomial over a commutative ring has degree at most `1` in each variable, then the
+coefficient of a product of distinct variables is an alternating sum of values on the cube.
 
 ## Main statements
 
 * `MvPolynomial.exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card`: the nonvanishing
   statement above.
-* `MvPolynomial.coeff_indicator_eq_sum_powerset_eval`: the formula for the coefficients.
+* `MvPolynomial.coeff_indicator_eq_sum_powerset_eval`: the formula for the coefficient.
 
 ## References
 
