@@ -38,7 +38,7 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
 
 public section
 
-open Filter Function MeasureTheory ProbabilityTheory TauCeti.Probability
+open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Topology
 
 namespace TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork
@@ -51,15 +51,15 @@ many vertices, the walk started at `a` never returns to `a` with probability `1 
 `c a` is the weight of `a` and `R` its resistance to infinity; this is `0` when `R = ∞`. -/
 theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) (a : V) :
-    markovChainLaw (Measure.dirac a) N.walk {ω | hittingAfter ω {a} 1 = ⊤} =
+    markovChainLaw (Measure.dirac a) N.walk {ω | Function.hittingAfter ω {a} 1 = ⊤} =
       (ENNReal.ofReal (N.weight a) * N.resistanceToInfty a)⁻¹ := by
   have := hlf.isIrreducible_walk hN
   have := Kernel.countable_of_isIrreducible_count (κ := N.walk)
   let E (S : Finset V) : Set (ℕ → V) :=
-    {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω {a} 1}
+    {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1}
   -- Almost surely, a walk that never returns leaves every finite set.
-  have hleave : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) N.walk, hittingAfter ω {a} 1 = ⊤ →
-      ∀ S : Finset V, hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
+  have hleave : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) N.walk, Function.hittingAfter ω {a} 1 = ⊤ →
+      ∀ S : Finset V, Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
     by_cases ha : N.walk.IsRecurrent a
     · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
     filter_upwards [ae_all_iff.2 fun S : Finset V =>
@@ -68,7 +68,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
           ((Kernel.isTransient_iff_isTransient a y).1 ha)] with ω hω _ S htop
     refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
     simpa using hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
-  have hE : {ω | hittingAfter ω {a} 1 = ⊤} =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
+  have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤} =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
     filter_upwards [hleave] with ω hω
     refine propext ⟨fun h => Set.mem_iInter.2 fun S => ?_, fun h => ?_⟩
     · exact (lt_top_iff_ne_top.2 (hω h S)).trans_eq (Eq.symm h)
@@ -78,7 +78,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
         (fun n => ⟨{ω n}, by simp⟩) fun S => (Set.mem_iInter.1 h S).le
   have hlim := tendsto_measure_iInter_atTop (μ := markovChainLaw (Measure.dirac a) N.walk) (s := E)
     (fun S => (measurableSet_hittingAfter_coord_lt .of_discrete .of_discrete 0 1).nullMeasurableSet)
-    (fun S T hST ω hω => (hittingAfter_set_antitone ω 0
+    (fun S T hST ω hω => (Function.hittingAfter_set_antitone ω 0
       (Set.compl_subset_compl.2 (Finset.coe_subset.2 hST))).trans_lt hω) ⟨∅, measure_ne_top _ _⟩
   have hR := (tendsto_wiredResistance hlf hN a monotone_id fun x => ⟨{x}, by simp⟩).2
   rw [measure_congr hE]
