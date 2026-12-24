@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
 import TauCeti.Algebra.Group.Units.Prod
+import TauCeti.RingTheory.Ideal.Quotient.Units
 
 /-!
 # Residue units at a product of moduli
@@ -34,10 +35,11 @@ variable {K : Type*} [Field K] [NumberField K] {𝔮 𝔣 𝔯 : Modulus K}
 
 namespace IsCoprime
 
-/-- The Chinese remainder isomorphism on residue units. -/
+/-- The Chinese remainder isomorphism on residue units: `Ideal.unitsQuotientMulEquivProd` for the
+finite parts of the two moduli. -/
 def finiteUnitsMulEquiv (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart) :
     (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ ≃* (𝓞 K ⧸ 𝔮.finitePart)ˣ × (𝓞 K ⧸ 𝔣.finitePart)ˣ :=
-  (Units.mapEquiv (Ideal.quotientMulEquivQuotientProd _ _ hc).toMulEquiv).trans MulEquiv.prodUnits
+  Ideal.unitsQuotientMulEquivProd hc
 
 variable (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart)
 
@@ -46,7 +48,8 @@ theorem finiteUnitsMulEquiv_apply (u : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ) 
     finiteUnitsMulEquiv hc u =
       (finiteUnitsMap (Modulus.dvd_iff.mp (𝔮.dvd_mul_right 𝔣)).1 u,
        finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1 u) := by
-  rw [finiteUnitsMulEquiv, MulEquiv.trans_apply, ← MulEquiv.eq_symm_apply]
+  rw [finiteUnitsMulEquiv, Ideal.unitsQuotientMulEquivProd_def, MulEquiv.trans_apply,
+    ← MulEquiv.eq_symm_apply]
   apply Units.ext
   rw [Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply, Prod.ext_iff]
   simp
@@ -109,7 +112,8 @@ factor and to one at the second. -/
 theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : 𝓞 K) :
     Ideal.Quotient.mk (𝔮 * 𝔣).finitePart a = ↑(extendResidueUnit hc u) ↔
       Ideal.Quotient.mk 𝔮.finitePart a = u ∧ Ideal.Quotient.mk 𝔣.finitePart a = 1 := by
-  rw [extendResidueUnit_apply, finiteUnitsMulEquiv, MulEquiv.symm_trans_apply]
+  rw [extendResidueUnit_apply, finiteUnitsMulEquiv, Ideal.unitsQuotientMulEquivProd_def,
+    MulEquiv.symm_trans_apply]
   simp only [Units.mapEquiv_symm, Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply,
     MulEquiv.eq_symm_apply]
   rw [Prod.ext_iff, Units.val_one]
