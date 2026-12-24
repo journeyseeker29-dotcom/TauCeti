@@ -32,7 +32,8 @@ difference of the kernels.
 `pairingOne` is `⟨T1, g⟩` for `∫ g = 0`, defined with a centre and a cutoff.
 `HasOffDiagKernel.pairingOne_eq_pairingOne` gives conditions under which it depends on neither.
 `pairingOne` is homogeneous in the pair of form and kernel, and in `g`, and additive in each of them
-if the tails are integrable on the product. For standard kernels they are
+if the tails are integrable on the product. They are if `K` is a standard kernel,
+`μ (closedBall x₀ ρ) ≤ A ρⁿ`, `tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`
 (`IsStandardKernel.integrable_pairingOne_tail`).
 For a standard kernel `K` and `μ (closedBall x₀ ρ) ≤ A ρⁿ`, `f` of compact support, `∫ g = 0`,
 `tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`, `B f g` is the sum of
@@ -486,8 +487,7 @@ theorem pairingOne_zero_right : pairingOne B K μ x₀ η 0 = 0 := by
   simp [pairingOne_def]
 
 /-- `TauCeti.pairingOne` is additive in the form with its kernel, if both tails are integrable on
-the product. For standard kernels `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives
-this. -/
+the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient conditions. -/
 theorem pairingOne_add [SFinite μ]
     (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
     (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
@@ -501,8 +501,8 @@ theorem pairingOne_add [SFinite μ]
   ring
 
 /-- `TauCeti.pairingOne` of a difference of two forms with their kernels is the difference, if both
-tails are integrable on the product. For standard kernels
-`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives this. -/
+tails are integrable on the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives
+sufficient conditions. -/
 theorem pairingOne_sub [SFinite μ]
     (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
     (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
@@ -516,8 +516,8 @@ theorem pairingOne_sub [SFinite μ]
   ring
 
 /-- `TauCeti.pairingOne` is additive in `g`, for a fixed centre and cutoff, if both tails are
-integrable on the product. For a standard kernel
-`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives this. -/
+integrable on the product. `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient
+conditions. -/
 theorem pairingOne_add_right [SFinite μ]
     (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
     (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :
@@ -530,8 +530,8 @@ theorem pairingOne_add_right [SFinite μ]
   ring
 
 /-- `TauCeti.pairingOne` of a difference `g₁ - g₂` is the difference, for a fixed centre and cutoff,
-if both tails are integrable on the product. For a standard kernel
-`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives this. -/
+if both tails are integrable on the product.
+`TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives sufficient conditions. -/
 theorem pairingOne_sub_right [SFinite μ]
     (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
     (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.LocallyFinite
 
