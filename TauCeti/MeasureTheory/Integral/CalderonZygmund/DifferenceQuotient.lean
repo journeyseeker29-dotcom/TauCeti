@@ -89,8 +89,8 @@ theorem exists_cycle_inv_smul_differenceQuotient_eq_integral (hU : IsOpen U) {L 
       (by simpa only [Real.dist_eq] using hh.dist_le_mul x y)
   have hq : ((h x : ℂ) - h y) / (x - y) ∈ ofReal '' Icc (-(L : ℝ)) L :=
     ⟨_, abs_le.1 hle, by simp⟩
-  rw [Contour.Cycle.integral_cauchyCurveKernel_smul (h := fun s ↦ (h s : ℂ)) hU hF
-    (hΓU.mono sdiff_subset) hΓ fun ht ↦ (Contour.Cycle.isIn_iff.1 hΓU ht).2 hq, hw _ hq, mul_one,
-    inv_smul_smul₀ two_pi_I_ne_zero]
+  have hint := Contour.Cycle.integral_cauchyCurveKernel_smul (h := fun s ↦ (h s : ℂ)) hU hF
+    (hΓU.mono sdiff_subset) hΓ fun ht ↦ (Contour.Cycle.isIn_iff.1 hΓU ht).2 hq
+  rw [hint, hw _ hq, mul_one, inv_smul_smul₀ two_pi_I_ne_zero]
 
 end TauCeti

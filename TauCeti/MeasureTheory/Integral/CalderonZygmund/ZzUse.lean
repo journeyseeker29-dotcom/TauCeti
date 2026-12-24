@@ -2,6 +2,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.DifferenceQuotient
 public import TauCeti.Analysis.Complex.LipschitzCurve
+public import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.Analysis.Contour.Cycle.Circle
 
 /-! # Use test -/
