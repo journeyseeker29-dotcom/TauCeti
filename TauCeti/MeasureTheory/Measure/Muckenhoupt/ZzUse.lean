@@ -3,6 +3,8 @@ module
 public import TauCeti.MeasureTheory.Measure.Muckenhoupt.Basic
 import TauCeti.MeasureTheory.Integral.Average.PowerMean
 
+/-! # Use test -/
+
 public section
 
 open MeasureTheory Metric Measure
@@ -56,8 +58,8 @@ theorem use_openness
   refine ⟨1 + (p - 1) / (1 + ε), by linarith, by linarith, fun s hs ↦ ?_⟩
   refine IsMuckenhouptAp.mono_exponent ⟨by linarith, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top,
     hw.measure_ball_lt_top, ?_⟩ hs
-  refine (muckenhouptApConst_le_iff.2 (C := C ^ ((p - 1) / (1 + ε)) * μ.muckenhouptApConst p w)
-    fun x r _ ↦ ?_).trans_lt (ENNReal.mul_lt_top
+  refine ((muckenhouptApConst_le_iff (C := C ^ ((p - 1) / (1 + ε)) *
+    μ.muckenhouptApConst p w)).2 fun x r _ ↦ ?_).trans_lt (ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg hd.le hC.ne) hw.const_lt_top)
   have hinv : -(p - 1)⁻¹ = 1 - q := by rw [inv_eq_of_mul_eq_one_right hmul, neg_sub]
   have he : -((p - 1) / (1 + ε))⁻¹ = (1 - q) * (1 + ε) := by rw [inv_div, ← hinv]; ring
