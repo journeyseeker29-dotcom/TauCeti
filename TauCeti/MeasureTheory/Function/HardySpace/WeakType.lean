@@ -123,7 +123,7 @@ private theorem tendstoInMeasure_partial_sum
     exact hweak (s N - f) ((hs N).sub hf) (ε / 2)
   have hmul : Tendsto (fun N ↦ ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(s N - f) x‖ₑ ∂μ) atTop (𝓝 0) := by
     simp only [s, Pi.sub_apply, Finset.sum_apply]
-    exact ENNReal.Tendsto.const_mul hL1
+    simpa using ENNReal.Tendsto.const_mul hL1
       (Or.inr (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hε2.ne') hC₁))
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul (fun _ ↦ zero_le) hbound
 
