@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.NNReal.Defs
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
+public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 public import TauCeti.MeasureTheory.Measure.Doubling
 
@@ -29,6 +30,11 @@ of the averages of `‖f‖ₑ` over the cubes containing `x`, one of each level
 
 * M. Christ, *A `T(b)` theorem with remarks on analytic capacity and the Cauchy integral*,
   Colloq. Math. 60/61 (1990), 601–628.
+* Adapted from the source branch `rvha/layer1`
+  (https://github.com/journeyseeker29-dotcom/TauCeti/tree/rvha/layer1 at commit
+  4c0e09b12a10034360fc2e79afa6936aa42549fb), file
+  `MeasureTheory/Covering/DyadicCubes/Basic.lean`,
+  `dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`.
 -/
 
 public section
@@ -67,26 +73,9 @@ theorem iSup_setLAverage_le_mul_uncenteredMaximalFunction (𝒟 : DyadicSystem X
   refine le_trans ?_ (mul_le_mul_right (setLAverage_le_uncenteredMaximalFunction μ f hxB) K)
   rcases eq_or_ne (μ (𝒟.cube k z)) ∞ with htop | hfin
   · rw [setLAverage_eq, htop, ENNReal.div_top]; exact zero_le
-  rcases eq_or_ne (μ (𝒟.cube k z)) 0 with hzero | hpos
-  · rw [setLAverage_eq, setLIntegral_measure_zero (𝒟.cube k z) (fun y ↦ ‖f y‖ₑ) hzero,
-      ENNReal.zero_div]
-    exact zero_le
   have hBfin : μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hμ
-  have hBpos : μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≠ 0 :=
-    ((pos_iff_ne_zero.2 hpos).trans_le (measure_mono (𝒟.cube_subset_ball k z))).ne'
-  rw [setLAverage_eq, setLAverage_eq, ENNReal.div_le_iff hpos hfin, mul_assoc]
-  calc ∫⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂μ
-      ≤ ∫⁻ y in ball z.val (𝒟.C₀ * 𝒟.δ ^ k), ‖f y‖ₑ ∂μ :=
-        lintegral_mono_set (𝒟.cube_subset_ball k z)
-    _ = (∫⁻ y in ball z.val (𝒟.C₀ * 𝒟.δ ^ k), ‖f y‖ₑ ∂μ) *
-          (μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) /
-            μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k))) := by
-        rw [ENNReal.div_self hBpos hBfin, mul_one]
-    _ ≤ (∫⁻ y in ball z.val (𝒟.C₀ * 𝒟.δ ^ k), ‖f y‖ₑ ∂μ) *
-          ((K * μ (𝒟.cube k z)) / μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k))) := by gcongr
-    _ = K * ((∫⁻ y in ball z.val (𝒟.C₀ * 𝒟.δ ^ k), ‖f y‖ₑ ∂μ) /
-          μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) * μ (𝒟.cube k z)) := by
-        simp only [div_eq_mul_inv]; ring
+  exact (setLAverage_le_div_mul_setLAverage_of_subset (𝒟.cube_subset_ball k z) hBfin).trans
+    (mul_le_mul_left (ENNReal.div_le_of_le_mul hμ) _)
 
 end TauCeti.DyadicSystem
