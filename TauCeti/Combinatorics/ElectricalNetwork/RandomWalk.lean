@@ -48,6 +48,8 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
+* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.ofReal_weight_mul_walk_apply_singleton`: on a
+  locally finite network, `c x * P(x, y) = c x y`.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
   the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
@@ -231,20 +233,23 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
+/-- **Detailed balance** for the weights: on a locally finite network the flow `c x * P(x, y)` from
+`x` to `y` is the conductance `c x y`. -/
+theorem IsLocallyFiniteNetwork.ofReal_weight_mul_walk_apply_singleton {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (x y : V) :
+    ENNReal.ofReal (N.weight x) * N.walk x {y} = ENNReal.ofReal (N.cond x y) := by
+  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
+  · simp [← hx, (N.weight_eq_zero_iff (N.isLocallyFiniteNetwork_def.1 hlf x)).1 hx.symm y]
+  · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
+
 /-- On a locally finite network with countably many vertices, the random walk is reversible with
 respect to the measure that gives each vertex `x` its weight `c x`. -/
 theorem IsLocallyFiniteNetwork.isReversible_walk [Countable V] {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) :
     N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) := by
-  -- The flow from `x` to `y` is the conductance `c x y`.
-  have hflow (x y : V) :
-      ENNReal.ofReal (N.weight x) * N.walk x {y} = ENNReal.ofReal (N.cond x y) := by
-    rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-    · simp [← hx, (N.weight_eq_zero_iff (N.isLocallyFiniteNetwork_def.1 hlf x)).1 hx.symm y]
-    · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
   refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
   simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
-    Measure.count_singleton, mul_one, hflow, N.symm x y]
+    Measure.count_singleton, mul_one, hlf.ofReal_weight_mul_walk_apply_singleton, N.symm x y]
 
 variable [Fintype V]
 
