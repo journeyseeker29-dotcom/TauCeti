@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.Calculus.FDeriv.Cofactor
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -17,10 +18,9 @@ import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 By Laplace expansion (`TauCeti.det_fderiv_eq_inner_fderivCofactorRow_gradient`) the Jacobian
 determinant of `u : ℝⁿ → ℝⁿ` is the inner product of the `i`-th cofactor row
-`TauCeti.fderivCofactorRow u i` with the gradient of the `i`-th component of `u`. This file proves
-the two properties of the cofactor row which put this product into the setting of the div–curl
-lemma: it is divergence free in the sense of distributions, and it is as integrable as the
-`(n - 1)`-st power of `fderiv ℝ u`.
+`TauCeti.fderivCofactorRow u i` with the gradient of the `i`-th component of `u`. The div–curl lemma
+applies to this product because the cofactor row is solenoidal and as integrable as
+`‖fderiv ℝ u‖ ^ (n - 1)`.
 
 ## Main results
 
@@ -66,8 +66,7 @@ theorem ContDiffOn.isSolenoidalOn_fderivCofactorRow {μ : Measure (EuclideanSpac
 
 namespace TauCeti
 
-/-- For every map `u : ℝⁿ → ℝⁿ`, the operator norm of `fderiv ℝ u x` bounds the cofactor rows by
-its `(n - 1)`-st power. -/
+/-- Pointwise, the cofactor rows are at most the `(n - 1)`-st power of `‖fderiv ℝ u x‖`. -/
 private theorem norm_fderivCofactorRow_le
     (u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) (i : Fin n)
     (x : EuclideanSpace ℝ (Fin n)) : ‖fderivCofactorRow u i x‖ ≤ ‖fderiv ℝ u x‖ ^ (n - 1) := by
