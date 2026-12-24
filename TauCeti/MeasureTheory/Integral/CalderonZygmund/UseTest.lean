@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.CauchyKernel
 public import Mathlib.Analysis.Calculus.Rademacher
+public import Mathlib.Analysis.Calculus.Deriv.Linear
+public import Mathlib.Analysis.Complex.RealDeriv
 
 /-! # Use test -/
 
@@ -22,8 +24,8 @@ theorem useTest_ae {h : ℝ → ℝ} {K : NNReal} (hh : LipschitzWith K h) (a b 
       ∫ y in (x + ε)..b, cauchyCurveKernel (fun t ↦ (t : ℂ) + Complex.I * h t) x y *
         deriv (fun t : ℝ ↦ (t : ℂ) + Complex.I * h t) y) (𝓝[>] 0) (𝓝 l) := by
   filter_upwards [hh.ae_differentiableAt] with x hd hx
-  have hz := (Complex.ofRealCLM.lipschitz.add
-    ((Complex.I • Complex.ofRealCLM).lipschitz.comp hh)).lipschitzOnWith (s := uIcc a b)
+  have hz := (Complex.ofRealCLM.lipschitzWith.add
+    ((Complex.I • Complex.ofRealCLM).lipschitzWith.comp hh)).lipschitzOnWith (s := uIcc a b)
   refine ⟨_, tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt hx.1 hx.2
     hz.absolutelyContinuousOnInterval
     (fun y hy ↦ Complex.mem_slitPlane_iff.2 (Or.inl (by simpa using hy.2)))
