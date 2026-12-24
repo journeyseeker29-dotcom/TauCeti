@@ -226,11 +226,13 @@ theorem eq_mk_dotProductEquiv_symm_polarBilin [DecidableEq n]
   have hker : ⨅ _ : Unit, (dotProductEquiv K n v).ker ≤ (Q.polarBilin p.rep).ker := fun w hw => by
     refine polar_eq_zero_of_forall_mem_span_singleton (W := (dotProductEquiv K n v).ker) ?_ hQ
       (fun x hx hQx => ?_) (by simpa using hw)
-    · rwa [← p.mk_rep, Projectivization.orthogonal_mk] at htp
+    · rw [← p.mk_rep, Projectivization.orthogonal_mk] at htp
+      simpa using htp
     · rcases eq_or_ne x 0 with rfl | hx₀
       · exact zero_mem _
       · rw [← Projectivization.mk_eq_mk_iff_mem_span hx₀ p.rep_ne_zero, p.mk_rep]
-        exact (ht _).1 ⟨hx, (map_rep_mk_eq_zero_iff hx₀).2 hQx⟩
+        exact (ht _).1 ⟨by simpa [Projectivization.orthogonal_mk] using hx,
+          (map_rep_mk_eq_zero_iff hx₀).2 hQx⟩
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <| by
     simpa using mem_span_of_iInf_ker_le_ker hker
   rw [eq_comm, Projectivization.mk_eq_mk_iff']
