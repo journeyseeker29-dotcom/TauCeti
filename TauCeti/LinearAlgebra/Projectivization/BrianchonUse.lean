@@ -51,7 +51,6 @@ theorem brianchon_parabola {K : Type*} [Field K] [DecidableEq K] (s : Fin 6 → 
     (fun i => ?_) (fun i j k hij hjk hik => ?_) (fun i => ?_) (fun i x hx hx' => ?_)
   · rw [map_rep_mk_eq_zero_iff]
     simp [ternary_apply]
-    try ring
   · rw [isCollinear_mk_iff_det_eq_zero, det_fin_three]
     simp only [of_apply, cons_val', cons_val_fin_one, cons_val_zero, cons_val_one, cons_val]
     have h := mul_ne_zero (mul_ne_zero (sub_ne_zero.2 (hs.ne hij.symm))
@@ -60,7 +59,7 @@ theorem brianchon_parabola {K : Type*} [Field K] [DecidableEq K] (s : Fin 6 → 
     exact h (by linear_combination h0)
   · rw [hl, orthogonal_mk, vec3_dotProduct]
     simp
-    try ring
+    ring
   · rw [hl, orthogonal_comm] at hx
     induction x with | h v hv =>
     rw [orthogonal_mk] at hx
