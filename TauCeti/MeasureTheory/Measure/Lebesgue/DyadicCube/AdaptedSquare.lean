@@ -102,9 +102,9 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
         have key (c : ℝ≥0∞) (n : ℕ) :
             c * ENNReal.ofReal δ⁻¹ ^ n * (ENNReal.ofReal M ^ n * ∫⁻ x, ‖f x‖ₑ ^ 2) =
               c * ENNReal.ofReal ((M / δ) ^ n) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-          rw [mul_assoc c, ← mul_assoc (ENNReal.ofReal δ⁻¹ ^ n), hc n]
+          rw [mul_assoc c, ← mul_assoc (ENNReal.ofReal δ⁻¹ ^ n), hc n, mul_assoc]
         rw [key 2 2, show (4 : ℝ≥0∞) = 2 * 2 from by norm_num]
-        simp only [mul_assoc]
+        simp only [mul_assoc, ← mul_assoc]
         rw [key (2 * 2) 4, ENNReal.ofReal_add (by positivity) (by positivity),
           ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
           ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 8), ENNReal.ofReal_ofNat, add_mul]
