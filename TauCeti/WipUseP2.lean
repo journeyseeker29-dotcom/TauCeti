@@ -3,6 +3,10 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.MaximalFunction
 public import Mathlib.Analysis.Fourier.Convolution
 
+/-!
+# The discrete Carleson embedding for squares
+-/
+
 public section
 
 open MeasureTheory Metric Module SchwartzMap ContinuousLinearMap
