@@ -92,6 +92,7 @@ infinite.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
 * `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
+* `ENNReal.tsum_two_zpow_mul_ite_lt_le`: `∑_{k ∈ ℤ} 2^k 1{2^k < a} ≤ 2 a`.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
@@ -372,6 +373,48 @@ theorem ENNReal.sum_range_pow_sub_le_inv_one_sub (a : ℝ≥0∞) (m : ℕ) :
   simp only [add_tsub_cancel_right] at hreflect
   rw [hreflect]
   exact sum_le_tsum _
+
+/-- For `a` in `[0, ∞]`, the sum of `2 ^ k` over the integers `k` with `2 ^ k < a` is at most
+`2 * a`. -/
+theorem ENNReal.tsum_two_zpow_mul_ite_lt_le (a : ℝ≥0∞) :
+    ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < a then 2 ^ k else 0) ≤ 2 * a := by
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp
+  rcases eq_or_ne a ∞ with rfl | hatop
+  · simp
+  obtain ⟨m, hm1, hm2⟩ := ENNReal.exists_mem_Ioc_zpow ha0 hatop (by norm_num : (1 : ℝ≥0∞) < 2)
+  -- The terms with `m < k` vanish, and the remaining ones are `2 ^ (m - n)` for `n : ℕ`.
+  have hle : ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < a then 2 ^ k else 0) ≤
+      ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) := by
+    have hsplit : ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < a then 2 ^ k else 0) ≤
+        ∑' k : ℤ, if k ≤ m then (2 : ℝ≥0∞) ^ k else 0 := by
+      refine tsum_le_tsum fun k => ?_
+      by_cases hk : k ≤ m
+      · rw [ite_eq_left hk]
+        split_ifs <;> simp
+      · have hnot : ¬(2 : ℝ≥0∞) ^ k < a :=
+          not_lt.2 (hm2.trans (ENNReal.zpow_le_of_le one_le_two (by omega)))
+        rw [ite_eq_right hk, ite_eq_right hnot]
+    refine hsplit.trans_eq ?_
+    have heq : (fun n : ℕ => (2 : ℝ≥0∞) ^ (m - n)) =
+        (fun k : ℤ => if k ≤ m then (2 : ℝ≥0∞) ^ k else 0) ∘ (fun n : ℕ => m - (n : ℤ)) := by
+      ext n; simp
+    rw [heq]
+    refine (Function.Injective.tsum_eq (g := fun n : ℕ => m - (n : ℤ))
+      (f := fun k : ℤ => if k ≤ m then (2 : ℝ≥0∞) ^ k else 0)
+      (fun a b (hab : m - (a : ℤ) = m - (b : ℤ)) => by omega) fun k hk => ?_).symm
+    by_cases hkm : k ≤ m
+    · exact ⟨(m - k).toNat, by simp only; omega⟩
+    · simp [hkm] at hk
+  refine hle.trans ?_
+  have hgeom : ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * 2 := by
+    have hfac (n : ℕ) : (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * ((2 : ℝ≥0∞)⁻¹) ^ n := by
+      rw [ENNReal.zpow_sub two_ne_zero ENNReal.ofNat_ne_top, zpow_natCast, ENNReal.inv_pow]
+    simp_rw [hfac]
+    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two]
+  rw [hgeom]
+  calc (2 : ℝ≥0∞) ^ m * 2 = 2 * 2 ^ m := mul_comm _ _
+    _ ≤ 2 * a := by gcongr
 
 /-- The binomial expansion of `(1 + s) ^ a` in the falling factorials of `a`:
 `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`, where the terms with `k > a` vanish. For a
