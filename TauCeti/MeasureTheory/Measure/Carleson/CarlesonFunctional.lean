@@ -7,11 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
-public import Mathlib.Analysis.Normed.MulAction
-public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Measure.OpenPos
-import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
@@ -72,19 +67,50 @@ theorem carlesonFunctional_mono {E' : Type*} [ENorm E'] (μ : Measure X) {F : X 
     (x : X) : μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
   refine iSup_mono fun c => iSup_mono fun r => iSup_mono fun _ => ?_
   gcongr; exact squareFunctionMeasure_mono μ h
+/-- Scaling `F` by a finite-norm scalar scales `μ.squareFunctionMeasure F` by `‖c‖ₑ ^ 2`. -/
+theorem squareFunctionMeasure_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
+    (μ : Measure X) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) :
+    μ.squareFunctionMeasure (c • F) = (‖c‖ₑ ^ 2) • μ.squareFunctionMeasure F := by
+  have h : (fun p => ‖(c • F) p‖ₑ ^ 2) = (‖c‖ₑ ^ 2) • fun p => ‖F p‖ₑ ^ 2 := by
+    ext p; simp [eNorm_smul, mul_pow]
+  rw [squareFunctionMeasure_def, h,
+    withDensity_smul' _ _ (by rw [sq]; exact ENNReal.mul_ne_top hc hc), squareFunctionMeasure_def]
 /-- The Carleson functional is homogeneous for scalars of finite extended norm. -/
 theorem carlesonFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
     (μ : Measure X) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) (x : X) :
     μ.carlesonFunctional (c • F) x = ‖c‖ₑ * μ.carlesonFunctional F x := by
-  have hsq : μ.squareFunctionMeasure (c • F) = (‖c‖ₑ ^ 2) • μ.squareFunctionMeasure F := by
-    have h : (fun p => ‖(c • F) p‖ₑ ^ 2) = (‖c‖ₑ ^ 2) • fun p => ‖F p‖ₑ ^ 2 := by
-      ext p; simp [eNorm_smul, mul_pow]
-    rw [squareFunctionMeasure_def, h,
-      withDensity_smul' _ _ (by rw [sq]; exact ENNReal.mul_ne_top hc hc), squareFunctionMeasure_def]
-  simp_rw [carlesonFunctional_def, hsq, Measure.smul_apply, smul_div_assoc, smul_eq_mul,
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← ENNReal.rpow_two ‖c‖ₑ,
-    ← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, ENNReal.rpow_one,
-    ← smul_eq_mul, ← ENNReal.smul_iSup]
+  have hroot : (‖c‖ₑ ^ 2) ^ (1 / 2 : ℝ) = ‖c‖ₑ := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+  simp_rw [carlesonFunctional_def, squareFunctionMeasure_const_smul μ hc F, smul_apply,
+    smul_eq_mul, mul_div_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
+    hroot, ENNReal.mul_iSup]
+/-- Minkowski's inequality for the square-function measure on an arbitrary set `B`. -/
+theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
+    [ESeminormedAddMonoid E'] (μ : Measure X) {F G : X × ℝ → E'}
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (B : Set (X × ℝ)) :
+    (μ.squareFunctionMeasure (F + G) B) ^ (1 / 2 : ℝ) ≤
+      (μ.squareFunctionMeasure F B) ^ (1 / 2 : ℝ) +
+        (μ.squareFunctionMeasure G B) ^ (1 / 2 : ℝ) := by
+  set ν := μ.upperHalfSpaceMeasure
+  -- `B` need not be measurable, so it is replaced by a measurable cover of the same measure.
+  set s := toMeasurable (μ.squareFunctionMeasure F) B ∩
+    toMeasurable (μ.squareFunctionMeasure G) B
+  have hs : MeasurableSet s :=
+    (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
+  have hsub : B ⊆ s := subset_inter (subset_toMeasurable _ _) (subset_toMeasurable _ _)
+  have h1 : μ.squareFunctionMeasure (F + G) B ≤ ∫⁻ p in s, (‖F p‖ₑ + ‖G p‖ₑ) ^ (2 : ℝ) ∂ν := by
+    refine (measure_mono hsub).trans ?_
+    rw [squareFunctionMeasure_apply _ _ hs.nullMeasurableSet]
+    refine lintegral_mono fun p => ?_
+    rw [ENNReal.rpow_two]; exact pow_le_pow_left (eNorm_add_le (F p) (G p)) 2
+  refine (ENNReal.rpow_le_rpow h1 (by norm_num)).trans <|
+    (ENNReal.lintegral_Lp_add_le hF.restrict hG.restrict (by norm_num)).trans ?_
+  rw [ENNReal.rpow_two, ENNReal.rpow_two, ← squareFunctionMeasure_apply _ _ hs.nullMeasurableSet,
+    ← squareFunctionMeasure_apply _ _ hs.nullMeasurableSet]
+  refine add_le_add (ENNReal.rpow_le_rpow ?_ (by norm_num)) (ENNReal.rpow_le_rpow ?_ (by norm_num))
+  · exact (measure_mono inter_subset_left).trans_eq (measure_toMeasurable B)
+  · exact (measure_mono inter_subset_right).trans_eq (measure_toMeasurable B)
 /-- The Carleson functional is subadditive on functions with a.e. measurable extended norm. -/
 theorem carlesonFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
     (μ : Measure X) {F G : X × ℝ → E'}
@@ -92,31 +118,13 @@ theorem carlesonFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminorme
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (x : X) :
     μ.carlesonFunctional (F + G) x ≤ μ.carlesonFunctional F x + μ.carlesonFunctional G x := by
   refine carlesonFunctional_le_iff.2 fun c r hx => ?_
-  set B := carlesonBox c r; set ν := μ.upperHalfSpaceMeasure
-  set s := toMeasurable (μ.squareFunctionMeasure F) B ∩ toMeasurable (μ.squareFunctionMeasure G) B
-  have hs : MeasurableSet s :=
-    (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
-  have h1 : μ.squareFunctionMeasure (F + G) B ≤ ∫⁻ p in s, (‖F p‖ₑ + ‖G p‖ₑ) ^ (2 : ℝ) ∂ν := by
-    refine (measure_mono <| subset_inter (subset_toMeasurable _ _)
-      (subset_toMeasurable _ _)).trans ?_
-    rw [squareFunctionMeasure_apply _ _ hs.nullMeasurableSet]
-    exact lintegral_mono fun p => by
-      rw [ENNReal.rpow_two]; exact pow_le_pow_left (eNorm_add_le (F p) (G p)) 2
-  have hsum : (μ.squareFunctionMeasure (F + G) B) ^ (1 / 2 : ℝ) ≤
-      (μ.squareFunctionMeasure F B) ^ (1 / 2 : ℝ) +
-        (μ.squareFunctionMeasure G B) ^ (1 / 2 : ℝ) := by
-    refine (ENNReal.rpow_le_rpow h1 (by norm_num)).trans <|
-      (ENNReal.lintegral_Lp_add_le hF.restrict hG.restrict (by norm_num)).trans ?_
-    simp_rw [ENNReal.rpow_two, ← squareFunctionMeasure_apply _ _ hs.nullMeasurableSet]
-    exact add_le_add (ENNReal.rpow_le_rpow ((measure_mono inter_subset_left).trans_eq
-        (measure_toMeasurable B)) (by norm_num)) (ENNReal.rpow_le_rpow
-        ((measure_mono inter_subset_right).trans_eq (measure_toMeasurable B)) (by norm_num))
   rw [ENNReal.div_rpow_of_nonneg _ _ (by norm_num)]
-  refine (ENNReal.div_le_div_right hsum _).trans ?_
+  refine (ENNReal.div_le_div_right (squareFunctionMeasure_add_rpow_le μ hF hG _) _).trans ?_
   rw [ENNReal.add_div, ← ENNReal.div_rpow_of_nonneg _ _ (by norm_num),
     ← ENNReal.div_rpow_of_nonneg _ _ (by norm_num)]
   exact add_le_add (squareFunctionMeasure_carlesonBox_div_rpow_le_carlesonFunctional μ F hx)
     (squareFunctionMeasure_carlesonBox_div_rpow_le_carlesonFunctional μ G hx)
+
 /-- The Carleson functional is lower semicontinuous for every `F`. -/
 theorem lowerSemicontinuous_carlesonFunctional (μ : Measure X) (F : X × ℝ → E) :
     LowerSemicontinuous (μ.carlesonFunctional F) := by
