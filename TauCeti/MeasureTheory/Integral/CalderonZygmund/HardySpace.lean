@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
@@ -24,9 +23,6 @@ on the doubled ball, Hörmander's condition gives `B` off it.
 
 ## Main declarations
 
-* `TauCeti.setLIntegral_compl_ball_enorm_le_of_hormander`: for an s-finite measure, such a kernel
-  and an integrable `b` with values in a complete space, of integral zero and carried by an open
-  ball, `∫ ‖∫ K x y (b y) dy‖ dx` off the doubled open ball is at most `B ‖b‖₁`.
 * `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander`: the bound above, for an atom in
   `Lᵖ(μ)`, `1 ≤ p ≤ q`.
 * `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander_two`: the case `p = 2`, with the
@@ -43,40 +39,12 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal NNReal
 
-variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {B : ℝ≥0∞}
-
-/-- **Hörmander's kernel condition implies the cancellation condition, for open balls.** Let `μ` be
-s-finite and `K` a strongly measurable kernel with values in the operators on a complete space such
-that `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`, `y'`. If `b` is integrable,
-vanishes almost everywhere off `ball y₀ r` and has integral zero, and `h x = ∫ K x y (b y) dy` for
-almost every `x` off `ball y₀ (2 r)`, then the integral of `‖h‖` off `ball y₀ (2 r)` is at most
-`B ‖b‖₁`. -/
-theorem TauCeti.setLIntegral_compl_ball_enorm_le_of_hormander [SFinite μ] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {K : X → X → E →L[ℝ] F}
-    (hK : StronglyMeasurable (Function.uncurry K))
-    (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
-    {b : X → E} (hb : Integrable b μ) {y₀ : X} {r : ℝ}
-    (hsupp : ∀ᵐ y ∂μ, y ∉ ball y₀ r → b y = 0) (hmean : ∫ y, b y ∂μ = 0) {h : X → F}
-    (hrep : ∀ᵐ x ∂μ, x ∉ ball y₀ (2 * r) → h x = ∫ y, K x y (b y) ∂μ) :
-    ∫⁻ x in (ball y₀ (2 * r))ᶜ, ‖h x‖ₑ ∂μ ≤ B * ∫⁻ y, ‖b y‖ₑ ∂μ := by
-  have hKd := hK.sub (hK.comp_measurable (measurable_fst.prodMk (measurable_const (a := y₀))))
-  calc ∫⁻ x in (ball y₀ (2 * r))ᶜ, ‖h x‖ₑ ∂μ
-      ≤ ∫⁻ x in (ball y₀ (2 * r))ᶜ, ‖∫ y, K x y (b y) ∂μ‖ₑ ∂μ :=
-        setLIntegral_mono_ae (aestronglyMeasurable_integral_apply hK.aestronglyMeasurable
-          hb.1).restrict.eNorm <| hrep.mono fun x hx h ↦ by rw [hx h]
-    _ ≤ B * ∫⁻ y, ‖b y‖ₑ ∂μ := by
-        refine hb.lintegral_enorm_integral_le_mul_of_integral_eq_zero hmean (L := (K · y₀))
-          hKd.aestronglyMeasurable (hsupp.mono fun y hy hby ↦
-            (lintegral_mono_set fun x hx ↦ ?_).trans (hB y y₀))
-        rw [mem_compl_iff, mem_ball, not_lt] at hx
-        exact (mul_lt_mul_of_pos_left (mem_ball.1 (of_not_not (mt hy hby))) two_pos).trans_le hx
-
 namespace ContinuousLinearMap
 
 open TauCeti
 
-variable {𝕜 : Type*} [RCLike 𝕜] {D : ℝ≥0}
+variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {B : ℝ≥0∞} {D : ℝ≥0}
 
 /-- **Singular integral operators are uniformly bounded in `L¹` on Hardy atoms.** Let `μ` be a
 doubling measure with constant `D`, and `T` a bounded linear operator on `Lᵖ(μ)`, `1 ≤ p`, such that
@@ -112,24 +80,31 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
     refine (lintegral_union_le _ _ _).trans (add_le_add
       (T.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le hnorm
         (hD.measure_ball_two_mul_le x₀ r)) ?_)
-    refine (setLIntegral_compl_ball_enorm_le_of_hormander hK hB hf.integrable hsupp hmean <|
-      (hrep f x₀ r <| hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')).mono
-        fun x hx h ↦ hx fun h' ↦ h (closedBall_subset_ball (by linarith) h')).trans ?_
-    rw [← eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
-    exact mul_le_of_le_one_right' hf.eLpNorm_one_le_one
+    -- Off the doubled ball `K x x₀` can be subtracted from the kernel, since `f` has integral zero.
+    have hKd := hK.sub (hK.comp_measurable (measurable_fst.prodMk (measurable_const (a := x₀))))
+    have hTf := hrep f x₀ r <| hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')
+    calc ∫⁻ x in (ball x₀ (2 * r))ᶜ, ‖T f x‖ₑ ∂μ
+        ≤ ∫⁻ x in (ball x₀ (2 * r))ᶜ, ‖∫ y, K x y (f y) ∂μ‖ₑ ∂μ :=
+          setLIntegral_mono_ae (aestronglyMeasurable_integral_apply hK.aestronglyMeasurable
+            hf.aestronglyMeasurable).restrict.eNorm <| hTf.mono fun x hx h ↦ by
+              rw [hx fun h' ↦ h (closedBall_subset_ball (by linarith) h')]
+      _ ≤ B * ∫⁻ y, ‖f y‖ₑ ∂μ := by
+          refine hf.integrable.lintegral_enorm_integral_le_mul_of_integral_eq_zero hmean
+            (L := (K · x₀)) hKd.aestronglyMeasurable (hsupp.mono fun y hy hfy ↦
+              (lintegral_mono_set fun x hx ↦ ?_).trans (hB y x₀))
+          rw [mem_compl_iff, mem_ball, not_lt] at hx
+          exact (mul_lt_mul_of_pos_left (mem_ball.1 (of_not_not (mt hy hfy))) two_pos).trans_le hx
+      _ ≤ B := mul_le_of_le_one_right' <| by
+          simpa only [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable] using
+            hf.eLpNorm_one_le_one
   · rcases eq_or_ne μ 0 with rfl | h0
     · simp
     have : IsFiniteMeasure μ := ⟨hμ⟩
     rw [← setLIntegral_univ]
     refine (T.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le (s := univ) ?_
       (le_mul_of_one_le_left' (ENNReal.one_le_coe_iff.2 (hD.one_le h0)))).trans le_self_add
-    rw [Lp.eNorm_def, eLpNorm_congr_ae hae, eLpNorm_const _ (zero_lt_one.trans hp).ne' h0,
-      sub_eq_neg_add, ← ofReal_norm]
-    refine le_trans ?_ (ENNReal.le_rpow_add _ _ _)
-    rw [RCLike.norm_ofReal, abs_of_nonneg (by positivity), ← ENNReal.toReal_inv, one_div,
-      ENNReal.rpow_neg_one]
-    gcongr
-    exact ENNReal.ofReal_toReal_le
+    rw [← one_div p.toReal, Lp.eNorm_def, eLpNorm_congr_ae hae]
+    exact eLpNorm_const_inv_measure_univ_le
 
 /-- `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander` for a bounded linear operator
 `T` on `L²(μ)`, where `μ` is doubling with constant `D` and `T` is given off closed balls by a
