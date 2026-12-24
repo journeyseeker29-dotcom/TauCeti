@@ -196,41 +196,24 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
     ν (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) ≤
       ν.dyadicCarlesonNorm * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
   classical
-  -- For a finite family, split off a cube `q₀` of greatest level: the others lie in it or miss it.
+  -- In a finite family, a cube of least level lies in another cube or is disjoint from all others.
   have key (s : Finset T) : ν (⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2) ≤
       ν.dyadicCarlesonNorm * volume (⋃ q ∈ s, dyadicCube q.val.1 q.val.2) := by
-    induction s using Finset.strongInduction with
-    | H s ih =>
-      rcases s.eq_empty_or_nonempty with rfl | hs
-      · simp
-      obtain ⟨q₀, hq₀, hmax⟩ := s.exists_max_image (fun q => q.val.1) hs
-      set Q₀ := dyadicCube q₀.val.1 q₀.val.2
-      set t := s.filter fun q => Disjoint (dyadicCube q.val.1 q.val.2) Q₀
-      have ht : t ⊂ s := Finset.filter_ssubset.2
-        ⟨q₀, hq₀, fun h => (dyadicCube_nonempty _ _).ne_empty (disjoint_self.1 h)⟩
-      calc ν (⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2)
-          ≤ ν (dyadicCarlesonBox q₀.val.1 q₀.val.2 ∪
-              ⋃ q ∈ t, dyadicCarlesonBox q.val.1 q.val.2) := by
-            refine measure_mono (iUnion₂_subset fun q hq => ?_)
-            rcases dyadicCube_subset_or_disjoint (hmax q hq) q.val.2 q₀.val.2 with h | h
-            · exact (dyadicCarlesonBox_subset_dyadicCarlesonBox (hmax q hq) h).trans
-                subset_union_left
-            · have hqt : q ∈ t := Finset.mem_filter.2 ⟨hq, h⟩
-              exact fun x hx => .inr (mem_iUnion₂.2 ⟨q, hqt, hx⟩)
-        _ ≤ ν.dyadicCarlesonNorm * volume Q₀ +
-              ν.dyadicCarlesonNorm * volume (⋃ q ∈ t, dyadicCube q.val.1 q.val.2) :=
-            (measure_union_le _ _).trans
-              (add_le_add (ν.measure_dyadicCarlesonBox_le _ _) (ih t ht))
-        _ = ν.dyadicCarlesonNorm * volume (Q₀ ∪ ⋃ q ∈ t, dyadicCube q.val.1 q.val.2) := by
-            rw [← mul_add, measure_union
-              (disjoint_iUnion₂_right.2 fun q hq => (Finset.mem_filter.1 hq).2.symm)
-              (t.measurableSet_biUnion fun q _ => measurableSet_dyadicCube _ _)]
-        _ ≤ _ := by
-            gcongr
-            exact union_subset (fun x hx => mem_iUnion₂.2 ⟨q₀, hq₀, hx⟩)
-              (iUnion₂_subset fun q hq x hx => mem_iUnion₂.2 ⟨q, (Finset.mem_filter.1 hq).1, hx⟩)
-  have hdir : Directed (· ⊆ ·)
-      fun s : Finset T => ⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2 :=
+    induction s using Finset.induction_on_min_value (fun q : T => q.val.1) with
+    | h0 => simp
+    | step q s _ hmin ih =>
+      rw [Finset.set_biUnion_insert, Finset.set_biUnion_insert]
+      by_cases h : ∃ q' ∈ s, dyadicCube q.val.1 q.val.2 ⊆ dyadicCube q'.val.1 q'.val.2
+      · obtain ⟨q', hq', hsub⟩ := h
+        rw [union_eq_right.2 fun x hx => mem_iUnion₂.2
+          ⟨q', hq', dyadicCarlesonBox_subset_dyadicCarlesonBox (hmin q' hq') hsub hx⟩]
+        exact ih.trans (by gcongr; exact subset_union_right)
+      · push Not at h
+        rw [measure_union' (disjoint_iUnion₂_right.2 fun q' hq' =>
+          (dyadicCube_subset_or_disjoint (hmin q' hq') _ _).resolve_left (h q' hq'))
+          (measurableSet_dyadicCube _ _), mul_add]
+        exact (measure_union_le _ _).trans (add_le_add (ν.measure_dyadicCarlesonBox_le _ _) ih)
+  have hdir : Directed (· ⊆ ·) fun s : Finset T => ⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2 :=
     directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq x hx =>
       mem_iUnion₂.2 ⟨q, Finset.mem_of_subset hst hq, hx⟩
   rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset, hdir.measure_iUnion]

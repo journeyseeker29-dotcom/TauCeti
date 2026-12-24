@@ -41,7 +41,7 @@ variable {ι : Type*} [Fintype ι] {a : ℤ × (ι → ℤ) → ℝ≥0∞} {A :
 /-- If `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`, then the measure with mass `a_Q` at
 the index of `Q` gives every set `T` of dyadic cubes a mass of at most `A |⋃_{Q ∈ T} Q|`. -/
 private theorem withDensity_count_le
-    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) // dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
+    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
       A * volume (dyadicCube k m)) (T : Set (ℤ × (ι → ℤ))) :
     Measure.count.withDensity a T ≤ A * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
   set μ := Measure.count.withDensity a
@@ -51,29 +51,24 @@ private theorem withDensity_count_le
   have hν : (μ.map z).dyadicCarlesonNorm ≤ A := by
     refine Measure.dyadicCarlesonNorm_le_iff.2 fun k m ↦ ?_
     rw [Measure.map_apply hzm (measurableSet_dyadicCarlesonBox k m)]
-    have hsub : z ⁻¹' dyadicCarlesonBox k m ⊆ {q | dyadicCube q.1 q.2 ⊆ dyadicCube k m} := by
-      intro q hq
-      obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
+    refine le_trans (measure_mono fun q hq ↦ ?_) (Eq.trans_le ?_ (ha k m))
+    · obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
       have h := dyadicCube_subset_dyadicCube ((zpow_le_zpow_iff_right₀ one_lt_two).1 hqk)
         (centre_mem_dyadicCube q.1 q.2)
       rwa [mem_dyadicCube.1 hqm] at h
-    refine (measure_mono hsub).trans (Eq.trans_le ?_ (ha k m))
-    rw [withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete, lintegral_count]
-    exact (tsum_subtype _ a).symm
-  calc μ T ≤ μ (z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) :=
-        measure_mono fun q hq ↦ mem_biUnion hq <| mem_dyadicCarlesonBox.2
-          ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
-    _ ≤ μ.map z (⋃ q ∈ T, dyadicCarlesonBox q.1 q.2) := Measure.le_map_apply hzm.aemeasurable _
-    _ ≤ (μ.map z).dyadicCarlesonNorm * volume (⋃ q ∈ T, dyadicCube q.1 q.2) :=
-        (μ.map z).measure_biUnion_dyadicCarlesonBox_le T
-    _ ≤ A * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by gcongr
+    · rw [tsum_subtype, withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete,
+        lintegral_count]
+  have hT : T ⊆ z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2 := fun q hq ↦ mem_biUnion hq <|
+    mem_dyadicCarlesonBox.2 ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
+  exact ((measure_mono hT).trans (Measure.le_map_apply hzm.aemeasurable _)).trans
+    (((μ.map z).measure_biUnion_dyadicCarlesonBox_le T).trans (by gcongr))
 
 /-- **The dyadic Carleson embedding theorem.** Let `a_Q ≥ 0` be weights on the dyadic cubes with
 `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then for every `1 < p < ∞` and every
 function `f` on `ℝⁿ`, measurable or not,
 `∑_Q a_Q (⨍_Q ‖f‖) ^ p ≤ (p / (p - 1)) ^ p A ∫ ‖f‖ ^ p`. -/
 theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
-    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) // dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
+    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
       A * volume (dyadicCube k m)) (f : (ι → ℝ) → F) {p : ℝ} (hp : 1 < p) :
     ∑' q, a q * (⨍⁻ x in dyadicCube q.1 q.2, ‖f x‖ₑ) ^ p ≤
       ENNReal.ofReal (p / (p - 1)) ^ p * A * ∫⁻ x, ‖f x‖ₑ ^ p := by
@@ -83,7 +78,7 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
   have hlevel (t : ℝ≥0∞) :
       μ {q | t < avg q} ≤ (A • volume) {x | t < dyadicMaximalFunction f x} := by
     refine (withDensity_count_le ha _).trans ?_
-    rw [Measure.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     gcongr
     refine iUnion₂_subset fun q hq x hx ↦ ?_
     rw [mem_ofPred_eq] at hq ⊢
@@ -109,7 +104,7 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
 with `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then for every function `g` on `ℝⁿ`
 with values in a real normed space, `∑_Q a_Q ‖⨍_Q g‖ ^ 2 ≤ 4 A ∫ ‖g‖ ^ 2`. -/
 theorem tsum_mul_enorm_setAverage_sq_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) // dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
+    (ha : ∀ k m, ∑' q : {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}, a q ≤
       A * volume (dyadicCube k m)) (g : (ι → ℝ) → E) :
     ∑' q, a q * ‖⨍ x in dyadicCube q.1 q.2, g x‖ₑ ^ 2 ≤ 4 * A * ∫⁻ x, ‖g x‖ₑ ^ 2 := by
   have h := tsum_mul_setLAverage_enorm_rpow_le ha g one_lt_two
