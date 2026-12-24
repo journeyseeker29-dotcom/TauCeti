@@ -96,7 +96,7 @@ private lemma tsum_setLIntegral_layer_le (hD : IsDoubling μ D) {F : X × ℝ �
           rw [ENNReal.zpow_add two_ne_zero ENNReal.ofNat_ne_top, zpow_one]
           ring
   calc _ ≤ ∑' k : ℤ, 8 * D ^ 3 * N * (2 ^ k * μ {x | 2 ^ k < μ.areaFunctional 1 F x}) :=
-        ENNReal.tsum_le_tsum hlayer
+        tsum_le_tsum hlayer
     _ ≤ 8 * D ^ 3 * N * (2 * ∫⁻ x, μ.areaFunctional 1 F x ∂μ) := by
         rw [ENNReal.tsum_mul_left]
         exact mul_le_mul' le_rfl hsum
