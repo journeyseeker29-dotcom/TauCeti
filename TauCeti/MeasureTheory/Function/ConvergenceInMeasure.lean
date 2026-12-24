@@ -66,8 +66,6 @@ with families converging in measure
 * `TauCeti.tendstoInMeasure_of_weakType_of_tendsto_lintegral`: an operator that is additive
   almost everywhere on integrable functions and satisfies a weak-type `(1, 1)` bound sends a
   family converging in `L¹` to a family converging in measure.
-* `TauCeti.apply_finsetSum_ae_eq_sum_of_ae_additive`: such an operator sends a finite sum of
-  integrable functions to the sum of the images almost everywhere.
 * `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
   measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
@@ -1194,30 +1192,6 @@ section WeakTypeConvergence
 
 variable {X E F ι : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [SeminormedAddCommGroup F]
   {μ : Measure X} {T : (X → E) → X → F}
-
-/-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
-integrable functions is almost everywhere the sum of the images. -/
-theorem apply_finsetSum_ae_eq_sum_of_ae_additive
-    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
-    {u : ι → X → E} (s : Finset ι) (hu : ∀ i ∈ s, Integrable (u i) μ) :
-    T (∑ i ∈ s, u i) =ᵐ[μ] ∑ i ∈ s, T (u i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    have h0 : T 0 =ᵐ[μ] 0 := by
-      have h := hadd 0 0 (integrable_zero _ _ _) (integrable_zero _ _ _)
-      rw [add_zero] at h
-      filter_upwards [h] with x hx
-      rw [Pi.add_apply] at hx
-      exact left_eq_add.1 hx
-    simpa using h0
-  | insert i s hi ih =>
-    have hs : ∀ j ∈ s, Integrable (u j) μ := fun j hj ↦ hu j (Finset.mem_insert_of_mem hj)
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    filter_upwards [hadd _ _ (hu i (Finset.mem_insert_self i s)) (integrable_finsetSum' s hs),
-      ih hs] with x h1 h2
-    simp only [Pi.add_apply] at h1 h2 ⊢
-    rw [h1, h2]
 
 /-- An operator that is additive almost everywhere on integrable functions and satisfies a
 weak-type `(1, 1)` bound with finite constant sends a family of integrable functions converging

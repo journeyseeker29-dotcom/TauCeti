@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.HardySpace.AtomicNorm
 import TauCeti.MeasureTheory.Function.AEEqOfSuperlevel
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
