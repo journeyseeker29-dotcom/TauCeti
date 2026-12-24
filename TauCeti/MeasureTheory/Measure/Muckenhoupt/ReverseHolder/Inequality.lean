@@ -124,14 +124,14 @@ theorem exists_reverseHolder_of_aInfty (D Dw : ℝ≥0) {α β : ℝ≥0∞} (h�
   have key := hC (m := fun ρ ↦ μ.restrict (ball x ρ)) (w := w) (a := a) (by linarith : r < 2 * r)
     (fun ρ hρ ↦ Measure.restrict_mono (ball_subset_ball hρ.2) le_rfl) hw.restrict
     (ne_top_of_le_ne_top (by finiteness) hI2) fun ρ s _ hρs hs t _ ht ↦ by
-      have hlevel (c : ℝ≥0∞) : NullMeasurableSet {z | c < w z} μ :=
-        nullMeasurableSet_lt aemeasurable_const hw
+      have hlevel {m : Measure X} (hm : AEMeasurable w m) (c : ℝ≥0∞) :
+          NullMeasurableSet {z | c < w z} m := nullMeasurableSet_lt aemeasurable_const hm
       rw [ha _ (sub_pos.2 hρs)] at ht
       have hF := hD.withDensity_ball_inter_lt_le_of_aInfty hDw hw hβ hρs hs hμ2
         (fun y ρ' hy ↦ hαβ y ρ' (hy.trans (ball_subset_ball hs))) ht
-      rwa [withDensity_apply₀ _ (measurableSet_ball.nullMeasurableSet.inter (hlevel _)),
-        inter_comm, inter_comm (ball x s), ← Measure.restrict_restrict₀ (hlevel _).restrict,
-        ← Measure.restrict_apply₀ (hlevel _).restrict] at hF
+      rwa [withDensity_apply₀ _ (measurableSet_ball.nullMeasurableSet.inter (hlevel hw _)),
+        inter_comm, inter_comm (ball x s), ← Measure.restrict_restrict₀ (hlevel hw.restrict _),
+        ← Measure.restrict_apply₀ (hlevel hw.restrict _)] at hF
   rw [show 2 * r - r = r by ring, ha r hr, show 2 * (2 * r) / r = 4 by field_simp; norm_num] at key
   refine (setLAverage_rpow_le_of_setLIntegral_le (K := K) (ball_subset_ball (by linarith)) hε hI2
     key).trans ?_
@@ -170,16 +170,13 @@ theorem IsMuckenhouptAp.withDensity_le_of_measure_le {X : Type*} [PseudoMetricSp
         ((μ.withDensity w) (ball x r \ E) / (μ.withDensity w) (ball x r)) :=
       (ENNReal.rpow_le_rpow hratio hp.le).trans ((hw.measure_div_rpow_le sdiff_subset).trans
         (by gcongr))
-    calc _ ≤ (μ.withDensity w) (ball x r \ E) / (μ.withDensity w) (ball x r) *
-          (μ.withDensity w) (ball x r) := by
-          gcongr
-          exact ENNReal.div_le_of_le_mul' hle
-      _ ≤ _ := ENNReal.div_mul_le _ _
+    rw [mul_comm]
+    exact (mul_le_mul_right (ENNReal.div_le_of_le_mul' hle) _).trans ENNReal.mul_div_le
   rw [ENNReal.sub_mul fun _ _ ↦ hνB, one_mul]
   refine ENNReal.le_sub_of_add_le_right (ne_top_of_le_ne_top hνB (hq.trans
     (measure_mono sdiff_subset))) ?_
   calc _ ≤ (μ.withDensity w) E + (μ.withDensity w) (ball x r \ E) := by gcongr
-    _ = _ := measure_add_sdiff_of_subset hE hEB
+    _ = _ := by rw [measure_add_sdiff hE.nullMeasurableSet, union_eq_right.2 hEB]
 
 /-- **Reverse Hölder inequality for `A_p` weights.** Let `p > 1` and let `D` and `K` be finite. There
 are `ε > 0` and a finite `C`, depending only on `p`, `D` and `K`, such that on every pseudometric
@@ -203,6 +200,6 @@ theorem exists_reverseHolder {p : ℝ} (hp : 1 < p) (D K : ℝ≥0) :
     fun y ρ _ E hE hEB hμE ↦ hw.withDensity_le_of_measure_le hK hE hEB hμE⟩
   exact (hw.isDoubling_withDensity hD).mono (by
     gcongr
-    exact ENNReal.toNNReal_le_of_le_coe hK)
+    simpa using ENNReal.toNNReal_mono ENNReal.coe_ne_top hK)
 
 end MeasureTheory.Measure
