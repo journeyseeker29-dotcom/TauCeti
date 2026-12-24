@@ -182,7 +182,7 @@ private theorem sum_add_two_mul_tsum_le {S : Finset V} {E : V → V → ℝ≥0�
   have h : ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y ≤ ∑' x : ↥((S : Set V)ᶜ), ∑' y, E x y := by
     rw [← tsum_fintype (L := .unconditional _), tsum_comm]
     refine tsum_le_tsum fun y => ?_
-    rw [tsum_fintype, Finset.sum_congr rfl fun x _ => hE x y, Finset.sum_coe_sort S (E y)]
+    rw [tsum_fintype, Finset.sum_congr rfl fun (x : S) _ => hE x y, Finset.sum_coe_sort S (E y)]
     exact sum_le_tsum S
   calc _ = ∑ x : S, ∑' y, E x y + ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y := by
         rw [← Finset.sum_add_distrib]
@@ -239,11 +239,11 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
     div_nonneg (sq_nonneg _) (finsum_nonneg fun _ => finsum_nonneg fun _ => N.nonneg _ _)
   rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
     ENNReal.ofReal_ofNat, hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
-      (Finset.sum_nonneg fun y _ => hE x y) (mul_nonneg zero_le_two (hB x))]
+      (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
   refine ENNReal.div_le_div_right (le_trans (Finset.sum_le_sum fun x _ => ?_)
     (sum_add_two_mul_tsum_le (S := S) fun x y => by rw [hθ.antisymm x y, neg_sq, N.symm x y])) 2
-  rw [ENNReal.ofReal_add (Finset.sum_nonneg fun y _ => hE x y) (mul_nonneg zero_le_two (hB x)),
-    ENNReal.ofReal_sum_of_nonneg fun y _ => hE x y, ENNReal.ofReal_mul zero_le_two,
+  rw [ENNReal.ofReal_add (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x)),
+    ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
   gcongr
   simp only [b, ← finsum_set_coe_eq_finsum_mem]
