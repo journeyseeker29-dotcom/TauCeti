@@ -49,9 +49,6 @@ additive Haar measure:
   Schwartz space with the off-diagonal kernel `K`, `s ≤ r` and `∫ g = 0`, then `B f g` differs from
   `f y * ⟨T1, g⟩` by at most a constant times `s ^ n * (s / r) ^ α`. Near `y`, `f - f y` is `s / r`
   times a normalized bump of scale `4 * s`, up to a constant, and weak boundedness applies.
-* `TauCeti.exists_norm_apply_le_of_pairingOne_eq_zero`: if moreover `⟨T1, g⟩ = 0` and `f` is a bump
-  at `x`, then `‖B f g‖` is at most a constant times
-  `s ^ n * (s / r) ^ α * (r / (r + dist x y)) ^ (n + α)`.
 
 ## References
 
@@ -302,102 +299,6 @@ theorem exists_norm_apply_sub_mul_pairingOne_le {α δ : ℝ} (hα₀ : 0 ≤ α
         have h₁ : 0 ≤ D₁ * C_K := by positivity
         have h₂ : 0 ≤ D₂ * C_W := by positivity
         linarith
-
-/-- The far case of `exists_norm_apply_le_of_pairingOne_eq_zero`: `4 * r ≤ dist x y`. Here neither
-weak boundedness nor `T1` is used. -/
-private theorem HasOffDiagKernel.norm_apply_le_of_four_mul_le_dist {K : V → V → ℂ} {μ : Measure V}
-    [μ.IsAddHaarMeasure] {C : ℝ≥0} {α δ : ℝ} {M : ℕ} (hα₀ : 0 ≤ α) (hα : α ≤ δ)
-    (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K (Module.finrank ℝ V) C δ)
-    (hf : IsNormalizedBump f M x r) (hg : IsNormalizedBump g N y s) (hsr : s ≤ r)
-    (hg0 : ∫ u, g u ∂μ = 0) (hxy : 4 * r ≤ dist x y) :
-    ‖B f g‖ ≤ μ.real (ball (0 : V) 1) ^ 2 * 5 ^ (Module.finrank ℝ V + α) * C *
-      s ^ Module.finrank ℝ V * (s / r) ^ α * (r / (r + dist x y)) ^ (Module.finrank ℝ V + α) := by
-  have hs := hg.radius_pos
-  have hr := hf.radius_pos
-  set n := Module.finrank ℝ V
-  set A := μ.real (ball (0 : V) 1)
-  set d := dist x y - r
-  have hrd : r ≤ d := by linarith
-  have hd : 0 < d := hr.trans_le hrd
-  -- Where `f` does not vanish, the distance to `y` is at least `d`.
-  have hf0 (u : V) (hu : dist u y < d) : f u = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ by
-    linarith [mem_ball.1 (hf.tsupport_subset h), dist_triangle_left x y u]
-  have hg0' (u : V) (hu : u ∉ closedBall y s) : g u = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hu (ball_subset_closedBall (hg.tsupport_subset h))
-  have hdisj : Disjoint (tsupport g) (tsupport f) :=
-    ((ball_disjoint_ball (by rw [dist_comm]; linarith)).mono hg.tsupport_subset hf.tsupport_subset)
-  have hle := hK.norm_integral_integral_mul_mul_left_le (μ := μ) (ν := μ) (φ := g) (ψ := f)
-    (by linarith [hK.exponent_pos, n.cast_nonneg (α := ℝ)]) (by linarith : 2 * s < d) g.integrable
-    (.of_forall hg0') hg0 f.integrable (.of_forall hf0)
-  rw [← (hB.flip hK.continuousOn_uncurry).eq_integral g f hg.hasCompactSupport hf.hasCompactSupport
-    hdisj, LinearMap.flip_apply] at hle
-  refine hle.trans ?_
-  -- The powers of the scales.
-  have hsd : (s / d) ^ δ ≤ (s / d) ^ α :=
-    Real.rpow_le_rpow_of_exponent_ge (by positivity) ((div_le_one hd).2 (hsr.trans hrd)) hα
-  have hrd' : r / d ≤ 5 * (r / (r + dist x y)) := by
-    rw [← mul_div_assoc, div_le_div_iff₀ hd (by positivity)]
-    nlinarith
-  calc C * s ^ δ / d ^ (n + δ) * (∫ v, ‖g v‖ ∂μ) * ∫ u, ‖f u‖ ∂μ
-      ≤ C * s ^ δ / d ^ (n + δ) * (A * s ^ n) * (A * r ^ n) := by
-        gcongr
-        exacts [hg.integral_norm_le μ, hf.integral_norm_le μ]
-    _ = A ^ 2 * C * s ^ n * (s / d) ^ δ * (r / d) ^ n := by
-        rw [Real.rpow_add hd, Real.rpow_natCast, Real.div_rpow hs.le hd.le, div_pow]
-        field_simp
-    _ ≤ A ^ 2 * C * s ^ n * (s / d) ^ α * (r / d) ^ n := by gcongr
-    _ = A ^ 2 * C * s ^ n * (s / r) ^ α * (r / d) ^ (n + α) := by
-        have : 0 < r ^ α := by positivity
-        rw [Real.rpow_add (by positivity), Real.rpow_natCast, Real.div_rpow hs.le hd.le,
-          Real.div_rpow hs.le hr.le, Real.div_rpow hr.le hd.le]
-        field_simp
-    _ ≤ A ^ 2 * C * s ^ n * (s / r) ^ α * (5 * (r / (r + dist x y))) ^ (n + α) := by gcongr
-    _ = _ := by rw [Real.mul_rpow (by norm_num) (by positivity)]; ring
-
-/-- **Almost orthogonality of all pairs, the finer function of integral zero.** Let `μ` be an
-additive Haar measure, `0 ≤ α ≤ 1` and `α < δ`. Let `B` have the off-diagonal kernel `K`, a standard
-kernel with constant `C_K` and exponent `δ`, and let `B` be weakly bounded of order `N` with
-constant `C_W`. Let `f` be a normalized bump of order `max N 1` at `x` of scale `r`, and `g` one of
-order `N` at `y` of scale `s ≤ r` with `∫ g = 0`. Suppose that `⟨T1, g⟩ = 0`, computed with a
-compactly supported cutoff `η` that is `1` on `ball y (2 * s)`. Then `‖B f g‖` is at most
-`D * (C_K + C_W) * s ^ n * (s / r) ^ α * (r / (r + dist x y)) ^ (n + α)`, where `n` is the dimension
-and `D` depends only on `V`, `μ`, `N`, `α` and `δ`. -/
-theorem exists_norm_apply_le_of_pairingOne_eq_zero {α δ : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
-    (hα : α < δ) (μ : Measure V) [μ.IsAddHaarMeasure] (N : ℕ) :
-    ∃ D : ℝ, 0 < D ∧ ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ}
-      {f g η : 𝓢(V, ℂ)} {x y : V} {r s : ℝ}, HasOffDiagKernel B K μ →
-      IsStandardKernel K (Module.finrank ℝ V) C_K δ → HasWeakBoundedness B N C_W →
-      IsNormalizedBump f (max N 1) x r → IsNormalizedBump g N y s → s ≤ r → ∫ u, g u ∂μ = 0 →
-      HasCompactSupport η → (∀ u ∈ ball y (2 * s), η u = 1) → pairingOne B K μ y η g = 0 →
-      ‖B f g‖ ≤ D * (C_K + C_W) * s ^ Module.finrank ℝ V * (s / r) ^ α *
-        (r / (r + dist x y)) ^ (Module.finrank ℝ V + α) := by
-  obtain ⟨D, hD, h⟩ := exists_norm_apply_sub_mul_pairingOne_le hα₀ hα₁ hα μ N
-  set n := Module.finrank ℝ V
-  set A := μ.real (ball (0 : V) 1)
-  refine ⟨(D + A ^ 2) * 5 ^ (n + α), by positivity,
-    fun {B K C_K C_W f g η x y r s} hB hK hW hf hg hsr hg0 hηc hη hT ↦ ?_⟩
-  have hs := hg.radius_pos
-  have hr := hf.radius_pos
-  have hW0 := hW.nonneg
-  obtain hxy | hxy := le_total (4 * r) (dist x y)
-  · refine (hB.norm_apply_le_of_four_mul_le_dist hα₀ hα.le hK hf hg hsr hg0 hxy).trans ?_
-    gcongr ?_ * _ * _ * _
-    have h₁ : 0 ≤ D * 5 ^ (n + α) * (C_K + C_W) := by positivity
-    have h₂ : 0 ≤ A ^ 2 * 5 ^ (n + α) * C_W := by positivity
-    linarith
-  · have hle := h hB hK hW hf hg hsr hg0 hηc hη
-    rw [hT, mul_zero, sub_zero] at hle
-    have h5 : 1 ≤ 5 * (r / (r + dist x y)) := by
-      rw [← mul_div_assoc, one_le_div (by positivity)]; linarith
-    have h1 : 1 ≤ 5 ^ (n + α) * (r / (r + dist x y)) ^ (n + α) := by
-      rw [← Real.mul_rpow (by norm_num) (by positivity)]
-      exact Real.one_le_rpow h5 (by positivity)
-    calc _ ≤ D * (C_K + C_W) * s ^ n * (s / r) ^ α * 1 := by rwa [mul_one]
-      _ ≤ (D + A ^ 2) * (C_K + C_W) * s ^ n * (s / r) ^ α *
-          (5 ^ (n + α) * (r / (r + dist x y)) ^ (n + α)) := by
-          gcongr
-          exact le_add_of_nonneg_right (by positivity)
-      _ = _ := by ring
 
 end NearPairs
 
