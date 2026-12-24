@@ -17,11 +17,11 @@ space for the upper half-space `X × (0, ∞)` is `X × ℝ`. The **tent** over 
 `T(O) = {(y, t) | 0 < t ∧ B(y, t) ⊆ O}` (`Set.tent`): the points of the upper half-space whose
 ball lies in `O`. The set `O` is arbitrary; it need not be open.
 
-For a doubling measure `μ` with constant `D`, a measure `ν` on `X × ℝ` that is at most `C * μ B` on
-the Carleson box of every ball `B` satisfies **Carleson's tent bound** `ν (T(O)) ≤ D² * C * μ O` for
-every `O`. Tents also enter Carleson's embedding, through the inclusion `{|F| > s} ⊆ T({N F > s})`, where `N F` is the
-nontangential maximal function of `F`. They are also the regions on which the atoms of tent
-spaces are supported.
+Tents are the regions in **Carleson's tent bound**: if `μ` is doubling with constant `D` and a
+measure `ν` on `X × ℝ` is at most `C * μ B` on the Carleson box over every ball `B`, then
+`ν (T(O)) ≤ D² * C * μ O` for every `O`. They also enter Carleson's embedding, through the inclusion
+`{|F| > s} ⊆ T({N F > s})`, where `N F` is the nontangential maximal function of `F`, and they are
+the regions on which the atoms of tent spaces are supported.
 
 ## Main results
 
@@ -150,8 +150,9 @@ open Carleson
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} {D : ℝ≥0}
 
-/-- Tent bound without doubling. If `μ` is nonzero on every ball `B(x, r)`, `r > 0`, and the Carleson
-box over `B(x, 4 * r)` has `ν`-measure at most `μ (B(x, r))`, then `ν (T(O)) ≤ μ O`. -/
+/-- Tent bound without doubling. If `μ` is nonzero on every ball `B(x, r)`, `r > 0`, and the
+Carleson box over each such `B(x, 4 * r)` has `ν`-measure at most `μ (B(x, r))`, then
+`ν (T(O)) ≤ μ O` for every set `O`. -/
 private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (X × ℝ)}
     (hbox : ∀ (x : X) (r : ℝ), 0 < r → ν (carlesonBox x (4 * r)) ≤ μ (ball x r))
     (hpos : ∀ (x : X) (r : ℝ), 0 < r → μ (ball x r) ≠ 0) (O : Set X) : ν O.tent ≤ μ O := by
@@ -170,14 +171,14 @@ private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (
     (fun p : X × ℝ => ball p.1 p.2) {p ∈ O.tent | p.2 ≤ N} Prod.snd 2 one_lt_two
     (fun _ hp => (mem_tent.1 hp.1).1.le) N (fun _ hp => hp.2)
     (fun _ hp => nonempty_ball.2 (mem_tent.1 hp.1).1)
-  have hu (q : u) : 0 < q.1.2 ∧ ball q.1.1 q.1.2 ⊆ O := mem_tent.1 (huT q.2).1
-  have hsum : ∑' q : u, μ (ball q.1.1 q.1.2) ≤ μ O :=
-    (tsum_meas_le_meas_iUnion_of_disjoint μ (fun _ => isOpen_ball.measurableSet)
-      fun p q hpq => hdisj p.2 q.2 (Subtype.coe_injective.ne hpq)).trans
+  have hu (q : u) : 0 < q.val.2 ∧ ball q.val.1 q.val.2 ⊆ O := mem_tent.1 (huT q.property).1
+  have hsum : ∑' q : u, μ (ball q.val.1 q.val.2) ≤ μ O :=
+    (tsum_meas_le_meas_iUnion_of_disjoint μ (fun _ : u => isOpen_ball.measurableSet)
+      fun p q hpq => hdisj p.property q.property (Subtype.coe_injective.ne hpq)).trans
       (measure_mono (iUnion_subset fun q => (hu q).2))
   have hcount : u.Countable := by
     have h := Summable.countable_support_ennreal (ne_top_of_le_ne_top hfin hsum)
-    rwa [Function.support_eq_univ fun q : u => hpos q.1.1 q.1.2 (hu q).1, countable_univ_iff,
+    rwa [Function.support_eq_univ fun q : u => hpos _ _ (hu q).1, countable_univ_iff,
       countable_coe_iff] at h
   calc ν {p ∈ O.tent | p.2 ≤ N} ≤ ν (⋃ q ∈ u, carlesonBox q.1 (4 * q.2)) :=
         measure_mono fun p hp => by
@@ -185,8 +186,8 @@ private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (
           have hdist := dist_lt_add_of_nonempty_ball_inter_ball hne
           have hp0 := (mem_tent.1 hp.1).1
           exact mem_biUnion hq (mem_carlesonBox.2 ⟨by linarith, hp0, by linarith⟩)
-    _ ≤ ∑' q : u, ν (carlesonBox q.1.1 (4 * q.1.2)) := measure_biUnion_le ν hcount _
-    _ ≤ ∑' q : u, μ (ball q.1.1 q.1.2) := ENNReal.tsum_le_tsum fun q => hbox _ _ (hu q).1
+    _ ≤ ∑' q : u, ν (carlesonBox q.val.1 (4 * q.val.2)) := measure_biUnion_le ν hcount _
+    _ ≤ ∑' q : u, μ (ball q.val.1 q.val.2) := tsum_le_tsum fun q => hbox _ _ (hu q).1
     _ ≤ μ O := hsum
 
 /-- **Carleson's tent bound**, from a bound on Carleson boxes. Let `μ` be a doubling measure with
@@ -198,7 +199,7 @@ theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
     (hν : ∀ (x : X) (r : ℝ), 0 < r → ν (carlesonBox x r) ≤ C * μ (ball x r)) (O : Set X) :
     ν O.tent ≤ D ^ 2 * C * μ O := by
   suffices h : ν O.tent ≤ (((D : ℝ≥0∞) ^ 2 * C) • μ) O by
-    simpa only [Measure.smul_apply, smul_eq_mul] using h
+    simpa only [smul_apply, smul_eq_mul] using h
   have hbox (x : X) {r : ℝ} (hr : 0 < r) (k : ℕ) : ν (carlesonBox x (2 ^ k * (4 * r))) ≤
       D ^ k * (((D : ℝ≥0∞) ^ 2 * C) • μ) (ball x r) :=
     calc ν (carlesonBox x (2 ^ k * (4 * r)))
@@ -208,7 +209,7 @@ theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
           gcongr
           exact hD.measure_ball_two_pow_mul_le x r (k + 2)
       _ = D ^ k * (((D : ℝ≥0∞) ^ 2 * C) • μ) (ball x r) := by
-          rw [Measure.smul_apply, smul_eq_mul]
+          rw [smul_apply, smul_eq_mul]
           ring
   by_cases hzero : ∃ x : X, ∀ r : ℝ, ν (carlesonBox x r) = 0
   · -- The boxes over the balls around `x` cover the upper half-space, so `ν` vanishes on the tent.
@@ -228,7 +229,7 @@ theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
     have h2 : 0 < 2 ^ k * r := by positivity
     linarith
   exact measure_mono_null (carlesonBox_mono hR)
-    (le_zero_iff.1 ((hbox x hr k).trans_eq (by rw [h0, mul_zero])))
+    (nonpos_iff_eq_zero.1 ((hbox x hr k).trans_eq (by rw [h0, mul_zero])))
 
 /-- **Carleson's tent bound.** Let `μ` be a locally finite doubling measure with constant `D` that
 is positive on nonempty open sets. Then `ν (T(O)) ≤ D² ‖ν‖_C μ(O)` for every measure `ν` on `X × ℝ`
