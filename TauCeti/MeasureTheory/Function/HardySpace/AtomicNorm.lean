@@ -259,7 +259,10 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
   have hfn : eLpNorm f q μ ≠ 0 := fun h ↦ hf0 ((eLpNorm_eq_zero_iff hq0).1 h)
   have hexp : 0 ≤ 1 - 1 / q.toReal := ENNReal.one_sub_one_div_toReal_nonneg hq
   have hpow0 : μ B ^ (1 - 1 / q.toReal) ≠ 0 := by
-    simp [ENNReal.rpow_eq_zero_iff, hB0, not_lt.2 hexp]
+    rw [Ne, ENNReal.rpow_eq_zero_iff]
+    rintro (⟨h, -⟩ | ⟨-, h⟩)
+    · exact hB0 h
+    · exact (not_lt.2 hexp) h
   have hC0 : C ≠ 0 := mul_ne_zero hpow0 hfn
   have hpowtop : μ B ^ (1 - 1 / q.toReal) ≠ ∞ := fun h ↦
     hCtop (by rw [hC, h, ENNReal.top_mul hfn])
@@ -272,18 +275,18 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     · filter_upwards [hsupp] with y hy hyB
       simp [hy hyB]
     · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
-        rw [RCLike.ofReal_inv, eNorm_inv (RCLike.ofReal_ne_zero.2 hc.ne'), hnormC]
+        rw [← RCLike.ofReal_inv, eNorm_inv (RCLike.ofReal_ne_zero.2 hc.ne'), hnormC]
       have hprod : μ B ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
         by_cases hBtop : μ B = ∞
         · have hexp0 : 1 - 1 / q.toReal = 0 := by
             by_contra hne
             exact hpowtop (by rw [hBtop, ENNReal.top_rpow_of_pos (hexp.lt_of_ne' hne)])
-          rw [hBtop, hexp0, neg_zero, ENNReal.rpow_zero, one_mul]
+          rw [hBtop, hexp0, sub_eq_zero.2 (sub_eq_zero.1 hexp0).symm, ENNReal.rpow_zero, one_mul]
         · rw [← ENNReal.rpow_add _ _ hB0 hBtop]
           have : 1 / q.toReal - 1 + (1 - 1 / q.toReal) = 0 := by ring
           rw [this, ENNReal.rpow_zero]
       rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
-        ← mul_assoc, mul_comm (μ B ^ (1 / q.toReal - 1)), hprod, one_mul]
+        ← mul_assoc, mul_comm (μ B ^ (1 - 1 / q.toReal)), hprod, one_mul]
     · simp only [Pi.smul_apply]
       rw [integral_smul, hmean, smul_zero]
   calc eAtomicNorm f q μ
