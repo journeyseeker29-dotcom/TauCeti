@@ -168,7 +168,7 @@ theorem connected_graph_biasedNetwork (hlam : 0 < lam) :
 private theorem exists_eq_append_singleton_of_adj (hlam : 0 < lam) {x y : {u // T.IsVertex u}}
     (h : (T.biasedNetwork lam).graph.Adj x y) :
     (∃ j, y.val = x.val ++ [j]) ∨ ∃ j, x.val = y.val ++ [j] := by
-  obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ := (graph_biasedNetwork_adj hlam).1 h
+  obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ := (T.graph_biasedNetwork_adj hlam).1 h
   · exact .inl ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
   · exact .inr ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
 
