@@ -275,7 +275,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
       simp [hy hyB]
     · rw [eLpNorm_const_smul, ← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
         ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop, ← ENNReal.div_eq_inv_mul,
-        ENNReal.div_le_iff hC0 hCtop, hC, mul_comm (μ B ^ (1 / q.toReal - 1)), mul_assoc,
+        ENNReal.div_le_iff hC0 hCtop, hC, mul_right_comm, ← mul_assoc (μ B ^ _),
         ← ENNReal.rpow_add _ _ hB0 hB]
       have : 1 - 1 / q.toReal + (1 / q.toReal - 1) = 0 := by ring
       rw [this, ENNReal.rpow_zero, mul_one]
