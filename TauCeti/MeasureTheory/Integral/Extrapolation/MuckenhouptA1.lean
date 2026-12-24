@@ -75,7 +75,7 @@ theorem MeasureTheory.Measure.isMuckenhouptA1_rubioDeFrancia
     have hzero := (eLpNorm_eq_zero_iff hp0).1
       (le_antisymm ((hbound h hhν).trans_eq (zero_mul _)) zero_le)
     exact h0 (lintegral_eq_zero_of_ae_eq_zero
-      ((hμν.ae_le hzero).mono fun x hx ↦ (hpos x hx).elim))
+      ((hzero.filter_mono hμν.ae_le).mono fun x hx ↦ (hpos x hx).elim))
   have hhom (c : ℝ≥0∞) (u : X → ℝ≥0∞) (hc : c ≠ ∞) (_ : AEMeasurable u μ) (x : X) :
       uncenteredMaximalFunction μ (fun y ↦ c * u y) x ≤ c * uncenteredMaximalFunction μ u x :=
     uncenteredMaximalFunction_le fun y r hx ↦ by
