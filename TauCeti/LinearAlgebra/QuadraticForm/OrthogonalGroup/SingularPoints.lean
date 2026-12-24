@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.Projectivization.Action
+public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # Singular points of a quadratic map
@@ -179,6 +183,63 @@ theorem polar_rep_mk_eq_zero_iff {v w : V} (hw : w ≠ 0) :
   exact a.isUnit.smul_eq_zero
 
 end Polar
+
+section Tangent
+
+/-! ### Subspaces with a single singular point -/
+
+variable {K : Type*} [Field K]
+
+/-- **Tangency.** Let `W` be a subspace and `p ∈ W` a singular vector of the quadratic form `Q`. If
+every singular vector of `W` is a multiple of `p`, then `W` is orthogonal to `p`. -/
+theorem polar_eq_zero_of_forall_mem_span_singleton {V : Type*} [AddCommGroup V] [Module K V]
+    {Q : QuadraticForm K V} {W : Submodule K V} {p w : V} (hpW : p ∈ W) (hp : Q p = 0)
+    (h : ∀ x ∈ W, Q x = 0 → x ∈ K ∙ p) (hw : w ∈ W) : polar Q p w = 0 := by
+  rw [polar_comm]
+  by_contra hne
+  have hs : Q (w - (Q w / polar Q w p) • p) = 0 := by
+    rw [apply_sub_smul_of_apply_eq_zero hp, smul_eq_mul, div_mul_cancel₀ _ hne, sub_self]
+  have hwp : w ∈ K ∙ p := (Submodule.sub_mem_iff_left _
+    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self p))).1
+      (h _ (W.sub_mem hw (W.smul_mem _ hpW)) hs)
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hwp
+  exact hne (by rw [polar_smul_left, polar_self, hp, smul_zero, smul_zero])
+
+variable {n : Type*} [Fintype n] {Q : QuadraticForm K (n → K)} {t p : ℙ K (n → K)}
+
+/-- Let `p` be the only singular point of `Q` on the hyperplane with normal `t`. If the linear form
+`polar Q p` is not zero, then its coefficient vector is a normal vector of that hyperplane. -/
+theorem eq_mk_dotProductEquiv_symm_polarBilin [DecidableEq n]
+    (ht : ∀ x, t.orthogonal x ∧ Q x.rep = 0 ↔ x = p) (hp : Q.polarBilin p.rep ≠ 0) :
+    t = .mk K ((dotProductEquiv K n).symm (Q.polarBilin p.rep))
+      ((dotProductEquiv K n).symm.map_ne_zero_iff.2 hp) := by
+  obtain ⟨htp, hQ⟩ := (ht p).2 rfl
+  induction t with | h v hv =>
+  have hker : ⨅ _ : Unit, (dotProductEquiv K n v).ker ≤ (Q.polarBilin p.rep).ker := fun w hw => by
+    refine polar_eq_zero_of_forall_mem_span_singleton (W := (dotProductEquiv K n v).ker) ?_ hQ
+      (fun x hx hQx => ?_) (by simpa using hw)
+    · rwa [← p.mk_rep, Projectivization.orthogonal_mk] at htp
+    · rcases eq_or_ne x 0 with rfl | hx₀
+      · exact zero_mem _
+      · rw [← Projectivization.mk_eq_mk_iff_mem_span hx₀ p.rep_ne_zero, p.mk_rep]
+        exact (ht _).1 ⟨hx, (map_rep_mk_eq_zero_iff hx₀).2 hQx⟩
+  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 <| by
+    simpa using mem_span_of_iInf_ker_le_ker hker
+  rw [eq_comm, Projectivization.mk_eq_mk_iff']
+  exact ⟨c, by rw [← hc, map_smul, LinearEquiv.symm_apply_apply]⟩
+
+/-- Let `p` be the only singular point of `Q` on the hyperplane with normal `t`. If the linear form
+`polar Q p` is not zero, then the points of that hyperplane are the points orthogonal to `p` for
+the polar form of `Q`. -/
+theorem orthogonal_iff_polar_rep_eq_zero (ht : ∀ x, t.orthogonal x ∧ Q x.rep = 0 ↔ x = p)
+    (hp : Q.polarBilin p.rep ≠ 0) (x : ℙ K (n → K)) :
+    t.orthogonal x ↔ polar Q p.rep x.rep = 0 := by
+  classical
+  conv_lhs => rw [eq_mk_dotProductEquiv_symm_polarBilin ht hp, ← x.mk_rep]
+  rw [Projectivization.orthogonal_mk, ← dotProductEquiv_apply_apply, LinearEquiv.apply_symm_apply,
+    polarBilin_apply_apply]
+
+end Tangent
 
 section Kernel
 
