@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
-import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
+public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
 import TauCeti.Probability.Martingale.Convergence.Relative
 
@@ -26,7 +26,9 @@ Banach-valued counterpart, for shifted grids and general measures, of the differ
 along the standard dyadic grid `TauCeti.ae_tendsto_setLAverage_dyadicCube`, and the `ℝⁿ`
 counterpart of `TauCeti.unitInterval.tendsto_ae_condExp_dyadicFiltration`.
 
-For `f ∈ Lᵖ` the averages also converge in `Lᵖ`:
+The averages form a martingale on a cover for the shifted dyadic filtration
+(`MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration`); for dyadic grids of
+the line this is `TauCeti.martingaleOnCover_dyadicGridAvg`. For `f ∈ Lᵖ` they also converge in `Lᵖ`:
 
 * `MeasureTheory.MemLp.tendsto_eLpNorm_setAverage_shiftedDyadicCube_sub`: over small cubes to `f`,
   for a measure finite on compact sets, `1 ≤ p < ∞` and Banach-valued `f`;
@@ -79,6 +81,26 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_tendsto_setAverage_shiftedDyad
   filter_upwards [hu.tendsto_ae_of_isRelativeCondExp (fun N _ => havg N) hlim] with x hx
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   exact hx
+
+omit [CompleteSpace E] in
+/-- **Cube averages form a martingale.** For a measure finite on compact sets, the averages of a
+locally integrable function `f` with values in a normed space over the cubes of side `2⁻ⁿ` of a
+shifted dyadic grid form a martingale on a cover for the shifted dyadic filtration. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration
+    {f : (ι → ℝ) → E} (hf : LocallyIntegrable f μ) (a : ι → Fin 3) :
+    MartingaleOnCover
+      (fun n x => ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ)
+      (shiftedDyadicFiltration a) μ := by
+  by_cases hE : CompleteSpace E
+  · exact martingaleOnCover_of_isRelativeCondExp
+      (fun n => stronglyMeasurable_comp_shiftedDyadicIndex a n
+        fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ)
+      (hf.sigmaIntegrable_shiftedDyadicFiltration a)
+      (isRelativeCondExp_shiftedDyadicFiltration a hf)
+  · -- Averages in an incomplete space are `0` by definition.
+    convert martingaleOnCover_zero E (shiftedDyadicFiltration a) μ using 1
+    ext n x
+    simp [setAverage_eq, integral_of_not_completeSpace hE]
 
 /-- **Dyadic averages over small cubes converge in `Lᵖ`.** For a measure finite on compact sets,
 `1 ≤ p < ∞` and a Banach-valued `f ∈ Lᵖ`, the averages of `f` over the cubes of side `2⁻ⁿ` of a

@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Process.Filtration
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
-public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
@@ -65,9 +66,6 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   `TauCeti.condExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
   averages.
-* `MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration`: the cube averages of
-  a locally integrable function form a martingale on a cover. The statement for
-  dyadic grids of the line is `TauCeti.martingaleOnCover_dyadicGridAvg`.
 * `TauCeti.iSup_shiftedDyadicFiltration`: the levels generate the Borel σ-algebra.
 * `TauCeti.biUnion_shiftedDyadicCube_image_shiftedDyadicIndex`: a set measurable at time `n` is
   the union of the cubes of level `-n` that it meets.
@@ -315,28 +313,6 @@ theorem isRelativeCondExp_shiftedDyadicFiltration (a : ι → Fin 3) {f : (ι �
   -- (`shiftedDyadicFiltration_eq_comap`); it cannot be rewritten, because the inclusion proof in
   -- the statement depends on it.
   exact h
-
-omit [CompleteSpace E] in
-/-- **Cube averages form a martingale.** For a measure finite on compact sets, the averages of a
-locally integrable function `f` with values in a normed space over the cubes of side `2⁻ⁿ` of a
-shifted dyadic grid form a martingale on a cover for the shifted dyadic filtration. -/
-theorem _root_.MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration
-    {f : (ι → ℝ) → E} (hf : LocallyIntegrable f μ) (a : ι → Fin 3) :
-    MartingaleOnCover
-      (fun n x => ⨍ y in shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) x), f y ∂μ)
-      (shiftedDyadicFiltration a) μ := by
-  by_cases hE : CompleteSpace E
-  · have hrel := isRelativeCondExp_shiftedDyadicFiltration a hf
-    have hσ := hf.sigmaIntegrable_shiftedDyadicFiltration a
-    exact ⟨fun n => stronglyMeasurable_comp_shiftedDyadicIndex a n
-        fun m => ⨍ y in shiftedDyadicCube a (-n) m, f y ∂μ,
-      fun i j hij => (hrel j).sigmaIntegrable_of_le ((shiftedDyadicFiltration a).mono hij) (hσ i),
-      fun i j hij => (hrel j).isRelativeCondExp_of_le (hrel i)
-        ((shiftedDyadicFiltration a).mono hij) (hσ i)⟩
-  · -- Averages in an incomplete space are `0` by definition.
-    convert martingaleOnCover_zero E (shiftedDyadicFiltration a) μ using 1
-    ext n x
-    simp [setAverage_eq, integral_of_not_completeSpace hE]
 
 /-- **Conditional expectations on a shifted dyadic filtration are cube averages.** Conditioning an
 integrable Banach-valued `f` on the shifted dyadic filtration at time `n` gives almost everywhere
