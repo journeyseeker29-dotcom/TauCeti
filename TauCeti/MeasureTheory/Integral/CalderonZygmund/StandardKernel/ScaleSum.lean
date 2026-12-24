@@ -57,7 +57,7 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n : ℝ} (hn : 0 < n) (ρ : ℝ�
   refine ⟨(max (c n * ρ ^ n) (2 * (c (n + 1) * (2 * ρ) ^ (n + 1)))).toNNReal,
     fun {A k} h0 hsize hsnd hfst ↦ ?_⟩
   have hsum {x y : X} (hxy : 0 < dist x y) := summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow hn
-    hxy ρ.coe_nonneg A.coe_nonneg (fun j ↦ h0 j x y) fun j ↦ hsize j x y
+    hxy ρ.coe_nonneg (fun j ↦ h0 j x y) fun j ↦ hsize j x y
   refine ⟨one_pos, fun x y hxy ↦ ?_, fun x y y' hy ↦ ?_⟩
   · have hd := dist_pos.2 hxy
     calc _ ≤ c n * A * (ρ / dist x y) ^ n := (hsum hd).2
@@ -76,13 +76,11 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n : ℝ} (hn : 0 < n) (ρ : ℝ�
       have : (2 : ℝ) ^ j * (dist x y / 2) ≤ 2 ^ j * dist x y' := by gcongr
       constructor <;> linarith [ρ.coe_nonneg]
     have h₁ := (summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow (f := fun j ↦ k j x y - k j x y')
-      (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ))
-      (by positivity : 0 ≤ A * dist y y') (fun j hj ↦ by
+      (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ)) (fun j hj ↦ by
         rw [h0 j x y (hle hj).1, h0 j x y' (hle hj).2, sub_zero])
       fun j ↦ (hsnd j x y y').trans_eq (by ring)).2
     have h₂ := (summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow (f := fun j ↦ k j y x - k j y' x)
-      (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ))
-      (by positivity : 0 ≤ A * dist y y') (fun j hj ↦ by
+      (by linarith : 0 < n + 1) hd (by positivity : 0 ≤ 2 * (ρ : ℝ)) (fun j hj ↦ by
         rw [h0 j y x (dist_comm x y ▸ (hle hj).1), h0 j y' x (dist_comm x y' ▸ (hle hj).2),
           sub_zero])
       fun j ↦ (hfst j y y' x).trans_eq (by ring)).2
