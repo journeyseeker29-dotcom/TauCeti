@@ -114,27 +114,6 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
         (mem_ball_self hr : c ∈ ball c r)).trans (le_iSup (fun x => μ.carlesonFunctional F x) c)
       rw [one_div] at hle
       exact (ENNReal.rpow_inv_le_iff two_pos).1 hle
-/-- Membership in the tent space `T^∞₂`: `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and
-`‖F‖ₑ² dμ dt / t` is a Carleson measure with respect to `μ`. -/
-def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
-  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-    (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
-/-- The zero function belongs to `T^∞₂`. -/
-@[simp]
-theorem memTentInfty_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
-    (μ : Measure X) : μ.MemTentInfty (0 : X × ℝ → E') :=
-  ⟨by simp, by rw [squareFunctionMeasure_zero]; exact isCarlesonMeasure_zero μ⟩
-/-- Unfolding lemma for `MeasureTheory.Measure.MemTentInfty`. -/
-theorem memTentInfty_iff {μ : Measure X} {F : X × ℝ → E} :
-    μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-      (μ.squareFunctionMeasure F).IsCarlesonMeasure μ := Iff.rfl
-/-- `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and the
-Carleson functional `C(F)` is bounded. -/
-theorem memTentInfty_iff_iSup_carlesonFunctional_lt_top {μ : Measure X} {F : X × ℝ → E} :
-    μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-      (⨆ x, μ.carlesonFunctional F x) < ∞ := by
-  rw [memTentInfty_iff, isCarlesonMeasure_iff, iSup_carlesonFunctional_eq_carlesonNorm_rpow]
-  exact and_congr_right fun _ => (ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).symm
 /-- When nonempty open sets have positive measure, the essential supremum of `C(F)` is its
 pointwise supremum. -/
 theorem essSup_carlesonFunctional_eq_iSup (μ : Measure X) [μ.IsOpenPosMeasure]
@@ -142,13 +121,4 @@ theorem essSup_carlesonFunctional_eq_iSup (μ : Measure X) [μ.IsOpenPosMeasure]
     essSup (μ.carlesonFunctional F) μ = ⨆ x, μ.carlesonFunctional F x := by
   rw [TauCeti.essSup_eq_iSup_support _ (lowerSemicontinuous_carlesonFunctional μ F)
     (by rw [Measure.support_eq_univ]; exact Filter.univ_mem), support_eq_univ, iSup_univ]
-/-- When nonempty open sets have positive measure, `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is
-a.e. measurable for `dμ dt / t` and `C(F)` is essentially bounded. -/
-theorem memTentInfty_iff_eLpNormEssSup_carlesonFunctional_lt_top (μ : Measure X)
-    [μ.IsOpenPosMeasure] {F : X × ℝ → E} : μ.MemTentInfty F ↔
-      AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
-        eLpNormEssSup (μ.carlesonFunctional F) μ < ∞ := by
-  rw [memTentInfty_iff_iSup_carlesonFunctional_lt_top, eLpNormEssSup_eq_essSup_eNorm,
-    ← essSup_carlesonFunctional_eq_iSup]
-  simp only [eNorm_eq_self]
 end MeasureTheory.Measure
