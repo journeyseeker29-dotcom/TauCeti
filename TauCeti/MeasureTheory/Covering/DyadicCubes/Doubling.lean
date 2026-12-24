@@ -12,10 +12,10 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 # Dyadic cubes and doubling measures
 
 Let `𝒟` be a dyadic system with parameters `δ`, `c₀` and `C₀` on a space with a measure `μ` that is
-doubling with constant `D`. A cube contains a ball around its centre whose radius is comparable to
-that of a ball around the cubes above it. Hence the measure of a cube bounds the measure of its
-parent, and of each cube of a coarser level that it meets, up to a constant that depends only on
-`D`, the parameters and the difference of the levels.
+doubling with constant `D`. The cube of level `k` with centre `z` contains `B(z, c₀ δᵏ)` and lies in
+`B(z, C₀ δᵏ)`. Hence the measure of a cube bounds the measure of its parent, and of the cube of each
+coarser level that it meets, up to a constant that depends only on `D`, `δ`, `c₀`, `C₀` and the
+difference of the levels.
 
 ## Main results
 
