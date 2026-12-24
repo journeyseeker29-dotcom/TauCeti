@@ -55,7 +55,7 @@ private theorem subcube_subset_bdryLayer (T : NetTree X) {k : ℤ} {z w : X} {j 
     cube T (k + (j + 2 : ℕ)) w ⊆ bdryLayer T k z j := by
   obtain ⟨x, hxQ, -, hxinf⟩ := hmeet
   obtain ⟨y, hyc, hxy⟩ := infEDist_lt_iff.1 hxinf
-  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity [zpow_scale_pos (k + (j + 2 : ℕ))])]
+  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity [scale_zpow_pos (k + (j + 2 : ℕ))])]
     at hxy
   have hpow : scale ^ (k + ((j + 2 : ℕ) : ℤ)) = (1 / 64 : ℝ) * scale ^ (k + (j : ℤ)) := by
     rw [show k + ((j + 2 : ℕ) : ℤ) = (k + (j : ℤ)) + 2 by omega, zpow_add₀ scale_pos.ne']
@@ -63,13 +63,13 @@ private theorem subcube_subset_bdryLayer (T : NetTree X) {k : ℤ} {z w : X} {j 
   rw [hpow] at hxy
   intro u huQ
   refine ⟨hsub huQ, infEDist_lt_iff.2 ⟨y, hyc, ?_⟩⟩
-  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity [zpow_scale_pos (k + (j : ℤ))])]
+  rw [edist_dist, ENNReal.ofReal_lt_ofReal_iff (by positivity [scale_zpow_pos (k + (j : ℤ))])]
   have hux : dist u x < 4 * ((1 / 64 : ℝ) * scale ^ (k + (j : ℤ))) := by
     have h1 := mem_ball.1 (cube_subset_ball T _ w huQ)
     have h2 := mem_ball.1 (cube_subset_ball T _ w hxQ)
     rw [hpow] at h1 h2
     linarith [dist_triangle u w x, dist_comm x w]
-  linarith [dist_triangle u x y, zpow_scale_pos (k + (j : ℤ))]
+  linarith [dist_triangle u x y, scale_zpow_pos (k + (j : ℤ))]
 
 /-- Positivity and range bounds for `η = 1 - (max D 2)⁻⁴` and `κ = -log η / (2 log 8)`. -/
 theorem small_boundary_params_pos (D : ℝ≥0) :
@@ -106,12 +106,12 @@ private theorem measure_cube_diff_ball_le (T : NetTree X) [MeasurableSpace X] [B
   set η : ℝ := 1 - (D' : ℝ) ^ (-4 : ℤ)
   set r := (1 / 6) * scale ^ l
   have hball_sub : ball w r ⊆ cube T l w :=
-    (ball_subset_ball (by dsimp only [r]; linarith [zpow_scale_pos l])).trans
+    (ball_subset_ball (by dsimp only [r]; linarith [scale_zpow_pos l])).trans
       (ball_subset_cube T hw)
   have hdoub : μ (cube T l w) ≤ (D' : ℝ≥0∞) ^ 4 * μ (ball w r) :=
     calc μ (cube T l w) ≤ μ (ball w (2 ^ 4 * r)) :=
           measure_mono ((cube_subset_ball T l w).trans
-            (ball_subset_ball (by norm_num [r]; linarith [zpow_scale_pos l])))
+            (ball_subset_ball (by norm_num [r]; linarith [scale_zpow_pos l])))
       _ ≤ (D' : ℝ≥0∞) ^ 4 * μ (ball w r) := hD'.measure_ball_two_pow_mul_le w r 4
   have hfin : μ (cube T l w) ≠ ∞ :=
     ne_top_of_le_ne_top (hD'.measure_ball_ne_top w _) (measure_mono (cube_subset_ball T l w))

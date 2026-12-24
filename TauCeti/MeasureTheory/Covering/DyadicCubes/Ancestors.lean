@@ -33,9 +33,9 @@ namespace TauCeti.DyadicSystem.Construction.NetTree
 variable {X : Type*} [PseudoMetricSpace X]
 
 /-- `n`-step ancestor from level `k + n` to level `k`. -/
-def ancestor (T : NetTree X) (k : ℤ) : ℕ → X → X
+@[expose] def ancestor (T : NetTree X) (k : ℤ) : ℕ → X → X
   | 0, x => x
-  | n + 1, x => ancestor T k n (parent T (k + n) x)
+  | n + 1, x => ancestor T k n (parentPt T (k + n) x)
 
 /-- The `0`-step ancestor of `x` is `x`. -/
 @[simp] theorem ancestor_zero (T : NetTree X) (k : ℤ) (x : X) : ancestor T k 0 x = x := rfl
@@ -43,17 +43,17 @@ def ancestor (T : NetTree X) (k : ℤ) : ℕ → X → X
 /-- The successor step of the ancestor map: the `(n + 1)`-step ancestor is the `n`-step ancestor
 of the parent. -/
 theorem ancestor_succ (T : NetTree X) (k : ℤ) (n : ℕ) (x : X) :
-    ancestor T k (n + 1) x = ancestor T k n (parent T (k + n) x) := rfl
+    ancestor T k (n + 1) x = ancestor T k n (parentPt T (k + n) x) := rfl
 
 /-- The `1`-step ancestor of `x` is its parent. -/
 @[simp] theorem ancestor_one (T : NetTree X) (k : ℤ) (x : X) :
-    ancestor T k 1 x = parent T k x := by
+    ancestor T k 1 x = parentPt T k x := by
   rw [ancestor_succ, ancestor_zero, Nat.cast_zero, add_zero]
 
 /-- The successor step of the ancestor map, taking the parent first: the `(n + 1)`-step ancestor
 at level `k` is the parent of the `n`-step ancestor at level `k + 1`. -/
 theorem ancestor_succ' (T : NetTree X) (k : ℤ) (n : ℕ) (x : X) :
-    ancestor T k (n + 1) x = parent T k (ancestor T (k + 1) n x) := by
+    ancestor T k (n + 1) x = parentPt T k (ancestor T (k + 1) n x) := by
   induction n generalizing k x with
   | zero => simp
   | succ n ih =>
@@ -80,7 +80,7 @@ theorem ancestor_add (T : NetTree X) (k : ℤ) (m : ℕ) :
 /-- The `(1 + m)`-step ancestor at level `k` is the parent of the `m`-step ancestor at level
 `k + 1`. -/
 theorem ancestor_one_add (T : NetTree X) (k : ℤ) (m : ℕ) (w : X) :
-    ancestor T k (1 + m) w = parent T k (ancestor T (k + 1) m w) := by
+    ancestor T k (1 + m) w = parentPt T k (ancestor T (k + 1) m w) := by
   rw [ancestor_add, ancestor_one, Nat.cast_one]
 
 /-- Geometric distance bound along ancestor chains:
@@ -94,8 +94,8 @@ theorem dist_ancestor_le (T : NetTree X) (k : ℤ) :
     have hd1 := dist_parent_lt T (k + n) hw
     have hd2 := dist_ancestor_le T k n (parent_mem T (k + n) hw)
     calc dist w (ancestor T k (n + 1) w)
-        ≤ dist w (parent T (k + n) w) +
-            dist (parent T (k + n) w) (ancestor T k n (parent T (k + n) w)) :=
+        ≤ dist w (parentPt T (k + n) w) +
+            dist (parentPt T (k + n) w) (ancestor T k n (parentPt T (k + n) w)) :=
           dist_triangle _ _ _
       _ ≤ scale ^ (k + (n : ℕ)) + (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k := by linarith
       _ = (8 / 7 : ℝ) * (1 - scale ^ (n + 1)) * scale ^ k := by
@@ -107,7 +107,7 @@ theorem dist_ancestor_lt (T : NetTree X) (k : ℤ) (n : ℕ) {w : X}
     (hw : w ∈ centers T (k + n)) :
     dist w (T.ancestor k n w) < (8 / 7 : ℝ) * scale ^ k := by
   have hle := dist_ancestor_le T k n hw
-  have hpos : 0 < scale ^ n * scale ^ k := mul_pos (pow_pos scale_pos n) (zpow_scale_pos k)
+  have hpos : 0 < scale ^ n * scale ^ k := mul_pos (pow_pos scale_pos n) (scale_zpow_pos k)
   linarith
 
 /-- Points in `centers (k + n)` within `(1 / 3) * scale ^ k` of `z ∈ centers k` have
@@ -119,7 +119,7 @@ theorem ancestor_eq_of_dist_lt (T : NetTree X) {k : ℤ} {n : ℕ} {w z : X}
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [Nat.cast_zero, add_zero, ancestor_zero] at hw ⊢
     by_contra hne
-    linarith [T.pairwise_le_dist k hw hz hne, zpow_scale_pos k]
+    linarith [T.pairwise_le_dist k hw hz hne, scale_zpow_pos k]
   obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
   have hw' : w ∈ centers T ((k + 1) + m) := by
     rwa [show (k + 1) + (m : ℤ) = k + ((1 + m : ℕ) : ℤ) by omega]
@@ -127,7 +127,7 @@ theorem ancestor_eq_of_dist_lt (T : NetTree X) {k : ℤ} {n : ℕ} {w z : X}
   rw [zpow_add_one₀ scale_pos.ne' k] at hwu
   have huz : dist (ancestor T (k + 1) m w) z < (1 / 2) * scale ^ k := by
     linarith [dist_triangle (ancestor T (k + 1) m w) w z,
-      dist_comm (ancestor T (k + 1) m w) w, zpow_scale_pos k]
+      dist_comm (ancestor T (k + 1) m w) w, scale_zpow_pos k]
   rw [ancestor_one_add]
   exact parent_eq_of_dist_lt T k (ancestor_mem T (k + 1) m hw') hz huz
 

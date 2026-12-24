@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
-public import Mathlib.Basic.Rel.Cover
-public import TauCeti.Basic.Rel.Separated
 public import TauCeti.MeasureTheory.Measure.Doubling
+public import TauCeti.Topology.MetricSpace.Cover
 
 /-!
 # Nets with parents for the construction of a dyadic system
@@ -46,23 +45,9 @@ theorem scale_pos : (0 : ℝ) < scale := by norm_num
 
 theorem scale_lt_one : scale < (1 : ℝ) := by norm_num
 
-theorem zpow_scale_pos (k : ℤ) : (0 : ℝ) < scale ^ k := zpow_pos scale_pos k
+theorem scale_zpow_pos (k : ℤ) : (0 : ℝ) < scale ^ k := zpow_pos scale_pos k
 
 variable {X : Type*} [PseudoMetricSpace X]
-
-/-- For `r > 0`, every pseudometric space has an `r`-separated subset `N` (pairwise distances
-`≥ r`) that is maximal: every point of `X` lies at distance `< r` from some point of `N`. -/
-private theorem exists_maximal_separated {r : ℝ} (hr : 0 < r) :
-    ∃ N : Set X, (N.Pairwise fun a b ↦ r ≤ dist a b) ∧
-      ∀ x : X, ∃ z ∈ N, dist x z < r := by
-  let U : SetRel X X := {p | dist p.1 p.2 < r}
-  have : U.IsRefl := ⟨fun x ↦ by simpa [U] using hr⟩
-  have : U.IsSymm := ⟨fun x y (h : dist x y < r) ↦ by simpa [U, dist_comm] using h⟩
-  obtain ⟨N, -, hN⟩ := SetRel.IsSeparated.exists_le_maximal (R := U) (s := univ) (t := ∅)
-    (empty_subset _) SetRel.IsSeparated.empty
-  refine ⟨N, fun a ha b hb hab ↦ not_lt.1 (hN.1.2 ha hb hab), fun x ↦ ?_⟩
-  obtain ⟨z, hz, hzx⟩ := SetRel.IsCover.of_maximal_isSeparated hN (mem_univ x)
-  exact ⟨z, hz, hzx⟩
 
 /-- A tree of maximal `scale ^ k`-separated nets with parent assignments and local finiteness. -/
 structure NetTree (X : Type*) [PseudoMetricSpace X] where
@@ -72,58 +57,87 @@ structure NetTree (X : Type*) [PseudoMetricSpace X] where
   pairwise_le_dist : ∀ k, (centers k).Pairwise fun a b ↦ scale ^ k ≤ dist a b
   /-- Every point of `X` lies within `scale ^ k` of some point of `centers k`. -/
   exists_mem_dist_lt : ∀ k x, ∃ z ∈ centers k, dist x z < scale ^ k
-  /-- Parent map from level `k + 1` to level `k`. -/
-  parent : ℤ → X → X
-  /-- Parents of level-`(k + 1)` points lie in `centers k`. -/
-  parent_mem : ∀ k {w}, w ∈ centers (k + 1) → parent k w ∈ centers k
+  /-- Parent map from the level-`(k + 1)` centres to the level-`k` centres. -/
+  parent : ∀ k, centers (k + 1) → centers k
   /-- Every level-`(k + 1)` point lies within `scale ^ k` of its parent. -/
-  dist_parent_lt : ∀ k {w}, w ∈ centers (k + 1) → dist w (parent k w) < scale ^ k
+  dist_parent_lt : ∀ k (w : centers (k + 1)), dist w.1 (parent k w).1 < scale ^ k
   /-- A level-`k` point within `(1 / 2) * scale ^ k` is necessarily the parent. -/
-  parent_eq_of_dist_lt : ∀ k {w z}, w ∈ centers (k + 1) → z ∈ centers k →
-    dist w z < (1 / 2) * scale ^ k → parent k w = z
+  parent_eq_of_dist_lt : ∀ k (w : centers (k + 1)) {z}, z ∈ centers k →
+    dist w.1 z < (1 / 2) * scale ^ k → (parent k w).1 = z
   /-- Every ball meets `centers k` in a finite set. -/
   finite_inter_ball : ∀ k x R, (centers k ∩ ball x R).Finite
 
+namespace NetTree
+
+/-- The parent of `w` at level `k`, as a point of `X`; it is `w` itself if
+`w ∉ centers (k + 1)`. -/
+noncomputable def parentPt (T : NetTree X) (k : ℤ) (w : X) : X :=
+  open Classical in
+  if h : w ∈ T.centers (k + 1) then (T.parent k ⟨w, h⟩).1 else w
+
+theorem parentPt_of_mem (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
+    T.parentPt k w = (T.parent k ⟨w, hw⟩).1 := by
+  classical
+  simp only [parentPt, dite_eq_left hw]
+
+/-- Parents of level-`(k + 1)` points lie in `centers k`. -/
+theorem parent_mem (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
+    T.parentPt k w ∈ T.centers k := by
+  rw [parentPt_of_mem T k hw]; exact (T.parent k ⟨w, hw⟩).2
+
+/-- Every level-`(k + 1)` point lies within `scale ^ k` of its parent. -/
+theorem dist_parent_lt (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
+    dist w (T.parentPt k w) < scale ^ k := by
+  rw [parentPt_of_mem T k hw]; exact T.dist_parent_lt k ⟨w, hw⟩
+
+/-- A level-`k` point within `(1 / 2) * scale ^ k` of a level-`(k + 1)` point is necessarily its
+parent. -/
+theorem parent_eq_of_dist_lt (T : NetTree X) (k : ℤ) {w z : X}
+    (hw : w ∈ T.centers (k + 1)) (hz : z ∈ T.centers k) (hlt : dist w z < (1 / 2) * scale ^ k) :
+    T.parentPt k w = z := by
+  rw [parentPt_of_mem T k hw]; exact T.parent_eq_of_dist_lt k ⟨w, hw⟩ hz hlt
+
 /-- Each net `centers k` is countable. -/
-theorem NetTree.countable_centers (T : NetTree X) (k : ℤ) : (T.centers k).Countable := by
+theorem countable_centers (T : NetTree X) (k : ℤ) : (T.centers k).Countable := by
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact (Set.eq_empty_of_isEmpty (T.centers k)).symm ▸ countable_empty
   · rw [show T.centers k = ⋃ n : ℕ, (T.centers k ∩ ball x₀ n) by
       rw [← inter_iUnion, iUnion_ball_nat, inter_univ]]
     exact countable_iUnion fun n ↦ (T.finite_inter_ball k x₀ n).countable
 
+end NetTree
+
 /-- A `NetTree` on any space of homogeneous type. -/
 noncomputable def netTree [MeasurableSpace X] [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) : NetTree X := by
   classical
-  let hnet := fun k : ℤ ↦ exists_maximal_separated (X := X) (zpow_scale_pos k)
+  let hnet := fun k : ℤ ↦
+    TauCeti.Metric.exists_separated_forall_exists_dist_lt (X := X) (scale_zpow_pos k) univ
   let centers : ℤ → Set X := fun k ↦ (hnet k).choose
   have hsep : ∀ k, (centers k).Pairwise fun a b ↦ scale ^ k ≤ dist a b :=
-    fun k ↦ (hnet k).choose_spec.1
-  have hcov : ∀ k x, ∃ z ∈ centers k, dist x z < scale ^ k := fun k ↦ (hnet k).choose_spec.2
-  let parent : ℤ → X → X := fun k w ↦
-    if h : ∃ z ∈ centers k, dist w z < (1 / 2) * scale ^ k then h.choose else (hcov k w).choose
+    fun k ↦ (hnet k).choose_spec.2.1
+  have hcov : ∀ k x, ∃ z ∈ centers k, dist x z < scale ^ k :=
+    fun k x ↦ (hnet k).choose_spec.2.2 x (mem_univ x)
+  let par : ∀ k, centers (k + 1) → centers k := fun k w ↦
+    if h : ∃ z ∈ centers k, dist w.1 z < (1 / 2) * scale ^ k then ⟨h.choose, h.choose_spec.1⟩
+    else ⟨(hcov k w.1).choose, (hcov k w.1).choose_spec.1⟩
   refine
     { centers := centers
       pairwise_le_dist := hsep
       exists_mem_dist_lt := hcov
-      parent := parent
-      parent_mem := fun k w _ ↦ by
-        dsimp only [parent]; split_ifs with h
-        · exact h.choose_spec.1
-        · exact (hcov k w).choose_spec.1
-      dist_parent_lt := fun k w _ ↦ by
-        dsimp only [parent]; split_ifs with h
-        · linarith [h.choose_spec.2, zpow_scale_pos k]
-        · exact (hcov k w).choose_spec.2
-      parent_eq_of_dist_lt := fun k w z _ hz hlt ↦ by
-        have hex : ∃ z' ∈ centers k, dist w z' < (1 / 2) * scale ^ k := ⟨z, hz, hlt⟩
-        dsimp only [parent]; rw [dite_eq_left hex]; by_contra hne
-        linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w z,
-          dist_comm hex.choose w, hex.choose_spec.2]
+      parent := par
+      dist_parent_lt := fun k w ↦ by
+        dsimp only [par]; split_ifs with h
+        · linarith [h.choose_spec.2, scale_zpow_pos k]
+        · exact (hcov k w.1).choose_spec.2
+      parent_eq_of_dist_lt := fun k w z hz hlt ↦ by
+        have hex : ∃ z' ∈ centers k, dist w.1 z' < (1 / 2) * scale ^ k := ⟨z, hz, hlt⟩
+        dsimp only [par]; rw [dite_eq_left hex]; by_contra hne
+        linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w.1 z,
+          dist_comm hex.choose w.1, hex.choose_spec.2]
       finite_inter_ball := fun k x R ↦
-        hD.finite_of_le_dist_of_subset_closedBall (f := id) (zpow_scale_pos k)
+        hD.finite_of_le_dist_of_subset_closedBall (f := id) (scale_zpow_pos k)
           ((hsep k).mono inter_subset_left) fun _ hz ↦ ball_subset_closedBall hz.2 }
 
 end TauCeti.DyadicSystem.Construction
