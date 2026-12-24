@@ -236,6 +236,36 @@ theorem lintegral_eq_tsum_dyadicCube [Finite ι] {μ : Measure (ι → ℝ)} (k 
   rw [← lintegral_iUnion (measurableSet_dyadicCube k)
     (fun _ _ hne => disjoint_dyadicCube.2 hne) f, hunion, setLIntegral_univ]
 
+/-- In positive dimension, a dyadic cube contained in another one has at most its level. -/
+theorem le_of_dyadicCube_subset [Nonempty ι] (h : dyadicCube j m ⊆ dyadicCube k m') : j ≤ k := by
+  by_contra! hkj
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have h2j : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  have h2k : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  have hkj' : (2 : ℝ) ^ k < 2 ^ j := zpow_lt_zpow_right₀ one_lt_two hkj
+  set x : ι → ℝ := fun l => (m l : ℝ) * 2 ^ j
+  set y : ι → ℝ := Function.update x i ((m i : ℝ) * 2 ^ j + 2 ^ k)
+  have hx : x ∈ dyadicCube j m := by
+    rw [mem_dyadicCube]
+    ext l
+    simp [x, dyadicIndex_apply, mul_div_cancel_right₀ _ h2j.ne']
+  have hy : y ∈ dyadicCube j m := by
+    rw [dyadicCube_eq_pi] at hx ⊢
+    intro l _
+    rcases eq_or_ne l i with rfl | hl
+    · have := hx l (Set.mem_univ l)
+      simp only [y, Function.update_self]
+      constructor <;> linarith [this.1, this.2]
+    · simpa [y, Function.update_of_ne hl] using hx l (Set.mem_univ l)
+  have hidx : dyadicIndex k x ≠ dyadicIndex k y := by
+    intro he
+    have hi := congrFun he i
+    simp only [dyadicIndex_apply, y, Function.update_self, x, add_div, mul_div_assoc,
+      div_self h2k.ne'] at hi
+    rw [Int.floor_add_one] at hi
+    omega
+  exact hidx ((mem_dyadicCube.1 (h hx)).trans (mem_dyadicCube.1 (h hy)).symm)
+
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/
 theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
@@ -434,14 +464,6 @@ theorem volume_dyadicCube_pos (k : ℤ) (m : ι → ℤ) : 0 < volume (dyadicCub
 theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube k m) ≠ ∞ := by
   rw [volume_dyadicCube]
   exact ENNReal.ofReal_ne_top
-
-/-- In positive dimension, a dyadic cube contained in another one has at most its level. -/
-theorem le_of_dyadicCube_subset [Nonempty ι] (h : dyadicCube j m ⊆ dyadicCube k m') : j ≤ k := by
-  by_contra! hkj
-  have hvol := measure_mono (μ := volume) h
-  rw [volume_dyadicCube, volume_dyadicCube, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hvol
-  exact hvol.not_gt (pow_lt_pow_left₀ (zpow_lt_zpow_right₀ one_lt_two hkj) (by positivity)
-    Fintype.card_ne_zero)
 
 /-- The sum of the real volumes of a pairwise disjoint family of dyadic cubes equals the real
 volume of their union. -/
