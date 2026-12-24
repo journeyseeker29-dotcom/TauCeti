@@ -33,7 +33,7 @@ namespace TauCeti.DyadicSystem.Construction.NetTree
 variable {X : Type*} [PseudoMetricSpace X]
 
 /-- `n`-step ancestor from level `k + n` to level `k`. -/
-@[expose] def ancestor (T : NetTree X) (k : ℤ) : ℕ → X → X
+@[expose] noncomputable def ancestor (T : NetTree X) (k : ℤ) : ℕ → X → X
   | 0, x => x
   | n + 1, x => ancestor T k n (parentPt T (k + n) x)
 
