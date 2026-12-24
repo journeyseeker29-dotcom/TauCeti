@@ -37,6 +37,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   `TauCeti.DyadicSystem.cube_subset_cube_centerOf`,
   `TauCeti.DyadicSystem.cube_subset_cube_iff`: cross-level nesting and uniqueness of the
   containing ancestor cube for `k ≤ l`.
+* `TauCeti.DyadicSystem.cube_subset_or_disjoint`: for `k ≤ l`, a level-`l` cube lies in a given
+  level-`k` cube or is disjoint from it.
 
 ## References
 
@@ -195,6 +197,13 @@ theorem cube_subset_cube_iff {k l : ℤ} (h : k ≤ l) {w : 𝒟.centers l} {z :
     𝒟.cube l w ⊆ 𝒟.cube k z ↔ z = 𝒟.centerOf k w.val :=
   ⟨fun hsub ↦ 𝒟.mem_cube_iff_eq_centerOf.1 (hsub (𝒟.center_mem_cube l w)),
    fun hz ↦ hz ▸ 𝒟.cube_subset_cube_centerOf h w⟩
+
+/-- **Nestedness.** For `k ≤ l`, every level-`l` cube is contained in a given level-`k` cube or
+disjoint from it. -/
+theorem cube_subset_or_disjoint {k l : ℤ} (h : k ≤ l) (w : 𝒟.centers l) (z : 𝒟.centers k) :
+    𝒟.cube l w ⊆ 𝒟.cube k z ∨ Disjoint (𝒟.cube l w) (𝒟.cube k z) :=
+  (eq_or_ne z (𝒟.centerOf k w.val)).imp (𝒟.cube_subset_cube_iff h).2 fun hne ↦
+    (𝒟.pairwiseDisjoint_cube k hne.symm).mono_left (𝒟.cube_subset_cube_centerOf h w)
 
 end DyadicSystem
 
