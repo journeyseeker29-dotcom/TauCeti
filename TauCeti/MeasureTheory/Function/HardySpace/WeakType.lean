@@ -136,6 +136,7 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike �
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
+omit [NormedSpace ℝ F] in
 /-- The bound for one representation `f = ∑ c n • a n` with summable coefficients. -/
 private theorem eLpNorm_one_le_of_representation
     (hC₁ : C₁ ≠ ∞) (hCat : C_at ≠ ∞)
