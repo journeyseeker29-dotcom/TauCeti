@@ -83,12 +83,13 @@ theorem inv_smul_smulLeftCLM_sub (hψ : IsNormalizedBump ψ N y R) {f : V → �
     · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
         (fun z _ ↦ hf.1.differentiable (by simp) z) (C := A * r⁻¹)
         (fun z hz ↦ by simpa using hA 1 one_ne_zero (le_max_right _ _) z hz) hy hu
-      calc _ = ‖f u - f y‖ := norm_iteratedFDeriv_zero
-        _ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
-        _ = _ := by simp [div_eq_mul_inv, mul_assoc, mul_comm]
+      rw [norm_iteratedFDeriv_zero]
+      calc ‖f u - f y‖ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
+        _ = _ := by simp [div_eq_mul_inv, mul_comm R, mul_assoc]
     · rw [iteratedFDeriv_sub_const_apply (Nat.one_le_iff_ne_zero.2 hi0)]
       calc _ ≤ A * r ^ (-(i : ℤ)) := hA i hi0 (hi.trans (le_max_left _ _)) u hu
-        _ = A * (R / r) ^ i * R ^ (-(i : ℤ)) := by simp only [zpow_neg, zpow_natCast]; field_simp
+        _ = A * (R / r) ^ i * R ^ (-(i : ℤ)) := by
+          simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
         _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
   refine .inv_smul_of_norm_iteratedFDeriv_le hR hsupp fun m hm u hu ↦ ?_
   rw [smulLeftCLM_apply hg]
@@ -126,7 +127,8 @@ theorem ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt [FiniteDimensiona
     fun m hm u _ ↦ ?_⟩
   · rw [mul_comm]; gcongr
   · calc _ ≤ M m * s ^ (-(m : ℤ)) := hM m y hs u
-      _ = M m * l ^ m * (l * s) ^ (-(m : ℤ)) := by simp only [zpow_neg, zpow_natCast]; field_simp
+      _ = M m * l ^ m * (l * s) ^ (-(m : ℤ)) := by
+        simp only [zpow_neg, zpow_natCast, mul_pow]; field_simp
       _ ≤ _ := by
         gcongr
         exact (hC _ (Finset.mem_image_of_mem _ (Finset.mem_range_succ_iff.2 hm))).trans
