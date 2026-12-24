@@ -27,8 +27,8 @@ temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has k
 If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
 forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
 difference of the kernels.
-`pairingOne` is the pairing `⟨T1, g⟩` for `g` with integral zero. For a standard kernel it does not
-depend on the cutoff and the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
+`pairingOne` is `⟨T1, g⟩` for `∫ g = 0`. If `K` is standard and `μ (closedBall x r) ≤ A rⁿ`, it
+depends neither on the cutoff nor on the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
 
 ## References
 
@@ -403,7 +403,8 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
 the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
 `η₂`. -/
 theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
-    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
     (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
     (hc₁ : HasCompactSupport η₁) (hη₁ : ∀ y ∈ ball x₁ (2 * r₁), η₁ y = 1)
@@ -413,9 +414,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
     pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
   -- In infinite dimension `η₁ = 0`, so `g = 0`.
   obtain h0 | hV := hc₁.eq_zero_or_finiteDimensional ℝ η₁.continuous
-  · obtain rfl : g = 0 := by
-      ext x
-      by_contra hx
+  · obtain rfl : g = 0 := SchwartzMap.ext fun x ↦ by_contra fun hx ↦ by
       have h := hg₁ (subset_tsupport g hx)
       simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
     simp [pairingOne_def]
@@ -449,7 +448,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
         zero_mul]
 
 /-- **Splitting off `T1`.** Let `B` have the off-diagonal kernel `K`, a standard kernel, and let
-`μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Let `f` and `η` have compact support, let `η` be `1` on
+`μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Let `f` have compact support, let `η` be `1` on
 `ball x₀ (2 * r)`, and let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`. For a constant `c` and a Schwartz
 function `θ` equal to `(f - c) * η`, the value `B f g` is `B θ g + c * ⟨T1, g⟩` plus the integral of
 `(K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x`. -/
@@ -458,7 +457,7 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensi
     {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V} {f g η θ : 𝓢(V, ℂ)} {c : ℂ} (hB : HasOffDiagKernel B K μ)
     (hK : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
-    (hf : HasCompactSupport f) (hηc : HasCompactSupport η) (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
+    (hf : HasCompactSupport f) (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
     (hg : tsupport g ⊆ ball x₀ r) (hg0 : ∫ x, g x ∂μ = 0) (hθ : ∀ y, θ y = (f y - c) * η y) :
     B f g = B θ g + c * pairingOne B K μ x₀ η g +
       ∫ x, ∫ y, (K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x ∂μ ∂μ := by
