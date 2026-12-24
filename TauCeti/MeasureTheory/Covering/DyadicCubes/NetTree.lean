@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.NNReal.Defs
+public import Mathlib.Basic.NNReal.Defs
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.Order.Zorn
