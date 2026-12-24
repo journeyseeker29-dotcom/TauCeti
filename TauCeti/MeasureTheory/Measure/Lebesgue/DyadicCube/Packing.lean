@@ -55,7 +55,8 @@ theorem dyadicDifference_indicator_dyadicCube {k K : ℤ} (hk : k < K) (m : ι �
 /-- **Cube-local orthogonality of dyadic differences.** For `f` almost everywhere strongly
 measurable on the cube `Q = dyadicCube K m`, the squared `L²(Q)` norms of
   the differences `D_k f`, `k < K`, sum to at most `∫⁻ x in Q, ‖f x‖ₑ ^ 2`. -/
-theorem tsum_setLIntegral_enorm_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ) {f : (ι → ℝ) → E}
+theorem tsum_setLIntegral_enorm_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ)
+    {f : (ι → ℝ) → E}
     (hf : AEStronglyMeasurable f (volume.restrict (dyadicCube K m))) :
     ∑' k : Iio K, ∫⁻ x in dyadicCube K m, ‖dyadicDifference k f x‖ₑ ^ 2 ≤
       ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
@@ -117,7 +118,8 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
           ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 =
         ∑' k : Iio K, ∫⁻ x in dyadicCube K m₀, ‖dyadicDifference k.val b x‖ₑ ^ 2 := by
-    have h0 : ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
+    have h0 : ∑' q : {q : ℤ × (ι → ℤ) //
+        q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
           ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 =
         ∑' q, ∫⁻ x in dyadicCube ((e q).1.val + 1) (e q).2.val,
           ‖dyadicDifference (e q).1.val b x‖ₑ ^ 2 :=
@@ -126,18 +128,24 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ‖dyadicDifference p.1.val b x‖ₑ ^ 2), tsum_sigma']
     congr 1
     ext k
-    rw [← lintegral_biUnion (Set.to_countable _)
-      (fun _ _ ↦ measurableSet_dyadicCube (k.val + 1) _)
-      (s := {m' : ι → ℤ | dyadicCube (k.val + 1) m' ⊆ dyadicCube K m₀})
-      (fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 fun h ↦ hne (Subtype.ext h)),
-      ← dyadicCube_eq_biUnion_level (Int.add_one_le_iff.2 k.property) m₀]
+    have hunion : dyadicCube K m₀ =
+        ⋃ m ∈ {m : ι → ℤ | dyadicCube (k.val + 1) m ⊆ dyadicCube K m₀},
+          dyadicCube (k.val + 1) m :=
+      dyadicCube_eq_biUnion_level (Int.add_one_le_iff.2 k.property) m₀
+    have hdisj : {m : ι → ℤ | dyadicCube (k.val + 1) m ⊆ dyadicCube K m₀}.PairwiseDisjoint
+        fun m ↦ dyadicCube (k.val + 1) m :=
+      fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 hne
+    conv_rhs => rw [hunion, lintegral_biUnion (Set.to_countable _)
+      (fun _ _ ↦ measurableSet_dyadicCube (k.val + 1) _) hdisj]
+    rfl
   rw [hgroup]
   refine (tsum_setLIntegral_enorm_dyadicDifference_sq_le K m₀ hb.restrict).trans ?_
   calc ∫⁻ x in dyadicCube K m₀, ‖b x‖ₑ ^ 2
       ≤ ∫⁻ _ in dyadicCube K m₀, ENNReal.ofReal M ^ 2 := by
         refine setLIntegral_mono_ae' (measurableSet_dyadicCube K m₀) ?_
         filter_upwards [hb_norm] with x hx _
-        exact pow_le_pow_left₀ (by positivity) (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2
+        exact pow_le_pow_left₀ (by positivity)
+          (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2
     _ = ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := setLIntegral_const _ _
 
 end TauCeti
