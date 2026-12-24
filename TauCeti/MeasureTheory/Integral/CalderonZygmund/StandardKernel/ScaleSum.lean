@@ -37,11 +37,11 @@ open scoped NNReal
 
 namespace TauCeti
 
-variable {X G : Type*} [MetricSpace X] [SeminormedAddCommGroup G] [CompleteSpace G]
+variable {X G : Type*} [MetricSpace X] [SeminormedAddCommGroup G]
 
 /-- **A sum of decaying bump kernels over the dyadic scales is a standard kernel.** For `n > 0`,
 `δ > 0` and `t > n + δ` there is a constant `C` with the following property. Let the kernels `k j`,
-`j ∈ ℤ`, on a metric space, with values in a complete seminormed group, satisfy
+`j ∈ ℤ`, on a metric space, with values in a seminormed group, satisfy
 for some `A ≥ 0`
 
 * `‖k j x y‖ ≤ A * (2 ^ j) ^ n * (1 + 2 ^ j * dist x y) ^ (-t)` if `x ≠ y`;
@@ -96,8 +96,8 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n δ t : ℝ} (hn : 0 < n) (hδ 
       have hd : ‖(∑' j, (f j - g j)) - ((∑' j, f j) - ∑' j, g j)‖ = 0 := by
         rw [← dist_eq_norm, dist_comm]
         exact tendsto_nhds_unique_dist
-          (show Filter.Tendsto _ _ _ from (hf.sub hg).hasSum)
-          (show Filter.Tendsto _ _ _ from hf.hasSum.sub hg.hasSum)
+          (by dsimp only [HasSum] at *; exact (hf.sub hg).hasSum)
+          (by dsimp only [HasSum] at *; exact hf.hasSum.sub hg.hasSum)
       have h := abs_norm_sub_norm_le (∑' j, (f j - g j)) ((∑' j, f j) - ∑' j, g j)
       rw [hd] at h
       exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
