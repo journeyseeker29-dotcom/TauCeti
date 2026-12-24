@@ -170,8 +170,9 @@ theorem IsMuckenhouptAp.mono_exponent {q : ℝ} (hw : μ.IsMuckenhouptAp p w) (h
   ⟨hw.one_lt.trans_le hpq, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
     (muckenhouptApConst_le_of_exponent_le hw.one_lt hpq w).trans_lt hw.const_lt_top⟩
 
-/-- **Duality of the `A_p` constant.** If `p` and `q` are Hölder conjugate, then the dual weight
-`w ^ (1 - q)` of any `w : X → ℝ≥0∞` satisfies `[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)`. -/
+/-- **Duality of the `A_p` constant.** If `p` and `q` are Hölder conjugate, then
+`[w ^ (1 - q)]_{A_q} = [w]_{A_p} ^ (q - 1)` for every `w : X → ℝ≥0∞`, measurable or not. Here
+`1 - q = -(p - 1)⁻¹`, so `w ^ (1 - q)` is the dual weight in the definition of `[w]_{A_p}`. -/
 theorem muckenhouptApConst_rpow_one_sub {q : ℝ} (hpq : p.HolderConjugate q) (w : X → ℝ≥0∞) :
     μ.muckenhouptApConst q (fun x ↦ w x ^ (1 - q)) = μ.muckenhouptApConst p w ^ (q - 1) := by
   have hq := hpq.symm.sub_one_pos
