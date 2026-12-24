@@ -67,7 +67,7 @@ restriction `μ` of Lebesgue measure to `{y | η < |x - y|}`, these are the trun
 theorem _root_.LipschitzWith.hasSum_integral_cauchyCurveKernel_ofReal_add_mul {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℂ E] {h : ℝ → ℂ} {L : ℝ≥0} (hh : LipschitzWith L h)
     {lam : ℂ} (hlam : ‖lam‖ * L < 1) {μ : Measure ℝ} {f : ℝ → E} {x : ℝ}
-    (hf : Integrable (fun y ↦ ((x : ℂ) - y)⁻¹ • f y) μ) :
+    (hf : Integrable (fun y : ℝ ↦ ((x : ℂ) - y)⁻¹ • f y) μ) :
     HasSum
       (fun k : ℕ ↦ (-lam) ^ k • ∫ y : ℝ, (((h x - h y) / (x - y)) ^ k * ((x : ℂ) - y)⁻¹) • f y ∂μ)
       (∫ y : ℝ, cauchyCurveKernel (fun s ↦ s + lam * h s) x y • f y ∂μ) := by
