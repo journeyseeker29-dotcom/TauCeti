@@ -22,7 +22,8 @@ kernels of the curves `s ↦ ζ * s - h s`, with weight `F ζ`. By
 ## Main results
 
 * `TauCeti.Contour.Cycle.integral_cauchyCurveKernel_smul`: the integral of `F ζ` times these Cauchy
-  kernels over a cycle that is null-homologous in `U`, for `h : ℝ → ℂ`.
+  kernels at `(x, y)` over a cycle in `U` that is null-homologous in `U` and avoids
+  `(h x - h y) / (x - y)`, for `h : ℝ → ℂ`.
 * `TauCeti.exists_cycle_inv_smul_differenceQuotient_eq_integral`: the representation, over one cycle
   in `U \ [-L, L]` for all `F` and all `h`.
 
@@ -67,8 +68,8 @@ theorem Contour.Cycle.integral_cauchyCurveKernel_smul (hU : IsOpen U) {F : ℂ �
 /-- **Contour representation of a holomorphic function of difference quotients.** Let `U ⊆ ℂ` be
 open and contain `[-L, L]`. There is a cycle `Γ` in `U \ [-L, L]` such that, for every `F`
 holomorphic on `U` with values in a given complex Banach space, every `L`-Lipschitz `h : ℝ → ℝ` and
-all real `x`, `y`, the kernel `(x - y)⁻¹ • F ((h x - h y) / (x - y))` is `(2πi)⁻¹` times the integral
-over `ζ ∈ Γ` of `F ζ` times the Cauchy kernel of `s ↦ ζ * s - h s` at `(x, y)`. -/
+all real `x`, `y`, the kernel `(x - y)⁻¹ • F ((h x - h y) / (x - y))` is `(2πi)⁻¹` times the
+integral over `ζ ∈ Γ` of `F ζ` times the Cauchy kernel of `s ↦ ζ * s - h s` at `(x, y)`. -/
 theorem exists_cycle_inv_smul_differenceQuotient_eq_integral (hU : IsOpen U) {L : ℝ≥0}
     (hLU : ofReal '' Icc (-(L : ℝ)) L ⊆ U) :
     ∃ Γ : Contour.Cycle, Γ.IsIn (U \ ofReal '' Icc (-(L : ℝ)) L) ∧

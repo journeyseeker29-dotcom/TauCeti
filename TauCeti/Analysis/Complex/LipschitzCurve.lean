@@ -19,7 +19,8 @@ This file provides elementary metric estimates for curves `z : ℝ → ℂ`:
 * `LipschitzWith.add_I_mul`: the graph `t ↦ t + I * h t` of an `L`-Lipschitz function
   `h : ℝ → ℝ` is Lipschitz with constant `√(1 + L²)`.
 * `LipschitzWith.exists_infDist_mul_sub_le_re`: for an `L`-Lipschitz `h : ℝ → ℝ`, a rotation of
-  `s ↦ ζ * s - h s` is accretive with constant the distance from `ζ` to `[-L, L]`.
+  `s ↦ ζ * s - h s` satisfies the accretivity inequality with constant the distance from `ζ` to
+  `[-L, L]`.
 -/
 
 public section
