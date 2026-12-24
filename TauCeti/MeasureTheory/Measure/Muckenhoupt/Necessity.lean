@@ -62,7 +62,7 @@ theorem muckenhouptApConst_le_of_setLAverage_rpow_mul_le (hp : 1 < p)
   have hp1 : 0 < p - 1 := sub_pos.2 hp
   refine muckenhouptApConst_le_iff.2 fun x r _ ↦ ?_
   -- Replace the integral of the dual weight by those of the simple functions `g` below it.
-  rw [setLAverage_eq (fun z ↦ w z ^ (-(p - 1)⁻¹)), lintegral_eq_nnreal]
+  rw [setLAverage_eq μ (fun z ↦ w z ^ (-(p - 1)⁻¹)), lintegral_eq_nnreal]
   simp only [ENNReal.iSup_div, ENNReal.iSup_rpow_of_pos hp1, ENNReal.mul_iSup, iSup_le_iff]
   intro g hg
   simp only [← SimpleFunc.lintegral_eq_lintegral, SimpleFunc.map_apply, ← setLAverage_eq]
