@@ -200,8 +200,8 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
   have key (s : Finset T) : ν (⋃ q ∈ s, dyadicCarlesonBox q.val.1 q.val.2) ≤
       ν.dyadicCarlesonNorm * volume (⋃ q ∈ s, dyadicCube q.val.1 q.val.2) := by
     induction s using Finset.induction_on_min_value (fun q : T => q.val.1) with
-    | h0 => simp
-    | step q s _ hmin ih =>
+    | empty => simp
+    | insert q s _ hmin ih =>
       rw [Finset.set_biUnion_insert, Finset.set_biUnion_insert]
       by_cases h : ∃ q' ∈ s, dyadicCube q.val.1 q.val.2 ⊆ dyadicCube q'.val.1 q'.val.2
       · obtain ⟨q', hq', hsub⟩ := h
