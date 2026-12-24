@@ -119,7 +119,8 @@ theorem measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint [Countable ι] {ν 
       let G : Finset ι := {j ∈ F | ¬f j ⊆ f i}
       have hdisj : Disjoint (f i) (⋃ j ∈ G, f j) := disjoint_iUnion₂_right.2 fun j hj ↦ by
         obtain ⟨hjF, hji⟩ := Finset.mem_filter.1 hj
-        rcases hnest (fun hij : i = j ↦ hji (hij ▸ subset_rfl)) with hle | hle | hd
+        rcases TauCeti.nestedOrDisjoint_def.1
+          (hnest fun hij : i = j ↦ hji (hij ▸ subset_rfl)) with hle | hle | hd
         · exact absurd (hmax hjF hle) hji
         · exact absurd hle hji
         · exact hd
