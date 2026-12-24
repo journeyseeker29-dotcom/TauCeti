@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.PDE.Ellipticity.Complex
 public import TauCeti.Analysis.Sobolev.W1p.Complex
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.MeasureTheory.Function.Lp.Operator.PointwiseBound
 
 /-!
 # The sesquilinear form of a complex divergence-form operator
@@ -28,6 +27,10 @@ bounded on `Ω`. This file defines the sesquilinear form `J(u, v) = ∫_Ω ⟪A 
   `x ∈ Ω` and all `ξ`, then `c ‖∇u‖² ≤ Re J(u, u)`.
 * `TauCeti.PDE.katoForm_conjTranspose`: the form of the conjugate transpose field `Aᴴ` is the
   adjoint form `(u, v) ↦ conj J(v, u)`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.re_katoForm_nonneg` and
+  `TauCeti.PDE.IsUniformlyEllipticComplex.mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq`: for a
+  uniformly elliptic field with lower constant `λ`, `0 ≤ Re J(u, u)` and Gårding's inequality
+  `λ ‖u‖² ≤ Re J(u, u) + λ ‖u‖²_{L²}`.
 
 For a uniformly elliptic field (`TauCeti.PDE.IsUniformlyEllipticComplex`) with constants `λ ≤ Λ`,
 the two bounds hold with `C = Λ` and `c = λ`.
@@ -65,7 +68,8 @@ private theorem katoForm_eq_inner
   rw [katoForm, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply,
     innerSL_apply_apply]
 
-/-- The integral formula `J(u, v) = ∫_Ω ⟪A(x) ∇u(x), ∇v(x)⟫ dμ(x)`. -/
+/-- The integral formula `J(u, v) = ∫_Ω ⟪A(x) ∇u(x), ∇v(x)⟫ dμ(x)`, for `A` essentially bounded on
+`Ω`. -/
 theorem katoForm_apply (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
     (u v : ComplexW12 μ Ω) :
     katoForm hA u v = ∫ x in Ω, ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
@@ -76,35 +80,33 @@ theorem katoForm_apply (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x))
     hA.coeFn_toLp] with x hx hT
   rw [hx, hT]
 
-/-- If `‖A(x)‖ ≤ C` for almost every `x ∈ Ω`, then `‖J(u, v)‖ ≤ C ‖∇u‖ ‖∇v‖`. For a uniformly
-elliptic field, `C` may be the upper ellipticity constant, by
-`TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`. -/
+/-- If `A` is essentially bounded on `Ω` and `‖A(x)‖ ≤ C` for almost every `x ∈ Ω`, then
+`‖J(u, v)‖ ≤ C ‖∇u‖ ‖∇v‖`. For a uniformly elliptic field, `C` may be the upper ellipticity
+constant, by `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`. -/
 theorem norm_katoForm_apply_le
     (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) {C : ℝ}
     (hC : ∀ᵐ x ∂μ.restrict Ω, ‖toEuclideanCLM (𝕜 := ℂ) (A x)‖ ≤ C) (u v : ComplexW12 μ Ω) :
     ‖katoForm hA u v‖ ≤ C * ‖ComplexW12.gradient u‖ * ‖ComplexW12.gradient v‖ := by
   rw [katoForm_eq_inner]
   refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
-    hA.coeFn_toLp, hC] with x hx hT hCx
-  rw [hx, hT]
-  exact ContinuousLinearMap.le_of_opNorm_le _ hCx _
+  refine Lp.norm_operatorMultiplication_apply_le_of_ae_norm_le ?_ _
+  filter_upwards [hA.coeFn_toLp, hC] with x hT hCx
+  rw [hT]
+  exact hCx
 
-/-- If `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω` and all `ξ`, then
-`c ‖∇u‖² ≤ Re J(u, u)`. For a uniformly elliptic field, `c` may be the lower ellipticity constant,
-by `TauCeti.PDE.IsUniformlyEllipticComplex.accretive`. -/
+/-- If `A` is essentially bounded on `Ω` and `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω` and
+all `ξ`, then `c ‖∇u‖² ≤ Re J(u, u)`. For a uniformly elliptic field, `c` may be the lower
+ellipticity constant, by `TauCeti.PDE.IsUniformlyEllipticComplex.accretive`. -/
 theorem mul_norm_gradient_sq_le_re_katoForm
     (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) {c : ℝ}
     (hc : ∀ᵐ x ∂μ.restrict Ω, ∀ ξ : EuclideanSpace ℂ ι,
       c * ‖ξ‖ ^ 2 ≤ (⟪toEuclideanCLM (𝕜 := ℂ) (A x) ξ, ξ⟫_ℂ).re) (u : ComplexW12 μ Ω) :
     c * ‖ComplexW12.gradient u‖ ^ 2 ≤ (katoForm hA u u).re := by
   rw [katoForm_eq_inner, ← RCLike.re_eq_complex_re]
-  refine L2.mul_norm_sq_le_re_inner_of_ae ?_
-  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
-    hA.coeFn_toLp, hc] with x hx hT hcx
-  rw [hx, hT, RCLike.re_eq_complex_re]
-  exact hcx _
+  refine Lp.mul_norm_sq_le_re_inner_operatorMultiplication_of_ae ?_ _
+  filter_upwards [hA.coeFn_toLp, hc] with x hT hcx ξ
+  rw [hT, RCLike.re_eq_complex_re]
+  exact hcx ξ
 
 /-- The form of the conjugate transpose field `Aᴴ` is the adjoint form of the form `J` of `A`: its
 value at `(u, v)` is the complex conjugate of `J(v, u)`. -/
@@ -116,5 +118,28 @@ theorem katoForm_conjTranspose
   refine integral_congr_ae (.of_forall fun x => ?_)
   dsimp only
   rw [inner_conj_symm, ← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_left]
+
+namespace IsUniformlyEllipticComplex
+
+variable {lam Lam : ℝ}
+
+/-- If `A` is uniformly elliptic on `Ω`, then its form is accretive: `0 ≤ Re J(u, u)`. -/
+theorem re_katoForm_nonneg (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
+    (u : ComplexW12 μ Ω) : 0 ≤ (katoForm hA.memLp_top_toEuclideanCLM u u).re :=
+  (mul_nonneg hA.pos.le (sq_nonneg _)).trans
+    (mul_norm_gradient_sq_le_re_katoForm _ hA.accretive u)
+
+/-- **Gårding's inequality** for the form of a field `A` that is uniformly elliptic on `Ω` with
+lower constant `λ`: `λ ‖u‖² ≤ Re J(u, u) + λ ‖u‖²_{L²}`, where `‖u‖` is the norm of
+`W^{1,2}(Ω; ℂ)`. -/
+theorem mul_norm_sq_le_re_katoForm_add_mul_norm_value_sq
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (u : ComplexW12 μ Ω) :
+    lam * ‖u‖ ^ 2 ≤ (katoForm hA.memLp_top_toEuclideanCLM u u).re +
+      lam * ‖ComplexW12.value u‖ ^ 2 := by
+  rw [ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, mul_add, add_comm]
+  gcongr
+  exact mul_norm_gradient_sq_le_re_katoForm _ hA.accretive u
+
+end IsUniformlyEllipticComplex
 
 end TauCeti.PDE
