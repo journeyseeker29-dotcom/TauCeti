@@ -169,8 +169,8 @@ variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
 most `a` on which the average of `w` exceeds `t`, while the averages over the balls of radius in
 `(a, 2 * a]` are at most `t`. Then `S` lies in a measurable set whose `μ.withDensity w`-measure is
 controlled on any measurable `T` that contains the balls `B(y, 2 * a)`. -/
-private theorem exists_superset_withDensity_le_of_aInfty [SeparableSpace X] (hD : IsDoubling μ D)
-    (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ) {α β t : ℝ≥0∞} (hβ1 : β < 1)
+private theorem exists_superset_withDensity_le_of_aInfty [TopologicalSpace.SeparableSpace X]
+    (hD : IsDoubling μ D) (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ) {α β t : ℝ≥0∞} (hβ1 : β < 1)
     {S T : Set X} {a : ℝ} (hT : MeasurableSet T) (hST : ∀ y ∈ S, ball y (2 * a) ⊆ T)
     (hsmall : ∀ y ∈ S, ∃ ρ, 0 < ρ ∧ ρ ≤ a ∧ t < ⨍⁻ z in ball y ρ, w z ∂μ)
     (hlarge : ∀ y ∈ S, ∀ ρ, a < ρ → ρ ≤ 2 * a → ⨍⁻ z in ball y ρ, w z ∂μ ≤ t)
