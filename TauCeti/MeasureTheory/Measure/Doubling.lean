@@ -159,7 +159,8 @@ theorem isUnifLocDoublingMeasure_of_isDoubling (hD : IsDoubling μ D) :
     _ ≤ D ^ 2 * μ (closedBall x ε) := by gcongr; exact ball_subset_closedBall
 
 /-- The constant of a nonzero locally finite doubling measure is at least `1`. -/
-theorem IsDoubling.one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 0) : 1 ≤ D := by
+theorem IsDoubling.one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 0) :
+    1 ≤ D := by
   refine not_lt.1 fun hD1 ↦ hμ ?_
   rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
   · exact μ.eq_zero_of_isEmpty
