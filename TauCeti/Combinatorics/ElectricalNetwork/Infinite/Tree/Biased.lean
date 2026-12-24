@@ -136,8 +136,8 @@ theorem connected_graph_biasedNetwork (hlam : 0 < lam) :
       (ElectricalNetwork.reachable_of_cond_pos _ (by simp [biasedNetwork_cond, hlam]))
 
 open scoped Classical in
-/-- Let `0 < λ`, and let `x` have no prefix in `C` and `y` have one. If `x` and `y` are joined in the
-`λ`-biased network, then `y` is a child of `x` and lies in `C`, and the conductance is
+/-- Let `0 < λ`, let `x` have no prefix in `C` and let `y` have one. If `x` and `y` are joined in
+the `λ`-biased network, then `y` is a child of `x` and lies in `C`, and the conductance is
 `λ ^ (-|y|)`. -/
 private theorem ofReal_biasedNetwork_cond_le (hlam : 0 < lam) {C : Set (List ℕ)}
     {x y : {u // T.IsVertex u}} (hx : ∀ u ∈ C, ¬u <+: x.val) (hy : ∃ u ∈ C, u <+: y.val) :
@@ -194,8 +194,8 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
         ElectricalNetwork.inv_resistanceToInfty_le_sum_tsum_cond hwired.preconnected
           ((hS _).2 fun u hu h ↦ hC.ne_nil hu (List.prefix_nil.1 h))
     _ ≤ ∑ x ∈ S, ∑' y : ↥((S : Set {u // T.IsVertex u})ᶜ), A x y := by
-        gcongr with x hx y
-        exact ofReal_biasedNetwork_cond_le hlam ((hS x).1 hx) (by simpa [hS] using y.property)
+        gcongr with x hx ⟨y, hy⟩
+        exact ofReal_biasedNetwork_cond_le hlam ((hS x).1 hx) (by simpa [hS] using hy)
     _ ≤ ∑ x ∈ S, ∑' y, A x y :=
         Finset.sum_le_sum fun x _ ↦ tsum_comp_le_tsum_of_injective Subtype.val_injective (A x)
     _ ≤ ∑' x, ∑' y, A x y := sum_le_tsum S
