@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Log
 
 /-!
 # The Cauchy integral kernel on accretive Lipschitz curves
@@ -14,11 +17,21 @@ For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
 Lipschitz curve or Lipschitz graph `z t = t + I * h t`), this kernel satisfies the standard
 Calderón–Zygmund estimates with exponent `1` and constant `4 * M / δ²` (Coifman–McIntosh–Meyer).
+
+Where `z x - z y` lies in the slit plane, `-log (z x - z y)` is a primitive in `y` of
+`cauchyCurveKernel z x y * deriv z y`. For an absolutely continuous curve on `[a, b]` and
+`a < x < b` this gives the limit, as `ε → 0⁺`, of the integral of this function over `[a, b]`
+without `(x - ε, x + ε)`: it is `log (z x - z a) - log (z b - z x)` if `z` is differentiable at `x`
+(`TauCeti.tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt`), and a corner at `x` adds
+the difference of the logarithms of the one-sided derivatives
+(`TauCeti.tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt`). Here the parameter
+`y` is kept away from `x`; for the truncation `‖z y - z x‖ > ε` on the curve, under convergence of
+`deriv z` from both sides, see `TauCeti.Contour.perWindow_truncated_integral_tendsto`.
 -/
 
 public section
 
-open MeasureTheory
+open Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
@@ -114,5 +127,66 @@ theorem hasStandardKernel_cauchyCurveKernel {F : Type*} [NormedAddCommGroup F]
     rw [show dist x y ^ ((1 : ℝ) + 1) = dist x y ^ 2 by norm_cast]
     exact norm_cauchyCurveKernel_sub_add_le hδ (hlow x y) (hlow x y') (hup y y') hy
   ae_apply_eq_integral := hrep
+
+/-- **Principal value of the Cauchy kernel against `z'`, at a corner.** Let `z` be absolutely
+continuous on `[a, b]` and `a < x < b`, let `z x - z y` for `a ≤ y < x` and `z y - z x` for
+`x < y ≤ b` lie in the slit plane, and let `z` have one-sided derivatives `d₁` (left) and `d₂`
+(right) at `x` in the slit plane. Then the integral of `cauchyCurveKernel z x y * deriv z y` over
+`[a, x - ε]` and `[x + ε, b]` tends to
+`log (z x - z a) - log (z b - z x) + (log d₂ - log d₁)` as `ε → 0⁺`. -/
+theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt {z : ℝ → ℂ} {a b x : ℝ}
+    {d₁ d₂ : ℂ} (hax : a < x) (hxb : x < b) (hz : AbsolutelyContinuousOnInterval z a b)
+    (hl : ∀ y ∈ Ico a x, z x - z y ∈ Complex.slitPlane)
+    (hr : ∀ y ∈ Ioc x b, z y - z x ∈ Complex.slitPlane)
+    (h₁ : HasDerivWithinAt z d₁ (Iio x) x) (h₂ : HasDerivWithinAt z d₂ (Ioi x) x)
+    (hd₁ : d₁ ∈ Complex.slitPlane) (hd₂ : d₂ ∈ Complex.slitPlane) :
+    Tendsto (fun ε : ℝ ↦ (∫ y in a..(x - ε), cauchyCurveKernel z x y * deriv z y) +
+        ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y) (𝓝[>] 0)
+      (𝓝 (Complex.log (z x - z a) - Complex.log (z b - z x) +
+        (Complex.log d₂ - Complex.log d₁))) := by
+  have hconst : AbsolutelyContinuousOnInterval (fun _ : ℝ ↦ z x) a b :=
+    (LipschitzWith.const (z x)).lipschitzOnWith.absolutelyContinuousOnInterval
+  refine (tendsto_const_nhds.add (h₁.tendsto_clog_sub_clog h₂ hd₁ hd₂)).congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT (lt_min (sub_pos.2 hax) (sub_pos.2 hxb))] with ε ⟨hε, hε'⟩
+  obtain ⟨hεa, hεb⟩ := lt_min_iff.1 hε'
+  have hab : uIcc a b = Icc a b := uIcc_of_le (hax.trans hxb).le
+  have hleft : ∫ y in a..(x - ε), cauchyCurveKernel z x y * deriv z y =
+      Complex.log (z x - z a) - Complex.log (z x - z (x - ε)) := by
+    have hI : uIcc a (x - ε) = Icc a (x - ε) := uIcc_of_le (by linarith)
+    have h := ((hconst.fun_sub hz).mono
+      (by rw [hI, hab]; exact Icc_subset_Icc_right (by linarith))).integral_deriv_div_eq_log_sub_log
+      fun y hy ↦ hl y ⟨(hI ▸ hy).1, by linarith [(hI ▸ hy).2]⟩
+    rw [← neg_sub (Complex.log (z x - z (x - ε))), ← h, ← intervalIntegral.integral_neg]
+    refine intervalIntegral.integral_congr fun y _ ↦ ?_
+    simp only [cauchyCurveKernel_apply, deriv_const_sub, div_eq_inv_mul, mul_neg, neg_neg]
+  have hright : ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y =
+      Complex.log (z (x + ε) - z x) - Complex.log (z b - z x) := by
+    have hI : uIcc (x + ε) b = Icc (x + ε) b := uIcc_of_le (by linarith)
+    have h := ((hz.fun_sub hconst).mono
+      (by rw [hI, hab]; exact Icc_subset_Icc_left (by linarith))).integral_deriv_div_eq_log_sub_log
+      fun y hy ↦ hr y ⟨by linarith [(hI ▸ hy).1], (hI ▸ hy).2⟩
+    rw [← neg_sub (Complex.log (z b - z x)), ← h, ← intervalIntegral.integral_neg]
+    refine intervalIntegral.integral_congr fun y _ ↦ ?_
+    simp only [cauchyCurveKernel_apply, deriv_sub_const, div_eq_inv_mul]
+    rw [← neg_mul, ← inv_neg, neg_sub]
+  rw [hleft, hright]
+  ring
+
+/-- **Principal value of the Cauchy kernel against `z'`.** Let `z` be absolutely continuous on
+`[a, b]` and `a < x < b`, let `z x - z y` for `a ≤ y < x` and `z y - z x` for `x < y ≤ b` lie in
+the slit plane, and let `z` have a derivative at `x` in the slit plane. Then the integral of
+`cauchyCurveKernel z x y * deriv z y` over `[a, x - ε]` and `[x + ε, b]` tends to
+`log (z x - z a) - log (z b - z x)` as `ε → 0⁺`. -/
+theorem tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivAt {z : ℝ → ℂ} {a b x : ℝ}
+    {d : ℂ} (hax : a < x) (hxb : x < b) (hz : AbsolutelyContinuousOnInterval z a b)
+    (hl : ∀ y ∈ Ico a x, z x - z y ∈ Complex.slitPlane)
+    (hr : ∀ y ∈ Ioc x b, z y - z x ∈ Complex.slitPlane)
+    (h : HasDerivAt z d x) (hd : d ∈ Complex.slitPlane) :
+    Tendsto (fun ε : ℝ ↦ (∫ y in a..(x - ε), cauchyCurveKernel z x y * deriv z y) +
+        ∫ y in (x + ε)..b, cauchyCurveKernel z x y * deriv z y) (𝓝[>] 0)
+      (𝓝 (Complex.log (z x - z a) - Complex.log (z b - z x))) := by
+  simpa only [sub_self, add_zero] using
+    tendsto_integral_cauchyCurveKernel_mul_deriv_of_hasDerivWithinAt hax hxb hz hl hr
+      h.hasDerivWithinAt h.hasDerivWithinAt hd hd
 
 end TauCeti
