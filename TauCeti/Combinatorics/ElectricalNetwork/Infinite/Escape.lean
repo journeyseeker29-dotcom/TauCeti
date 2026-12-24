@@ -37,7 +37,6 @@ networks gives the probability of leaving `S` before returning to a vertex `a �
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
-open scoped ENNReal
 
 namespace TauCeti.ElectricalNetwork
 
@@ -45,9 +44,9 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V]
   (N : ElectricalNetwork V) {S : Finset V} [MeasurableSpace (Option S)]
   [MeasurableSingletonClass (Option S)]
 
-/-- **One step of the wired walk.** Let `x ∈ S` have finitely many nonzero conductances. If the
-walk of `N` makes one step from `x` and the vertices outside `S` are then merged into `none`, the
-result has the law of one step of the walk of the wired network `N.wired S` from `x`. -/
+/-- **One step of the wired walk.** Let `x ∈ S` have finitely many nonzero conductances. One step
+of the walk of `N` from `x`, with the vertices outside `S` then merged into `none`, has the law of
+one step from `x` of the walk of the wired network `N.wired S`. -/
 theorem map_walk_wired [DecidableEq V] (x : S) (hfin : (Function.support (N.cond x)).Finite) :
     (N.walk x).map (fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none) =
       (N.wired S).walk (some x) := by
@@ -61,7 +60,7 @@ theorem map_walk_wired [DecidableEq V] (x : S) (hfin : (Function.support (N.cond
     have hpre : φ ⁻¹' {some y} = {(y : V)} := by
       ext z
       simpa [hφ, Subtype.ext_iff] using fun h : z = y => h ▸ y.property
-    rw [Measure.map_apply .of_discrete (measurableSet_singleton _), hpre, N.walk_apply_singleton hpos,
+    rw [Measure.map_apply .of_discrete .of_discrete, hpre, N.walk_apply_singleton hpos,
       (N.wired S).walk_apply_singleton (hw ▸ hpos), hw, wired_cond_some_some]
   -- Both are probability measures, so they also agree at `none`.
   have hsum : ∑ o, (N.walk x).map φ {o} = ∑ o, (N.wired S).walk (some x) {o} := by
@@ -70,15 +69,13 @@ theorem map_walk_wired [DecidableEq V] (x : S) (hfin : (Function.support (N.cond
     ENNReal.add_left_inj (ENNReal.sum_ne_top.2 fun _ _ => measure_ne_top _ _)] at hsum
   exact Measure.ext_of_singleton (Option.rec hsum hsome)
 
-variable {N}
-
-/-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` have finitely many
-nonzero conductances, let `A ⊆ S`, and let `x` be a vertex whose image in the wired network
-`N.wired S` is joined there to `none` or to a vertex of `A`. The probability that the wired walk
-reaches `none` before `A` is the probability that the walk of `N` started at `x` leaves `S` before
-it enters `A`. For `x ∉ S` both are `1`. -/
-theorem hitBefore_wired [DecidableEq V] (hf : ∀ x ∈ S, (Function.support (N.cond x)).Finite)
-    (A : Set S) (x : V)
+/-- **Leaving `S` before entering `A`.** Let `A` be a subset of the finite set `S` such that every
+vertex of `S` outside `A` has finitely many nonzero conductances. Let `x` be a vertex whose image
+in the wired network `N.wired S` is joined there to `none` or to a vertex of `A`. The probability
+that the wired walk reaches `none` before `A` is the probability that the walk of `N` started at
+`x` leaves `S` before it enters `A`. -/
+theorem hitBefore_wired [DecidableEq V] {A : Set S}
+    (hf : ∀ y : S, y ∉ A → (Function.support (N.cond y)).Finite) (x : V)
     (hx : ∃ b ∈ {none} ∪ some '' A,
       (N.wired S).graph.Reachable (if hx : x ∈ S then some ⟨x, hx⟩ else none) b) :
     (N.wired S).hitBefore {none} (some '' A) (if hx : x ∈ S then some ⟨x, hx⟩ else none) =
@@ -86,34 +83,32 @@ theorem hitBefore_wired [DecidableEq V] (hf : ∀ x ∈ S, (Function.support (N.
         {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 <
           Function.hittingAfter ω (Subtype.val '' A) 0} := by
   set φ : V → Option S := fun y => if hy : y ∈ S then some ⟨y, hy⟩ else none with hφ
-  set h : V → ℝ := fun y => (markovChainLaw (Measure.dirac y) N.walk).real
+  let h : V → ℝ := fun y => (markovChainLaw (Measure.dirac y) N.walk).real
     {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω (Subtype.val '' A) 0}
-    with hh
   -- `h` is `1` off `S`, so it descends to a potential `f` of the wired network.
   let f : Option S → ℝ := fun o => o.elim 1 fun y => h y
   have hfφ (y : V) : f (φ y) = h y := by
     by_cases hy : y ∈ S
     · simp [f, hφ, hy]
-    · simp [f, hφ, hy, hh, measureReal_def,
+    · simp [f, hφ, hy, h, measureReal_def,
         markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (κ := N.walk) (x := y)
           (A := (S : Set V)ᶜ) (B := Subtype.val '' A) (by simpa) (by simp [hy])]
-  refine .trans ?_ (hfφ x)
-  refine (N.wired S).apply_eq_of_eqOn_of_harmonicAt (B := {none} ∪ some '' A) (φ x) hx ?_
-    (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v _ hv => ?_
+  refine ((N.wired S).apply_eq_of_eqOn_of_harmonicAt (B := {none} ∪ some '' A) (φ x) hx ?_
+    (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v _ hv => ?_).trans (hfφ x)
   · rintro _ ⟨rfl | ⟨y, hy, rfl⟩, -⟩
     · simp [f]
     · rw [hitBefore_eq_zero_of_mem (Set.mem_image_of_mem _ hy)]
-      simp [f, hh, measureReal_def, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem
+      simp [f, h, measureReal_def, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem
         (κ := N.walk) (Set.mem_image_of_mem Subtype.val hy)]
   · obtain _ | y := v
     · simp at hv
-    have hyA : (y : V) ∉ Subtype.val '' A := by simpa using hv
-    rw [harmonicAt_iff_integral_walk, ← N.map_walk_wired y (hf y y.property),
+    have hy : y ∉ A := by simpa using hv
+    rw [harmonicAt_iff_integral_walk, ← N.map_walk_wired y (hf y hy),
       integral_map Measurable.of_discrete.aemeasurable (.of_discrete)]
     change ∫ z, f (φ z) ∂N.walk y = h y
-    simp_rw [hfφ, hh, measureReal_def]
+    simp_rw [hfφ, h, measureReal_def]
     rw [integral_toReal (.of_discrete) (by simp), markovChainLaw_dirac_hittingAfter_lt_of_notMem
-      S.finite_toSet.measurableSet.compl (.of_discrete) (by simp) hyA]
+      S.finite_toSet.measurableSet.compl (.of_discrete) (by simp) (by simpa)]
 
 omit [MeasurableSpace (Option S)] [MeasurableSingletonClass (Option S)] in
 /-- **The probability of leaving `S` before returning to `a`.** Let every vertex of the finite set
@@ -144,7 +139,8 @@ theorem markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one {a : V} (ha 
       markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simpa),
       ← N.map_walk_wired ⟨a, ha⟩ (hf a ha), lintegral_map .of_discrete .of_discrete]
     refine congrArg _ (lintegral_congr fun y => ?_)
-    have hy := hitBefore_wired hf {⟨a, ha⟩} y ⟨none, by simp, hconn _ _⟩
+    have hy := N.hitBefore_wired (A := {⟨a, ha⟩}) (fun z _ => hf z z.property) y
+      ⟨none, by simp, hconn _ _⟩
     rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
       measureReal_eq_measureReal_iff] at hy
   rw [(N.wired S).escapeProb_eq hconn hne, hw, ← N.wiredResistance_of_mem ha] at h
