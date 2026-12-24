@@ -33,6 +33,9 @@ orthogonality, Carleson packing, and adapted square function bounds.
 
 * `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
+* `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
+  if `δ ≤ (b y).re` almost everywhere on the level-`k` dyadic cube containing `x`, then
+  `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
 -/
 
 public section
@@ -224,5 +227,40 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
 
 end DyadicAverage
+
+/-- If `δ ≤ (f y).re` almost everywhere on a set `s` of positive finite measure, then
+`δ ≤ (⨍ y in s, f y ∂μ).re`. -/
+theorem le_re_setAverage_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {s : Set X}
+    (h0 : μ s ≠ 0) (hs : μ s ≠ ∞) {f : X → ℂ} (hf : IntegrableOn f s μ) {δ : ℝ}
+    (h : ∀ᵐ y ∂μ.restrict s, δ ≤ (f y).re) : δ ≤ (⨍ y in s, f y ∂μ).re := by
+  have hre : (⨍ y in s, f y ∂μ).re = ⨍ y in s, (f y).re ∂μ := by
+    rw [setAverage_eq, setAverage_eq, RCLike.smul_re, integral_re hf]
+  rw [hre]
+  calc δ = ⨍ _ in s, δ ∂μ := (setAverage_const h0 hs δ).symm
+    _ ≤ ⨍ y in s, (f y).re ∂μ := average_mono_ae (integrableOn_const (hs := hs)) hf.re h
+
+section Accretive
+
+variable {b : (ι → ℝ) → ℂ} {δ : ℝ} {k : ℤ} {x : ι → ℝ}
+
+/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+everywhere on it, then `δ ≤ (E_k b x).re`. -/
+theorem le_re_dyadicExpectation_of_accretive
+    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
+    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
+    δ ≤ (dyadicExpectation k b x).re := by
+  rw [dyadicExpectation_def]
+  exact le_re_setAverage_of_ae_le (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _)
+    hb hb_re
+
+/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+everywhere on it, then `δ ≤ ‖E_k b x‖`. -/
+theorem le_norm_dyadicExpectation_of_accretive
+    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
+    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
+    δ ≤ ‖dyadicExpectation k b x‖ :=
+  (le_re_dyadicExpectation_of_accretive hb hb_re).trans (Complex.re_le_norm _)
+
+end Accretive
 
 end TauCeti
