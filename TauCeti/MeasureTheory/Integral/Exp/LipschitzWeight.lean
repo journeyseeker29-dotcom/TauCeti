@@ -36,7 +36,7 @@ theorem MeasureTheory.setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp
     exact hsa.trans h0
   have hbi : Integrable b μ := not_imp_comm.1 integral_undef hb
   have ht : t.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     exact hb (integral_eq_zero_of_ae (hbt.mono fun x hx ↦ hx (notMem_empty x)))
   -- It is enough to lose an arbitrary `ε > 0` on both sets.
@@ -55,14 +55,16 @@ theorem MeasureTheory.setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp
       (s := univ)).exists_contDiff_lipschitzWith_mem_Icc_dist_lt (le_max_right d 0)
       (fun x _ ↦ ⟨le_min (le_max_right d 0) infDist_nonneg, min_le_left _ _⟩) hε
   have hint {g : E → ℝ} (hg : Integrable g μ) : Integrable (fun x ↦ Real.exp (c * φ x) * g x) μ :=
-    hg.bdd_mul (c := Real.exp (c * max d 0)) (by fun_prop) (.of_forall fun x ↦ by
+    hg.bdd_mul (c := Real.exp (c * max d 0))
+      (Real.continuous_exp.comp (hφ.continuous.const_mul c)).aestronglyMeasurable (.of_forall fun x ↦ by
       rw [Real.norm_of_nonneg (Real.exp_nonneg _)]
       gcongr
       exact (hφI x).2)
   have hs : ∀ᵐ x ∂μ.restrict s, d - ε ≤ φ x := by
     refine (ae_restrict_iff (measurableSet_le measurable_const hφ.continuous.measurable)).2
       (.of_forall fun x hx ↦ ?_)
-    have hd : max d 0 ≤ infDist x t := (le_infDist ht).2 fun y hy ↦ max_le (hst x hx y hy) dist_nonneg
+    have hd : max d 0 ≤ infDist x t :=
+      (le_infDist ht).2 fun y hy ↦ max_le (hst x hx y hy) dist_nonneg
     have := (abs_lt.1 (hφε x (mem_univ x))).1
     rw [min_eq_left hd] at this
     linarith [le_max_left d 0]
