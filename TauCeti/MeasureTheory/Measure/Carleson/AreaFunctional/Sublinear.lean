@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional
+public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
