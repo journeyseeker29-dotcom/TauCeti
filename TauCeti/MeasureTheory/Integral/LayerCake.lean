@@ -799,60 +799,6 @@ theorem tsum_mul_measure_inter_le_setLIntegral_rpow {g : α → ℝ≥0∞}
   rw [tsum_mul_measure_inter_eq_setLIntegral hg, ← lintegral_const_mul' _ _ hK]
   exact lintegral_mono fun x => ENNReal.tsum_indicator_le_mul_rpow hp hN (g x)
 
-/-- For `a` in `[0, ∞]`, the sum of `2 ^ k` over the integers `k` with `2 ^ k < a` is at most
-`2 * a`. -/
-private theorem tsum_zpow_two_mul_indicator_lt_le (a : ℝ≥0∞) :
-    ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤ 2 * a := by
-  rcases eq_or_ne a 0 with rfl | ha0
-  · simp
-  rcases eq_or_ne a ∞ with rfl | hatop
-  · simp
-  obtain ⟨m, hm1, hm2⟩ := ENNReal.exists_mem_Ioc_zpow ha0 hatop (by norm_num : (1 : ℝ≥0∞) < 2)
-  have hle : ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤
-      ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) := by
-    have hsplit : ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤
-        ∑' k : ℤ, if k ≤ m then (2 : ℝ≥0∞) ^ k else 0 := tsum_le_tsum (fun k => by
-      by_cases hk : k ≤ m
-      · split_ifs <;> simp
-      · have hnot : ¬(2 : ℝ≥0∞) ^ k < a :=
-          not_lt.2 (hm2.trans (ENNReal.zpow_le_of_le one_le_two (by omega)))
-        simp [hk, hnot]) fun _ => ENNReal.mul_ne_top (by finiteness) (by split_ifs <;> simp)
-    refine hsplit.trans_eq (tsum_eq_tsum_of_ne_zero_bij (i := fun n : ℕ => m - n) ?_ ?_ ?_).symm
-    · exact fun a b h => by simpa using h
-    · intro k hk
-      simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hk
-      exact ⟨(m - k).toNat, by simp only; omega⟩
-    · intro n; simp
-  refine hle.trans ?_
-  have hgeom : ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * 2 := by
-    have hfac (n : ℕ) : (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * ((2 : ℝ≥0∞)⁻¹) ^ n := by
-      rw [ENNReal.zpow_sub two_ne_zero ENNReal.ofNat_ne_top, zpow_natCast, ENNReal.inv_pow]
-    simp_rw [hfac]
-    rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
-      show (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ from ENNReal.sub_eq_of_eq_add (by simp) (by simp),
-      inv_inv]
-  rw [hgeom]
-  calc (2 : ℝ≥0∞) ^ m * 2 = 2 * 2 ^ m := mul_comm _ _
-    _ ≤ 2 * a := by gcongr; exact hm1.le
-
-/-- **Dyadic level sums.** For a measurable `f : α → ℝ≥0∞`,
-`∑_{k ∈ ℤ} 2 ^ k * μ {x | 2 ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ`. -/
-theorem tsum_zpow_two_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : Measurable f) :
-    ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * μ {x | (2 : ℝ≥0∞) ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ := by
-  have hmeas (k : ℤ) : MeasurableSet {x | (2 : ℝ≥0∞) ^ k < f x} :=
-    measurableSet_lt measurable_const hf
-  have h1 (k : ℤ) : (2 : ℝ≥0∞) ^ k * μ {x | (2 : ℝ≥0∞) ^ k < f x} =
-      ∫⁻ x, (2 : ℝ≥0∞) ^ k * {x | (2 : ℝ≥0∞) ^ k < f x}.indicator 1 x ∂μ := by
-    rw [lintegral_const_mul _ (measurable_one.indicator (hmeas k)),
-      lintegral_indicator_one (hmeas k)]
-  simp_rw [h1]
-  rw [← lintegral_tsum fun k =>
-    (measurable_const.mul (measurable_one.indicator (hmeas k))).aemeasurable]
-  calc ∫⁻ x, ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * {x | (2 : ℝ≥0∞) ^ k < f x}.indicator 1 x ∂μ
-      ≤ ∫⁻ x, 2 * f x ∂μ := lintegral_mono fun x => by
-        simpa [indicator_apply] using tsum_zpow_two_mul_indicator_lt_le (f x)
-    _ = 2 * ∫⁻ x, f x ∂μ := lintegral_const_mul 2 hf
-
 end DyadicPowers
 
 /-- **A discrete layer-cake bound for `exp (-f)`.** For a finite measure `ν`, a function `f`
