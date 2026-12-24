@@ -76,7 +76,7 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
           (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
             ∑' k : ℤ, ∫⁻ x, ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
               ‖dyadicDifference k b x‖ₑ ^ 2) := by
-        rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+        rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
     _ ≤ (2 * ENNReal.ofReal δ⁻¹ ^ 2 * (ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2)) +
           (2 * ENNReal.ofReal δ⁻¹ ^ 4 *
             (4 * ENNReal.ofReal M ^ 4 * ∫⁻ x, ‖f x‖ₑ ^ 2)) :=
