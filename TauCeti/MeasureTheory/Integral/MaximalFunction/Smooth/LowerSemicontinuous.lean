@@ -15,8 +15,9 @@ import TauCeti.MeasureTheory.Integral.Dilation
 /-!
 # Lower semicontinuity of the smooth maximal function
 
-For an essentially bounded kernel `φ`, this file proves that the smooth maximal function `M_φ f` of
-`TauCeti.smoothMaximalFunction` is lower semicontinuous in both variables. For integrable `f` the
+For an additive Haar measure on a finite-dimensional real space and an essentially bounded kernel
+`φ`, this file proves that the smooth maximal function `M_φ f` of `TauCeti.smoothMaximalFunction` is
+lower semicontinuous in both variables. For integrable `f` the
 function `x ↦ M_φ f x` is lower semicontinuous, hence Borel measurable. If `f i → g` in `L¹`, then
 `M_φ g ≤ liminf M_φ (f i)` pointwise, and by Fatou's lemma also for the integrals. The last
 statement is the lower semicontinuity of `f ↦ ‖M_φ f‖₁`, a norm of the Hardy space `H¹`, under `L¹`
@@ -24,12 +25,14 @@ convergence.
 
 ## Main results
 
-* `TauCeti.lowerSemicontinuous_smoothMaximalFunction`: `M_φ f` is lower semicontinuous, for
-  essentially bounded `φ` and integrable `f`.
-* `TauCeti.smoothMaximalFunction_le_liminf`: `M_φ g x ≤ liminf M_φ (f i) x` for every `x`, for
-  essentially bounded `φ` and a.e. strongly measurable `f i`, `g` with `∫⁻ ‖f i - g‖ₑ → 0`.
-* `TauCeti.lintegral_smoothMaximalFunction_le_liminf`: `∫⁻ M_φ g ≤ liminf ∫⁻ M_φ (f i)`, if
-  moreover `g` is integrable.
+For an essentially bounded kernel `φ` and an additive Haar measure:
+
+* `MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction`: `M_φ f` is lower semicontinuous
+  if `f` is integrable.
+* `MeasureTheory.MemLp.smoothMaximalFunction_le_liminf`: `M_φ g x ≤ liminf M_φ (f i) x` for every
+  `x`, if `∫⁻ ‖f i - g‖ₑ → 0` and `g` and eventually all `f i` are a.e. strongly measurable.
+* `MeasureTheory.MemLp.lintegral_smoothMaximalFunction_le_liminf`:
+  `∫⁻ M_φ g ≤ liminf ∫⁻ M_φ (f i)`, if moreover `g` is integrable.
 
 ## References
 
@@ -63,8 +66,9 @@ private theorem tendstoUniformly_convolution_dilation (hφ : MemLp φ ∞ μ) {f
 
 /-- For an essentially bounded kernel `φ` (`φ ∈ L^∞`) and integrable `f`, the smooth maximal
 function `M_φ f` is lower semicontinuous. -/
-theorem lowerSemicontinuous_smoothMaximalFunction (hφ : MemLp φ ∞ μ) {f : E → F}
-    (hf : Integrable f μ) : LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
+theorem _root_.MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction
+    (hφ : MemLp φ ∞ μ) {f : E → F} (hf : Integrable f μ) :
+    LowerSemicontinuous (smoothMaximalFunction μ φ f) := by
   -- Approximate `f` in `L¹` by continuous functions `u n` with compact support.
   choose u hu hle hcont hint using fun n : ℕ ↦
     hf.exists_hasCompactSupport_lintegral_sub_le (ε := (n : ℝ≥0∞)⁻¹) (by simp)
@@ -85,7 +89,8 @@ theorem lowerSemicontinuous_smoothMaximalFunction (hφ : MemLp φ ∞ μ) {f : E
 /-- **Pointwise lower semicontinuity of the smooth maximal function.** Let `φ` be essentially
 bounded. If `∫⁻ ‖f i - g‖ₑ → 0`, where `g` and eventually all `f i` are a.e. strongly measurable,
 then `M_φ g x ≤ liminf M_φ (f i) x` for every `x`. -/
-theorem smoothMaximalFunction_le_liminf (hφ : MemLp φ ∞ μ) {f : ι → E → F} {g : E → F}
+theorem _root_.MeasureTheory.MemLp.smoothMaximalFunction_le_liminf
+    (hφ : MemLp φ ∞ μ) {f : ι → E → F} {g : E → F}
     (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hg : AEStronglyMeasurable g μ)
     (hfg : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l (𝓝 0)) (x : E) :
     smoothMaximalFunction μ φ g x ≤ liminf (fun i ↦ smoothMaximalFunction μ φ (f i) x) l := by
@@ -98,7 +103,8 @@ theorem smoothMaximalFunction_le_liminf (hφ : MemLp φ ∞ μ) {f : ι → E �
 /-- **Fatou's lemma for the smooth maximal function.** Let `φ` be essentially bounded. If
 `∫⁻ ‖f i - g‖ₑ → 0` along any filter, where `g` is integrable and eventually all `f i` are a.e.
 strongly measurable, then `∫⁻ M_φ g ≤ liminf ∫⁻ M_φ (f i)`. -/
-theorem lintegral_smoothMaximalFunction_le_liminf (hφ : MemLp φ ∞ μ) {f : ι → E → F} {g : E → F}
+theorem _root_.MeasureTheory.MemLp.lintegral_smoothMaximalFunction_le_liminf
+    (hφ : MemLp φ ∞ μ) {f : ι → E → F} {g : E → F}
     (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hg : Integrable g μ)
     (hfg : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l (𝓝 0)) :
     ∫⁻ x, smoothMaximalFunction μ φ g x ∂μ ≤
@@ -107,27 +113,29 @@ theorem lintegral_smoothMaximalFunction_le_liminf (hφ : MemLp φ ∞ μ) {f : �
   -- Fatou's lemma needs a countably generated filter: `l'` is the largest one with `hf` and `hfg`.
   let l' : Filter ι := comap (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) (𝓝 0) ⊓
     𝓟 {i | AEStronglyMeasurable (f i) μ}
-  refine le_trans ?_ (liminf_le_liminf_of_le (le_inf hfg.le_comap (le_principal_iff.2 hf) : l ≤ l'))
+  have hl : l ≤ l' := le_inf hfg.le_comap (le_principal_iff.2 hf)
+  refine le_trans ?_ (liminf_le_liminf_of_le hl)
   have hfg' : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l' (𝓝 0) :=
     tendsto_comap.mono_left inf_le_left
   -- Along `l'`, eventually `f i` is integrable; replace the other `f i` by `0`.
   have hint : ∀ᶠ i in l', Integrable (f i) μ := by
     filter_upwards [mem_inf_of_right (mem_principal_self _),
       hfg'.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hlt
-    simpa using (show Integrable (f i - g) μ from
-      ⟨hi.sub hg.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 hlt⟩).add hg
+    have hsub : Integrable (fun y ↦ f i y - g y) μ :=
+      ⟨hi.fun_sub hg.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 hlt⟩
+    exact (hsub.add hg).congr (.of_forall fun y ↦ by simp)
   let v (i : ι) : E → F := if Integrable (f i) μ then f i else 0
   have hv (i : ι) : Integrable (v i) μ := by
     by_cases h : Integrable (f i) μ <;> simp [v, h]
   have hvf : ∀ᶠ i in l', v i = f i := hint.mono fun i hi ↦ by simp [v, hi]
   calc ∫⁻ x, smoothMaximalFunction μ φ g x ∂μ
       ≤ ∫⁻ x, liminf (fun i ↦ smoothMaximalFunction μ φ (v i) x) l' ∂μ :=
-        lintegral_mono fun x ↦ smoothMaximalFunction_le_liminf hφ
+        lintegral_mono fun x ↦ hφ.smoothMaximalFunction_le_liminf
           (.of_forall fun i ↦ (hv i).aestronglyMeasurable) hg.aestronglyMeasurable
           (hfg'.congr' (hvf.mono fun i hi ↦ by simp only [hi])) x
     _ ≤ liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (v i) x ∂μ) l' :=
         lintegral_liminf_le fun i ↦
-          (lowerSemicontinuous_smoothMaximalFunction hφ (hv i)).measurable
+          (hφ.lowerSemicontinuous_smoothMaximalFunction (hv i)).measurable
     _ = liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (f i) x ∂μ) l' :=
         liminf_congr (hvf.mono fun i hi ↦ by simp only [hi])
 

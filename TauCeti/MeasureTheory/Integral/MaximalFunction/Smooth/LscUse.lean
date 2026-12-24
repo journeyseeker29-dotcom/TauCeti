@@ -25,7 +25,7 @@ theorem useTest_schwartz (φ : 𝓢(E, ℂ)) {f : ℕ → E → ℂ} {g : E → 
     (hg : Integrable g) (hfg : Tendsto (fun k ↦ ∫⁻ y, ‖f k y - g y‖ₑ) atTop (𝓝 0)) :
     ∫⁻ x, smoothMaximalFunction volume φ g x ≤
       liminf (fun k ↦ ∫⁻ x, smoothMaximalFunction volume φ (f k) x) atTop :=
-  lintegral_smoothMaximalFunction_le_liminf (φ.memLp_top _)
+  (φ.memLp_top _).lintegral_smoothMaximalFunction_le_liminf
     (.of_forall fun k ↦ (hf k).aestronglyMeasurable) hg hfg
 
 /-- Balls `{f | ‖M_φ f‖₁ ≤ C}` are closed under `L¹` limits. -/
@@ -40,7 +40,7 @@ theorem useTest_closed (φ : 𝓢(E, ℂ)) {f : ℕ → E → ℂ} {g : E → �
 theorem useTest_measurable (φ : 𝓢(E, ℂ)) {f : E → ℂ} (hf : Integrable f) (a : ℝ≥0∞) :
     IsOpen {x | a < smoothMaximalFunction volume φ f x} ∧
       Measurable (smoothMaximalFunction volume φ f) := by
-  have h := lowerSemicontinuous_smoothMaximalFunction (μ := (volume : Measure E)) (φ.memLp_top _) hf
+  have h := (φ.memLp_top (volume : Measure E)).lowerSemicontinuous_smoothMaximalFunction hf
   exact ⟨h.isOpen_preimage a, h.measurable⟩
 
 end TauCeti
