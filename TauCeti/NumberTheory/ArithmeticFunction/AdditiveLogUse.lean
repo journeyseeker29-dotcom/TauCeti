@@ -8,15 +8,15 @@ public section
 
 open Filter ArithmeticFunction
 
-#check @ArithmeticFunction.IsAdditive.exists_eq_smul_log
-#check @ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log
-/--
-info: 'ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs in
-#print axioms ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log
+example : ∀ {f : ArithmeticFunction ℝ}, IsAdditive f →
+    (∀ ε : ℝ, ε > 0 → ∀ᶠ n : ℕ in atTop, -ε ≤ f (n + 1) - f n) →
+    ∃ c : ℝ, f = c • ArithmeticFunction.log :=
+  @ArithmeticFunction.IsAdditive.exists_eq_smul_log
+
+example : ∀ {f : ArithmeticFunction ℝ}, IsCompletelyAdditive f →
+    (∀ ε : ℝ, ε > 0 → ∀ᶠ n : ℕ in atTop, -ε ≤ f (n + 1) - f n) →
+    ∃ c : ℝ, f = c • ArithmeticFunction.log :=
+  @ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log
 
 /-- roadmap 1.2, verbatim -/
 theorem exists_eq_mul_log_of_logarithmic {f : ℕ → ℝ}
