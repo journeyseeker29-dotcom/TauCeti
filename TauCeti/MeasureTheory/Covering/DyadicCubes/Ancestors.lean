@@ -141,17 +141,19 @@ For `δ = 0` the closed form fails when the level `k` is negative, since `0 ^ 0 
 theorem sum_range_zpow_add_eq {n : ℕ} (hδ : δ ≠ 0) (hδ₁ : δ < 1) (k : ℤ) :
     ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
   have hne : (1 : ℝ) - δ ≠ 0 := sub_ne_zero.2 hδ₁.ne'
-  have key : ∀ m : ℕ, (∑ i ∈ Finset.range m, δ ^ (i : ℤ)) * (1 - δ) = 1 - δ ^ m := by
+  have key : ∀ m : ℕ, (∑ i ∈ Finset.range m, δ ^ i) * (1 - δ) = 1 - δ ^ m := by
     intro m
     induction m with
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, add_mul, ih, pow_succ]
       ring
-  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ k * δ ^ (i : ℤ) := fun i => zpow_add₀ hδ _ _
-  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.mul_sum, eq_comm, div_mul_eq_mul_div,
-    eq_div_iff hne]
-  rw [← key n]
+  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ k * δ ^ i := fun i => by
+    rw [zpow_add₀ hδ, zpow_natCast]
+  have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
+    rw [eq_div_iff hne]
+    exact key n
+  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.mul_sum, hsum]
   ring
 
 /-- Geometric distance bound along ancestor chains, for `0 < δ < 1`:
@@ -168,7 +170,7 @@ theorem dist_ancestor_lt (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) 
   have hle := dist_ancestor_le T hδ₀ hδ₁ k n w
   have hpos : 0 < δ ^ n * δ ^ k := mul_pos (pow_pos hδ₀ n) (zpow_pos hδ₀ k)
   have hden : 0 < 1 - δ := by linarith
-  rw [mul_div_assoc, le_div_iff₀ hden] at hle
+  rw [div_mul_eq_mul_div, le_div_iff₀ hden] at hle
   rw [lt_div_iff₀ hden]
   nlinarith
 
