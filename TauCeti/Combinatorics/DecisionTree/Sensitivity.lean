@@ -50,6 +50,7 @@ a certificate at `x` with at most as many elements as the depth of the tree.
   inputs with value `false` and on the inputs with value `true`.
 * `TauCeti.certComplexity_eq_zero_iff`: `C(f) = 0` exactly when `f` is constant.
 * `TauCeti.certComplexityOn_piecewise_le`: fixing a set of variables does not raise `C^(b)(f)`.
+* `TauCeti.sensitivityAt_extend_le`: fixing variables does not raise the sensitivity at an input.
 * `TauCeti.blockSensitivityAt_eq_zero_iff`: the block sensitivity at `x` is `0` exactly when `f`
   is constant.
 * `TauCeti.sensitivity_le_blockSensitivity`: `s(f) ≤ bs(f)`.
@@ -365,6 +366,17 @@ theorem exists_sensitivityAt_eq_sensitivity : ∃ x, sensitivityAt f x = sensiti
 @[simp]
 theorem sensitivityAt_const (b : Bool) : sensitivityAt (fun _ : Fin n → Bool => b) x = 0 := by
   simp [sensitivityAt_eq_card]
+
+/-- Fixing the variables outside the range of an embedding `e` to the values of `a` does not raise
+the sensitivity: at `z`, the function `fun y => f (Function.extend e y a)` of `m` variables has
+sensitivity at most that of `f` at `Function.extend e z a`. -/
+theorem sensitivityAt_extend_le {m : ℕ} {e : Fin m ↪ Fin n} {a : Fin n → Bool} {z : Fin m → Bool} :
+    sensitivityAt (fun y => f (Function.extend e y a)) z ≤
+      sensitivityAt f (Function.extend e z a) := by
+  rw [sensitivityAt_eq_card, sensitivityAt_eq_card, ← card_map e]
+  refine card_le_card fun j hj => ?_
+  obtain ⟨i, hi, rfl⟩ := mem_map.1 hj
+  simpa [bitFlip_apply, e.injective.extend_update, e.injective.extend_apply] using hi
 
 open Classical in
 variable (f x) in
