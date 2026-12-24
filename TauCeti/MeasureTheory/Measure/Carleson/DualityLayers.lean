@@ -46,7 +46,7 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
   have hM : uncenteredMaximalFunction μ (O.indicator (1 : X → ℝ≥0∞)) x ≤ 1 / 2 := not_lt.1 hxnot
   exact hO.nullMeasurableSet
     |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
-    (hfin p.1 p.2) hxball hM
+    (G := ℝ≥0∞) (hfin p.1 p.2) hxball hM
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {E₁ E₂ : Type*} [ENorm E₁]
   [ENorm E₂]
@@ -126,11 +126,9 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
         have hm : (μ (Ω k) ^ (1 / 2 : ℝ)) ^ 2 = μ (Ω k) := by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
-        have hprod : μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ) = μ (Ω k) := by
-          rw [← pow_two, hm]
         calc _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
               ((2 : ℝ≥0∞) ^ k * (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ))) := by ring
-          _ = _ := by rw [hprod]; ring
+          _ = _ := by rw [← pow_two, hm]; ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
