@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
-public import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
+public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Indicator
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -43,26 +43,10 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
   · simp [h0]
   have hp2 : 0 < p.2 := not_le.1 fun hle => hpos (by simp [ball_eq_empty.2 hle])
   obtain ⟨x, hxball, hxnot⟩ := not_subset.1 fun hs => hp (mem_tent.2 ⟨hp2, hs⟩)
-  have havg : μ (ball p.1 p.2 ∩ O) / μ (ball p.1 p.2) ≤ 1 / 2 := by
-    have h1 := setLAverage_le_uncenteredMaximalFunction μ (O.indicator fun _ => (1 : ℝ≥0∞)) hxball
-    rw [setLAverage_eq] at h1
-    have hEq : (fun y => ‖O.indicator (fun _ => (1 : ℝ≥0∞)) y‖ₑ) = O.indicator (1 : X → ℝ≥0∞) := by
-      ext y; by_cases hy : y ∈ O <;> simp [hy]
-    rw [hEq, lintegral_indicator hO, Measure.restrict_restrict hO] at h1
-    simp only [Pi.one_apply] at h1
-    rw [setLIntegral_const, one_mul, inter_comm] at h1
-    exact h1.trans (not_lt.1 hxnot)
-  have hinter : 2 * μ (ball p.1 p.2 ∩ O) ≤ μ (ball p.1 p.2) :=
-    calc 2 * μ (ball p.1 p.2 ∩ O)
-        ≤ 2 * ((1 / 2 : ℝ≥0∞) * μ (ball p.1 p.2)) := by
-          gcongr; exact (ENNReal.div_le_iff hpos (hfin _ _)).1 havg
-      _ = μ (ball p.1 p.2) := by rw [← mul_assoc, ENNReal.mul_div_cancel (by norm_num) (by norm_num), one_mul]
-  have hadd : μ (ball p.1 p.2) = μ (ball p.1 p.2 ∩ O) + μ (ball p.1 p.2 \ O) := by
-    rw [← measure_union disjoint_sdiff_inter.symm (measurableSet_ball.diff hO), inter_union_sdiff]
-  refine (ENNReal.add_le_add_iff_left (hfin p.1 p.2)).1 ?_
-  calc μ (ball p.1 p.2) + μ (ball p.1 p.2) = 2 * μ (ball p.1 p.2) := (two_mul _).symm
-    _ = 2 * μ (ball p.1 p.2 ∩ O) + 2 * μ (ball p.1 p.2 \ O) := by rw [hadd, mul_add]
-    _ ≤ μ (ball p.1 p.2) + 2 * μ (ball p.1 p.2 \ O) := by gcongr
+  have hM : uncenteredMaximalFunction μ (O.indicator (1 : X → ℝ≥0∞)) x ≤ 1 / 2 := not_lt.1 hxnot
+  exact hO.nullMeasurableSet
+    |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
+    (hfin p.1 p.2) hxball hM
 
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {E₁ E₂ : Type*} [ENorm E₁]
   [ENorm E₂]
@@ -80,7 +64,6 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
       8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by
   intro O Ω
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  have : SFinite μ := inferInstance
   have hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞ := hD.measure_ball_ne_top
   have h1 := setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq hfin hF
     ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1))))
@@ -143,9 +126,11 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
         have hm : (μ (Ω k) ^ (1 / 2 : ℝ)) ^ 2 = μ (Ω k) := by
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
-        ring_nf
-        rw [hm]
-        ring
+        have hprod : μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ) = μ (Ω k) := by
+          rw [← pow_two, hm]
+        calc _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
+              ((2 : ℝ≥0∞) ^ k * (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ))) := by ring
+          _ = _ := by rw [hprod]; ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
