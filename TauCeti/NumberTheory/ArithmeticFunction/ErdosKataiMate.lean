@@ -116,13 +116,12 @@ theorem IsAdditive.exists_eq_smul_log (hf : IsAdditive f)
       simp only [sub_apply, smul_apply, log_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
       linarith) hM (by simp [c, (hlog hM).ne']) N
     simpa [le_div_iff₀ (hlog hN)] using h
-  refine ⟨f 2 / Real.log 2, ext fun n ↦ ?_⟩
+  refine ⟨f 2 / Real.log (2 : ℕ), ext fun n ↦ ?_⟩
   obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by omega
   · simp
   · simp [hf.map_one]
-  have h := (key hn le_rfl).antisymm (key le_rfl hn)
-  rw [Nat.cast_ofNat] at h
-  simp [← h, (hlog hn).ne']
+  rw [← (key hn le_rfl).antisymm (key le_rfl hn)]
+  simp [(hlog hn).ne']
 
 end ArithmeticFunction
 
