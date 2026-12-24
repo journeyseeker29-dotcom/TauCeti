@@ -19,7 +19,7 @@ bounds here give the outer and the inner ball of that cube.
 The parent map moves a point of level `k + 1` by at most `δ ^ k`, so an ancestor lies within the sum
 of a geometric series. The bound by this sum holds for every scale `δ`, and the closed-form bounds
 hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7` the sum is small enough to keep the ancestors of nearby
-points together. The scale `δ = 1 / 8` gives the explicit constants `8 / 7`.
+points together.
 
 ## Main results
 
@@ -46,15 +46,6 @@ public section
 open Metric Set
 
 namespace TauCeti.DyadicSystem.Construction
-
-/-- The scale `1 / 8` of the nets from which the dyadic cubes are built. -/
-noncomputable abbrev scale : ℝ := 1 / 8
-
-/-- The scale is positive. -/
-theorem scale_pos : (0 : ℝ) < scale := by norm_num [scale]
-
-/-- The scale is less than `1`. -/
-theorem scale_lt_one : scale < (1 : ℝ) := by norm_num [scale]
 
 namespace NetTree
 

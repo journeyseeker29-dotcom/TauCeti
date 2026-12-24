@@ -103,16 +103,13 @@ theorem one_sub_mul_sum_Icc_zpow {𝕜 : Type*} [DivisionRing 𝕜] {z : 𝕜} (
 /-- The geometric sum `∑ i < n, δ ^ (k + i)` with an integer starting level `k`: for `δ ≠ 0` and
 `δ ≠ 1` it equals `(1 - δ ^ n) / (1 - δ) * δ ^ k`.
 For `δ = 0` the closed form fails when `-n < k < 0`, where the sum contains the term `0 ^ 0 = 1`. -/
-theorem geom_sum_zpow_add_eq {K : Type*} [Field K] {δ : K}
+theorem geom_sum_zpow_add_eq {K : Type*} [DivisionRing K] {δ : K}
     (hδ : δ ≠ 0) (hδ₁ : δ ≠ 1) {n : ℕ} (k : ℤ) :
     ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  have hne : (1 : K) - δ ≠ 0 := sub_ne_zero.2 hδ₁.symm
-  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ k * δ ^ i := fun i => by
-    rw [zpow_add₀ hδ, zpow_natCast]
+  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ i * δ ^ k := fun i => by
+    rw [add_comm, zpow_add₀ hδ, zpow_natCast]
   have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
-    rw [eq_div_iff hne]
-    exact geom_sum_mul_neg δ n
-  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.mul_sum, hsum]
-  ring
+    rw [geom_sum_eq hδ₁, neg_div_neg_eq]
+  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.sum_mul, hsum]
 
 end TauCeti
