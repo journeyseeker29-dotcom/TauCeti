@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
-import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.DisjointUnion
 
 /-!
