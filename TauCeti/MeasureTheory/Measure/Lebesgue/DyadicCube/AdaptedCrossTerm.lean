@@ -49,6 +49,7 @@ private theorem lintegral_eq_tsum_dyadicCube (k : ℤ) (g : (ι → ℝ) → ℝ
   rw [← setLIntegral_univ, huniv, lintegral_iUnion (fun m ↦ measurableSet_dyadicCube k m) hdisj]
 
 /-- A dyadic cube contained in a cube of a strictly coarser level exists only in dimension zero. -/
+omit [Fintype ι] in
 private theorem isEmpty_of_dyadicCube_subset_of_lt {j K : ℤ} {m m₀ : ι → ℤ}
     (hsub : dyadicCube j m ⊆ dyadicCube K m₀) (hKj : K < j) : IsEmpty ι := by
   by_contra hι
@@ -125,7 +126,7 @@ private theorem lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
         rw [dyadicExpectation_eq_setAverage hx]
     _ = ‖⨍ y in dyadicCube (k + 1) m, b y * f y ∂volume‖ₑ ^ 2 *
           ∫⁻ x in dyadicCube (k + 1) m, ‖dyadicDifference k b x‖ₑ ^ 2 :=
-        lintegral_const_mul' _ _ (ENNReal.pow_ne_top enorm_ne_top)
+        lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)
     _ = _ := mul_comm _ _
 
 /-- **The cross term in the adapted dyadic square function.** Let `b : (ι → ℝ) → ℂ` be
@@ -156,7 +157,9 @@ theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
         a q * ‖⨍ x in dyadicCube q.1 q.2, b x * f x ∂volume‖ₑ ^ 2 := by
     calc _ ≤ ∑' k : ℤ, ∑' m : ι → ℤ,
             a (k + 1, m) * ‖⨍ x in dyadicCube (k + 1) m, b x * f x ∂volume‖ₑ ^ 2 :=
-          tsum_le_tsum fun k ↦ lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le b f k
+          tsum_le_tsum fun k ↦ by
+            simpa only [a] using
+              lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le b f k
       _ = ∑' j : ℤ, ∑' m : ι → ℤ,
             a (j, m) * ‖⨍ x in dyadicCube j m, b x * f x ∂volume‖ₑ ^ 2 :=
           (Equiv.addRight (1 : ℤ)).tsum_eq fun j ↦
