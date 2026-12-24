@@ -71,6 +71,8 @@ at every finite exponent at least one, providing test inputs for sharp frequency
   value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
   `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
+* `SchwartzMap.fourier_abs_smul_dilate_apply`: the Fourier transform of the dilate
+  `x ↦ |c ^ d| • f (c • x)` in dimension `d` is `y ↦ 𝓕 f (c⁻¹ • y)`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
 * `SchwartzMap.fourier_fourierMultiplierCLM_apply`: on the Fourier side a Fourier multiplier is
   multiplication by its symbol.
@@ -821,6 +823,15 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
     [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
     𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
+
+/-- In finite dimension, the Fourier transform of the dilate `x ↦ |c ^ dim E| f (c x)`, which has
+the same integral as `f`, is `y ↦ 𝓕 f (c⁻¹ y)`, for `c ≠ 0`. -/
+theorem fourier_abs_smul_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
+    𝓕 (|c ^ Module.finrank ℝ E| • f.dilate hc) y = 𝓕 f (c⁻¹ • y) := by
+  rw [FourierTransform.fourier_smul, smul_apply, fourier_dilate_apply,
+    smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
 
 end SchwartzMap
 
