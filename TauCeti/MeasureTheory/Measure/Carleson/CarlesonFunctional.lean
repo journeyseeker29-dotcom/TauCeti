@@ -20,9 +20,10 @@ For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the *
 `((μ.squareFunctionMeasure F) (S(B)) / μ B) ^ (1 / 2)`: the square root of the integral of `‖F‖ₑ²`
 over the Carleson box `S(B)` against `dμ dt / t`, normalized by `μ B`. The tent space `T^∞₂`
 consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `‖F‖ₑ² dμ dt / t` is a
-Carleson measure with respect to `μ`. Membership is stated through the pointwise supremum
-`⨆ x, C(F)(x)`, which agrees with `C(F) ∈ L^∞(μ)` when nonempty open sets have positive
-measure, since `C(F)` is lower semicontinuous. Division is in `ℝ≥0∞`: a ball
+Carleson measure with respect to `μ`. Membership is characterized by boundedness of the pointwise
+supremum `⨆ x, C(F)(x)` (`memTentInfty_iff_iSup_carlesonFunctional_lt_top`), which agrees with
+`C(F) ∈ L^∞(μ)` when nonempty open sets have positive measure, since `C(F)` is lower
+semicontinuous. Division is in `ℝ≥0∞`: a ball
 with `μ B = 0` under a box with mass gives `∞`, and heights `t ≤ 0` are ignored.
 
 ## Main results
@@ -123,11 +124,6 @@ def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
 theorem memTentInfty_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
     (μ : Measure X) : μ.MemTentInfty (0 : X × ℝ → E') :=
   ⟨by simp, by rw [squareFunctionMeasure_zero]; exact isCarlesonMeasure_zero μ⟩
-/-- `T^∞₂` is closed under a.e. domination of extended norms, given a.e. measurability. -/
-theorem MemTentInfty.mono {E' : Type*} [ENorm E'] {μ : Measure X} {F : X × ℝ → E} {G : X × ℝ → E'}
-    (hG : μ.MemTentInfty G) (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
-    (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) : μ.MemTentInfty F :=
-  ⟨hF, hG.2.mono (squareFunctionMeasure_mono μ h)⟩
 /-- Unfolding lemma for `MeasureTheory.Measure.MemTentInfty`. -/
 theorem memTentInfty_iff {μ : Measure X} {F : X × ℝ → E} :
     μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
