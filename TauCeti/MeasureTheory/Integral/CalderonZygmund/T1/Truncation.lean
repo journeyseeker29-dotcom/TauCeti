@@ -40,19 +40,20 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
-
 /-- If `‖B (a j) (b k)‖ ≤ I j k` for all `j` and `k`, the value of `B` at two finite sums of the
 `a j` and the `b k` is at most `∑' j, ∑' k, I j k`. -/
-private theorem enorm_apply_sum_sum_le {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
+private theorem enorm_apply_sum_sum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
     (h : ∀ j k, ‖B (a j) (b k)‖ₑ ≤ I j k) (s t : Finset ℤ) :
     ‖B (∑ j ∈ s, a j) (∑ k ∈ t, b k)‖ₑ ≤ ∑' j, ∑' k, I j k := by
   rw [map_sum B, LinearMap.sum_apply]
-  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans (ENNReal.sum_le_tsum s))
+  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans (sum_le_tsum s))
   rw [map_sum]
   exact (eNorm_sum_le _ _).trans
-    ((Finset.sum_le_sum fun k _ ↦ h j k).trans (ENNReal.sum_le_tsum t))
+    ((Finset.sum_le_sum fun k _ ↦ h j k).trans (sum_le_tsum t))
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
 
 /-- If `∫ ψ = 0`, the `ℓ²(L²)` norm of the `ψ_j ⋆ h`, `ψ_j x = |(2 ^ j) ^ dim V| ψ (2 ^ j x)`, is at
 most a constant times `‖h‖₂`. -/
@@ -66,7 +67,9 @@ private theorem exists_eLpNorm_eLpNorm_convolution_le {ψ : 𝓢(V, ℂ)} (hψ :
     ENNReal.ofNat_ne_top (measurable_of_countable _).aestronglyMeasurable, lintegral_count,
     ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   refine le_of_eq_of_le ?_ (hC (h.memLp 2 two_ne_zero))
-  simp [eLpNorm_eNorm _ (SchwartzMap.continuous _).aestronglyMeasurable, ← convolution_apply]
+  simp only [eLpNorm_eNorm _ (SchwartzMap.continuous _).aestronglyMeasurable,
+    funext (convolution_apply _ _ h)]
+  simp
 
 /-- **The truncated `T(1)` theorem.** Let `V` be a real inner product space of dimension `n`, and
 let `ψ` be a Schwartz function with `∫ ψ = 0`. There is `D`, depending on `V`, `δ`, `N` and `ψ`,
@@ -98,7 +101,7 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
   obtain ⟨D, hD, hsum⟩ :=
     exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le δ (volume : Measure V) N
   obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_convolution_le hψ
-  refine ⟨⟨D, hD.le⟩ * C * C, fun {B K C_K C_W θ} hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g ↦ ?_⟩
+  refine ⟨D.toNNReal * C * C, fun {B K C_K C_W θ} hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g ↦ ?_⟩
   set n := finrank ℝ V
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
   -- The bumps `τ j x` of scale `2 ^ (-j)` at `x` and the cutoffs `η j x`.
@@ -141,7 +144,8 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
   have hres := ENNReal.toReal_mono (by finiteness) hle
   rw [toReal_eNorm] at hres
   refine hres.trans_eq ?_
-  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_mk]
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul,
+    Real.coe_toNNReal D hD.le]
   rw [ENNReal.toReal_ofReal (by positivity)]
   ring
 
