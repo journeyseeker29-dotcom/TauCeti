@@ -72,7 +72,7 @@ private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q
     (hp.mul ((hp.min aemeasurable_const).pow_const ε))]
   gcongr with x
   rw [div_eq_mul_inv, mul_comm, ENNReal.mul_rpow_of_nonneg _ _ hε'.le,
-    ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le, ENNReal.rpow_one]
+    ENNReal.rpow_add_of_nonneg (x := min (w x) k) _ _ zero_le_one hε.le, ENNReal.rpow_one]
   gcongr
   exact min_le_left _ _
 
