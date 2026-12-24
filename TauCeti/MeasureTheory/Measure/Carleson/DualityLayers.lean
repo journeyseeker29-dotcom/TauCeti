@@ -145,6 +145,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
           rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
         ring_nf
         rw [hm]
+        ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
