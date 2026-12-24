@@ -3,6 +3,8 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.HardySpace
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 
+/-! Throwaway use test. -/
+
 public section
 
 open MeasureTheory Metric Set TauCeti
@@ -23,15 +25,18 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Meas
 theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hf : IsHardyAtom f q μ) : eLpNorm ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ) f) 1 μ ≤ 0 := by
   simpa using (0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
-    (K := 0) (B := 0) stronglyMeasurable_zero (by simp)
-    (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by simp [hx]) hq hf
+    (K := 0) (B := 0) stronglyMeasurable_zero
+    (fun y y' ↦ by simp [← ofReal_norm])
+    (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by
+      rw [ContinuousLinearMap.zero_apply, hx]; simp) hq hf
 
 -- The identity, with the kernel `0`.
 theorem id_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hf : IsHardyAtom f q μ) :
     eLpNorm f 1 μ ≤ D * ‖ContinuousLinearMap.id ℝ (Lp 𝕜 2 μ)‖ₑ := by
   simpa using (ContinuousLinearMap.id ℝ (Lp 𝕜 2 μ)).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
-    (K := 0) (B := 0) stronglyMeasurable_zero (by simp)
+    (K := 0) (B := 0) stronglyMeasurable_zero
+    (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r hb ↦ hb.mono fun x hx h ↦ by simp [hx h]) hq hf
 
 -- An atom given as a function, the form in which the atomic decomposition supplies it.
@@ -53,7 +58,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V]
 
 theorem isDoubling_volume : IsDoubling (volume : Measure V) (2 ^ Module.finrank ℝ V) := by
-  intro x r
+  refine isDoubling_iff.2 fun x r ↦ ?_
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
   · rw [Measure.addHaar_ball_mul_of_pos _ x two_pos, Measure.addHaar_ball_center _ x r,
@@ -69,7 +74,7 @@ theorem standardKernel {T : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (vo
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) := by
   classical
   set K' : V → V → ℂ := fun x y ↦ if x = y then 0 else K x y
-  have hne {x y : V} (hxy : x ≠ y) : K' x y = K x y := if_neg hxy
+  have hne {x y : V} (hxy : x ≠ y) : K' x y = K x y := ite_eq_right hxy
   have hK' : StronglyMeasurable (Function.uncurry K') := by
     have : Function.uncurry K' = {p : V × V | p.1 ≠ p.2}.piecewise (Function.uncurry K) 0 := by
       ext ⟨x, y⟩
