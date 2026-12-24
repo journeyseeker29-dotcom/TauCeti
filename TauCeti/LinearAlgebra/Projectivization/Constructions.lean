@@ -132,7 +132,8 @@ theorem isCollinear_iff_orthogonal_cross {a b c : ℙ F (Fin 3 → F)} (hab : a 
   · intro h
     obtain ⟨w, hw⟩ := isCollinear_iff_exists_orthogonal.1 h
     have hwab : w = cross a b :=
-      eq_cross_of_orthogonal hab (hw a (by simp)) (hw b (by simp))
+      eq_cross_of_orthogonal hab (orthogonal_comm.1 (hw a (by simp)))
+        (orthogonal_comm.1 (hw b (by simp)))
     rw [← hwab]
     exact hw c (by simp)
   · intro h
