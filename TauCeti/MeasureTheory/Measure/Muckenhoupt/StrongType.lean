@@ -144,7 +144,7 @@ theorem exists_lintegral_rpow_uncenteredMaximalFunction_le (D : ℝ≥0) (p : �
   obtain ⟨δ, hδ, hδp, K', h⟩ := exists_isMuckenhouptAp_sub D hp K
   have hq : 0 ≤ 2 * (p - δ) := by linarith
   refine ⟨(2 ^ p * (p / (p - (p - δ)))).toNNReal * (D ^ (2 * (p - δ)) * K'),
-    fun hD {w} hw hK f ↦ ?_⟩
+    fun {X F} _ _ _ _ {μ} hD {w} hw hK f ↦ ?_⟩
   obtain ⟨hwq, hK'⟩ := h hD hw hK
   refine (hwq.lintegral_rpow_uncenteredMaximalFunction_le_of_lt hD (sub_lt_self p hδ) f).trans ?_
   rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hq]
