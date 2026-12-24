@@ -49,12 +49,13 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
     Q.polarBilin (p i).rep ≠ 0 := by
   classical
   intro hi
+  have hQp (j : Fin 6) : Q (p j).rep = 0 := ((ht j _).2 rfl).2
   -- If `polar Q (p j) ≠ 0`, then `p i` lies on `t j`, so `p i = p j`.
   have hB (j : Fin 6) : Q.polarBilin (p j).rep = 0 := by
     by_contra hj
-    refine hj ((ht j (p i)).1 ⟨?_, ((ht i _).2 rfl).2⟩ ▸ hi)
-    rw [orthogonal_iff_polar_rep_eq_zero (ht j) hj, polar_comm]
-    exact LinearMap.congr_fun hi _
+    refine hj ((ht j (p i)).1 ⟨?_, hQp i⟩ ▸ hi)
+    rw [orthogonal_iff_polar_rep_eq_zero (ht j) hj, polar_comm, ← polarBilin_apply_apply, hi,
+      LinearMap.zero_apply]
   have hli := (linearIndependent_iff_not_isCollinear_mk (K := K) (p 0).rep_ne_zero
     (p 1).rep_ne_zero (p 2).rep_ne_zero).2 (by simpa only [mk_rep] using hcol)
   -- So `Q` vanishes on the span of the `p j`, that is, everywhere.
@@ -62,8 +63,9 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
     refine ((isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
       ⟨Set.forall_mem_range.2 fun j => ?_, Set.forall_mem_range.2 fun j w _ => ?_⟩).apply_eq_zero
       (hli.span_eq_top_of_card_eq_finrank (by simp) ▸ Submodule.mem_top)
-    · fin_cases j <;> exact ((ht _ _).2 rfl).2
-    · fin_cases j <;> exact LinearMap.congr_fun (hB _) w
+    · fin_cases j <;> simp [hQp]
+    · rw [← polarBilin_apply_apply]
+      fin_cases j <;> simp [hB]
   have hp₀₁ : p 0 ≠ p 1 := ne₁₂_of_not_isCollinear hcol
   have h01 : t 0 ≠ t 1 := fun h => hp₀₁ ((ht 1 _).1 ⟨h ▸ ((ht 0 _).2 rfl).1, hQ _⟩)
   exact hp₀₁ (((ht 0 _).1 ⟨orthogonal_cross_left h01, hQ _⟩).symm.trans
@@ -88,8 +90,7 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
     obtain ⟨v, hBv, hv⟩ := hker
     have hmem (i : Fin 6) : (mk K v hv).orthogonal (t i) := by
       rw [orthogonal_comm, orthogonal_iff_polar_rep_eq_zero (ht i) (hne i),
-        polar_rep_mk_eq_zero_iff, polar_comm]
-      exact LinearMap.congr_fun hBv _
+        polar_rep_mk_eq_zero_iff, polar_comm, ← polarBilin_apply_apply, hBv, LinearMap.zero_apply]
     have hmeet (i j : Fin 6) (hij : i ≠ j) : cross (t i) (t j) = mk K v hv :=
       (eq_cross_of_orthogonal (ht₀.ne hij) (hmem i) (hmem j)).symm
     simp [hmeet, Projectivization.cross_self]
@@ -98,7 +99,7 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
     ((dotProductEquiv K (Fin 3)).symm.toLinearMap ∘ₗ Q.polarBilin)
     ((injective_iff_map_eq_zero _).2 fun v hv => hker v (by simpa using hv))
   have htan (i : Fin 6) : t i = mk K (e (p i).rep) (e.map_ne_zero_iff.2 (rep_ne_zero _)) :=
-    eq_mk_dotProductEquiv_symm_polarBilin (ht i) (hne i)
+    (eq_mk_dotProductEquiv_symm_polarBilin (ht i) (hne i)).trans (mk_eq_mk_of_eq (by simp [e]))
   have hnc (i j k : Fin 6) {S : Set (ℙ K (Fin 3 → K))} (h : i ≠ j ∧ i ≠ k ∧ j ≠ k)
       (hS : t i ∈ S ∧ t j ∈ S ∧ t k ∈ S) : ¬ IsCollinear S := by
     rw [isCollinear_iff_exists_orthogonal]
@@ -138,7 +139,8 @@ theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
     · exact isCollinear_iff_exists_orthogonal.2 ⟨cross a b, by
         simp [orthogonal_cross_left hab, orthogonal_cross_right hab, orthogonal_comm.1 h]⟩
   refine ⟨O, ?_⟩
-  simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+  simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq, zero_add,
+    Fin.reduceAdd]
   exact ⟨hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
 
 end Projectivization
