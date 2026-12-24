@@ -279,14 +279,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
           ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
       have hprod :
           μ (ball x r) ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
-        by_cases hBtop : μ B = ∞
-        · have hexp0 : 1 - 1 / q.toReal = 0 := by
-            by_contra hne
-            exact hpowtop (by rw [hBtop, ENNReal.top_rpow_of_pos (hexp.lt_of_ne' hne)])
-          rw [hBtop, hexp0, sub_eq_zero.2 (sub_eq_zero.1 hexp0).symm, ENNReal.rpow_zero, one_mul]
-        · rw [← ENNReal.rpow_add _ _ hB0 hBtop]
-          have : 1 / q.toReal - 1 + (1 - 1 / q.toReal) = 0 := by ring
-          rw [this, ENNReal.rpow_zero]
+        rw [← neg_sub, ENNReal.rpow_neg, ENNReal.inv_mul_cancel hpow0 hpowtop]
       rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
         ← mul_assoc, hprod, one_mul]
     · simp only [Pi.smul_apply]
