@@ -38,15 +38,14 @@ namespace SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The normalized dilate, read as the kernel in `convolution_dilation_eq_integral` at the
 positive scale `|c|⁻¹`, up to the reflection `z ↦ -z` when `c < 0`. -/
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem abs_smul_dilate_eq_dilation (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     (fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) =
       fun y ↦ ((|c|⁻¹) ^ finrank ℝ E)⁻¹ •
         (fun z ↦ if 0 < c then φ z else φ (-z)) ((|c|⁻¹)⁻¹ • y) := by
   funext y
-  have habs : 0 < |c| := abs_pos.2 hc
   simp only [smul_apply, dilate_apply, inv_inv]
   rw [abs_pow, inv_pow, inv_inv]
   split_ifs with hpos
@@ -96,7 +95,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
             simpa [mem_ball_zero_iff] using hφsupp hz
           have hmem : x - |c|⁻¹ • z ∈ ball x (|c|⁻¹ * R) := by
             rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-              Real.norm_of_nonneg habs.le]
+              Real.norm_of_nonneg (inv_pos.2 habs).le]
             have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
               mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
             simpa [mul_comm] using hz'
@@ -113,7 +112,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
             simpa [mem_ball_zero_iff, norm_neg] using this
           have hmem : x - |c|⁻¹ • z ∈ ball x (|c|⁻¹ * R) := by
             rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-              Real.norm_of_nonneg habs.le]
+              Real.norm_of_nonneg (inv_pos.2 habs).le]
             have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
               mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
             simpa [mul_comm] using hz'
