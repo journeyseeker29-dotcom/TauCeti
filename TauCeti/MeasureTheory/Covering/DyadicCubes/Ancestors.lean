@@ -136,7 +136,8 @@ theorem dist_ancestor_le_sum (T : NetTree X δ) (k : ℤ) :
           rw [Finset.sum_range_succ]; ring
 
 /-- The geometric sum `∑ i < n, δ ^ (k + i)`: for `δ ≠ 0` and `δ < 1` it equals
-`(1 - δ ^ n) / (1 - δ) * δ ^ k`. For `δ = 0` the closed form fails when the level `k` is negative, since `0 ^ 0 = 1`. -/
+`(1 - δ ^ n) / (1 - δ) * δ ^ k`.
+For `δ = 0` the closed form fails when the level `k` is negative, since `0 ^ 0 = 1`. -/
 theorem sum_range_zpow_add_eq {n : ℕ} (hδ : δ ≠ 0) (hδ₁ : δ < 1) (k : ℤ) :
     ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
   have hne : (1 : ℝ) - δ ≠ 0 := sub_ne_zero.2 hδ₁.ne'
