@@ -13,8 +13,7 @@ public import TauCeti.MeasureTheory.Measure.Carleson.AreaIntegral
 For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the **area functional** is
 `A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, the integral
 over the cone `Γ(x)` of aperture one (`TauCeti.Carleson.coneAt`). On `ℝⁿ` it is the classical Lusin
-area integral up to a constant. This file shows that `A(F)` is measurable when `‖F ·‖ₑ` is a.e.
-measurable, and proves a localized form of `∫⁻ A(F)² ∂μ = ∫⁻ ‖F‖ₑ² dμ dt / t`.
+area integral up to a constant.
 
 ## Main results
 
@@ -54,15 +53,13 @@ theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
 
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
 
-/-- For a second countable `X` with measurable open sets and an s-finite `μ`, the measure of the
-ball `B(p.1, p.2)` is a measurable function of `p : X × ℝ`. -/
 private theorem measurable_measure_ball_fst_snd [SFinite μ] :
     Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
   have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
     measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
   simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
 
-/-- The square of the area functional as an integral of an indicator kernel. -/private theorem areaFunctional_sq_eq_lintegral_indicator
+private theorem areaFunctional_sq_eq_lintegral_indicator
     {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞} (hg : Measurable g)
     (hFg : (fun p => ‖F p‖ₑ) =ᵐ[μ.upperHalfSpaceMeasure] g) (x : X) :
     μ.areaFunctional F x ^ 2 =
@@ -86,7 +83,8 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     measurableSet_lt (measurable_snd.fst.dist measurable_fst) (measurable_snd.snd.const_mul 1)
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
-    (((hg.comp measurable_snd).pow_const 2).div (measurable_measure_ball_fst_snd.comp measurable_snd)).indicator hS
+    (((hg.comp measurable_snd).pow_const 2).div
+      (measurable_measure_ball_fst_snd.comp measurable_snd)).indicator hS
   have hEq : μ.areaFunctional F = fun x =>
       (∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure) ^
@@ -97,9 +95,9 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
   exact hK.lintegral_prod_right'.pow_const _
 
 /-- **Localized bound for the area functional.** Let `X` be second countable with measurable open
-sets and let `μ` be finite on balls. Let `‖F ·‖ₑ` be a.e. measurable for `dμ dt / t`, let `S` be a
-measurable set in `X × ℝ`, and let `E ⊆ X`. If `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for
-every `p ∈ S` with `0 < p.2`, then `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`. -/
+sets and let `μ` be finite on balls. If `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, `S` is
+measurable, and `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
+`∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`. -/
 theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) {S : Set (X × ℝ)}
@@ -118,7 +116,8 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     rw [areaFunctional_sq]
     exact lintegral_congr_ae <| (ae_restrict_of_ae hFg).mono fun p hp => by
       dsimp only at hp ⊢; rw [hp]
-  have hgm : Measurable fun p => g p ^ 2 / μ (ball p.1 p.2) := (hg.pow_const 2).div measurable_measure_ball_fst_snd
+  have hgm : Measurable fun p => g p ^ 2 / μ (ball p.1 p.2) :=
+    (hg.pow_const 2).div measurable_measure_ball_fst_snd
   have hswap : ∫⁻ x in E', ∫⁻ p in coneAt 1 x, g p ^ 2 / μ (ball p.1 p.2)
       ∂μ.upperHalfSpaceMeasure ∂μ =
       ∫⁻ p, g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') ∂μ.upperHalfSpaceMeasure := by
