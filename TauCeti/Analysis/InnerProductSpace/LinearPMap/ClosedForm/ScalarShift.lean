@@ -57,6 +57,7 @@ directly, rather than through the realification of `V` and the real Lax--Milgram
 
 ## Main declarations
 
+* `ContinuousLinearMap.scalarShiftedForm_apply_self`: the diagonal of a shifted form.
 * `ContinuousLinearMap.re_mul_scalarShiftedForm_self` and
   `ContinuousLinearMap.mul_norm_sq_le_re_mul_scalarShiftedForm_self`: the rotation identity and
   rotated coercivity at nonreal shifts.
@@ -86,16 +87,19 @@ section Form
 variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
   [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
+/-- On the diagonal, the shift by `z` adds `conj z * ‖j u‖ ^ 2` to `q u u`. -/
+theorem scalarShiftedForm_apply_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u : V) :
+    scalarShiftedForm j q z u u = q u u + starRingEnd 𝕜 z * ((‖j u‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [scalarShiftedForm_apply, inner_smul_left, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
+
 /-- **The rotation identity.** If `q u u` is real, then for every real `t`,
 `re ((1 - t i) q_z(u, u)) = re (q u u) + (re z - t im z) ‖j u‖ ^ 2`. -/
 theorem re_mul_scalarShiftedForm_self (j : V →L[𝕜] H) {q : V →L⋆[𝕜] V →L[𝕜] 𝕜} {u : V}
     (hq : RCLike.im (q u u) = 0) (z : 𝕜) (t : ℝ) :
     RCLike.re ((1 - (t : 𝕜) * RCLike.I) * scalarShiftedForm j q z u u) =
       RCLike.re (q u u) + (RCLike.re z - t * RCLike.im z) * ‖j u‖ ^ 2 := by
-  have hform : scalarShiftedForm j q z u u =
-      q u u + starRingEnd 𝕜 z * ((‖j u‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [scalarShiftedForm_apply, inner_smul_left, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
-  rw [hform, sub_mul, one_mul, mul_assoc, map_sub, RCLike.re_ofReal_mul, RCLike.I_mul_re]
+  rw [scalarShiftedForm_apply_self, sub_mul, one_mul, mul_assoc, map_sub, RCLike.re_ofReal_mul,
+    RCLike.I_mul_re]
   simp only [map_add, hq, RCLike.re_mul_ofReal, RCLike.im_mul_ofReal, RCLike.conj_re,
     RCLike.conj_im]
   ring

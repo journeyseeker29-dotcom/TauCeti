@@ -55,6 +55,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   and partial linear operator attached to `(j, q)`, characterized by
   `ContinuousLinearMap.mem_graph_closedFormOperator_iff`,
   `ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff`,
+  `ContinuousLinearMap.le_closedFormOperator_iff` (its restrictions),
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
@@ -279,6 +280,19 @@ theorem isFormalAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.I
     _ = ⟪j u, closedFormOperator j hj hdense q y⟫_𝕜 := inner_conj_symm _ _
     _ = ⟪(x : H), closedFormOperator j hj hdense q y⟫_𝕜 := by rw [hx]
 
+/-- `closedFormOperator j hj hdense q` is the largest partial linear operator represented by `q`:
+its restrictions are exactly the `T` whose domain vectors `x` come from some `u : V` with `j u = x`
+and `q u v = ⟪T x, j v⟫_𝕜` for all `v`. -/
+theorem le_closedFormOperator_iff (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {T : H →ₗ.[𝕜] H} :
+    T ≤ closedFormOperator j hj hdense q ↔
+      ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜 := by
+  rw [← LinearPMap.le_graph_iff]
+  refine ⟨fun h x => (mem_graph_closedFormOperator_iff j hj hdense q).1 (h (T.mem_graph x)), ?_⟩
+  rintro hrep ⟨a, b⟩ hab
+  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hab
+  exact (mem_graph_closedFormOperator_iff j hj hdense q).2 (hrep x)
+
 /-- **Maximality uniqueness of `closedFormOperator`.** Any self-adjoint partial linear operator `T`
 on a Hilbert space `H` whose domain vectors come from `V` via `j` and satisfy
 `q u v = ⟪T x, j v⟫_𝕜` is already equal to `closedFormOperator j hj hdense q` (without assuming
@@ -287,13 +301,10 @@ theorem eq_closedFormOperator_of_isSelfAdjoint [CompleteSpace H] (j : V →L[�
     (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hHermitian : ∀ u v, q u v = star (q v u)) {T : H →ₗ.[𝕜] H} (hT : IsSelfAdjoint T)
     (hrep : ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜) :
-    T = closedFormOperator j hj hdense q := by
-  refine LinearPMap.eq_of_le_of_isFormalAdjoint hT
+    T = closedFormOperator j hj hdense q :=
+  LinearPMap.eq_of_le_of_isFormalAdjoint hT
     (isFormalAdjoint_closedFormOperator j hj hdense q hHermitian)
-    (LinearPMap.le_of_le_graph ?_)
-  rintro ⟨a, b⟩ hab
-  obtain ⟨x, rfl, rfl⟩ := (LinearPMap.mem_graph_iff T).mp hab
-  exact (mem_graph_closedFormOperator_iff j hj hdense q).mpr (hrep x)
+    ((le_closedFormOperator_iff j hj hdense q).2 hrep)
 
 /-- If `γ * ‖j u‖ ^ 2 ≤ re (q u u)` on `V`, then `closedFormOperator` is bounded below by `γ` on
 its domain. -/
