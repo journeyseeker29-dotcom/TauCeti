@@ -225,7 +225,7 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
       simpa [Subsingleton.elim y x, self_eq_neg] using methodOfRotationsKernel_swap hpar h x x
     have : IsEmpty (sphere (0 : E) 1) :=
       ⟨fun θ ↦ ne_zero_of_mem_unit_sphere θ (Subsingleton.elim _ _)⟩
-    simp [hK]
+    simp [hK, integral_of_isEmpty]
   have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
   rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,
     integral_eq_inv_two_smul_integral_toSphere_integral _
@@ -233,9 +233,8 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   refine congrArg _ (integral_congr_ae (ae_of_all _ fun θ ↦ ?_))
   dsimp only
   rw [← integral_smul, ← integral_indicator (measurableSet_lt (by fun_prop) (by fun_prop))]
-  refine integral_congr_ae ((Measure.ae_ne volume (0 : ℝ)).mono fun s hs ↦ ?_)
-  have hnorm : ‖x - (x - s • (θ : E))‖ = |s| := by
-    rw [sub_sub_cancel, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with s hs
   by_cases hεs : ε < |s|
   · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
     have hsgn : (SignType.sign s : ℂ) * s = (|s| : ℝ) := by
@@ -247,13 +246,12 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
       rw [← pow_sub_one_mul Module.finrank_pos.ne' |s|, Complex.ofReal_mul, Complex.ofReal_pow]
       field_simp
       linear_combination hsgn
-    rw [indicator_of_mem (by simpa only [mem_ofPred_eq, hnorm]),
-      indicator_of_mem (by simpa only [mem_ofPred_eq]),
+    rw [indicator_of_mem (by simpa [norm_smul] using hεs), indicator_of_mem (by simpa using hεs),
       methodOfRotationsKernel_sub_smul_of_ne_zero hpar h x (norm_eq_of_mem_sphere θ) hs,
       ← Complex.coe_smul, smul_smul, smul_smul, ← hrad]
     congr 1
     ring
-  · simp [indicator, hnorm, hεs]
+  · simp [indicator, norm_smul, hεs]
 
 end Polar
 
