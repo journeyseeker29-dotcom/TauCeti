@@ -105,7 +105,6 @@ theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     contDiffSMulL, hψu.1, hψu.2, hu]
   ext i
   apply Complex.ext <;> simp
-  all_goals ring
 
 end Euclidean
 
