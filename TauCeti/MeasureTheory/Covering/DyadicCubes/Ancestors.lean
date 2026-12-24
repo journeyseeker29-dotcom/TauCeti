@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Field.GeomSum
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.NetTree
 
 /-!
@@ -16,9 +17,9 @@ by applying the parent map `n` times. In the construction of a dyadic system the
 bounds here give the outer and the inner ball of that cube.
 
 The parent map moves a point of level `k + 1` by at most `δ ^ k`, so an ancestor lies within the sum
-of a geometric series. The distance bounds hold for every scale `δ`; for the scale `δ = 1 / 8`, for
-which this sum is small enough to keep the ancestors of nearby points together, they give the
-constants `8 / 7`.
+of a geometric series. The bound by this sum holds for every scale `δ`, and the closed-form bounds
+hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7` the sum is small enough to keep the ancestors of nearby
+points together. The scale `δ = 1 / 8` gives the explicit constants `8 / 7`.
 
 ## Main results
 
@@ -27,7 +28,7 @@ constants `8 / 7`.
   `dist w (T.ancestor k n w) ≤ ∑ i < n, δ ^ (k + i)`, for every scale.
 * `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_le`,
   `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_lt`: the geometric bounds
-  `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k` for `0 ≤ δ < 1` and
+  `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k` for `0 < δ < 1` and
   `dist w (T.ancestor k n w) < δ ^ k / (1 - δ)` for `0 < δ < 1`.
 * `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_le_scale`,
   `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_lt_scale`: the case `δ = 1 / 8`, with
@@ -45,7 +46,7 @@ constants `8 / 7`.
 
 public section
 
-open Filter Metric Set
+open Metric Set
 
 namespace TauCeti.DyadicSystem.Construction
 
@@ -57,21 +58,6 @@ theorem scale_pos : (0 : ℝ) < scale := by norm_num [scale]
 
 /-- The scale is less than `1`. -/
 theorem scale_lt_one : scale < (1 : ℝ) := by norm_num [scale]
-
-/-- Every integer power of the scale is positive. -/
-theorem scale_zpow_pos (k : ℤ) : (0 : ℝ) < scale ^ k := zpow_pos scale_pos k
-
-/-- For `0 ≤ δ < 1`, `δ ^ (k + n) → 0` as `n → ∞`. -/
-theorem tendsto_zpow_add {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ₁ : δ < 1) (k : ℤ) :
-    Tendsto (fun n : ℕ ↦ δ ^ (k + (n : ℤ))) atTop (nhds 0) := by
-  have h0 : Tendsto (fun n : ℕ ↦ δ ^ k * δ ^ n) atTop (nhds (δ ^ k * 0)) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hδ₀ hδ₁).const_mul _
-  rcases hδ₀.lt_or_eq with hpos | rfl
-  · simpa only [mul_zero, ← zpow_natCast, ← zpow_add₀ hpos.ne'] using h0
-  · refine Tendsto.congr' ?_ tendsto_const_nhds
-    filter_upwards [eventually_gt_atTop k.natAbs] with n hn
-    have hk : k + (n : ℤ) ≠ 0 := by omega
-    simp [zero_zpow _ hk]
 
 namespace NetTree
 
@@ -135,32 +121,11 @@ theorem dist_ancestor_le_sum (T : NetTree X δ) (k : ℤ) :
       _ = ∑ i ∈ Finset.range (n + 1), δ ^ (k + (i : ℤ)) := by
           rw [Finset.sum_range_succ]; ring
 
-/-- The geometric sum `∑ i < n, δ ^ (k + i)`: for `δ ≠ 0` and `δ < 1` it equals
-`(1 - δ ^ n) / (1 - δ) * δ ^ k`.
-For `δ = 0` the closed form fails when the level `k` is negative, since `0 ^ 0 = 1`. -/
-theorem sum_range_zpow_add_eq {n : ℕ} (hδ : δ ≠ 0) (hδ₁ : δ < 1) (k : ℤ) :
-    ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  have hne : (1 : ℝ) - δ ≠ 0 := sub_ne_zero.2 hδ₁.ne'
-  have key : ∀ m : ℕ, (∑ i ∈ Finset.range m, δ ^ i) * (1 - δ) = 1 - δ ^ m := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [Finset.sum_range_succ, add_mul, ih, pow_succ]
-      ring
-  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ k * δ ^ i := fun i => by
-    rw [zpow_add₀ hδ, zpow_natCast]
-  have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
-    rw [eq_div_iff hne]
-    exact key n
-  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.mul_sum, hsum]
-  ring
-
 /-- Geometric distance bound along ancestor chains, for `0 < δ < 1`:
 `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k`. -/
 theorem dist_ancestor_le (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) (k : ℤ) (n : ℕ) (w : X) :
     dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  rw [← sum_range_zpow_add_eq hδ₀.ne' hδ₁]
+  rw [← geom_sum_zpow_add_eq hδ₀.ne' hδ₁.ne]
   exact dist_ancestor_le_sum T k n w
 
 /-- For `0 < δ < 1`, the ancestor `T.ancestor k n w` lies at distance less than `δ ^ k / (1 - δ)`
