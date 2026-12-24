@@ -23,8 +23,6 @@ given ball around `0`, with `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such th
 for all `c ≠ 0` and all Schwartz functions `f`
 (`SchwartzMap.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
 writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
-Both factors have mean zero and compact support, as is needed to apply almost orthogonality to a
-bilinear form at each pair of scales, as in the proof of the `T(1)` theorem.
 
 The formula is algebraic. If `φ` has integral `1` and `P x = 3 x ^ 2 - 2 x ^ 3`, then
 `P q - P p = (3 (p + q) - 2 (p ^ 2 + p q + q ^ 2)) (q - p)`. With convolution as the product, and
@@ -76,10 +74,9 @@ private theorem exists_integral_eq_one_of_pos {r : ℝ} (hr : 0 < r) :
       fourier_coe, Real.fourier_apply_zero, TauCeti.integral_normalizedRadialBump]
   · have h1 : 1 < ‖r⁻¹ • x‖ := by
       rwa [norm_smul, Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, one_lt_div hr]
-    have : TauCeti.normalizedRadialBump E (r⁻¹ • x) = 0 := by
-      rw [← Function.notMem_support, TauCeti.support_normalizedRadialBump, mem_ball_zero_iff]
-      linarith
-    simp [this]
+    rw [smul_apply, dilate_apply, Function.notMem_support.1, smul_zero]
+    rw [TauCeti.support_normalizedRadialBump, mem_ball_zero_iff]
+    exact h1.not_gt
 
 /-- **A discrete reproducing formula.** For every `r > 0` there are Schwartz functions `Φ`, `ψ`,
 `θ` with topological support in `ball 0 r`, `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such that
@@ -101,8 +98,7 @@ theorem exists_convolution_dilate_two_mul_sub_eq [CompleteSpace F] {r : ℝ} (hr
   have hφ1 : 𝓕 φ 0 = 1 := by rw [fourier_coe, Real.fourier_apply_zero, hφ]
   have hφ₂1 : 𝓕 φ₂ 0 = 1 := by rw [hφ₂, fourier_abs_smul_dilate_apply, smul_zero, hφ1]
   have hφ₂s (x : E) (hx : r / 4 < ‖x‖) : φ₂ x = 0 := by
-    have : φ ((2 : ℝ) • x) = 0 := hφs _ (by rw [norm_smul, Real.norm_two]; linarith [norm_nonneg x])
-    simp [hφ₂, this]
+    simp [hφ₂, hφs ((2 : ℝ) • x) (by rw [norm_smul, Real.norm_two]; linarith [norm_nonneg x])]
   have h₁₁ := convolution_apply_eq_zero hφs hφs
   have h₁₂ := convolution_apply_eq_zero hφs hφ₂s
   have h₂₂ := convolution_apply_eq_zero hφ₂s hφ₂s
