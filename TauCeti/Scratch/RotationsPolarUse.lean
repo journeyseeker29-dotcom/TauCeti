@@ -25,10 +25,10 @@ example (h : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) (f : E → ℂ) (x : E) (ε : 
     ∫ y in {y | ε < ‖x - y‖}, ((ℓ (x - y) : ℝ) : ℂ) *
         (((‖x - y‖ ^ 2 + (h x - h y) ^ 2) ^
           (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) : ℝ) : ℂ) * f y ∂μ =
-      (2 : ℝ)⁻¹ • ∫ θ : sphere (0 : E) 1, (ℓ θ : ℂ) * ∫ s in {s : ℝ | ε < |s|},
+      (2 : ℝ)⁻¹ • ∫ θ : sphere (0 : E) 1, (ℓ θ : ℂ) * (∫ s in {s : ℝ | ε < |s|},
         (((1 + ((h x - h (x - s • (θ : E))) / s) ^ 2) ^
           (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) : ℝ) : ℂ) * (s : ℂ)⁻¹ *
-            f (x - s • (θ : E)) ∂μ.toSphere := by
+            f (x - s • (θ : E))) ∂μ.toSphere := by
   simp only [← methodOfRotationsKernel_riesz, ← smul_eq_mul (_ : ℂ) (f _)] at hint ⊢
   exact setIntegral_methodOfRotationsKernel_smul (fun θ w ↦ by simp) h f x ε hint
 
@@ -52,8 +52,8 @@ example {Ω : E → ℂ} {F : ℝ → ℂ} (hpar : ∀ θ w, Ω (-θ) * F (-w) =
       (F ((h x - h (x - s • (θ : E))) / s) * (s : ℂ)⁻¹) • f (x - s • (θ : E))‖ ≤ B θ) :
     ‖∫ y in {y | ε < ‖x - y‖}, methodOfRotationsKernel h Ω F x y • f y ∂μ‖ ≤
       2⁻¹ * ∫ θ, B θ ∂μ.toSphere := by
-  rw [setIntegral_methodOfRotationsKernel_smul hpar h f x ε hint, norm_smul]
-  norm_num
-  gcongr
-  exact norm_integral_le_of_norm_le hB (ae_of_all _ hline)
+  rw [setIntegral_methodOfRotationsKernel_smul hpar h f x ε hint, norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left (norm_integral_le_of_norm_le hB (ae_of_all _ hline))
+    (by positivity)
 end
