@@ -169,7 +169,7 @@ theorem euclideanPoissonKernel_sub_le_mul_of_dist_le {α t : ℝ} (ht : 0 ≤ t)
     rw [← WithLp.toLp_sub, Prod.mk_sub_mk, sub_self, WithLp.norm_toLp_snd, dist_eq_norm]
   have hheight : t ≤ ‖WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y)‖ := by
     simpa [abs_of_pos ht] using
-      WithLp.norm_fst_le (p := 2) (WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y))
+      WithLp.norm_fst_le ℝ (WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y))
   have hcomp := halfSpacePoissonKernel_le_mul (n := n + 1)
     ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩ (A := 1 + α) (hinner 0 z)
     (by rw [hinner t y]; exact ht.le) (by rw [hinner t x]; exact ht) (by
