@@ -19,9 +19,10 @@ condition `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then the 
 
 ## Main results
 
-* `TauCeti.tsum_mul_setLAverage_enorm_rpow_le`: for `1 < p < ∞`,
+* `TauCeti.tsum_mul_setLAverage_enorm_rpow_le`: under this condition and for `1 < p < ∞`,
   `∑_Q a_Q (⨍_Q ‖f‖) ^ p ≤ (p / (p - 1)) ^ p A ∫ ‖f‖ ^ p`.
-* `TauCeti.tsum_mul_enorm_setAverage_sq_le`: `∑_Q a_Q ‖⨍_Q g‖ ^ 2 ≤ 4 A ∫ ‖g‖ ^ 2`.
+* `TauCeti.tsum_mul_enorm_setAverage_sq_le`: under this condition and for `g` with values in a real
+  normed space, `∑_Q a_Q ‖⨍_Q g‖ ^ 2 ≤ 4 A ∫ ‖g‖ ^ 2`.
 
 ## References
 
