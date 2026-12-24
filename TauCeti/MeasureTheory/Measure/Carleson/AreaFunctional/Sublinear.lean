@@ -50,8 +50,9 @@ private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X
     μ.areaFunctional F x =
       eLpNorm' (fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) 2
       ((μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) := by
-  rw [← ENNReal.rpow_one (μ.areaFunctional F x), ← areaFunctional_sq, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul, eLpNorm'_eq_lintegral_eNorm]
+  rw [← ENNReal.rpow_one (μ.areaFunctional F x),
+    show (1 : ℝ) = ((2 : ℕ) : ℝ) * (1 / 2) by norm_num, ENNReal.rpow_mul, ENNReal.rpow_natCast,
+    areaFunctional_sq, eLpNorm'_eq_lintegral_eNorm]
   norm_num
   congr 1
   refine lintegral_congr fun p => ?_
@@ -86,9 +87,10 @@ theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology 
 theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [ENorm 𝕜] [SMul 𝕜 E]
     [ENormSMulClass 𝕜 E] (c : 𝕜) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional (c • F) x = ‖c‖ₑ * μ.areaFunctional F x := by
-  rw [← ENNReal.rpow_one (μ.areaFunctional (c • F) x), ← areaFunctional_sq,
-    ← ENNReal.rpow_one (μ.areaFunctional F x), ← areaFunctional_sq, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul]
+  rw [← ENNReal.rpow_one (μ.areaFunctional (c • F) x),
+    ← ENNReal.rpow_one (μ.areaFunctional F x),
+    show (1 : ℝ) = ((2 : ℕ) : ℝ) * (1 / 2) by norm_num, ENNReal.rpow_mul, ENNReal.rpow_mul,
+    ENNReal.rpow_natCast, ENNReal.rpow_natCast, areaFunctional_sq, areaFunctional_sq]
   norm_num
   congr 1
   simp only [Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
