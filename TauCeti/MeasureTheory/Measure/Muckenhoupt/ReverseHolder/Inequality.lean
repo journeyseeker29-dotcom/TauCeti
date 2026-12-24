@@ -20,11 +20,11 @@ open scoped ENNReal NNReal
 universe u
 
 set_option warn.sorry false in
-theorem exists_reverseHolder (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0) :
+theorem exists_reverseHolder {p : ℝ} (hp : 1 < p) (D K : ℝ≥0) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ≥0, ∀ {X : Type u} [PseudoMetricSpace X] [MeasurableSpace X]
-      [BorelSpace X] {μ : Measure X}, IsDoubling μ D → ∀ {w : X → ℝ≥0∞},
-        μ.IsMuckenhouptAp p w → μ.muckenhouptApConst p w ≤ K → ∀ (x : X) (r : ℝ),
-          (⨍⁻ z in ball x r, w z ^ (1 + ε) ∂μ) ^ (1 / (1 + ε)) ≤ C * ⨍⁻ z in ball x r, w z ∂μ := by
+      [BorelSpace X] {μ : Measure X} {w : X → ℝ≥0∞}, IsDoubling μ D → μ.IsMuckenhouptAp p w →
+      μ.muckenhouptApConst p w ≤ K → ∀ (x : X) (r : ℝ),
+      (⨍⁻ z in ball x r, w z ^ (1 + ε) ∂μ) ^ (1 + ε)⁻¹ ≤ C * ⨍⁻ z in ball x r, w z ∂μ := by
   sorry
 
 end MeasureTheory.Measure
