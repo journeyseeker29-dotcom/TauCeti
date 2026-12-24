@@ -531,8 +531,8 @@ theorem sub_re_mul_norm_le_norm_smul_sub {A : E →ₗ.[𝕜] E} {γ : ℝ}
     (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re (inner 𝕜 (A x) (x : E))) (z : 𝕜)
     (x : A.domain) : (γ - RCLike.re z) * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖ := by
   have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - z • (x : E)) (x : E)
-  simp only [norm_sub_rev (A x), inner_sub_left, map_sub, inner_smul_left, RCLike.mul_re,
-    RCLike.conj_re, inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero] at hle
+  simp only [norm_sub_rev (A x), inner_sub_left, _root_.map_sub, inner_smul_left,
+    RCLike.mul_re, RCLike.conj_re, inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero] at hle
   rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
   · rw [← h0, mul_zero]
     exact norm_nonneg _

@@ -74,7 +74,7 @@ theorem dense_domain [CompleteSpace H] (hA : A.IsMaximalAccretive) :
   have h0 : ⟪A x + (x : H), (x : H)⟫_𝕜 = 0 :=
     Submodule.inner_left_of_mem_orthogonal x.property hy
   have hsum : RCLike.re ⟪A x, (x : H)⟫_𝕜 + ‖(x : H)‖ ^ 2 = 0 := by
-    simpa only [inner_add_left, map_add, inner_self_eq_norm_sq, map_zero] using
+    simpa only [inner_add_left, _root_.map_add, inner_self_eq_norm_sq, _root_.map_zero] using
       congrArg RCLike.re h0
   have hx : x = 0 := by
     rw [← Submodule.coe_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff]
@@ -124,7 +124,7 @@ theorem neg_mem_continuousResolventSet [CompleteSpace H] (hA : A.IsMaximalAccret
   rw [div_lt_iff₀ (by positivity), RCLike.norm_sq_eq_def] at hn
   rw [RCLike.ofReal_re]
   refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-  simp only [RCLike.norm_sq_eq_def, map_sub, RCLike.ofReal_re, RCLike.ofReal_im]
+  simp only [RCLike.norm_sq_eq_def, _root_.map_sub, RCLike.ofReal_re, RCLike.ofReal_im]
   linarith
 
 /-- The resolvent of a maximal accretive operator `A` in a Hilbert space satisfies
