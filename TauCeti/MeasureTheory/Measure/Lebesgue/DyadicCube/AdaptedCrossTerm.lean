@@ -101,7 +101,7 @@ private theorem sum_subset_dyadicCube_le_of_carleson {b : (ι → ℝ) → ℂ}
         have := hι
         funext x
         have hc : ∀ (k : ℤ) (m : ι → ℤ), dyadicCube k m = univ :=
-          fun k m ↦ @dyadicCube_eq_univ ι _ hι k m
+          fun k m ↦ @dyadicCube_eq_univ ι hι k m
         simp only [dyadicDifference_def, dyadicExpectation_def, hc, Pi.zero_apply, sub_self]
       simp [hdiff]
   · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
