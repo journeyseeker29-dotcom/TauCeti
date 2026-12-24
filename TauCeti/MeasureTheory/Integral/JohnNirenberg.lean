@@ -8,12 +8,12 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Decomposition
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
+import TauCeti.MeasureTheory.Integral.Lebesgue.RpowLeExp
 
 /-!
 # The John–Nirenberg inequality
@@ -1304,25 +1304,19 @@ private theorem exists_setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_l
       ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ ≤ (C₀ + 1 : ℝ≥0) * μ B :=
     (hJN hf hfM (div_mul_cancel₀ A (NNReal.coe_ne_zero.2 hM0.ne')).le x₀ r).trans
       (by gcongr; exact_mod_cast le_self_add)
-  -- Pointwise, `‖v‖ ^ p ≤ (p / σ) ^ p exp (σ ‖v‖) = K M ^ p exp (σ ‖v‖)`.
-  have hpt (x : EuclideanSpace ℝ ι) : ‖f x - c‖ₑ ^ p ≤
-      ENNReal.ofReal (K * (M : ℝ) ^ p) * ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le,
-      ← ENNReal.ofReal_mul (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have h := ProbabilityTheory.rpow_abs_le_mul_exp_abs ‖f x - c‖ hp.le hσ.ne'
-    rw [abs_norm, abs_of_pos hσ] at h
+  have hKM : (p / σ) ^ p = K * (M : ℝ) ^ p := by
     have hpσ : p / σ = p / A * M := by
       simp only [σ]
       field_simp [hA.ne', NNReal.coe_ne_zero.2 hM0.ne']
-    rwa [hpσ, Real.mul_rpow (by positivity) M.coe_nonneg] at h
+    simp only [hpσ, K, Real.mul_rpow (div_pos hp hA).le M.coe_nonneg]
   rw [setLAverage_eq]
   refine ENNReal.div_le_of_le_mul ?_
   calc ∫⁻ x in B, ‖f x - c‖ₑ ^ p ∂μ
-      ≤ ∫⁻ x in B, ENNReal.ofReal (K * (M : ℝ) ^ p) *
-          ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ := lintegral_mono hpt
+      ≤ ENNReal.ofReal ((p / σ) ^ p) *
+          ∫⁻ x in B, ENNReal.ofReal (Real.exp (σ * ‖f x - c‖)) ∂μ :=
+        lintegral_enorm_rpow_le_ofReal_mul_lintegral_ofReal_exp (fun x ↦ f x - c) hp.le hσ
     _ ≤ ENNReal.ofReal (K * (M : ℝ) ^ p) * ((C₀ + 1 : ℝ≥0) * μ B) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        rw [hKM]
         gcongr
     _ = (K.toNNReal * (C₀ + 1) : ℝ≥0) * (M : ℝ≥0∞) ^ p * μ B := by
         rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg M.coe_nonneg hp.le,
