@@ -5,27 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Carleson.AreaIntegral
+public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional.Basic
 import Mathlib.MeasureTheory.Measure.Support
 
 /-!
 # The area functional of a tent space
 
-For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the **area functional** is
-`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, the integral
-over the cone `Γ(x)` of aperture one (`TauCeti.Carleson.coneAt`). On `ℝⁿ` it is the classical Lusin
-area integral up to a constant.
+A localized bound for the area functional `A(F)`
+(`MeasureTheory.Measure.areaFunctional`).
 
 ## Main results
 
 In the namespace `MeasureTheory.Measure`:
 
-* `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: the localized bound.
-
-## References
-
-* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
-  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+* `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: if `μ` is finite on balls and
+  `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
+  `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`, for measurable `S` and `‖F ·‖ₑ`
+  a.e. measurable for `dμ dt / t`, when `X` is second countable with measurable open sets.
 -/
 
 public section
@@ -37,68 +33,12 @@ namespace MeasureTheory.Measure
 
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E] {μ : Measure X}
 
-/-- The **area functional** of `F : X × ℝ → E` at `x ∈ X`:
-`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, with `Γ(x)`
-the cone of aperture one with vertex `x`. -/
-noncomputable def areaFunctional (μ : Measure X) (F : X × ℝ → E) (x : X) : ℝ≥0∞ :=
-  (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ)
-
-theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
-    μ.areaFunctional F x ^ 2 =
-      ∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure := by
-  rw [areaFunctional, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-  norm_num
-
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
-
-private theorem measurable_measure_ball_fst_snd [SFinite μ] :
-    Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
-  have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
-    measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
-  simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
-
-omit [SecondCountableTopology X] in
-private theorem areaFunctional_sq_eq_lintegral_indicator
-    {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞} (hg : Measurable g)
-    (hFg : (fun p => ‖F p‖ₑ) =ᵐ[μ.upperHalfSpaceMeasure] g) (x : X) :
-    μ.areaFunctional F x ^ 2 =
-      ∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
-        (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure := by
-  rw [areaFunctional_sq, ← lintegral_indicator (measurableSet_coneAt 1 x)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [hFg] with p hp
-  have hmem : (x, p) ∈ {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} ↔ p ∈ coneAt 1 x := Iff.rfl
-  by_cases hxp : p ∈ coneAt 1 x
-  · rw [indicator_of_mem hxp, indicator_of_mem (hmem.2 hxp), hp]
-  · rw [indicator_of_notMem hxp, indicator_of_notMem (hmem.not.2 hxp)]
-
-/-- **Measurability of the area functional.** If `X` is second countable with measurable open
-sets, `μ` is s-finite and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is measurable. -/
-theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
-    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) :
-    Measurable (μ.areaFunctional F) := by
-  obtain ⟨g, hg, hFg⟩ := hF
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} := by
-    simp only [mem_coneAt]
-    exact measurableSet_lt ((measurable_fst.comp measurable_snd).dist measurable_fst)
-      ((measurable_snd.comp measurable_snd).const_mul 1)
-  have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
-      (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
-    (((hg.comp measurable_snd).pow_const 2).div
-      (measurable_measure_ball_fst_snd.comp measurable_snd)).indicator hS
-  have hEq : μ.areaFunctional F = fun x =>
-      (∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
-        (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure) ^
-          (1 / 2 : ℝ) := by
-    ext x
-    simp only [areaFunctional]
-    rw [← areaFunctional_sq_eq_lintegral_indicator hg hFg x, areaFunctional_sq]
-  rw [hEq]
-  exact hK.lintegral_prod_right'.pow_const _
 
 /-- **Localized bound for the area functional.** Let `X` be second countable with measurable open
 sets and let `μ` be finite on balls. If `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, `S` is
-measurable, and `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
+measurable, and
+`μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
 `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`. -/
 theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {F : X × ℝ → E}
@@ -110,6 +50,10 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   have : IsLocallyFiniteMeasure μ :=
     ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
   obtain ⟨g, hg, hFg⟩ := hF
+  have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
+    measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
+  have hbm : Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
+    simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
   have hFS : ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure =
       ∫⁻ p in S, g p ^ 2 ∂μ.upperHalfSpaceMeasure :=
     lintegral_congr_ae <| (ae_restrict_of_ae hFg).mono fun p hp => by dsimp only at hp ⊢; rw [hp]
@@ -119,10 +63,11 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     exact lintegral_congr_ae <| (ae_restrict_of_ae hFg).mono fun p hp => by
       dsimp only at hp ⊢; rw [hp]
   have hgm : Measurable fun p => g p ^ 2 / μ (ball p.1 p.2) :=
-    (hg.pow_const 2).div measurable_measure_ball_fst_snd
+    (hg.pow_const 2).div hbm
   have hswap : ∫⁻ x in E', ∫⁻ p in coneAt 1 x, g p ^ 2 / μ (ball p.1 p.2)
       ∂μ.upperHalfSpaceMeasure ∂μ =
-      ∫⁻ p, g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') ∂μ.upperHalfSpaceMeasure := by
+      ∫⁻ p, g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')
+        ∂μ.upperHalfSpaceMeasure := by
     simpa only [one_mul] using setLIntegral_setLIntegral_coneAt (μ := μ) measurable_dist
       hgm.aemeasurable 1 E'
   have hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p.1 ∈ μ.support := by
@@ -132,19 +77,39 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   rw [hFS]
   simp_rw [hA]
   rw [hswap]
-  rw [← lintegral_const_mul'' c (by fun_prop (disch := measurability))]
   rw [← lintegral_indicator hS]
-  refine lintegral_mono_ae ?_
-  filter_upwards [hsupp, hpos] with p hp hpt
-  by_cases hpS : p ∈ S
-  · have hB0 : μ (ball p.1 p.2) ≠ 0 :=
-      ((Measure.mem_support_iff_forall p.1).1 hp _ (ball_mem_nhds p.1 hpt)).ne'
-    calc g p ^ 2 = g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2) :=
-          (ENNReal.div_mul_cancel hB0 (hfin _ _)).symm
-      _ ≤ g p ^ 2 / μ (ball p.1 p.2) * (c * μ (ball p.1 p.2 ∩ E')) := by
-          gcongr
-          exact hdens p hpS hpt
-      _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
-  · exact (indicator_of_notMem hpS).trans_le zero_le
-
+  refine le_trans (lintegral_mono_ae ?_) ?_
+  · filter_upwards [hsupp, hpos] with p hp hpt
+    by_cases hpS : p ∈ S
+    · rw [indicator_of_mem hpS]
+      have hB0 : μ (ball p.1 p.2) ≠ 0 :=
+        ((Measure.mem_support_iff_forall p.1).1 hp _ (ball_mem_nhds p.1 hpt)).ne'
+      calc g p ^ 2 = g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2) :=
+            (ENNReal.div_mul_cancel hB0 (hfin _ _)).symm
+        _ ≤ g p ^ 2 / μ (ball p.1 p.2) * (c * μ (ball p.1 p.2 ∩ E')) := by
+            gcongr
+            exact hdens p hpS hpt
+        _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
+    · rw [indicator_of_notMem hpS]
+      exact zero_le
+  · by_cases hc : c = ∞
+    · subst hc
+      refine lintegral_mono_ae ?_
+      filter_upwards [hsupp, hpos] with p hp1 hp2
+      by_cases hz : g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') = 0
+      · rw [hz, ENNReal.mul_zero]
+        by_cases hpS : p ∈ S
+        · rw [indicator_of_mem hpS]
+          have hB0 : μ (ball p.1 p.2) ≠ 0 :=
+            ((Measure.mem_support_iff_forall p.1).1 hp1 _ (ball_mem_nhds p.1 hp2)).ne'
+          have hI : μ (ball p.1 p.2 ∩ E') ≠ 0 := fun h =>
+            hB0 (nonpos_iff_eq_zero.1 ((hdens p hpS hp2).trans (by rw [h, ENNReal.mul_zero])))
+          rcases mul_eq_zero.1 hz with h | h
+          · exact le_of_eq ((ENNReal.div_eq_zero_iff.1 h).resolve_right (hfin _ _))
+          · exact absurd h hI
+        · rw [indicator_of_notMem hpS]
+          exact zero_le
+      · rw [ENNReal.mul_top hz]
+        exact le_top
+    · exact (lintegral_const_mul' c _ hc).le
 end MeasureTheory.Measure
