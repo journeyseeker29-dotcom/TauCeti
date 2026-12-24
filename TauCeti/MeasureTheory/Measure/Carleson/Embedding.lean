@@ -89,7 +89,8 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFini
           intro p hp
           rcases lt_or_ge 0 p.2 with hpos | hnonpos
           · refine Or.inl (mem_tent.2 ⟨hpos, fun x hx => ?_⟩)
-            exact hp.trans (le_biSup (fun q => ‖F q‖ₑ) (mem_coneAt_iff_mem_ball.2 (by rwa [one_mul])))
+            exact hp.trans (le_biSup (fun q => ‖F q‖ₑ)
+              (mem_coneAt_iff_mem_ball.2 (by rwa [one_mul])))
           · exact Or.inr hnonpos
         calc ν {p : X × ℝ | ENNReal.ofReal s ≤ ‖F p‖ₑ}
             ≤ ν (Set.tent {x : X | ENNReal.ofReal s ≤ ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ} ∪
