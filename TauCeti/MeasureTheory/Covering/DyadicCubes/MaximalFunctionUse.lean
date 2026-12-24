@@ -83,10 +83,10 @@ theorem use_standard {ι F : Type*} [Fintype ι] [ENorm F] (f : (ι → ℝ) →
     rcases le_total p.val.1 q.val.1 with h | h
     · exact (dyadicCube_subset_or_disjoint h _ _).elim .of_le .of_disjoint
     · exact ((dyadicCube_subset_or_disjoint h _ _).elim .of_le .of_disjoint).symm
-  rw [hU, ← withDensity_apply _ (MeasurableSet.iUnion hs), ← smul_eq_mul, ← Measure.smul_apply]
+  rw [hU, ← withDensity_apply _ (MeasurableSet.iUnion hs), ← smul_eq_mul, ← smul_apply]
   refine measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint
     (fun p ↦ (hs p).nullMeasurableSet) hnest fun p ↦ ?_
-  rw [Measure.smul_apply, smul_eq_mul, withDensity_apply _ (hs p)]
+  rw [smul_apply, smul_eq_mul, withDensity_apply _ (hs p)]
   exact ENNReal.mul_le_of_le_div (p.property.le.trans_eq (setLAverage_eq _ _ _))
 
 /-- Countably many balls of an ultrametric space, covered with constant `1`. -/

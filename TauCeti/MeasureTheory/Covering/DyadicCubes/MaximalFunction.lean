@@ -70,10 +70,10 @@ theorem mul_measure_lt_iSup_setLAverage_le_setLIntegral (𝒟 : DyadicSystem X �
     · exact .of_ge (𝒟.cube_centerOf_subset_cube_centerOf hkl x)
     · exact .of_le (𝒟.cube_centerOf_subset_cube_centerOf hlk x)
   have (k : ℤ) : Countable (𝒟.centers k) := (𝒟.countable_centers k).to_subtype
-  rw [hU, ← withDensity_apply _ (MeasurableSet.iUnion hs), ← smul_eq_mul, ← Measure.smul_apply]
+  rw [hU, ← withDensity_apply _ (MeasurableSet.iUnion hs), ← smul_eq_mul, ← smul_apply]
   refine measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint
     (fun p ↦ (hs p).nullMeasurableSet) hnest fun p ↦ ?_
-  rw [Measure.smul_apply, smul_eq_mul, withDensity_apply _ (hs p)]
+  rw [smul_apply, smul_eq_mul, withDensity_apply _ (hs p)]
   exact ENNReal.mul_le_of_le_div (p.property.le.trans_eq (setLAverage_eq _ _ _))
 
 /-- **Weak type `(1, 1)` of the dyadic maximal function.** Let `𝒟` be a dyadic system on a
