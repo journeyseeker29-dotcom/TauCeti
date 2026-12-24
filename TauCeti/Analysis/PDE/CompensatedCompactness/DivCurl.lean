@@ -13,19 +13,18 @@ import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.CriticalSobolev
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The Coifman–Lions–Meyer–Semmes div–curl lemma
 
-For a solenoidal field `V` and a `C¹` potential `π` on a Euclidean space of dimension `n ≥ 2`, the
-product `⟪V, ∇ π⟫` lies in the Hardy space `H¹` when `V ∈ Lᵖ` and `∇ π ∈ L^q` with `1 < p, q < ∞`
-conjugate. This file proves it as an `L¹` bound for the smooth maximal function.
+In dimension `n ≥ 2`, the product `⟪V, ∇ π⟫` of a solenoidal field `V ∈ Lᵖ` and the gradient in `L^q`
+of a `C¹` function `π`, for conjugate `p, q ≠ ∞`, has an integrable smooth maximal function.
 
 ## Main results
 
-* `TauCeti.IsSolenoidalOn.enorm_integral_comp_inv_smul_sub_mul_inner_gradient_le` and
-  `TauCeti.IsSolenoidalOn.enorm_integral_inv_pow_finrank_mul_comp_inv_smul_sub_le`: ball-integral
-  bounds, obtained by integrating by parts against `V`.
+* `TauCeti.IsSolenoidalOn.enorm_integral_comp_inv_smul_sub_mul_inner_gradient_le`: a bound for ball
+  integrals, obtained by integrating by parts against `V`.
 * `TauCeti.IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le`: the pointwise bound by
   Hardy–Littlewood maximal functions of powers of `‖V‖` and `‖∇ π‖`.
 * `TauCeti.exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le`: the div–curl lemma.
@@ -103,6 +102,7 @@ theorem IsSolenoidalOn.enorm_integral_inv_pow_finrank_mul_comp_inv_smul_sub_le
   congr 2
   rw [← mul_assoc, ← mul_inv, ← pow_succ]
 
+omit [OpensMeasurableSpace E]
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
 /-- The powers of the radius `t` cancel in the pointwise div–curl bound, when
@@ -114,8 +114,7 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
         ENNReal.ofReal (K / μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
         (μ (ball x t) ^ α⁻¹ * μ (ball x t) ^ β⁻¹) =
       ENNReal.ofReal (M * (K * μ.real (ball (0 : E) 1))) := by
-  have hr : 0 < μ.real (ball (0 : E) 1) := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne'
-    measure_ball_lt_top.ne
+  have hr : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
   set r := μ.real (ball (0 : E) 1) with hr_def
   have hball : μ (ball x t) = ENNReal.ofReal (t ^ finrank ℝ E * r) := by
     rw [Measure.addHaar_ball_of_pos μ x ht, ENNReal.ofReal_mul (by positivity), hr_def,
@@ -128,7 +127,6 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), hpow,
     ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_mul' (by positivity)]
   congr 1
-  have : 0 < r ^ (finrank ℝ E : ℝ)⁻¹ := by positivity
   field_simp
   ring
 
@@ -219,12 +217,12 @@ theorem exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le (μ : Me
   have hF : Measurable F := (measurable_maximalFunction μ _).pow_const _
   have hG : Measurable G := (measurable_maximalFunction μ _).pow_const _
   calc ∫⁻ x, smoothMaximalFunction μ φ (fun y ↦ ⟪V y, ∇ π y⟫) x ∂μ
-      ≤ ∫⁻ x, ENNReal.ofReal (M * K) * (F * G) x ∂μ := lintegral_mono fun x ↦
+      ≤ ∫⁻ x, ENNReal.ofReal (M * K) * (F x * G x) ∂μ := lintegral_mono fun x ↦
         hV.smoothMaximalFunction_inner_gradient_le hπ hφ hsupp hM hα hβ hexp x
     _ = ENNReal.ofReal (M * K) * eLpNorm (F * G) 1 μ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
           eLpNorm_one_eq_lintegral_eNorm (hF.mul hG).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
+        simp only [eNorm_eq_self, Pi.mul_apply]
     _ ≤ ENNReal.ofReal (M * K) * (Cα * eLpNorm V p μ * (Cβ * eLpNorm (∇ π) q μ)) := by
         gcongr
         exact (eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal (p := p) (q := q)
