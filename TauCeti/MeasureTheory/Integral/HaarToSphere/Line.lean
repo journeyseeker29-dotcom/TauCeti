@@ -51,8 +51,7 @@ theorem _root_.MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere {f :
       IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • g (r • (u : E))) (Ioi 0) := by
     intro g hg
     filter_upwards [((integrable_iff_integrable_prod_toSphere g).1 hg).prod_right_ae] with u hu
-    rw [← integrable_fun_norm_addHaar μ (f := fun r ↦ g (r • (u : E))),
-      integrable_iff_integrable_prod_toSphere]
+    refine (integrable_fun_norm_addHaar μ).1 ((integrable_iff_integrable_prod_toSphere _).2 ?_)
     refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
     simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
   filter_upwards [hray f hf, hray (fun x ↦ f (-x)) hf.comp_neg] with u hpos hneg
