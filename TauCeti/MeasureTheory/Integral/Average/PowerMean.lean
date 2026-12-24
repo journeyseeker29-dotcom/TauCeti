@@ -71,14 +71,12 @@ theorem laverage_tsum_rpow_rpow_inv_le {ι : Type*} [Countable ι] {f : ι → X
     (hf : ∀ i, AEMeasurable (f i) μ) {p : ℝ} (hp : 1 ≤ p) :
     (⨍⁻ x, (∑' i, f i x) ^ p ∂μ) ^ p⁻¹ ≤ ∑' i, (⨍⁻ x, f i x ^ p ∂μ) ^ p⁻¹ := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hnorm {u : X → ℝ≥0∞} (hu : AEMeasurable u μ) : (⨍⁻ x, u x ^ p ∂μ) ^ p⁻¹ =
-      eLpNorm u (ENNReal.ofReal p) ((μ Set.univ)⁻¹ • μ) := by
-    have h := lintegral_rpow_enorm_eq_eLpNorm_rpow (ENNReal.ofReal_pos.2 hp0).ne'
-      ENNReal.ofReal_ne_top (hu.smul_measure (μ Set.univ)⁻¹).aestronglyMeasurable
-    simp only [eNorm_eq_self, ENNReal.toReal_ofReal hp0.le] at h
-    rw [laverage_eq', h, ENNReal.rpow_rpow_inv hp0.ne']
-  rw [hnorm (AEMeasurable.tsum hf)]
-  simp_rw [hnorm (hf _)]
-  exact eLpNorm_tsum_le (fun i ↦ (hf i).smul_measure _) (ENNReal.one_le_ofReal.2 hp)
+  have h {u : X → ℝ≥0∞} (hu : AEMeasurable u μ) := laverage_rpow_enorm_rpow_inv_eq
+    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top hu.aestronglyMeasurable
+  simp only [eNorm_eq_self, ENNReal.toReal_ofReal hp0.le] at h
+  rw [h (.tsum hf)]
+  simp_rw [h (hf _), div_eq_mul_inv, ENNReal.tsum_mul_right]
+  gcongr
+  exact eLpNorm_tsum_le hf (ENNReal.one_le_ofReal.2 hp)
 
 end TauCeti
