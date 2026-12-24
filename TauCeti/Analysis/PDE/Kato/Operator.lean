@@ -27,6 +27,9 @@ operator with Neumann boundary conditions.
   elliptic on `Ω`, then `L` is maximal accretive.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.adjoint_katoOperator`: if `A` is uniformly elliptic on
   `Ω`, then the adjoint of `L` is the operator of the conjugate transpose field `Aᴴ`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.div_mul_norm_inner_katoOperator_le_re`: if `A` is
+  uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of `L` lies in the
+  sector of half-angle `arccos (λ / Λ)`.
 
 ## References
 
@@ -88,6 +91,22 @@ theorem adjoint_katoOperator (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A
     (ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re _ (z := 1)
       (γ := 0) hA.pos hA.mul_norm_sq_le_re_katoForm_add
       (by simpa only [zero_mul] using hA.re_katoForm_nonneg) (by simp))
+
+/-- If `A` is uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of the
+operator `L = -div A∇` in `L²(Ω; ℂ)` lies in the sector of half-angle `arccos (λ / Λ)`:
+`(λ / Λ) ‖⟪L x, x⟫‖ ≤ Re ⟪L x, x⟫` for every `x` in the domain of `L`. -/
+theorem div_mul_norm_inner_katoOperator_le_re
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
+    (x : (katoOperator (Ω := Ω) hA.memLp_top_toEuclideanCLM).domain) :
+    lam / Lam * ‖⟪katoOperator _ x, (x : Lp ℂ 2 (μ.restrict Ω))⟫_ℂ‖ ≤
+      (⟪katoOperator _ x, (x : Lp ℂ 2 (μ.restrict Ω))⟫_ℂ).re := by
+  obtain ⟨u, hu, -⟩ := (ContinuousLinearMap.mem_domain_closedFormOperator_iff _ _ _ _).1 x.property
+  rw [← hu, ContinuousLinearMap.inner_closedFormOperator _ _ _ _ hu u]
+  have hnorm := norm_katoForm_apply_le hA.memLp_top_toEuclideanCLM hA.ae_norm_toEuclideanCLM_le u u
+  have hre := mul_norm_gradient_sq_le_re_katoForm hA.memLp_top_toEuclideanCLM hA.accretive u
+  rw [div_mul_eq_mul_div, div_le_iff₀ hA.upper_pos]
+  nlinarith [mul_le_mul_of_nonneg_left hnorm hA.pos.le,
+    mul_le_mul_of_nonneg_left hre hA.upper_pos.le]
 
 end IsUniformlyEllipticComplex
 
