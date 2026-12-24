@@ -15,28 +15,24 @@ import Mathlib.Topology.EMetricSpace.Paracompact
 # Schauder's fixed-point theorem
 
 **The Schauder–Tychonoff fixed-point theorem**: let `C` be a nonempty convex subset of a Hausdorff
-locally convex real topological vector space, let `K ⊆ C` be compact, and let `f` be continuous on
-`C` with `f '' C ⊆ K`. Then `f` has a fixed point in `C` (`TauCeti.schauder_tychonoff`). The set
-`C` need not be closed; for `K = C` this is the theorem for compact convex sets.
+locally convex real topological vector space, `K ⊆ C` compact, and `f` continuous on `C` with
+`f '' C ⊆ K`. Then `f` has a fixed point in `C` (`TauCeti.schauder_tychonoff`).
 
-**Schauder's fixed-point theorem** is the case of a nonempty closed convex subset `C` of a real
-normed space and a continuous self-map `f` of `C` whose image `f '' C` has compact closure
-(`TauCeti.schauderFixedPoint_closedConvex_continuousOn`). Neither boundedness of `C` nor
-completeness of the space is needed: the closure of the image does the work of both. In particular
-every continuous self-map of a nonempty compact convex set has a fixed point
-(`TauCeti.schauderFixedPoint_compactConvex`), whatever the dimension of the ambient space.
+**Schauder's fixed-point theorem**: let `C` be a nonempty closed convex subset of a real normed
+space and let `f` be a continuous self-map of `C` whose image `f '' C` has compact closure. Then
+`f` has a fixed point (`TauCeti.schauderFixedPoint_closedConvex_continuousOn`). Neither
+boundedness of `C` nor completeness of the space is needed: the closure of the image does the
+work of both. In particular every continuous self-map of a nonempty compact convex set has a
+fixed point (`TauCeti.schauderFixedPoint_compactConvex`), whatever the dimension of the ambient
+space.
 
-The proof is Schauder's. Let `V` be a convex neighbourhood of `0`. Finitely many translates
-`x i + interior V` with `x i ∈ C` cover `K`, and a partition of unity `ρ` on `K` subordinate to
-this cover gives a continuous map `P` from `K` to the simplex spanned by the unit vectors of
-`ι → ℝ`. If `L` is the linear map sending the `i`-th unit vector to `x i`, then `L` maps the simplex
-into `C`, and Brouwer's theorem (`TauCeti.brouwerFixedPoint_compactConvex`) gives a fixed point
-`w` of `P ∘ f ∘ L`. The point `x = L w` satisfies `f x - x ∈ V`, because `f x - x` is the convex
-combination of the vectors `f x - x i` with weights `ρ i (f x)`
-(`TauCeti.exists_sub_mem_of_isCompact`). Brouwer's theorem is applied in `ι → ℝ`, so the
-topology of the ambient space need not come from a norm. If the convex neighbourhoods of `0` form
-a basis, compactness of `K` gives a limit of such approximate fixed points, and this limit is a
-fixed point.
+The proof is Schauder's. For a convex neighbourhood `V` of `0`, finitely many translates
+`x i + interior V` with `x i ∈ C` cover `K`. A partition of unity on `K` subordinate to this cover
+gives a continuous map `P` from `K` to the simplex spanned by the unit vectors of `ι → ℝ`, and the
+linear map `L` with `L (Pi.single i 1) = x i` maps the simplex into `C`. Brouwer's theorem
+(`TauCeti.brouwerFixedPoint_compactConvex`) gives a fixed point `w` of `P ∘ f ∘ L`, and `x = L w`
+satisfies `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). By compactness of `K`, such
+approximate fixed points have a limit as `V` shrinks, and this limit is a fixed point.
 
 The **Leray–Schauder** form replaces the invariance of a set by a condition on the boundary of a
 ball: if `T` is continuous on the closed ball of radius `R > 0` with relatively compact image,
@@ -83,85 +79,73 @@ open Filter Function Metric Set Topology
 
 namespace TauCeti
 
-section TopologicalVectorSpace
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul ℝ E] {C K : Set E}
-
 /-- **Approximate fixed points in a topological vector space**: let `C` be a nonempty convex subset
 of a real topological vector space, `K` a compact subset of the closure of `C`, and `f` a function
 continuous on `C` and mapping `C` into `K`. Then for every convex neighbourhood `V` of `0` some
 `x ∈ C` satisfies `f x - x ∈ V`. -/
-theorem exists_sub_mem_of_isCompact (hC : Convex ℝ C) (hne : C.Nonempty) (hK : IsCompact K)
-    (hKC : K ⊆ closure C) {f : E → E} (hf : ContinuousOn f C) (hfK : MapsTo f C K) {V : Set E}
-    (hV : Convex ℝ V) (hV₀ : V ∈ 𝓝 0) : ∃ x ∈ C, f x - x ∈ V := by
+theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C K V : Set E} (hC : Convex ℝ C)
+    (hne : C.Nonempty) (hK : IsCompact K) (hKC : K ⊆ closure C) {f : E → E}
+    (hf : ContinuousOn f C) (hfK : MapsTo f C K) (hV : Convex ℝ V) (hV₀ : V ∈ 𝓝 0) :
+    ∃ x ∈ C, f x - x ∈ V := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- Finitely many translates `i + interior V` with `i ∈ C` cover `K`; `ρ` is subordinate to them.
-  have hU (c : E) : IsOpen ((fun y : K ↦ (y : E) - c) ⁻¹' interior V) :=
-    isOpen_interior.preimage (by fun_prop)
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
-    (fun c : C ↦ (fun y : K ↦ (y : E) - c) ⁻¹' interior V) (fun c ↦ hU c) fun y _ ↦ by
-      obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC y.property)
-        ((fun c ↦ (y : E) - c) ⁻¹' interior V) (isOpen_interior.preimage (by fun_prop))
-        (by simpa using mem_interior_iff_mem_nhds.2 hV₀)
-      exact mem_iUnion.2 ⟨⟨c, hcC⟩, hcV⟩
-  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ
-    (fun i : t ↦ (fun y : K ↦ (y : E) - (i : C)) ⁻¹' interior V) (fun i ↦ hU (i : C))
-    (by simpa only [iUnion_subtype] using ht)
-  -- `D` is the simplex of `t → ℝ`, `P : K → D` has the coordinates `ρ i`, and `L` maps `D` to `C`.
+  -- Finitely many translates `c + interior V` with `c ∈ C` cover `K`; `ρ` is subordinate to them.
+  let U (c : C) : Set K := (fun y ↦ (y : E) - c) ⁻¹' interior V
+  have hU (c : C) : IsOpen (U c) := isOpen_interior.preimage (by fun_prop)
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun y _ ↦ by
+    obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC y.property) ((fun c ↦ (y : E) - c) ⁻¹' interior V)
+      (isOpen_interior.preimage (by fun_prop)) (by simpa using mem_interior_iff_mem_nhds.2 hV₀)
+    exact mem_iUnion.2 ⟨⟨c, hcC⟩, hcV⟩
+  obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun i : t ↦ U i)
+    (fun i ↦ hU i) (by simpa only [iUnion_subtype] using ht)
+  -- `P` maps `K` to the simplex `D` of `t → ℝ` with coordinates `ρ i`, and `L` maps `D` to `C`.
   let D : Set (t → ℝ) := convexHull ℝ (range fun i ↦ Pi.single i 1)
-  let P : K → t → ℝ := fun y ↦ ∑ᶠ i, ρ i y • Pi.single i 1
+  let P (y : K) : t → ℝ := ∑ᶠ i, ρ i y • Pi.single i 1
   let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
   have hP (y : K) : P y ∈ D := ρ.finsum_smul_mem_convex (g := fun i _ ↦ Pi.single i 1)
     (mem_univ y) (fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i)) (convex_convexHull ℝ _)
   have hPc : Continuous P := ρ.continuous_finsum_smul fun _ _ _ ↦ continuousAt_const
-  have hL : MapsTo L D C := convexHull_min
-    (range_subset_iff.2 fun i ↦ by simp [L]) (hC.linear_preimage L)
+  have hL : MapsTo L D C :=
+    convexHull_min (range_subset_iff.2 fun i ↦ by simp [L]) (hC.linear_preimage L)
   have hLP (y : K) : L (P y) = ∑ i, ρ i y • ((i : C) : E) := by
     simp [P, L, finsum_eq_sum_of_fintype]
+  have hsum (y : K) : ∑ i, ρ i y = 1 := by
+    rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
   -- Brouwer's theorem on `D` gives a fixed point `w` of `P ∘ f ∘ L`.
   obtain ⟨c, hc⟩ := hne
-  obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex (C := D)
+  obtain ⟨⟨w, hwD⟩, hw⟩ := brouwerFixedPoint_compactConvex (C := D)
     ((finite_range _).isCompact_convexHull (𝕜 := ℝ)) (convex_convexHull ℝ _) ⟨_, hP ⟨f c, hfK hc⟩⟩
     ⟨fun w ↦ ⟨P ((hfK.comp hL).restrict (f ∘ L) D K w), hP _⟩,
       (hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)).subtype_mk _⟩
-  have hx : L w ∈ C := hL w.property
-  refine ⟨L w, hx, ?_⟩
-  let y : K := ⟨f (L w), hfK hx⟩
-  have hwy : L w = ∑ i, ρ i y • ((i : C) : E) := by
-    rw [← hLP y]
-    exact congrArg L (congrArg Subtype.val hw).symm
-  have hsum : ∑ i, ρ i y = 1 := by rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
-  have hyV := ρ.finsum_smul_mem_convex (g := fun i y ↦ (y : E) - (i : C)) (mem_univ y)
-    (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV
+  replace hw : P ⟨f (L w), hfK (hL hwD)⟩ = w := congrArg Subtype.val hw
+  refine ⟨L w, hL hwD, ?_⟩
   simpa only [finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
-    one_smul, ← hwy] using hyV
+    one_smul, ← hLP, hw] using ρ.finsum_smul_mem_convex (g := fun i y ↦ (y : E) - (i : C))
+      (mem_univ ⟨f (L w), hfK (hL hwD)⟩) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV
 
 /-- **The Schauder–Tychonoff fixed-point theorem**: let `C` be a nonempty convex subset of a
 Hausdorff locally convex real topological vector space, and let `K ⊆ C` be compact. Then every
 function `f` that is continuous on `C` and maps `C` into `K` has a fixed point in `C`. -/
-theorem schauder_tychonoff [LocallyConvexSpace ℝ E] [T2Space E] (hC : Convex ℝ C)
-    (hne : C.Nonempty) (hK : IsCompact K) (hKC : K ⊆ C) {f : E → E} (hf : ContinuousOn f C)
-    (hfK : MapsTo f C K) : ∃ x ∈ C, IsFixedPt f x := by
+theorem schauder_tychonoff {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
+    {C K : Set E} (hC : Convex ℝ C) (hne : C.Nonempty) (hK : IsCompact K) (hKC : K ⊆ C)
+    {f : E → E} (hf : ContinuousOn f C) (hfK : MapsTo f C K) : ∃ x ∈ C, IsFixedPt f x := by
   -- By approximate fixed points, some ultrafilter `u` on `C` satisfies `f x - x → 0`.
-  have : NeBot (comap (fun x ↦ f x - x) (𝓝 0) ⊓ 𝓟 C) := inf_principal_neBot_iff.2 fun U hU ↦ by
-    obtain ⟨W, hW, hWU⟩ := mem_comap.1 hU
-    obtain ⟨V, ⟨hV₀, hV⟩, hVW⟩ := (LocallyConvexSpace.convex_basis_zero ℝ E).mem_iff.1 hW
-    obtain ⟨x, hx, hxV⟩ :=
-      exists_sub_mem_of_isCompact hC hne hK (hKC.trans subset_closure) hf hfK hV hV₀
-    exact ⟨x, hWU (hVW hxV), hx⟩
-  obtain ⟨u, hu⟩ := Ultrafilter.exists_le (comap (fun x ↦ f x - x) (𝓝 0) ⊓ 𝓟 C)
-  obtain ⟨hu₀, huC⟩ := le_inf_iff.1 hu
+  obtain ⟨u, hu⟩ : ∃ u : Ultrafilter E, ↑u ≤ comap (fun x ↦ f x - x) (𝓝 0) ⊓ 𝓟 C :=
+    exists_ultrafilter_iff.2 <| ((LocallyConvexSpace.convex_basis_zero ℝ E).comap
+      _).inf_principal_neBot_iff.2 fun V hV ↦ by
+        obtain ⟨x, hx, hxV⟩ := exists_sub_mem_of_isCompact hC hne hK (hKC.trans subset_closure) hf
+          hfK hV.2 hV.1
+        exact ⟨x, hxV, hx⟩
+  have hu₀ : Tendsto (fun x ↦ f x - x) u (𝓝 0) := tendsto_iff_comap.2 (hu.trans inf_le_left)
+  have huC : C ∈ u := hu (mem_inf_of_right (mem_principal_self C))
   -- By compactness of `K`, `f` converges along `u` to some `z ∈ K`; hence so does the identity.
-  obtain ⟨z, hz, hfz⟩ := hK.ultrafilter_le_nhds' (u.map f) (mem_of_superset (le_principal_iff.1 huC) hfK)
-  replace hfz : Tendsto f u (𝓝 z) := hfz
-  have huz : Tendsto id u (𝓝 z) := by
-    simpa [Function.id_def] using hfz.sub (tendsto_iff_comap.2 hu₀)
+  obtain ⟨z, hz, hfz : Tendsto f u (𝓝 z)⟩ := hK.ultrafilter_le_nhds' (u.map f)
+    (mem_of_superset huC hfK)
+  have huz : Tendsto id u (𝓝 z) := by simpa [Function.id_def] using hfz.sub hu₀
   exact ⟨z, hKC hz, tendsto_nhds_unique
-    ((hf z (hKC hz)).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨huz, le_principal_iff.1 huC⟩)) hfz⟩
-
-end TopologicalVectorSpace
+    ((hf z (hKC hz)).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨huz, huC⟩)) hfz⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
 
@@ -173,8 +157,9 @@ theorem exists_dist_le_of_isCompact_closure_image (hC : IsClosed C) (hconv : Con
     (hK : IsCompact (closure (f '' C))) {ε : ℝ} (hε : 0 < ε) :
     ∃ x ∈ C, dist (f x) x ≤ ε := by
   obtain ⟨x, hx, hfx⟩ := exists_sub_mem_of_isCompact hconv hne hK
-    (closure_mono (image_subset_iff.2 hfC)) hf (fun x hx ↦ subset_closure (mem_image_of_mem f hx))
-    (convex_closedBall 0 ε) (closedBall_mem_nhds 0 hε)
+    ((closure_minimal (image_subset_iff.2 hfC) hC).trans subset_closure) hf
+    (fun x hx ↦ subset_closure (mem_image_of_mem f hx)) (convex_closedBall 0 ε)
+    (closedBall_mem_nhds 0 hε)
   exact ⟨x, hx, by simpa [dist_eq_norm] using hfx⟩
 
 /-- **Schauder's fixed-point theorem**: a continuous self-map `f` of a nonempty closed convex set
