@@ -37,7 +37,7 @@ noncomputable def bdryLayer (T : NetTree X) (k : ℤ) (z : X) (j : ℕ) : Set X 
     infEDist x (cube T k z)ᶜ < ENNReal.ofReal ((1 / 6) * scale ^ (k + (j : ℤ)))}
 
 private theorem disjoint_ball_bdryLayer (T : NetTree X) {k : ℤ} {z w : X} {j : ℕ}
-    (hw : w ∈ Z T (k + j)) (hsub : cube T (k + j) w ⊆ cube T k z) :
+    (hw : w ∈ centers T (k + j)) (hsub : cube T (k + j) w ⊆ cube T k z) :
     Disjoint (ball w ((1 / 6) * scale ^ (k + (j : ℤ)))) (bdryLayer T k z j) := by
   rw [Set.disjoint_left]
   intro u hu hlayer
@@ -95,7 +95,7 @@ theorem small_boundary_params_pos (D : ℝ≥0) :
 by at least a factor `1 - (max D 2)⁻⁴`. -/
 private theorem measure_cube_diff_ball_le (T : NetTree X) [MeasurableSpace X] [BorelSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
-    {l : ℤ} {w : X} (hw : w ∈ Z T l) :
+    {l : ℤ} {w : X} (hw : w ∈ centers T l) :
     μ (cube T l w \ ball w ((1 / 6) * scale ^ l)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) := by
   set D' : ℝ≥0 := max D 2
@@ -137,33 +137,33 @@ private theorem measure_cube_diff_ball_le (T : NetTree X) [MeasurableSpace X] [B
 /-- Two-step measure contraction of the boundary layers. -/
 theorem measure_bdryLayer_step (T : NetTree X) [MeasurableSpace X] [BorelSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
-    {k : ℤ} {z : X} (hz : z ∈ Z T k) (j : ℕ) :
+    {k : ℤ} {z : X} (hz : z ∈ centers T k) (j : ℕ) :
     μ (bdryLayer T k z (j + 2)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (bdryLayer T k z j) := by
   set l : ℤ := k + ((j + 2 : ℕ) : ℤ)
   set η : ℝ := 1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)
-  set W : Set X := {w ∈ Z T l |
+  set W : Set X := {w ∈ centers T l |
     cube T l w ⊆ cube T k z ∧ (cube T l w ∩ bdryLayer T k z (j + 2)).Nonempty}
-  have hW_count : W.Countable := (countable_Z T l).mono fun _ h ↦ h.1
+  have hW_count : W.Countable := (countable_centers T l).mono fun _ h ↦ h.1
   have hcov :
       bdryLayer T k z (j + 2) ⊆ ⋃ w ∈ W, cube T l w \ ball w ((1 / 6) * scale ^ l) := by
     intro x hx
-    have hxU : x ∈ ⋃ w : Z T l, cube T l w.val := by rw [iUnion_cube]; trivial
+    have hxU : x ∈ ⋃ w : centers T l, cube T l w.val := by rw [iUnion_cube]; trivial
     obtain ⟨w, hxw⟩ := mem_iUnion.1 hxU
-    have hsub_anc : cube T l w.val ⊆ cube T k (anc T k (j + 2) w.val) :=
-      cube_subset_anc T k (j + 2) w.property
-    have heq : anc T k (j + 2) w.val = z := by
+    have hsub_anc : cube T l w.val ⊆ cube T k (ancestor T k (j + 2) w.val) :=
+      cube_subset_ancestor T k (j + 2) w.property
+    have heq : ancestor T k (j + 2) w.val = z := by
       by_contra hne
       exact Set.disjoint_left.1 (pairwiseDisjoint_cube T k
         (by intro h; exact hne (congrArg Subtype.val h) :
-          (⟨anc T k (j + 2) w.val, anc_mem T k _ w.property⟩ : Z T k) ≠ ⟨z, hz⟩))
+          (⟨ancestor T k (j + 2) w.val, ancestor_mem T k _ w.property⟩ : centers T k) ≠ ⟨z, hz⟩))
         (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_bdryLayer T w.property hsub) hx⟩
   have hdisj : W.PairwiseDisjoint (cube T l) := fun a ha b hb hab ↦
     pairwiseDisjoint_cube T l
-      (by intro h; exact hab (congrArg Subtype.val h) : (⟨a, ha.1⟩ : Z T l) ≠ ⟨b, hb.1⟩)
+      (by intro h; exact hab (congrArg Subtype.val h) : (⟨a, ha.1⟩ : centers T l) ≠ ⟨b, hb.1⟩)
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ bdryLayer T k z j :=
     iUnion₂_subset fun _ hw ↦ subcube_subset_bdryLayer T hw.2.1 hw.2.2
   have : Countable W := hW_count.to_subtype
