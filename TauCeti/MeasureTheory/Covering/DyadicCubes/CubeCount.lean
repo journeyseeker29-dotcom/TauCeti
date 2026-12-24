@@ -93,10 +93,11 @@ theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le [OpensMeasurableSpace
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
   have hle := hD.encard_le_of_le_dist_of_subset_closedBall (f := Subtype.val)
     (R := (1 + 𝒟.C₀) * 𝒟.δ ^ k) (mul_pos 𝒟.c₀_pos hδk)
-    (fun _ _ _ _ hab ↦ 𝒟.le_dist_of_ne hab) fun z hz ↦ by
-      have h := 𝒟.mem_closedBall_of_cube_inter_ball_nonempty hz
-      rw [mem_closedBall] at h ⊢
-      nlinarith [𝒟.C₀_pos]
+    (fun _ _ _ _ hab ↦ 𝒟.le_dist_of_ne hab) fun _ hz ↦
+      closedBall_subset_closedBall
+        (by nlinarith [mul_le_mul_of_nonneg_left hr 𝒟.C₀_pos.le] :
+          r + 𝒟.C₀ * 𝒟.δ ^ k ≤ (1 + 𝒟.C₀) * 𝒟.δ ^ k)
+        (𝒟.mem_closedBall_of_cube_inter_ball_nonempty hz)
   have hratio : 4 * ((1 + 𝒟.C₀) * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) =
       4 * (1 + 𝒟.C₀) / 𝒟.c₀ := by
     rw [← mul_assoc, mul_div_mul_right _ _ hδk.ne', mul_div_assoc]
