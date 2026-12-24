@@ -1,6 +1,9 @@
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+
+/-! # Use test -/
 
 public section
 noncomputable section
@@ -76,7 +79,7 @@ theorem not_isSelfAdjoint_L : ¬ IsSelfAdjoint (L T) := by
   have h3 := LinearPMap.mem_graph_snd_inj (L T) h2 (mem_graph_L T (EuclideanSpace.single 0 1)) rfl
   have h4 := congrArg (fun y ↦ ⟪y, (EuclideanSpace.single 1 1 : E2)⟫_ℂ) h3
   simp only [adjoint_inner_left] at h4
-  simp [T, PiLp.inner_apply, Fin.sum_univ_two, Matrix.toEuclideanCLM, Matrix.mulVec,
-    dotProduct] at h4
+  simp [T, EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
+    Matrix.ofLp_toEuclideanCLM] at h4
 
 end ContinuousLinearMap

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.SemiboundedForm
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Closed forms and semibounded self-adjoint operators

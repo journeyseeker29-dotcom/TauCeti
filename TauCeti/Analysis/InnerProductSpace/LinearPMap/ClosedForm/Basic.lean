@@ -43,9 +43,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   inversion and resolvent statements hold more generally for any scalar shift `z : 𝕜` whose form
   `q + ⟪z • j ·, j ·⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`) has invertible Fréchet--Riesz
   operator, placing `-z` in the resolvent set of `A`;
-* under the same invertibility of a shifted form, the domain of `A` is dense in `V`
-  (`ContinuousLinearMap.dense_preimage_closedFormDomain`) and, when `H` is complete, the adjoint of
-  `A` is represented by the adjoint form `(u, v) ↦ star (q v u)`
+* under the same invertibility of a shifted form, the vectors `u : V` with `j u` in the domain of
+  `A` are dense in `V` (`ContinuousLinearMap.dense_preimage_closedFormDomain`) and, when `H` is
+  complete, the adjoint form `(u, v) ↦ star (q v u)` represents the adjoint of `A`
   (`ContinuousLinearMap.adjoint_closedFormOperator`);
 * when `q` is Hermitian (`∀ u v, q u v = star (q v u)`), `q` is its own adjoint form, so `A` is
   self-adjoint, and
@@ -112,8 +112,9 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   compact resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
   Hermitian.
 * `ContinuousLinearMap.dense_preimage_closedFormDomain` and
-  `ContinuousLinearMap.adjoint_closedFormOperator`: the operator domain is a form core, and the
-  adjoint of `closedFormOperator` is the operator of the adjoint form.
+  `ContinuousLinearMap.adjoint_closedFormOperator`: for an invertible scalar shift, the operator
+  domain is a form core and, when `H` is complete, the adjoint of `closedFormOperator` is the
+  operator of the adjoint form.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
@@ -122,7 +123,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.13.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
-  Theorem 2.1.
+  Theorems 2.1 and 2.5.
 * J. K. Hunter, *Notes on Partial Differential Equations*, Chapter 4, §4.8 and §4.10
   (Theorem 4.25).
 -/
