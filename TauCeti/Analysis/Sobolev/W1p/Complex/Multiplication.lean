@@ -111,19 +111,12 @@ theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     ∀ᵐ x ∂μ.restrict Ω,
       gradient (contDiffSMulL ψ hψ hM hψM hgradM u) x =
         (ψ x : ℂ) • gradient u x + value u x • EuclideanSpace.ofRealCLM (∇ ψ x) := by
-  have hgrad (w : ComplexW12 μ Ω) : ∀ᵐ x ∂μ.restrict Ω,
-      EuclideanSpace.reCLM (gradient w x) = W1p.gradient w.ofLp.re x ∧
-        EuclideanSpace.imCLM (gradient w x) = W1p.gradient w.ofLp.im x := by
-    rw [← reCLM_compLp_gradient, ← imCLM_compLp_gradient]
-    filter_upwards [EuclideanSpace.reCLM.coeFn_compLp (gradient w),
-      EuclideanSpace.imCLM.coeFn_compLp (gradient w)] with x hre him
-    exact ⟨hre.symm, him.symm⟩
-  filter_upwards [value_apply_ae u, hgrad u, hgrad (contDiffSMulL ψ hψ hM hψM hgradM u),
+  filter_upwards [value_apply_ae u, gradient_apply_ae u,
+    gradient_apply_ae (contDiffSMulL ψ hψ hM hψM hgradM u),
     W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.re,
     W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.im] with x hu hgu hψu hre him
-  simp only [ofLp_contDiffSMulL_re, ofLp_contDiffSMulL_im, hre, him, ← hgu.1, ← hgu.2] at hψu
-  rw [← EuclideanSpace.ofRealCLM_reCLM_add_I_smul (gradient (contDiffSMulL ψ _ _ _ _ u) x),
-    hψu.1, hψu.2, hu]
+  simp only [ofLp_contDiffSMulL_re, ofLp_contDiffSMulL_im, hre, him] at hψu
+  rw [hψu, hgu, hu]
   ext i
   apply Complex.ext <;> simp
 
