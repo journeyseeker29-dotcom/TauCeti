@@ -78,8 +78,9 @@ private theorem exists_mem_edges_mem_image_wiredLiftPair [DecidableEq V] {N : El
       exact ⟨z, N.graph_adj.2 ⟨fun h => hadj.1 (congrArg some (Subtype.ext h)), hadj.2⟩,
         dite_eq_left z.property⟩
   by_contra! hno
-  have hcut : s(↑x, y) ∉ cut := fun h => hno _ (List.mem_map_of_mem hd) <|
-    Finset.mem_image.2 ⟨_, h, by rw [Finset.wiredLiftPair_mk, hy, dite_eq_left x.property, hx]; rfl⟩
+  have hcut : s(↑x, y) ∉ cut := fun h =>
+    hno d.edge (SimpleGraph.Walk.edge_mem_edges_of_mem_darts hd) <| Finset.mem_image.2 ⟨_, h, by
+      rw [Finset.wiredLiftPair_mk, hy, dite_eq_left x.property, hx, d.sym2Mk_fst_snd]⟩
   have hay := hax.trans (SimpleGraph.deleteEdges_adj.2 ⟨hxy, hcut⟩).reachable
   exact hdK ⟨⟨y, hS y hay⟩, by rw [← hy, dite_eq_left], hay⟩
 
