@@ -76,7 +76,8 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
     {α : ℝ} (hα : 0 < α) (f : X × ℝ → ℝ≥0∞) :
     ∫⁻ x, ∫⁻ p in coneAt α x, f p / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure ∂μ =
       ∫⁻ p, f p ∂μ.upperHalfSpaceMeasure := by
-  have : IsLocallyFiniteMeasure μ := Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top hfin
+  have : IsLocallyFiniteMeasure μ :=
+      Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top hfin
   have hswap {g : X × ℝ → ℝ≥0∞} (hg : Measurable g) :
       ∫⁻ x, ∫⁻ p in coneAt α x, g p ∂μ.upperHalfSpaceMeasure ∂μ =
         ∫⁻ p, g p * μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
