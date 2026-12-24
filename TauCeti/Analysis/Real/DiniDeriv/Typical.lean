@@ -27,12 +27,6 @@ only.
 - `residual_forall_not_differentiableAt`: for `a < b`, the typical continuous function on `[a, b]`
   is differentiable at no point of `(a, b)`.
 
-## Implementation notes
-
-Hewitt and Stromberg approximate a continuous function by polygonal functions with steep teeth.
-Here a cosine of small amplitude and small period is added to the function instead: since the
-function is uniformly continuous, it changes by less than the cosine does over one period.
-
 ## References
 
 - E. Hewitt and K. Stromberg, *Real and Abstract Analysis*, Springer-Verlag, 1965,
@@ -61,11 +55,11 @@ private theorem exists_eventually_abs_sub_le_of_rightDini_finite {f : ℝ → �
   filter_upwards [eventually_lt_of_limsup_lt hc, eventually_lt_of_lt_liminf hd,
     self_mem_nhdsWithin] with y hcy hdy hy
   have hxy : 0 < y - x := sub_pos.2 hy
-  rw [← sub_smul_slope f x y, smul_eq_mul, abs_mul, abs_of_pos hxy, mul_comm]
-  gcongr
-  exact abs_le_max_abs_abs (EReal.coe_lt_coe_iff.1 hdy).le (EReal.coe_lt_coe_iff.1 hcy).le
+  have hslope : |slope f x y| ≤ max |d| |c| :=
+    abs_le_max_abs_abs (EReal.coe_lt_coe_iff.1 hdy).le (EReal.coe_lt_coe_iff.1 hcy).le
+  rwa [slope_def_field, abs_div, abs_of_pos hxy, div_le_iff₀ hxy] at hslope
 
-/-- For `δ > 0` and `K` real, the continuous functions `g` on `[a, b]` that satisfy
+/-- For `a ≤ b`, `δ > 0` and `K` real, the continuous functions `g` on `[a, b]` that satisfy
 `|g y - g x| ≤ K * (y - x)` on `(x, x + δ]`, for some `x ∈ [a, b - δ]`, form a nowhere dense set. -/
 private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab : a ≤ b) (K : ℝ)
     {δ : ℝ} (hδ : 0 < δ) :
@@ -77,14 +71,9 @@ private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab :
   obtain ⟨d, hd, hunif⟩ := Metric.uniformContinuous_iff.1
     (CompactSpace.uniformContinuous_of_continuous g₀.continuous) (r / 8) (by positivity)
   -- The period `η` of the cosine that is added to `g₀`.
-  obtain ⟨η, ⟨hηδ, hηd, hηK⟩, hη⟩ :
-      ∃ η, (η < δ ∧ η < d ∧ |K| * η < r / 8) ∧ 0 < η := by
-    have hK : Tendsto (fun η ↦ |K| * η) (𝓝 0) (𝓝 0) :=
-      (continuous_const_mul |K|).tendsto' 0 0 (mul_zero _)
-    have hsmall := (eventually_lt_nhds hδ).and
-      ((eventually_lt_nhds hd).and (hK.eventually_lt_const (by positivity : 0 < r / 8)))
-    exact ((hsmall.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0))).exists
+  obtain ⟨p, hp, hKp⟩ := exists_pos_mul_lt (by positivity : 0 < r / 8) |K|
+  obtain ⟨η, hη, hηp, hηδ, hηd⟩ : ∃ η > 0, η ≤ p ∧ η ≤ δ ∧ η ≤ d / 2 :=
+    ⟨min p (min δ (d / 2)), by positivity, by simp⟩
   let c (t : ℝ) : ℝ := Real.cos (2 * π / η * t)
   let w : C(Icc a b, ℝ) := ⟨fun t ↦ r / 2 * c t, by fun_prop⟩
   have hw : g₀ + w ∈ Metric.ball g₀ r := by
@@ -96,8 +85,8 @@ private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab :
   -- Within one period to the right of `x` the cosine changes by at least `1`.
   obtain ⟨y, hy, hxy⟩ : ∃ y ∈ Ioc x (x + η), 1 ≤ |c y - c x| := by
     have hc : Function.Periodic c η := by
-      simpa [c, div_eq_mul_inv, mul_comm, Real.pi_ne_zero] using
-        Real.cos_periodic.const_mul (2 * π / η)
+      convert Real.cos_periodic.const_mul (2 * π / η) using 1
+      field_simp
     have hc₀ : c 0 = 1 := by simp [c]
     have hc₁ : c (η / 2) = -1 := by
       rw [← Real.cos_pi]
@@ -117,10 +106,10 @@ private theorem isNowhereDense_setOf_exists_forall_abs_sub_le {a b : ℝ} (hab :
     linarith [hy.2]
   have hgy := (ContinuousMap.dist_apply_le_dist (f := g₀ + w) (g := g) ⟨y, hyI⟩).trans_lt hg
   have hgx := (ContinuousMap.dist_apply_le_dist (f := g₀ + w) (g := g) ⟨x, hxI⟩).trans_lt hg
-  simp only [Real.dist_eq, ContinuousMap.add_apply, w, ContinuousMap.coe_mk] at hgy hgx
+  simp only [Real.dist_eq, add_apply, w, ContinuousMap.coe_mk] at hgy hgx
   have hKxy : K * (y - x) < r / 8 :=
     (mul_le_mul (le_abs_self K) (by linarith [hy.2]) (sub_nonneg.2 hy.1.le)
-      (abs_nonneg K)).trans_lt hηK
+      (abs_nonneg K)).trans_lt hKp
   have hcxy : r / 2 ≤ |r / 2 * c y - r / 2 * c x| := by
     rw [← mul_sub, abs_mul, abs_of_pos (half_pos hr)]
     exact le_mul_of_one_le_right (half_pos hr).le hxy
