@@ -27,8 +27,9 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
   is integrable with `∫ g = 0`.
 * `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and
   every continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
-* `MeasureTheory.lintegral_enorm_integral_le_of_integral_eq_zero`: for s-finite measures,
+* `MeasureTheory.Integrable.lintegral_enorm_integral_le_of_integral_eq_zero`: for s-finite measures,
   `∫ ‖∫ K x y (ψ y) dy‖ dx ≤ ∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy` for an operator-valued kernel `K`.
+  The proof of `TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander` is the model.
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
 * `MeasureTheory.integral_mul_sub_const_of_integral_eq_zero`: `∫ ψ * (f - c) = ∫ ψ * f`.
 * `MeasureTheory.integral_sub_const_mul_of_integral_eq_zero`: `∫ (f - c) * ψ = ∫ f * ψ`.
@@ -71,11 +72,11 @@ theorem _root_.ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero {E F : 
 and an operator-valued kernel `K` the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most
 `∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`, for every `L` such that `K x y - L x` is almost everywhere
 strongly measurable in `(x, y)`. -/
-theorem lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Type*} [MeasurableSpace β]
-    {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {K : β → α → E →L[ℝ] F}
-    {L : β → E →L[ℝ] F} (hK : AEStronglyMeasurable (fun p ↦ K p.1 p.2 - L p.1) (ν.prod μ))
-    {ψ : α → E} (hψ : Integrable ψ μ) (h0 : ∫ y, ψ y ∂μ = 0) :
+theorem Integrable.lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Type*}
+    [MeasurableSpace β] {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ψ : α → E}
+    (hψ : Integrable ψ μ) (h0 : ∫ y, ψ y ∂μ = 0) {K : β → α → E →L[ℝ] F} {L : β → E →L[ℝ] F}
+    (hK : AEStronglyMeasurable (fun p ↦ K p.1 p.2 - L p.1) (ν.prod μ)) :
     ∫⁻ x, ‖∫ y, K x y (ψ y) ∂μ‖ₑ ∂ν ≤ ∫⁻ y, (∫⁻ x, ‖K x y - L x‖ₑ ∂ν) * ‖ψ y‖ₑ ∂μ := by
   calc ∫⁻ x, ‖∫ y, K x y (ψ y) ∂μ‖ₑ ∂ν ≤ ∫⁻ x, ∫⁻ y, ‖K x y - L x‖ₑ * ‖ψ y‖ₑ ∂μ ∂ν := by
         refine lintegral_mono fun x ↦ ?_

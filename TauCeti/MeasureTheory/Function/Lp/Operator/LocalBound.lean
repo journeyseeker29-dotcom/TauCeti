@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
@@ -26,6 +27,8 @@ This is the estimate of the local part of a function in the Calderón–Zygmund 
 
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le`: `∫_t ‖T g‖ dν ≤ ‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`
   for every `g ∈ Lᵖ`, not only for cut-off functions.
+* `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le`: the bound
+  `D^{1 - 1/p} ‖T‖` when `q = p`, `‖g‖_p ≤ (μ s)^{1/p - 1}` and `ν t ≤ D * μ s`.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator`: the bound above.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le`: the bound
   `D^{1/p} ‖T‖ ‖f‖_{L^∞(s)} ν t` when `q = p` and `μ s ≤ D * ν t`.
@@ -55,6 +58,23 @@ theorem setLIntegral_enorm_apply_le (T : Lp E p μ →SL[σ] Lp F q ν) (g : Lp 
   refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
   rw [← Lp.eNorm_def]
   exact T.le_opENorm g
+
+/-- If `T : Lᵖ(μ) → Lᵖ(ν)` is bounded, `1 ≤ p`, and `g ∈ Lᵖ(μ)` has norm at most `(μ s)^{1/p - 1}`,
+the size of a `(1, p)`-atom on `s`, then the integral of `‖T g‖` over a set `t` with `ν t ≤ D μ s`
+is at most `D^{1 - 1/p} ‖T‖`. -/
+theorem setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le (T : Lp E p μ →SL[σ] Lp F p ν)
+    {g : Lp E p μ} {s : Set X} {t : Set Y} {D : ℝ≥0∞} (hg : ‖g‖ₑ ≤ μ s ^ (p.toReal⁻¹ - 1))
+    (hD : ν t ≤ D * μ s) : ∫⁻ y in t, ‖T g y‖ₑ ∂ν ≤ D ^ (1 - p.toReal⁻¹) * ‖T‖ₑ := by
+  have hp : 0 ≤ 1 - p.toReal⁻¹ := sub_nonneg.2 <| by
+    simpa using ENNReal.toReal_mono ENNReal.one_ne_top (ENNReal.inv_le_one.2 (Fact.out : 1 ≤ p))
+  calc ∫⁻ y in t, ‖T g y‖ₑ ∂ν
+      ≤ ‖T‖ₑ * μ s ^ (p.toReal⁻¹ - 1) * (D * μ s) ^ (1 - p.toReal⁻¹) :=
+        (T.setLIntegral_enorm_apply_le g t).trans (by gcongr)
+    _ = D ^ (1 - p.toReal⁻¹) * ‖T‖ₑ * (μ s ^ (p.toReal⁻¹ - 1) * μ s ^ (1 - p.toReal⁻¹)) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hp]
+        ring
+    _ ≤ D ^ (1 - p.toReal⁻¹) * ‖T‖ₑ := mul_le_of_le_one_right' <| by
+        simpa using ENNReal.le_rpow_add (μ s) (p.toReal⁻¹ - 1) (1 - p.toReal⁻¹)
 
 /-- If `g ∈ Lᵖ(μ)`, `1 ≤ p`, agrees almost everywhere with a function `f` cut off to a set `s`,
 and `T : Lᵖ(μ) → L^q(ν)` is bounded with `1 ≤ q`, then the integral of `‖T g‖` over a set `t` is
