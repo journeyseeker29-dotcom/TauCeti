@@ -156,7 +156,7 @@ pairs of vertices, the energies of `θ + η` and `θ - η` add up to twice the s
 theorem flowEnergyToInfty_add_add_flowEnergyToInfty_sub (θ η : V → V → ℝ) :
     N.flowEnergyToInfty (θ + η) + N.flowEnergyToInfty (θ - η) =
       2 * (N.flowEnergyToInfty θ + N.flowEnergyToInfty η) := by
-  simp only [flowEnergyToInfty_def, ← ENNReal.add_div, ← mul_div_assoc, ← ENNReal.tsum_add,
+  simp only [flowEnergyToInfty_def, ← ENNReal.add_div, ← mul_div_assoc, ← tsum_add,
     ← ENNReal.tsum_mul_left]
   congr 1
   refine tsum_congr fun x => tsum_congr fun y => ?_
