@@ -129,10 +129,10 @@ theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt [Opens
   gcongr with x
   exact hgf x
 
-/-- **Muckenhoupt's theorem.** For `D`, `p` and `K` there is a finite constant `C` such that for every
-doubling measure `μ` with constant `D` on a pseudometric Borel space (in a fixed universe), every
-`A_p` weight `w` with `[w]_{A_p} ≤ K` (so `1 < p`) and every `f`, measurable or not,
-`∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖ₑ^p w dμ`. -/
+/-- **Muckenhoupt's theorem.** For `D`, `p` and `K` there is a finite constant `C` such that for
+every doubling measure `μ` with constant `D` on a pseudometric Borel space (in a fixed universe),
+every `A_p` weight `w` with `[w]_{A_p} ≤ K` (so `1 < p`) and every `f`, measurable or
+not, `∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖ₑ^p w dμ`. -/
 theorem exists_lintegral_rpow_uncenteredMaximalFunction_le (D : ℝ≥0) (p : ℝ) (K : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ {X : Type u} {F : Type v} [PseudoMetricSpace X] [MeasurableSpace X]
       [BorelSpace X] [ENorm F] {μ : Measure X}, IsDoubling μ D → ∀ {w : X → ℝ≥0∞},
