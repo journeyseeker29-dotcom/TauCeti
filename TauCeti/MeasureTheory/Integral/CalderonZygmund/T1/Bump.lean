@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
@@ -25,6 +25,10 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
   of scale `R ≤ r`, and `f` is differentiable on `ball y R` with derivatives of order
   `1 ≤ i ≤ max N 1` at most `A * r ^ (-i)` there, then a Schwartz function equal to
   `(f - f y) * ψ` is `2 ^ N * A * (R / r)` times a normalized bump.
+* `ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt`: for a `ContDiffBump` `φ` at `0` on a
+  finite-dimensional space, an order `N` and `l > φ.rOut`, the cutoffs `φ (s⁻¹ • (· - y))`, `s > 0`,
+  are normalized bumps of order `N` at `y` of scale `l * s`, up to a constant that does not depend
+  on `y` and `s`.
 
 ## References
 
@@ -137,3 +141,25 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
       _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
 
 end TauCeti.IsNormalizedBump
+
+/-- Let `φ` be a `ContDiffBump` at `0` on a finite-dimensional space. For every order `N` and every
+`l > φ.rOut` there is a constant `C > 0` such that, for all `y` and all `s > 0`, the cutoff
+`φ (s⁻¹ • (· - y))` times `C⁻¹` is a normalized bump of order `N` at `y` of scale `l * s`. -/
+theorem ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt [FiniteDimensional ℝ V]
+    (φ : ContDiffBump (0 : V)) (N : ℕ) {l : ℝ} (hl : φ.rOut < l) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (y : V) {s : ℝ} (hs : 0 < s),
+      TauCeti.IsNormalizedBump (C⁻¹ • φ.cutoffAt y hs.ne') N y (l * s) := by
+  have hl0 : 0 < l := φ.rOut_pos.trans hl
+  choose M _ hM using φ.exists_norm_iteratedFDeriv_cutoffAt_le
+  obtain ⟨C, hC⟩ := ((Finset.range (N + 1)).image fun m ↦ M m * l ^ m).exists_le
+  refine ⟨max C 1, by positivity, fun y s hs ↦ .inv_smul_of_norm_iteratedFDeriv_le (by positivity)
+    ((φ.tsupport_cutoffAt_subset_closedBall y hs).trans (closedBall_subset_ball ?_))
+    fun m hm u _ ↦ ?_⟩
+  · rw [mul_comm]; gcongr
+  · calc _ ≤ M m * s ^ (-(m : ℤ)) := hM m y hs u
+      _ = M m * l ^ m * (l * s) ^ (-(m : ℤ)) := by
+        simp only [zpow_neg, zpow_natCast, mul_pow]; field_simp
+      _ ≤ _ := by
+        gcongr
+        exact (hC _ (Finset.mem_image_of_mem _ (Finset.mem_range_succ_iff.2 hm))).trans
+          (le_max_left _ _)
