@@ -93,16 +93,10 @@ theorem exists_isStandardKernel_tsum_of_dyadic {n δ t : ℝ} (hn : 0 < n) (hδ 
     have e₂ := hdiff (f := fun j ↦ k j y x - k j y' x) fun j ↦ hfst j x y y' hy
     have hnorm {f g : ℤ → G} (hf : Summable f) (hg : Summable g) :
         ‖∑' j, (f j - g j)‖ = ‖(∑' j, f j) - ∑' j, g j‖ := by
-      have hd : ‖(∑' j, (f j - g j)) - ((∑' j, f j) - ∑' j, g j)‖ = 0 := by
-        rw [← dist_eq_norm, dist_comm]
-        have hc₁ : HasSum (f - g) (∑' j, (f j - g j)) := (hf.sub hg).hasSum
-        have hc₂ : HasSum (f - g) ((∑' j, f j) - ∑' j, g j) := hf.hasSum.sub hg.hasSum
-        unfold HasSum at hc₁ hc₂
-        simp only [Pi.sub_apply] at hc₁ hc₂
-        exact tendsto_nhds_unique_dist hc₁ hc₂
-      have h := abs_norm_sub_norm_le (∑' j, (f j - g j)) ((∑' j, f j) - ∑' j, g j)
-      rw [hd] at h
-      exact sub_eq_zero.1 (abs_nonpos_iff.1 h)
+      have hc₁ := (hf.sub hg).hasSum
+      have hc₂ := hf.hasSum.sub hg.hasSum
+      unfold HasSum at hc₁ hc₂
+      exact ((tendsto_nhds_unique_inseparable hc₁ hc₂).map continuous_norm).eq
     rw [hnorm (hsum hd) (hsum hd')] at e₁
     rw [hnorm (hsum (dist_comm x y ▸ hd)) (hsum (dist_comm x y' ▸ hd'))] at e₂
     calc _ ≤ _ := add_le_add e₁ e₂
