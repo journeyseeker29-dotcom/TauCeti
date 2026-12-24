@@ -68,7 +68,7 @@ theorem eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction
     simp
   -- `P_t` is the radial profile `ρ`, which is nonincreasing on `[0, ∞)`.
   set c := Real.Gamma (((n : ℝ) + 1) / 2) / Real.pi ^ (((n : ℝ) + 1) / 2) * t
-  have hc : 0 ≤ c := mul_nonneg
+  have _hc : 0 ≤ c := mul_nonneg
     (div_nonneg (Real.Gamma_nonneg_of_nonneg (by positivity)) (by positivity)) ht.le
   set ρ : ℝ → ℝ≥0∞ := fun s => ENNReal.ofReal (c / (t ^ 2 + s ^ 2) ^ (((n : ℝ) + 1) / 2))
   have hρ : AntitoneOn ρ (Ici 0) := fun a (ha : 0 ≤ a) b _ hab => by
