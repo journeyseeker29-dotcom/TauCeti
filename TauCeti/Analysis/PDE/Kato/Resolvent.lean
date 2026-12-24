@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Complex
 public import TauCeti.Analysis.PDE.Kato.Form
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
 import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
@@ -143,7 +144,7 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
           (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v).re := by
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
   have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
-    ContDiff.exp (contDiff_const.mul hφ)
+    (contDiff_const.mul hφ).exp
   have hB := (abs_nonneg _).trans (hb 0).2.1
   have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
     (fun x _ ↦ (hb x).2.2) u
@@ -246,7 +247,7 @@ with constants `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `0 ≤ t`, and let `u �
 `u - t² div (A ∇u) = f + t div G` weakly, that is, `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫ - t ⟪G, ∇v⟫` for
 all `v ∈ W^{1,2}(Ω; ℂ)`. If `f` and `G` vanish almost everywhere off `F`, and the points of `E` have
 distance at least `d` from those of `F`, then
-`∫_E (‖u‖² + λ t² ‖∇u‖²) ≤ exp (-(2 c d / t)) (4 ‖f‖² + 3/λ ‖G‖²)`. -/
+`∫_{E ∩ Ω} (‖u‖² + λ t² ‖∇u‖²) ≤ exp (-(2 c d / t)) (4 ‖f‖² + 3/λ ‖G‖²)`. -/
 theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
     (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ} (ht : 0 ≤ t)
     {u : ComplexW12 μ Ω} {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
