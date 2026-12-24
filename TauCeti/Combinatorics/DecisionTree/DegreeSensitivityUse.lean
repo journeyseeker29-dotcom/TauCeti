@@ -17,10 +17,21 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-#check @exactDegree_le_sensitivity_sq
-#check @sensitivityAt_extend_le
-#check @MvPolynomial.coeff_indicator_eq_sum_powerset_eval
+/-- info: 'TauCeti.exactDegree_le_sensitivity_sq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
 #print axioms exactDegree_le_sensitivity_sq
+
+example : ∀ {n : ℕ} (f : (Fin n → Bool) → Bool), exactDegree f ≤ sensitivity f ^ 2 :=
+  @exactDegree_le_sensitivity_sq
+
+example : ∀ {n : ℕ} {f : (Fin n → Bool) → Bool} {m : ℕ} {e : Fin m ↪ Fin n} {a : Fin n → Bool}
+    {z : Fin m → Bool}, sensitivityAt (fun y ↦ f (Function.extend e y a)) z ≤
+      sensitivityAt f (Function.extend e z a) := @sensitivityAt_extend_le
+
+example : ∀ {ι R : Type*} [CommRing R] {p : MvPolynomial ι R}, p ∈ restrictDegree ι R 1 →
+    ∀ S : Finset ι, p.coeff (Finsupp.indicator S fun _ _ ↦ 1) =
+      ∑ T ∈ S.powerset, (-1) ^ (#S - #T) * eval (Set.indicator T 1) p :=
+  @MvPolynomial.coeff_indicator_eq_sum_powerset_eval
 
 variable {n : ℕ} {f : (Fin n → Bool) → Bool}
 
@@ -62,6 +73,6 @@ theorem use6 : (X () ^ 2 : MvPolynomial Unit ℤ).coeff (Finsupp.indicator {()} 
     simpa using DFunLike.congr_fun h ()
   have h2 : ({()} : Finset Unit).powerset = {∅, {()}} := by decide
   rw [coeff_X_pow, h2, sum_pair (by simp)]
-  simp [h1]
+  simp [h1.symm]
 
 end TauCeti
