@@ -59,10 +59,10 @@ theorem _root_.MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere {f :
     refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
     simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
   filter_upwards [hray f hf, hray (fun x ↦ f (-x)) hf.comp_neg] with u hpos hneg
-  rw [← neg_zero] at hneg
+  have hneg' : IntegrableOn _ (Ioi (-(0 : ℝ))) := by simpa only [neg_zero] using hneg
   rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
   refine .union (integrableOn_Iic_iff_integrableOn_Iio.2 ?_) ?_
-  · refine hneg.comp_neg_Iio.congr_fun (fun s hs ↦ ?_) measurableSet_Iio
+  · refine hneg'.comp_neg_Iio.congr_fun (fun s hs ↦ ?_) measurableSet_Iio
     simp only [neg_smul, neg_neg, abs_of_neg (mem_Iio.1 hs)]
   · refine hpos.congr_fun (fun r hr ↦ ?_) measurableSet_Ioi
     simp only [abs_of_pos (mem_Ioi.1 hr)]
@@ -78,7 +78,7 @@ theorem integral_eq_inv_two_smul_integral_toSphere_integral [Nontrivial E] (f : 
   have hsum : ∫ x, (f x + f (-x)) ∂μ = (2 : ℝ) • ∫ x, f x ∂μ := by
     rw [integral_add hf hf.comp_neg, integral_neg_eq_self, two_smul]
   rw [eq_inv_smul_iff₀ two_ne_zero, ← hsum,
-    integral_eq_integral_toSphere_integral_Ioi _ (hf.add hf.comp_neg)]
+    integral_eq_integral_toSphere_integral_Ioi (fun x ↦ f x + f (-x)) (hf.add hf.comp_neg)]
   refine integral_congr_ae ?_
   filter_upwards [hf.ae_integrable_abs_pow_smul_toSphere] with u hu
   rw [integral_eq_setIntegral_Ioi_add_comp_neg hu]
