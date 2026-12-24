@@ -275,7 +275,8 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     · filter_upwards [hsupp] with y hy hyB
       simp [hy hyB]
     · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
-        rw [← RCLike.ofReal_inv, eNorm_inv (RCLike.ofReal_ne_zero.2 hc.ne'), hnormC]
+        rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_inv, abs_of_pos hc,
+          ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
       have hprod : μ B ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
         by_cases hBtop : μ B = ∞
         · have hexp0 : 1 - 1 / q.toReal = 0 := by
