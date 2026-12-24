@@ -1,0 +1,1 @@
+feat(Data/Nat/ExerciseSixMulAddFive): the sum of 6 i + 5 over i < n

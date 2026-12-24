@@ -1,0 +1,41 @@
+{
+ "name": "exercise-1",
+ "request": "df3c8179aa662718f0fce74bebc5d09cb1e9927c",
+ "compiled": true,
+ "sorries": 0,
+ "finished": true,
+ "statements_changed": [],
+ "errors": [],
+ "questions": [
+  "WARN roadmap_section: body: the description names no roadmap section (or layer): cite the README section and the sentence each new declaration supplies",
+  "could not run (exit 2)"
+ ],
+ "claude": "success",
+ "minutes": 1.1,
+ "turns": 28,
+ "tools": 21,
+ "tokens": {
+  "in": 14,
+  "cache_write": 30420,
+  "cache_read": 151497,
+  "out": 5672
+ },
+ "compiles": 1,
+ "compile_s": {
+  "median": 2.7,
+  "max": 2.7
+ },
+ "hook_s": [
+  4.0,
+  3.8,
+  3.8,
+  3.8,
+  3.8
+ ],
+ "caught": [
+  "WARN q5_length: body: Q5 gives an exact number of lines (`3 lines`): say only that every proof is shorter than 50 lines",
+  "WARN roadmap_section: body: the description names no roadmap section (or layer): cite the README section and the sentence each new declaration supplies",
+  "could not run (exit 2)"
+ ],
+ "stops_refused": 0
+}

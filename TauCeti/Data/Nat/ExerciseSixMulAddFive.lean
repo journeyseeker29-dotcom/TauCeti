@@ -27,6 +27,8 @@ namespace Nat
 /-- The sum of the numbers `6 i + 5` over `i < n` is `n (3 n + 2)`. -/
 theorem sum_range_six_mul_add_five (n : ℕ) :
     ∑ i ∈ Finset.range n, (6 * i + 5) = n * (3 * n + 2) := by
-  sorry
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ, ih]; ring
 
 end Nat
