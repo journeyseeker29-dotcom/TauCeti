@@ -30,6 +30,6 @@ theorem use_truncation {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) 
         ((((h x - h y) / (x - y)) ^ k / (x - y) : ℝ) : ℂ) * f y)
       (∫ y in {y : ℝ | η < |x - y|}, f y / ((x + lam * h x) - (y + lam * h y))) := by
   have hh' : LipschitzWith L fun s ↦ (h s : ℂ) := by
-    simpa only [one_mul] using isometry_ofReal.lipschitz.comp hh
+    simpa only [one_mul, Function.comp_def] using isometry_ofReal.lipschitzWith.comp hh
   simpa [cauchyCurveKernel_apply, div_eq_mul_inv, mul_comm (f _)] using
     hh'.hasSum_integral_cauchyCurveKernel_ofReal_add_mul hlam (use_integrable hf hη x)
