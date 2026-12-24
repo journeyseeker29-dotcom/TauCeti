@@ -13,6 +13,8 @@ public section
 
 open Set Function Topology
 
+set_option linter.hashCommand false
+
 namespace TauCeti
 
 #check @exists_sub_mem_of_isCompact
@@ -20,6 +22,8 @@ namespace TauCeti
 #check @exists_dist_le_of_isCompact_closure_image
 #check @schauderFixedPoint_closedConvex_continuousOn
 #print axioms schauder_tychonoff
+#print axioms dist_nonneg
+#print axioms brouwerFixedPoint_compactConvex
 
 /-- Roadmap form. -/
 theorem use_compact {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
