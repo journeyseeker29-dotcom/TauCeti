@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedAverage
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Adapted.Basic
 
 /-!
 # Pointwise bound for the adapted dyadic differences
@@ -49,14 +49,11 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
         2 * ENNReal.ofReal δ⁻¹ ^ 4 *
           (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
             ‖dyadicDifference k b x‖ₑ ^ 2) := by
-  have hint (j : ℤ) : IntegrableOn b (dyadicCube j (dyadicIndex j x)) volume :=
-    (hb_loc.integrableOn_isCompact (isCompact_closedBall _ _)).mono_set
-      (dyadicCube_subset_closedBall _ _)
   have h1 : δ ≤ ‖dyadicExpectation k b x‖ :=
-    le_norm_dyadicExpectation_of_accretive (hint k) (ae_restrict_of_ae hb_re)
+    le_norm_dyadicExpectation_of_accretive hb_loc hb_re k x
   have h2 : δ ≤ ‖dyadicExpectation (k + 1) b x‖ :=
-    le_norm_dyadicExpectation_of_accretive (hint (k + 1)) (ae_restrict_of_ae hb_re)
-  rw [adaptedDyadicDifference_eq_dyadicDifference_div_sub (norm_pos_iff.1 (hδ.trans_le h1))
+    le_norm_dyadicExpectation_of_accretive hb_loc hb_re (k + 1) x
+  rw [adaptedDyadicDifference_eq_sub (norm_pos_iff.1 (hδ.trans_le h1))
     (norm_pos_iff.1 (hδ.trans_le h2)) f]
   set u := dyadicDifference k (fun y ↦ b y * f y) x
   set v := dyadicExpectation (k + 1) (fun y ↦ b y * f y) x * dyadicDifference k b x

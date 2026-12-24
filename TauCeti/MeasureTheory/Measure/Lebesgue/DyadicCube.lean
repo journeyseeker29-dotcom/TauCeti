@@ -171,6 +171,18 @@ theorem dyadicCube_subset_dyadicCube (hjk : j ≤ k) (hx : x ∈ dyadicCube j m)
     dyadicCube j m ⊆ dyadicCube k (dyadicIndex k x) :=
   fun _ hy => dyadicIndex_eq_of_le hjk (hy.trans hx.symm)
 
+/-- A cube of level `K` is the union of the cubes of any finer level `j ≤ K` contained in it. -/
+theorem dyadicCube_eq_biUnion_level {j K : ℤ} (hjK : j ≤ K) (m : ι → ℤ) :
+    dyadicCube K m =
+      ⋃ m' ∈ {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube K m}, dyadicCube j m' := by
+  ext x
+  simp only [mem_iUnion, mem_ofPred_eq, exists_prop]
+  refine ⟨fun hx => ⟨dyadicIndex j x, ?_, mem_dyadicCube_dyadicIndex j x⟩, ?_⟩
+  · have hsub := dyadicCube_subset_dyadicCube hjK (mem_dyadicCube_dyadicIndex j x)
+    rwa [mem_dyadicCube.1 hx] at hsub
+  · rintro ⟨m', hm', hx⟩
+    exact hm' hx
+
 /-- Dyadic cubes are nonempty: the cube `Q(k, m)` contains its corner `m 2ᵏ`. -/
 theorem dyadicCube_nonempty (k : ℤ) (m : ι → ℤ) : (dyadicCube k m).Nonempty :=
   ⟨fun i => m i * 2 ^ k, funext fun i => by
@@ -529,6 +541,40 @@ theorem ae_tendsto_setLAverage_dyadicCube {g : (ι → ℝ) → ℝ≥0∞} (hg 
     simp only [setLAverage_eq]
     rw [setLIntegral_indicator hm, inter_eq_right.2 hsub]
   filter_upwards [ae_all_iff.2 hQ] with x hx using hx _ (mem_dyadicCube_dyadicIndex 0 x)
+
+
+/-- In positive dimension, if a level-`j` dyadic cube is contained in a level-`K` dyadic cube,
+then `j ≤ K`. -/
+theorem le_of_dyadicCube_subset [Nonempty ι] {j K : ℤ} {m m₀ : ι → ℤ}
+    (h : dyadicCube j m ⊆ dyadicCube K m₀) : j ≤ K := by
+  by_contra hlt
+  have hvol := measure_mono (μ := volume) h
+  rw [volume_dyadicCube, volume_dyadicCube] at hvol
+  have h2 : (2 : ℝ) ^ K < 2 ^ j := zpow_lt_zpow_right₀ one_lt_two (not_le.1 hlt)
+  have hpow := pow_lt_pow_left₀ h2 (zpow_nonneg (by norm_num) K) Fintype.card_ne_zero
+  exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 hpow))
+
+/-- The lower integral of a function over a level-`K` dyadic cube is the sum of its lower integrals
+over the level-`j` dyadic cubes contained in it, for any `j ≤ K`. -/
+theorem setLIntegral_dyadicCube_eq_tsum {j K : ℤ} (hjK : j ≤ K) (m : ι → ℤ)
+    (g : (ι → ℝ) → ℝ≥0∞) :
+    ∫⁻ x in dyadicCube K m, g x =
+      ∑' m' : {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube K m},
+        ∫⁻ x in dyadicCube j m'.val, g x := by
+  have hdisj : {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube K m}.PairwiseDisjoint (dyadicCube j) :=
+    fun _ _ _ _ hne => disjoint_dyadicCube.2 hne
+  rw [dyadicCube_eq_biUnion_level hjK m,
+    lintegral_biUnion (Set.to_countable _) (fun _ _ => measurableSet_dyadicCube j _) hdisj]
+
+/-- The lower integral of a function is the sum of its lower integrals over the dyadic cubes of any
+level `k`. -/
+theorem lintegral_eq_tsum_dyadicCube (k : ℤ) (g : (ι → ℝ) → ℝ≥0∞) :
+    ∫⁻ x, g x = ∑' m : ι → ℤ, ∫⁻ x in dyadicCube k m, g x := by
+  have huniv : (univ : Set (ι → ℝ)) = ⋃ m : ι → ℤ, dyadicCube k m := by
+    ext x; simp only [mem_univ, mem_iUnion, true_iff]; exact ⟨_, mem_dyadicCube_dyadicIndex _ x⟩
+  have hdisj : Pairwise fun m₁ m₂ : ι → ℤ => Disjoint (dyadicCube k m₁) (dyadicCube k m₂) :=
+    fun _ _ hne => disjoint_dyadicCube.2 hne
+  rw [← setLIntegral_univ, huniv, lintegral_iUnion (fun m => measurableSet_dyadicCube k m) hdisj]
 
 end Fintype
 

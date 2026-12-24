@@ -7,8 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Convex.Integral
 
 /-!
 # Dyadic conditional expectations and martingale differences
@@ -35,11 +33,6 @@ orthogonality, Carleson packing, and adapted square function bounds.
 
 * `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
-* `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
-  if `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
-  everywhere on it, then `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
-* `TauCeti.dyadicExpectation_ne_zero_of_accretive`: under the same hypotheses, if moreover
-  `0 < δ`, then `E_k b x ≠ 0`.
 -/
 
 public section
@@ -230,39 +223,27 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
   rw [h]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
 
+
+/-- In dimension zero every dyadic difference vanishes. -/
+@[simp]
+theorem dyadicDifference_eq_zero_of_isEmpty [IsEmpty ι] (k : ℤ) (f : (ι → ℝ) → E) :
+    dyadicDifference k f = 0 := by
+  ext x
+  simp [dyadicDifference_def, dyadicExpectation_def]
+
+/-- Differences below the level of a cube only see the function on that cube. -/
+theorem dyadicDifference_indicator_dyadicCube {k K : ℤ} (hk : k < K) (m : ι → ℤ)
+    (f : (ι → ℝ) → E) {x : ι → ℝ} (hx : x ∈ dyadicCube K m) :
+    dyadicDifference k ((dyadicCube K m).indicator f) x = dyadicDifference k f x := by
+  have h {j : ℤ} (hj : j ≤ K) :
+      dyadicExpectation j ((dyadicCube K m).indicator f) x = dyadicExpectation j f x := by
+    have hsub := dyadicCube_subset_dyadicCube hj (mem_dyadicCube_dyadicIndex j x)
+    rw [mem_dyadicCube.1 hx] at hsub
+    rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq,
+      setIntegral_congr_fun (measurableSet_dyadicCube _ _)
+        fun y hy ↦ indicator_of_mem (hsub hy) f]
+  rw [dyadicDifference_def, dyadicDifference_def, h hk.le, h (Int.add_one_le_iff.2 hk)]
+
 end DyadicAverage
-
-section Accretive
-
-variable {b : (ι → ℝ) → ℂ} {δ : ℝ} {k : ℤ} {x : ι → ℝ}
-
-/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
-everywhere on it, then `δ ≤ (E_k b x).re`. -/
-theorem le_re_dyadicExpectation_of_accretive
-    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
-    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
-    δ ≤ (dyadicExpectation k b x).re := by
-  rw [dyadicExpectation_def]
-  exact (convex_halfSpace_re_ge δ).set_average_mem
-    (isClosed_le continuous_const Complex.continuous_re)
-    (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _) hb_re hb
-
-/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
-everywhere on it, then `δ ≤ ‖E_k b x‖`. -/
-theorem le_norm_dyadicExpectation_of_accretive
-    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
-    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
-    δ ≤ ‖dyadicExpectation k b x‖ :=
-  (le_re_dyadicExpectation_of_accretive hb hb_re).trans (Complex.re_le_norm _)
-
-/-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
-everywhere on it, for some `0 < δ`, then `E_k b x ≠ 0`. -/
-theorem dyadicExpectation_ne_zero_of_accretive (hδ : 0 < δ)
-    (hb : IntegrableOn b (dyadicCube k (dyadicIndex k x)))
-    (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
-    dyadicExpectation k b x ≠ 0 :=
-  norm_ne_zero_iff.1 (hδ.trans_le (le_norm_dyadicExpectation_of_accretive hb hb_re)).ne'
-
-end Accretive
 
 end TauCeti

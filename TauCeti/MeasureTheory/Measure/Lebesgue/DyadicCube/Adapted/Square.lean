@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedCrossTerm
+public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Adapted.CrossTerm
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
@@ -97,11 +97,12 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
             (4 * ENNReal.ofReal M ^ 4 * ∫⁻ x, ‖f x‖ₑ ^ 2)) :=
         add_le_add (mul_le_mul' le_rfl hterm1) (mul_le_mul' le_rfl hterm2)
     _ = ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-        rw [ENNReal.ofReal_add (by positivity) (by positivity),
-          ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
-          ENNReal.ofReal_pow (div_nonneg hM hδ.le), ENNReal.ofReal_pow (div_nonneg hM hδ.le),
-          div_eq_mul_inv, ENNReal.ofReal_mul hM, mul_pow, mul_pow, ENNReal.ofReal_ofNat,
-          ENNReal.ofReal_ofNat]
+        have hdiv : ENNReal.ofReal (M / δ) = ENNReal.ofReal M * ENNReal.ofReal δ⁻¹ := by
+          rw [div_eq_mul_inv, ENNReal.ofReal_mul hM]
+        rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+        simp only [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
+          ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 8),
+          ENNReal.ofReal_pow (div_nonneg hM hδ.le), hdiv, mul_pow, ENNReal.ofReal_ofNat]
         ring
 
 end TauCeti
