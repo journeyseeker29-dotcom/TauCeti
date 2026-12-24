@@ -19,9 +19,8 @@ line `t i` is tangent at `p i` if `p i` is its only point on the conic. Lines ar
 normals, so the vertices of the hexagon are the points `cross (t i) (t (i + 1))`.
 
 If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and
-Pascal's theorem for these normals gives the result. If the polar form has a nonzero kernel vector
-`v`, which is always so in characteristic two, then all six lines pass through `[v]`. In this case
-the six vertices are one point and the theorem has no further content.
+Pascal's theorem for these normals gives the result. Otherwise, in particular in characteristic two,
+all six lines pass through one point. Then all six vertices are this point and the result is trivial.
 
 ## Main statements
 
@@ -55,9 +54,8 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
     refine hj ((ht j (p i)).1 ⟨?_, ((ht i _).2 rfl).2⟩ ▸ hi)
     rw [orthogonal_iff_polar_rep_eq_zero (ht j) hj, polar_comm]
     exact LinearMap.congr_fun hi _
-  have hli : LinearIndependent K ![(p 0).rep, (p 1).rep, (p 2).rep] :=
-    (linearIndependent_iff_not_isCollinear_mk (rep_ne_zero _) (rep_ne_zero _) (rep_ne_zero _)).2
-      (by simpa only [mk_rep] using hcol)
+  have hli := (linearIndependent_iff_not_isCollinear_mk (p 0).rep_ne_zero (p 1).rep_ne_zero
+    (p 2).rep_ne_zero).2 (by simpa only [mk_rep] using hcol)
   -- So `Q` vanishes on the span of the `p j`, that is, everywhere.
   have hQ (v : Fin 3 → K) : Q v = 0 := by
     refine ((isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
@@ -85,9 +83,6 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
   let e : (Fin 3 → K) ≃ₗ[K] Fin 3 → K := .ofInjectiveEndo
     ((dotProductEquiv K (Fin 3)).symm.toLinearMap ∘ₗ Q.polarBilin)
     ((injective_iff_map_eq_zero _).2 fun v hv => hker v (by simpa using hv))
-  have he (v w : Fin 3 → K) : e v ⬝ᵥ w = polar Q v w := by
-    rw [← dotProductEquiv_apply_apply]
-    simp [e]
   have htan (i : Fin 6) : t i = mk K (e (p i).rep) (e.map_ne_zero_iff.2 (rep_ne_zero _)) :=
     eq_mk_dotProductEquiv_symm_polarBilin (ht i) (hne i)
   have hnc (i j k : Fin 6) {S : Set (ℙ K (Fin 3 → K))} (h : i ≠ j ∧ i ≠ k ∧ j ≠ k)
@@ -96,8 +91,8 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
     rintro ⟨w, hw⟩
     have hl (l : Fin 6) (hl : t l ∈ S) :
         (p l).orthogonal (mk K (e w.rep) (e.map_ne_zero_iff.2 w.rep_ne_zero)) := by
-      rw [← mk_rep (p l), orthogonal_mk, dotProduct_comm, he, polar_comm]
-      exact (orthogonal_iff_polar_rep_eq_zero (ht l) (hne l) w).1 (hw _ hl)
+      rw [← mk_rep (p l), orthogonal_mk, dotProduct_comm, ← dotProductEquiv_apply_apply]
+      simpa [e, polar_comm] using (orthogonal_iff_polar_rep_eq_zero (ht l) (hne l) w).1 (hw _ hl)
     exact hcol i j k h.1 h.2.1 h.2.2 (isCollinear_iff_exists_orthogonal.2
       ⟨_, by simpa using ⟨hl i hS.1, hl j hS.2.1, hl k hS.2.2⟩⟩)
   -- The normals `t i` lie on the conic `Q ∘ e⁻¹`.
