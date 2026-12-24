@@ -13,7 +13,7 @@ import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
 import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
 /-!
-# Weighted estimates for the resolvent of a complex divergence-form operator
+# Off-diagonal estimates for weak solutions of the resolvent equation of `-div A∇`
 
 Let `A` be a uniformly elliptic field of complex matrices on an open set `Ω ⊆ ℝ^ι`, with constants
 `λ ≤ Λ`, and `J(u, v) = ∫_Ω ⟪A ∇u, ∇v⟫` the form of `-div A∇` on `W^{1,2}(Ω; ℂ)`
@@ -22,8 +22,10 @@ Let `A` be a uniformly elliptic field of complex matrices on an open set `Ω ⊆
 function and `c = √λ / (4 Λ)` is the Davies–Gaffney rate. This is Davies' method of exponential
 conjugation. It gives a weighted energy estimate for the weak solutions of
 `u - t² div (A ∇u) = f + t div G`. For `φ` close to the distance from the supports of `f` and `G`,
-that estimate becomes the off-diagonal decay of the resolvent `(1 - t² div A∇)⁻¹` and of
-`(1 - t² div A∇)⁻¹ t div`, and of their gradients.
+that estimate becomes the off-diagonal decay of `u` and `t ∇u` away from these supports. The weak
+solution `u` is a hypothesis: neither its existence nor the resolvent `(1 - t² div A∇)⁻¹` as an
+operator is treated here. Where the resolvent exists, `u = (1 - t² div A∇)⁻¹ (f + t div G)`, and
+these are its off-diagonal bounds.
 
 ## Main declarations
 
@@ -33,7 +35,7 @@ that estimate becomes the off-diagonal decay of the resolvent `(1 - t² div A∇
 * `TauCeti.PDE.IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le`: the weighted energy
   estimate for weak solutions.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul`: the off-diagonal
-  (Davies–Gaffney) estimate.
+  (Davies–Gaffney) estimate for weak solutions.
 
 ## References
 
@@ -230,8 +232,8 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
     integral_const_mul, integral_const_mul] at hup
   linarith
 
-/-- **Off-diagonal estimate for the resolvent of `-div A∇`.** Let `A` be uniformly elliptic on `Ω`,
-with constants `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `0 ≤ t`, and let `u ∈ W^{1,2}(Ω; ℂ)` solve
+/-- **Off-diagonal estimate for weak solutions.** Let `A` be uniformly elliptic on `Ω`, with
+constants `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `0 ≤ t`, and let `u ∈ W^{1,2}(Ω; ℂ)` solve
 `u - t² div (A ∇u) = f + t div G` weakly, that is, `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫ - t ⟪G, ∇v⟫` for
 all `v ∈ W^{1,2}(Ω; ℂ)`. If `f` and `G` vanish almost everywhere off `F`, and the points of `E` have
 distance at least `d` from those of `F`, then
