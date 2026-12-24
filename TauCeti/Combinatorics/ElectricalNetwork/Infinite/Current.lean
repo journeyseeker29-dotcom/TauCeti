@@ -178,11 +178,12 @@ private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNe
   rw [tsum_tsum_eq_add_of_symm (s := (S : Set V)) fun x _ y _ => by
     simp only [hθ.antisymm x y, neg_sq, N.symm x y]]
   simp only [← tsum_fintype (L := .unconditional _), nsmul_eq_mul, Nat.cast_ofNat]
-  refine le_add_right (tsum_le_tsum fun x => ?_)
+  refine le_add_right (tsum_le_tsum fun x => add_le_add le_rfl ?_)
   gcongr
+  have hfin : (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).Finite :=
+    (N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn
   have hfs : Function.HasFiniteSupport fun y : ↥((S : Set V)ᶜ) => θ x y ^ 2 / N.cond x y :=
-    ((N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn).subset
-      (by simp +contextual)
+    hfin.subset (by simp +contextual)
   simp only [← finsum_set_coe_eq_finsum_mem]
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((S : Set V)ᶜ) =>
     div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)) (summable_of_hasFiniteSupport hfs),
