@@ -55,7 +55,8 @@ private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ 
     ext u
     simp only [compSubConstCLM_apply, smul_apply, dilate_apply, Function.comp_apply]
   rw [he] at hu
-  have h := hψ (tsupport_comp_subset_preimage ψ (by fun_prop)
+  have hc : Continuous fun u : V ↦ (2 : ℝ) ^ j • (u - x) := by fun_prop
+  have h := hψ (tsupport_comp_subset_preimage ψ hc
     (tsupport_smul_subset_right (fun _ ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V|)
       (ψ ∘ fun u ↦ (2 : ℝ) ^ j • (u - x)) hu))
   rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)] at h
