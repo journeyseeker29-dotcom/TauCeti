@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Complex
 public import TauCeti.Analysis.Sobolev.W1p.Complex
+import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The sesquilinear form of a complex divergence-form operator
@@ -26,6 +27,12 @@ coefficients see `TauCeti.PDE.energyFormH1L`.
 * `TauCeti.PDE.mul_norm_gradient_sq_le_re_energyFormComplexW12L_self`: if
   `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω` and all `ξ`, then `c ‖∇u‖² ≤ Re J(u, u)`. For a
   uniformly elliptic field, `c` may be the lower ellipticity constant.
+* `TauCeti.PDE.energyFormComplexW12L_conjTranspose`: the form of the conjugate transpose field `Aᴴ`
+  is the adjoint form `(u, v) ↦ conj J(v, u)`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.re_energyFormComplexW12L_self_nonneg` and
+  `IsUniformlyEllipticComplex.mul_norm_sq_le_re_energyFormComplexW12L_self_add_mul_norm_value_sq`:
+  for a uniformly elliptic field with lower constant `λ`, `0 ≤ Re J(u, u)` and Gårding's inequality
+  `λ ‖u‖² ≤ Re J(u, u) + λ ‖u‖²_{L²}`.
 
 ## References
 
@@ -97,5 +104,42 @@ theorem mul_norm_gradient_sq_le_re_energyFormComplexW12L_self
     c * ‖ComplexW12.gradient u‖ ^ 2 ≤ (energyFormComplexW12L hA u u).re := by
   rw [energyFormComplexW12L_apply_eq_inner]
   exact mul_norm_sq_le_re_inner_operatorMultiplication_of_ae hA hc _
+
+/-- The form of the conjugate transpose field `Aᴴ` is the adjoint form of the form `J` of `A`, for
+`A` and `Aᴴ` essentially bounded on `Ω`: its value at `(u, v)` is the complex conjugate of
+`J(v, u)`. -/
+theorem energyFormComplexW12L_conjTranspose
+    (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
+    (hA' : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)ᴴ) ∞ (μ.restrict Ω))
+    (u v : ComplexW12 μ Ω) :
+    energyFormComplexW12L hA' u v = star (energyFormComplexW12L hA v u) := by
+  rw [energyFormComplexW12L_apply, energyFormComplexW12L_apply, RCLike.star_def, ← integral_conj]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  dsimp only
+  rw [inner_conj_symm, ← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_left]
+
+namespace IsUniformlyEllipticComplex
+
+variable {lam Lam : ℝ}
+
+/-- If `A` is uniformly elliptic on `Ω`, then its form is accretive: `0 ≤ Re J(u, u)`. -/
+theorem re_energyFormComplexW12L_self_nonneg
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (u : ComplexW12 μ Ω) :
+    0 ≤ (energyFormComplexW12L hA.memLp_top_toEuclideanCLM u u).re :=
+  (mul_nonneg hA.pos.le (sq_nonneg _)).trans
+    (mul_norm_gradient_sq_le_re_energyFormComplexW12L_self _ hA.accretive u)
+
+/-- **Gårding's inequality** for the form of a field `A` that is uniformly elliptic on `Ω` with
+lower constant `λ`: `λ ‖u‖² ≤ Re J(u, u) + λ ‖u‖²_{L²}`, where `‖u‖` is the norm of
+`W^{1,2}(Ω; ℂ)`. -/
+theorem mul_norm_sq_le_re_energyFormComplexW12L_self_add_mul_norm_value_sq
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (u : ComplexW12 μ Ω) :
+    lam * ‖u‖ ^ 2 ≤ (energyFormComplexW12L hA.memLp_top_toEuclideanCLM u u).re +
+      lam * ‖ComplexW12.value u‖ ^ 2 := by
+  rw [ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq, mul_add, add_comm]
+  gcongr
+  exact mul_norm_gradient_sq_le_re_energyFormComplexW12L_self _ hA.accretive u
+
+end IsUniformlyEllipticComplex
 
 end TauCeti.PDE
