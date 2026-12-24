@@ -29,6 +29,9 @@ forms with kernels continuous off the diagonal have the transposed kernel, the s
 difference of the kernels.
 `pairingOne` is `⟨T1, g⟩` for `∫ g = 0`. If `K` is standard and `μ (closedBall x r) ≤ A rⁿ`, it
 depends neither on the cutoff nor on the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
+For such `K` and `μ`, `f` of compact support, `tsupport g ⊆ ball x₀ r` and `η = 1` on
+`ball x₀ (2 * r)`, `B f g` is the sum of `B ((f - c) * η) g`, `c * ⟨T1, g⟩` and an integral against
+`K` (`HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral`).
 
 ## References
 
@@ -446,5 +449,60 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
           simp only [Pi.add_apply, Pi.sub_apply, sub_apply]; ring)
     _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₂ y * (1 - η₂ y) - K x₁ y * (1 - η₁ y), hg0,
         zero_mul]
+
+/-- **Splitting off `T1`.** Let `B` have the off-diagonal kernel `K`, a standard kernel, and let
+`μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Let `f` have compact support, let `η` be `1` on
+`ball x₀ (2 * r)`, and let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`. For a constant `c` and a Schwartz
+function `θ` equal to `(f - c) * η`, the value `B f g` is `B θ g + c * ⟨T1, g⟩` plus the integral of
+`(K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x`. -/
+theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensional ℝ V]
+    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
+    {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V} {f g η θ : 𝓢(V, ℂ)} {c : ℂ} (hB : HasOffDiagKernel B K μ)
+    (hK : IsStandardKernel K n C δ)
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
+    (hf : HasCompactSupport f) (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
+    (hg : tsupport g ⊆ ball x₀ r) (hg0 : ∫ x, g x ∂μ = 0) (hθ : ∀ y, θ y = (f y - c) * η y) :
+    B f g = B θ g + c * pairingOne B K μ x₀ η g +
+      ∫ x, ∫ y, (K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x ∂μ ∂μ := by
+  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
+    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
+    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
+  have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
+  -- The remainder `f * (1 - η)` vanishes near the support of `g`.
+  set ρ : 𝓢(V, ℂ) := f - θ - c • η
+  have hρ (y : V) : ρ y = f y * (1 - η y) := by
+    simp only [ρ, sub_apply, smul_apply, hθ, smul_eq_mul]; ring
+  have hρ0 : ∀ y ∈ ball x₀ (2 * r), ρ y = 0 := fun y hy ↦ by rw [hρ, hη y hy, sub_self, mul_zero]
+  have hρc : HasCompactSupport ρ := by rw [funext hρ]; exact hf.mul_right
+  have hdisj : Disjoint (tsupport ρ) (tsupport g) := by
+    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
+    have h := ball_subset_ball (by linarith [pos_of_mem_ball (hg hx)] : r ≤ 2 * r) (hg hx)
+    filter_upwards [isOpen_ball.mem_nhds h] with y hy using hρ0 y hy
+  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hρc hgc hdisj
+  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * ρ p.2 * g p.1) (μ.prod μ) :=
+    hG'.1.integrable_of_hasCompactSupport hG'.2
+  have hF : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1) (μ.prod μ) :=
+    hK.integrable_prod_sub_mul_mul hμ (by fun_prop) (.of_forall fun y ↦ ρ.norm_le_seminorm ℝ y)
+      (.of_forall hρ0) hgi
+      (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h))
+  have hF₁ := hK.integrable_pairingOne_tail hμ hη hg hgi
+  -- As `∫ g = 0`, the kernel at `x₀` may be subtracted.
+  have hρg : B ρ g = ∫ p : V × V, (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1 ∂μ.prod μ := by
+    rw [hB.eq_integral _ g hρc hgc hdisj, ← integral_prod _ hG, ← sub_eq_zero, ← integral_sub hG hF]
+    calc _ = ∫ p : V × V, g p.1 * (K x₀ p.2 * ρ p.2) ∂μ.prod μ :=
+          integral_congr_ae (.of_forall fun p ↦ by ring)
+      _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₀ y * ρ y, hg0, zero_mul]
+  have hF₂ : Integrable
+      (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ((f p.2 - c) * (1 - η p.2)) * g p.1) (μ.prod μ) :=
+    (hF.sub (hF₁.const_mul c)).congr (.of_forall fun p ↦ by
+      simp only [Pi.sub_apply, hρ]; ring)
+  have hsum : B f g = B θ g + c * B η g + B ρ g := by
+    simp only [ρ, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
+  rw [hsum, hρg, pairingOne_def, ← integral_prod _ hF₁, ← integral_prod _ hF₂, mul_add,
+    ← integral_const_mul, add_assoc, add_assoc, add_assoc, ← integral_add (hF₁.const_mul c) hF₂]
+  congr 2
+  exact integral_congr_ae (.of_forall fun p ↦ by simp only [hρ]; ring)
 
 end TauCeti
