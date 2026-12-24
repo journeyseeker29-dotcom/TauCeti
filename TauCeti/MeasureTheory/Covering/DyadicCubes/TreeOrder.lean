@@ -143,7 +143,9 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
   show Prod.Lex (· < ·) (· < ·)
       (T.treeGerm k x, toColex fun n : ℕ ↦ ancestor T (k - n) n x)
       (T.treeGerm k y, toColex fun n : ℕ ↦ ancestor T (k - n) n y) ↔ _ from
-    Prod.lex_iff
+    Prod.lex_iff.trans (or_congr
+      (Eq.to_iff (congrFun (congrFun (congrArg LT.lt (Subsingleton.elim _ _)) _ _))
+      (and_congr Iff.rfl Iff.rfl))
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
