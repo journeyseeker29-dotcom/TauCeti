@@ -276,8 +276,11 @@ the logarithm of the absolute value. -/
 theorem relativeEntropy_diagonal_ofReal {p q : n → ℝ} (h : ∀ i, q i = 0 → p i = 0) :
     relativeEntropy (diagonal fun i ↦ (p i : 𝕜)) (diagonal fun i ↦ (q i : 𝕜)) =
       ((∑ i, p i * Real.log (p i / q i) : ℝ) : EReal) := by
-  rw [relativeEntropy_of_ker_le (ker_mulVecLin_diagonal_le_iff.2 fun i hi k ↦ by
-    simp [diagonal_apply, h i (by simpa using hi)])]
+  have hker (i : n) (hi : (q i : 𝕜) = 0) (k : n) : diagonal (fun j ↦ (p j : 𝕜)) k i = 0 := by
+    obtain rfl | hk := eq_or_ne k i
+    · simp [h k (by simpa using hi)]
+    · exact diagonal_apply_ne _ hk
+  rw [relativeEntropy_of_ker_le (ker_mulVecLin_diagonal_le_iff.2 hker)]
   simp only [cfc_diagonal_ofReal, diagonal_sub, diagonal_mul_diagonal, trace_diagonal,
     ← RCLike.ofReal_sub, ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re, mul_sub,
     Real.mul_log_div_of_zero_imp _ _ (h _)]

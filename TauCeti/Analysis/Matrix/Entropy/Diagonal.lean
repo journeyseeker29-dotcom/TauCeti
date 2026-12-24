@@ -33,7 +33,7 @@ states by the relative entropy of the states.
 ## References
 
 * J. Watrous, *The Theory of Quantum Information*, Cambridge University Press, 2018,
-  Section 5.2 (the quantum relative entropy).
+  Section 5.2 (quantum entropy).
 -/
 
 public section
