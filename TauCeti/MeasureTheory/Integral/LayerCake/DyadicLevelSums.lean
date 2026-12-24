@@ -70,7 +70,7 @@ private theorem tsum_two_zpow_mul_indicator_lt_le (a : ℝ≥0∞) :
         ENNReal.sub_eq_of_eq_add (by simp) ENNReal.inv_two_add_inv_two.symm, inv_inv]
   rw [hgeom]
   calc (2 : ℝ≥0∞) ^ m * 2 = 2 * 2 ^ m := mul_comm _ _
-    _ ≤ 2 * a := by gcongr; exact hm1.le
+    _ ≤ 2 * a := by gcongr
 
 /-- **Dyadic level sums.** For a measurable `f : α → ℝ≥0∞`,
 `∑_{k ∈ ℤ} 2 ^ k * μ {x | 2 ^ k < f x} ≤ 2 * ∫⁻ x, f x ∂μ`. -/
