@@ -14,9 +14,8 @@ import Mathlib.Topology.EMetricSpace.Paracompact
 /-!
 # Schauder's fixed-point theorem
 
-**The Schauder–Tychonoff fixed-point theorem**: let `C` be a nonempty convex subset of a Hausdorff
-locally convex real topological vector space, `K ⊆ C` compact, and `f` continuous on `C` with
-`f '' C ⊆ K`. Then `f` has a fixed point in `C` (`TauCeti.schauder_tychonoff`).
+**The Schauder–Tychonoff theorem** (`TauCeti.schauder_tychonoff`): a continuous map from a nonempty
+convex subset `C` of a real Hausdorff locally convex space to a compact `K ⊆ C` has a fixed point.
 
 **Schauder's fixed-point theorem**: let `C` be a nonempty closed convex subset of such a
 space and let `f` be a continuous self-map of `C` whose image `f '' C` has compact closure. Then
@@ -26,12 +25,11 @@ work of both. In particular every continuous self-map of a nonempty compact conv
 fixed point (`TauCeti.schauderFixedPoint_compactConvex`), whatever the dimension of the ambient
 space.
 
-The proof is Schauder's. For a convex neighbourhood `V` of `0`, finitely many translates
-`x i + interior V` with `x i ∈ C` cover `K`. A subordinate partition of unity on `K` is a continuous
-map `P` from `K` to a simplex in `ι → ℝ`, and a linear map `L` sends its vertices to the `x i`. By
-Brouwer's theorem (`TauCeti.brouwerFixedPoint_compactConvex`) `P ∘ f ∘ L` has a fixed point `w`, and
-`x = L w` has `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). In a Hausdorff locally convex
-space, as `V` shrinks to `0`, a cluster point in `K` of the points `f x` is a fixed point.
+The proof is Schauder's. For a convex neighbourhood `V` of `0`, finitely many `x i + interior V`,
+`x i ∈ C`, cover `K`. A subordinate partition of unity maps `K` to a simplex, and Brouwer's theorem
+there (`TauCeti.brouwerFixedPoint_compactConvex`) gives `x ∈ C` with `f x - x ∈ V`
+(`TauCeti.exists_sub_mem_of_isCompact`). In a Hausdorff locally convex space, as `V` shrinks to `0`,
+a cluster point in `K` of the points `f x` is a fixed point.
 
 The **Leray–Schauder** form replaces the invariance of a set by a condition on the boundary of a
 ball: if `T` is continuous on the closed ball of radius `R > 0` with relatively compact image,
@@ -78,10 +76,9 @@ open Filter Function Metric Set Topology
 
 namespace TauCeti
 
-/-- **Approximate fixed points in a topological vector space**: let `C` be a nonempty convex subset
-of a real topological vector space, `K` a compact subset of the closure of `C`, and `f` a function
-continuous on `C` and mapping `C` into `K`. Then for every convex neighbourhood `V` of `0` some
-`x ∈ C` satisfies `f x - x ∈ V`. -/
+/-- **Approximate fixed points**: let `C` be a nonempty convex subset of a real topological vector
+space, `K` a compact subset of the closure of `C`, and `f` continuous on `C` with `f '' C ⊆ K`. Then
+for every convex neighbourhood `V` of `0` some `x ∈ C` satisfies `f x - x ∈ V`. -/
 theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C K V : Set E} (hC : Convex ℝ C)
     (hne : C.Nonempty) (hK : IsCompact K) (hKC : K ⊆ closure C) {f : E → E}
@@ -100,27 +97,24 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
     (fun i ↦ hU i) (by simpa only [iUnion_subtype] using ht)
   -- `P` maps `K` to the simplex `D` of `t → ℝ` with coordinates `ρ i`, and `L` maps `D` to `C`.
   let D : Set (t → ℝ) := convexHull ℝ (range fun i ↦ Pi.single i 1)
-  let P (y : K) : t → ℝ := ∑ᶠ i, ρ i y • Pi.single i 1
+  let P (y : K) : D := ⟨∑ᶠ i, ρ i y • Pi.single i 1, ρ.finsum_smul_mem_convex (mem_univ y)
+    (g := fun i _ ↦ Pi.single i 1) (fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i))
+    (convex_convexHull ℝ _)⟩
   let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
-  have hP (y : K) : P y ∈ D := ρ.finsum_smul_mem_convex (g := fun i _ ↦ Pi.single i 1)
-    (mem_univ y) (fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i)) (convex_convexHull ℝ _)
-  have hPc : Continuous P := ρ.continuous_finsum_smul fun _ _ _ ↦ continuousAt_const
-  have hL : MapsTo L D C :=
-    convexHull_min (range_subset_iff.2 fun i ↦ by simp [L]) (hC.linear_preimage L)
-  have hLP y : L (P y) = ∑ i, ρ i y • ((i : C) : E) := by simp [P, L, finsum_eq_sum_of_fintype]
+  have hPc : Continuous P := (ρ.continuous_finsum_smul fun _ _ _ ↦ continuousAt_const).subtype_mk _
+  have hL : MapsTo L D C := convexHull_min (range_subset_iff.2 (by simp [L])) (hC.linear_preimage L)
   have hsum y : ∑ i, ρ i y = 1 := by rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
+  have h y : ∑ᶠ i, ρ i y • ((y : E) - (i : C)) = y - L (P y) := by
+    simp [P, L, finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum]
   -- Brouwer's theorem on `D` gives a fixed point `w` of `P ∘ f ∘ L`.
   let F := (hfK.comp hL).restrict (f ∘ L) D K
-  obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex (C := D)
-    ((finite_range _).isCompact_convexHull ℝ) (convex_convexHull ℝ _) ⟨_, hP ⟨_, hfK hne.some_mem⟩⟩
-    ⟨fun w ↦ ⟨P (F w), hP _⟩,
-      (hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)).subtype_mk _⟩
-  replace hw : P (F w) = w := by simpa only [ContinuousMap.coe_mk] using congrArg Subtype.val hw.eq
-  have hF : (F w : E) = f (L w) := MapsTo.val_restrict_apply _ w
-  refine ⟨L w, hL w.property, ?_⟩
-  simpa only [finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
-    one_smul, ← hLP, hw, hF] using ρ.finsum_smul_mem_convex (g := fun i y ↦ (y : E) - (i : C))
-      (mem_univ (F w)) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV
+  obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex ((finite_range _).isCompact_convexHull ℝ)
+    (convex_convexHull ℝ _) ⟨_, (P ⟨_, hfK hne.some_mem⟩).property⟩
+    ⟨P ∘ F, hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)⟩
+  replace hw : P (F w) = w := by simpa only [ContinuousMap.coe_mk, comp_apply] using hw.eq
+  have hF : f (L w) = F w := (MapsTo.val_restrict_apply _ w).symm
+  exact ⟨_, hL w.property, by simpa only [h, hw, hF] using ρ.finsum_smul_mem_convex (mem_univ (F w))
+    (g := fun i y ↦ (y : E) - i) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV⟩
 
 /-- **Approximate fixed points**: a continuous self-map `f` of a nonempty convex set `C`
 in a real seminormed space, whose image has compact closure, moves some point of `C` by at most `ε`,
