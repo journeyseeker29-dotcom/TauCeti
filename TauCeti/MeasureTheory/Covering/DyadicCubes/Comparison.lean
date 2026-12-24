@@ -34,7 +34,7 @@ of the averages of `‖f‖ₑ` over the cubes containing `x`, one of each level
 public section
 
 open MeasureTheory Metric
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.DyadicSystem
 
