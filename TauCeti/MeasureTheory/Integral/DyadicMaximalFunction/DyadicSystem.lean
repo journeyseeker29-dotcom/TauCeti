@@ -30,6 +30,9 @@ system need.
   holds `ν`-almost everywhere, with equality when `‖f‖ₑ = ‖g‖ₑ` does.
 * `TauCeti.DyadicSystem.measurable_dyadicMaximalFunction`: `M_𝒟 f` is measurable, for every `f`.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_add_le`: `M_𝒟 (f + g) ≤ M_𝒟 f + M_𝒟 g`.
+* `TauCeti.DyadicSystem.dyadicMaximalFunction_le_eLpNormEssSup`,
+  `TauCeti.DyadicSystem.dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top`: `M_𝒟 f x ≤ ‖f‖_∞`,
+  and `M_𝒟 f x < ∞` when `f` has finite `L^∞` seminorm.
 * `TauCeti.IsDoubling.measure_ball_le_mul_measure_cube`: if `ν` is doubling with constant `D`, the
   outer ball of a cube has at most `D (C₀ / c₀) ^ (log₂ D)` times the measure of the cube.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `ν` is
@@ -134,6 +137,21 @@ theorem dyadicMaximalFunction_congr_ae (𝒟 : DyadicSystem X μ) (ν : Measure 
 theorem dyadicMaximalFunction_enorm (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F) :
     𝒟.dyadicMaximalFunction ν (fun y => ‖f y‖ₑ) = 𝒟.dyadicMaximalFunction ν f :=
   funext fun _ => 𝒟.dyadicMaximalFunction_congr_ae ν (.of_forall fun _ => by simp)
+
+/-- The `L^∞` endpoint of the dyadic maximal inequality: `M_𝒟 f` is bounded by the essential
+supremum of `‖f‖ₑ` against `ν`, with constant `1`. -/
+theorem dyadicMaximalFunction_le_eLpNormEssSup (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F)
+    (x : X) : 𝒟.dyadicMaximalFunction ν f x ≤ eLpNormEssSup f ν := by
+  rw [eLpNormEssSup_eq_essSup_eNorm]
+  exact 𝒟.dyadicMaximalFunction_le ν fun _ _ _ ↦ setLAverage_le_essSup _ _
+
+/-- The dyadic maximal function of a function with finite `L^∞` seminorm is finite at every
+point. -/
+theorem dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top [TopologicalSpace F]
+    (𝒟 : DyadicSystem X μ) {f : X → F} (hf_top : eLpNorm f ∞ ν ≠ ∞) (x : X) :
+    𝒟.dyadicMaximalFunction ν f x < ∞ :=
+  (𝒟.dyadicMaximalFunction_le_eLpNormEssSup ν f x).trans_lt
+    (eLpNormEssSup_le_eLpNorm_top.trans_lt hf_top.lt_top)
 
 /-- `M_𝒟` is positively homogeneous: `M_𝒟 (c • f) x = ‖c‖ₑ * M_𝒟 f x`. -/
 @[simp]
