@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Complex
 public import TauCeti.Analysis.PDE.Kato.Form
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
 
 /-!
@@ -138,7 +139,7 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
           (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v).re := by
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
   have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
-    ContDiff.exp (contDiff_const.mul hφ)
+    (contDiff_const.mul hφ).exp
   have hB := (abs_nonneg _).trans (hb 0).2.1
   have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
     (fun x _ ↦ (hb x).2.2) u
