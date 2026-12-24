@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 import TauCeti.MeasureTheory.Integral.Radial.Shift
-import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
 /-!
 # Nontangential smooth maximal functions of Schwartz kernels are bounded by the maximal function
