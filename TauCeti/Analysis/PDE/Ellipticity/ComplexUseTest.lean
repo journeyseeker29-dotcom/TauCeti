@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Complex
@@ -5,18 +10,18 @@ public import TauCeti.MeasureTheory.Function.L2Space.Integral
 public import TauCeti.Analysis.PDE.Schrodinger.BoundedPotential
 import TauCeti.Analysis.InnerProductSpace.Coercive
 
+/-! # Throwaway use test -/
+
 public section
 
 open MeasureTheory Matrix TauCeti.PDE
 open scoped ENNReal InnerProductSpace
 
-set_option pp.funBinderTypes true
-
 #check @MeasureTheory.L2.mul_norm_sq_le_re_inner_of_ae
 #check @IsUniformlyEllipticComplex.memLp_top_toEuclideanCLM
 #check @IsUniformlyEllipticComplex.mul_norm_sq_le_re_inner_operatorMultiplication
 #check @TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator
-#check @TauCeti.isUnit_of_coercive
+#check @ContinuousLinearMap.isUnit_of_coercive
 #check @TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
 
 /-- General operator field, from the `L²` lemma. -/
@@ -63,6 +68,6 @@ theorem use_garding (hA : IsUniformlyEllipticComplex μ A lam Lam) {H : Type*}
 /-- Multiplication by an elliptic field is invertible. -/
 theorem use_unit (hA : IsUniformlyEllipticComplex μ A lam Lam) :
     IsUnit (Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _)) :=
-  TauCeti.isUnit_of_coercive _ hA.pos fun F ↦ by
+  ContinuousLinearMap.isUnit_of_coercive _ hA.pos fun F ↦ by
     simpa only [RCLike.re_eq_complex_re] using
       hA.mul_norm_sq_le_re_inner_operatorMultiplication F
