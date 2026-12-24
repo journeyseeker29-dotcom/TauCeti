@@ -10,7 +10,7 @@ public import Mathlib.Basic.ENNReal.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 import TauCeti.Data.Sym.Sym2
 
-import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.BigOperators.Finprod.Compl
 
 /-!
 # Wired networks and the resistance to infinity
@@ -174,10 +174,8 @@ theorem weight_wired_some (S : Finset V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.wired S).weight (some x) = N.weight x.val := by
   rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
-    TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
-    finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
-    add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
-  simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
+    finsum_eq_sum_add_finsum_mem_compl hfin S, add_comm]
+  simp only [wired_cond_some_some]
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/
