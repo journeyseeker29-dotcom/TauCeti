@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The paraproduct with `Π1 = T1` and `Π*1 = 0`

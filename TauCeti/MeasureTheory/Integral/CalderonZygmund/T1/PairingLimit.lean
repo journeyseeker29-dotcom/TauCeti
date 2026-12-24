@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The pairing with `T1` as a limit
@@ -63,7 +64,7 @@ theorem HasOffDiagKernel.tendsto_apply_pairingOne {V : Type*} [NormedAddCommGrou
   have hG : Integrable G (μ.prod μ) := hK.integrable_prod_sub_mul_mul (M := 1) (hμ x₀)
     (aestronglyMeasurable_const.indicator measurableSet_ball.compl)
     (.of_forall fun y ↦ (norm_indicator_le_norm_self _ _).trans norm_one.le)
-    (.of_forall fun y hy ↦ indicator_of_notMem (fun h ↦ h hy) _) hgi
+    (.of_forall fun y hy ↦ indicator_of_notMem (notMem_compl_iff.2 hy) _) hgi
     (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg h))
   have hm (a : α) : AEStronglyMeasurable (fun p : V × V ↦ (1 - F a p.2) * G p) (μ.prod μ) :=
     (continuous_const.sub ((F a).continuous.comp continuous_snd)).aestronglyMeasurable.mul
@@ -114,7 +115,7 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
   have hA : 0 ≤ A := (norm_nonneg _).trans (hb 0)
-  have hΦ₁ : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
+  have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
   have hsupp := support_convolution_abs_smul_dilate_subset hκ hgρ ht
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball 0 (t⁻¹ * 1 + ρ)) fun x hx ↦ by
     rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero]]
