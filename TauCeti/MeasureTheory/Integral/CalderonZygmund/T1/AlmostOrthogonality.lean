@@ -8,10 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -280,32 +277,21 @@ theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddH
       ≤ (5 / 3 : ℝ) ^ (n + δ) * C * ((∫ u, ‖φ u‖ ∂μ) * ∫ u, ‖ψ u‖ ∂μ) *
         ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs *
           (((2 : ℝ) ^ (-min j k)) ^ δ / ((2 : ℝ) ^ (-min j k) + ‖x - y‖) ^ (n + δ)) := by
-  set f := ((2 : ℝ) ^ k) ^ finrank ℝ V •
-    (φ.dilate (zpow_ne_zero k two_ne_zero)).compSubConstCLM ℝ y with hf
-  set g := ((2 : ℝ) ^ j) ^ finrank ℝ V •
-    (ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℝ x with hg
   -- Support, integral and `L¹` norm of a normalized dilate, used for `φ` and for `ψ`.
-  have key {χ h : 𝓢(V, ℂ)} {m : ℤ} {z : V} (hχ : tsupport χ ⊆ closedBall 0 1)
-      (hh : ∀ u, h u =
-        ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • (u - z))) :
+  have key {χ : 𝓢(V, ℂ)} (hχ : tsupport χ ⊆ closedBall 0 1) (m : ℤ) (z : V) :
+      let h := ((2 : ℝ) ^ m) ^ finrank ℝ V •
+        (χ.dilate (zpow_ne_zero m two_ne_zero)).compSubConstCLM ℝ z
       tsupport h ⊆ closedBall z (2 ^ (-m)) ∧ ∫ u, h u ∂μ = ∫ u, χ u ∂μ ∧
         ∫ u, ‖h u‖ ∂μ = ∫ u, ‖χ u‖ ∂μ := by
-    have hε : (0 : ℝ) < 2 ^ (-m) := zpow_pos two_pos (-m)
-    refine ⟨?_, ?_, ?_⟩
-    · have hs := tsupport_comp_inv_smul_sub_subset_closedBall hχ hε z
-      rw [mul_one] at hs
-      rw [funext hh]
-      exact (tsupport_smul_subset_right (fun _ ↦ ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹) _).trans hs
-    · simp only [hh]
-      exact (integral_sub_right_eq_self (μ := μ)
-        (fun v ↦ ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • v)) z).trans
-          (integral_inv_pow_finrank_smul_comp_inv_smul hε χ)
-    · simp only [hh]
-      exact (integral_sub_right_eq_self (μ := μ)
-        (fun v ↦ ‖((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • v)‖) z).trans
-          (integral_norm_inv_pow_finrank_smul_comp_inv_smul χ hε.ne')
-  obtain ⟨hfs, hf0, hf1⟩ := key (h := f) (m := k) (z := y) hφ fun u ↦ by simp [hf]
-  obtain ⟨hgs, hg0, hg1⟩ := key (h := g) (m := j) (z := x) hψ fun u ↦ by simp [hg]
+    have hm : (0 : ℝ) < 2 ^ m := zpow_pos two_pos m
+    have hs := tsupport_dilate_compSubConstCLM_subset_closedBall (𝕜 := ℝ) hχ hm.ne' z
+    have hi := integral_abs_smul_dilate_compSubConstCLM (𝕜 := ℝ) (μ := μ) χ hm.ne' z
+    have hn := integral_norm_abs_smul_dilate_compSubConstCLM (𝕜 := ℝ) (μ := μ) χ hm.ne' z
+    rw [abs_of_pos (pow_pos hm _)] at hi hn
+    rw [abs_of_pos hm, one_div, ← zpow_neg] at hs
+    exact ⟨(tsupport_smul_subset_right (fun _ ↦ ((2 : ℝ) ^ m) ^ finrank ℝ V) _).trans hs, hi, hn⟩
+  obtain ⟨hfs, hf0, hf1⟩ := key hφ k y
+  obtain ⟨hgs, hg0, hg1⟩ := key hψ j x
   rw [← hf0, ← hg0] at hmean
   simpa only [hf1, hg1] using
     hB.norm_apply_le_of_four_mul_two_zpow_le_norm_sub hK hn hfs hgs hmean hxy

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Tactic.Module
 
 /-!
@@ -48,6 +50,11 @@ vanishes on an open ball is seen to vanish on the closed ball.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
+* `SchwartzMap.tsupport_dilate_compSubConstCLM_subset_closedBall`: the support of a translated
+  dilate `f (c • (· - a))`.
+* `SchwartzMap.integral_abs_smul_dilate_compSubConstCLM`,
+  `SchwartzMap.integral_norm_abs_smul_dilate_compSubConstCLM`: the normalized translated dilate
+  `|c ^ dim E| • f (c • (· - a))` has the same integral and the same `L¹` norm as `f`.
 
 ## References
 
@@ -246,5 +253,50 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
   rw [Real.dist_eq] at ha'
   rw [schwartzSeminormFamily_apply]
   exact (g.seminorm_dilate_sub_le k n (hd a) ha').trans_lt ha
+
+section Translate
+
+open MeasureTheory Metric Module
+
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F]
+
+/-- If `f` has topological support in `closedBall 0 r` and `c ≠ 0`, then `x ↦ f (c • (x - a))` has
+topological support in `closedBall a (r / |c|)`. -/
+theorem tsupport_dilate_compSubConstCLM_subset_closedBall {f : 𝓢(E, F)} {r : ℝ}
+    (hf : tsupport f ⊆ closedBall 0 r) {c : ℝ} (hc : c ≠ 0) (a : E) :
+    tsupport ((f.dilate hc).compSubConstCLM 𝕜 a) ⊆ closedBall a (r / |c|) := by
+  have he : ⇑((f.dilate hc).compSubConstCLM 𝕜 a) = fun x ↦ f (c • (x - a)) :=
+    funext fun x ↦ by rw [compSubConstCLM_apply, dilate_apply]
+  intro x hx
+  rw [he] at hx
+  have h : c • (x - a) ∈ closedBall (0 : E) r :=
+    hf (tsupport_comp_subset_preimage f (f := fun x ↦ c • (x - a)) (by fun_prop) hx)
+  rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs] at h
+  rwa [mem_closedBall, dist_eq_norm, le_div_iff₀' (abs_pos.2 hc)]
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure]
+
+/-- For `c ≠ 0`, the normalized translated dilate `x ↦ |c ^ dim E| • f (c • (x - a))` has the same
+integral as `f` for every additive Haar measure. -/
+theorem integral_abs_smul_dilate_compSubConstCLM (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (a : E) :
+    ∫ x, (|c ^ finrank ℝ E| • (f.dilate hc).compSubConstCLM 𝕜 a) x ∂μ = ∫ x, f x ∂μ := by
+  have h : ∫ x, |c ^ finrank ℝ E| • f (c • x) ∂μ = ∫ x, f x ∂μ := by
+    rw [integral_smul, Measure.integral_comp_smul μ f c, abs_inv,
+      smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
+  simp only [smul_apply, compSubConstCLM_apply, dilate_apply]
+  exact (integral_sub_right_eq_self (μ := μ) (fun x ↦ |c ^ finrank ℝ E| • f (c • x)) a).trans h
+
+/-- For `c ≠ 0`, the normalized translated dilate `x ↦ |c ^ dim E| • f (c • (x - a))` has the same
+`L¹` norm as `f` for every additive Haar measure. -/
+theorem integral_norm_abs_smul_dilate_compSubConstCLM (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (a : E) :
+    ∫ x, ‖(|c ^ finrank ℝ E| • (f.dilate hc).compSubConstCLM 𝕜 a) x‖ ∂μ = ∫ x, ‖f x‖ ∂μ := by
+  have h : ∫ x, |c ^ finrank ℝ E| * ‖f (c • x)‖ ∂μ = ∫ x, ‖f x‖ ∂μ := by
+    rw [integral_const_mul, Measure.integral_comp_smul μ (fun x ↦ ‖f x‖) c, abs_inv, smul_eq_mul,
+      mul_inv_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
+  simp only [smul_apply, compSubConstCLM_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
+  exact (integral_sub_right_eq_self (μ := μ) (fun x ↦ |c ^ finrank ℝ E| * ‖f (c • x)‖) a).trans h
+
+end Translate
 
 end SchwartzMap
