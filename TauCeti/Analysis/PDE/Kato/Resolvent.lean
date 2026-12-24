@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Complex
 public import TauCeti.Analysis.PDE.Kato.Form
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Calculus.Gradient.Lipschitz
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
-import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
 /-!
 # Weighted estimates for the resolvent of a complex divergence-form operator
@@ -19,9 +20,7 @@ Let `A` be a uniformly elliptic field of complex matrices on an open set `Ω ⊆
 (`TauCeti.PDE.katoForm`). This file tests `⟪u, v⟫ + t² J(u, v)`, the form of `1 - t² div A∇`,
 against `v = exp (2 (c / t) φ) u`, where `φ` is a bounded smooth `1`-Lipschitz function and
 `c = √λ / (4 Λ)` is the Davies–Gaffney rate. This is Davies' method of exponential conjugation. It
-gives a weighted energy estimate for the weak solutions of `u - t² div (A ∇u) = f + t div G`. For
-`φ` close to the distance from the supports of `f` and `G`, that estimate becomes the off-diagonal
-decay of the resolvent `(1 - t² div A∇)⁻¹` and of `(1 - t² div A∇)⁻¹ t div`, and of their gradients.
+gives a weighted energy estimate for the weak solutions of `u - t² div (A ∇u) = f + t div G`.
 
 ## Main declarations
 
@@ -30,8 +29,6 @@ decay of the resolvent `(1 - t² div A∇)⁻¹` and of `(1 - t² div A∇)⁻¹
   controls the weighted `L²` norms of `u` and `t ∇u`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le`: the weighted energy
   estimate for weak solutions.
-* `TauCeti.PDE.IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul`: the off-diagonal
-  (Davies–Gaffney) estimate.
 
 ## References
 
@@ -50,20 +47,18 @@ namespace TauCeti.PDE
 
 variable {ι : Type*} [Fintype ι] {lam Lam : ℝ}
 
-/-- An exponential weight `exp (k φ)`, for a `1`-Lipschitz function `φ` with `|φ| ≤ M`, is bounded
-together with its gradient. -/
+/-- For a `1`-Lipschitz function `φ` with `|φ| ≤ M`, the exponential weight `exp (k φ)` and the norm
+of its gradient are at most `(1 + |k|) exp (|k| M)`. -/
 private theorem exp_weight_bounds {φ : EuclideanSpace ℝ ι → ℝ} (hφL : LipschitzWith 1 φ) {M : ℝ}
     (hφM : ∀ x, |φ x| ≤ M) (k : ℝ) (x : EuclideanSpace ℝ ι) :
-    ‖∇ φ x‖ ≤ 1 ∧ |Real.exp (k * φ x)| ≤ (1 + |k|) * Real.exp (|k| * M) ∧
+    |Real.exp (k * φ x)| ≤ (1 + |k|) * Real.exp (|k| * M) ∧
       ‖∇ (fun y ↦ Real.exp (k * φ y)) x‖ ≤ (1 + |k|) * Real.exp (|k| * M) := by
-  have hgrad : ‖∇ φ x‖ ≤ 1 := by
-    rw [gradient, LinearIsometryEquiv.norm_map]
-    exact norm_fderiv_le_of_lipschitz ℝ hφL
+  have hgrad : ‖∇ φ x‖ ≤ 1 := (norm_gradient_le_of_lipschitz hφL x).trans_eq NNReal.coe_one
   have hexp : Real.exp (k * φ x) ≤ Real.exp (|k| * M) := by
     refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hφM x) (abs_nonneg k)
-  refine ⟨hgrad, ?_, ?_⟩
+  refine ⟨?_, ?_⟩
   · rw [Real.abs_exp]
     nlinarith [abs_nonneg k, Real.exp_nonneg (|k| * M)]
   · rw [norm_gradient_exp_const_mul]
@@ -78,16 +73,11 @@ private theorem re_inner_sub_le (hlam : 0 < lam) (hle : lam ≤ Lam) {t ψ : ℝ
       1 / 4 * (ψ * (‖u‖ ^ 2 + lam * t ^ 2 * ‖g‖ ^ 2)) +
         1 / 2 * (ψ * (4 * ‖f‖ ^ 2 + 3 / lam * ‖G‖ ^ 2)) := by
   rw [Complex.sub_re, Complex.re_ofReal_mul]
-  have hLam := hlam.trans_le hle
   set c := daviesGaffneyRate lam Lam
-  have hc : 0 ≤ c := daviesGaffneyRate_nonneg lam hLam.le
+  have hc : 0 ≤ c := daviesGaffneyRate_nonneg lam (hlam.le.trans hle)
   have hc2 : 8 * c ^ 2 ≤ 1 / (2 * lam) := by
-    have h1 : c ^ 2 * Lam ^ 2 = lam / 16 := by
-      rw [← mul_pow, daviesGaffneyRate_mul hLam.ne', div_pow, Real.sq_sqrt hlam.le]
-      norm_num
-    have h2 : c ^ 2 * lam ^ 2 ≤ lam / 16 := h1 ▸ by gcongr
+    have h : 16 * lam * c ^ 2 ≤ 1 := mul_daviesGaffneyRate_sq_le_one hle
     rw [le_div_iff₀ (by positivity)]
-    refine le_of_mul_le_mul_right ?_ hlam
     linarith
   have htc : |t| * |2 * (c / t)| ≤ 2 * c := by
     rcases eq_or_ne t 0 with rfl | ht
@@ -143,34 +133,27 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
           (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v).re := by
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
   have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
-    ContDiff.exp (contDiff_const.mul hφ)
-  have hB := (abs_nonneg _).trans (hb 0).2.1
-  have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
-    (fun x _ ↦ (hb x).2.2) u
-  have hgv := ComplexW12.gradient_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
-    (fun x _ ↦ (hb x).2.2) u
-  set v := ComplexW12.contDiffSMulL _ hψ hB (fun x _ ↦ (hb x).2.1) (fun x _ ↦ (hb x).2.2) u
+    (contDiff_const.mul hφ).exp
+  have hB := (abs_nonneg _).trans (hb 0).1
+  have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).1)
+    (fun x _ ↦ (hb x).2) u
+  have hgv := ComplexW12.gradient_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).1)
+    (fun x _ ↦ (hb x).2) u
+  set v := ComplexW12.contDiffSMulL _ hψ hB (fun x _ ↦ (hb x).1) (fun x _ ↦ (hb x).2) u
   refine ⟨v, hv, hgv, ?_⟩
-  have hT := hA.memLp_top_toEuclideanCLM
   have hw : AEStronglyMeasurable
       (fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x)) (μ.restrict Ω) :=
     (Real.continuous_exp.comp (hφ.continuous.const_mul _)).aestronglyMeasurable
-  have hint : Integrable (fun x ↦ ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
-      ComplexW12.gradient v x⟫_ℂ) (μ.restrict Ω) := by
-    refine (L2.integrable_inner (𝕜 := ℂ) (Lp.operatorMultiplication 2 (hT.toLp _)
-      (ComplexW12.gradient u)) (ComplexW12.gradient v)).congr ?_
-    filter_upwards [Lp.operatorMultiplication_ae (hT.toLp _) (ComplexW12.gradient u),
-      hT.coeFn_toLp] with x hx hTx
-    rw [hx, hTx]
+  have hint := integrable_inner_toEuclideanCLM_gradient hA.memLp_top_toEuclideanCLM u v
   have hu := (Lp.memLp (ComplexW12.value u)).norm.integrable_sq.bdd_mul hw
-    (.of_forall fun x ↦ (hb x).2.1)
+    (.of_forall fun x ↦ (hb x).1)
   have hgu := (Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.bdd_mul hw
-    (.of_forall fun x ↦ (hb x).2.1)
+    (.of_forall fun x ↦ (hb x).1)
   have hle := daviesGaffney_weighted_energy_le (t := t) hA.pos.le
     (w := fun x ↦ toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x))
     (hA.accretive.mono fun x hx ↦ hx _)
     (hA.ae_norm_toEuclideanCLM_le.mono fun x hx ↦ ContinuousLinearMap.le_of_opNorm_le _ hx _)
-    (.of_forall fun x ↦ (hb x).1) hu
+    (.of_forall fun x ↦ (norm_gradient_le_of_lipschitz hφL x).trans_eq NNReal.coe_one) hu
     (hint.re.congr (hgv.mono fun x hx ↦ by simp only [hx, RCLike.re_eq_complex_re]))
     hgu.aestronglyMeasurable
   simp_rw [mul_add, mul_left_comm _ (lam * t ^ 2)]
@@ -214,12 +197,12 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
       lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)) (μ.restrict Ω) :=
     ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
       ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul (lam * t ^ 2))).bdd_mul hw
-        (.of_forall fun x ↦ (hb x).2.1)
+        (.of_forall fun x ↦ (hb x).1)
   have hr : Integrable (fun x ↦ Real.exp (k * φ x) * (4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2))
       (μ.restrict Ω) :=
     (((Lp.memLp f).norm.integrable_sq.const_mul 4).add
       ((Lp.memLp G).norm.integrable_sq.const_mul (3 / lam))).bdd_mul hw
-        (.of_forall fun x ↦ (hb x).2.1)
+        (.of_forall fun x ↦ (hb x).1)
   have hfv := L2.integrable_inner (𝕜 := ℂ) f (ComplexW12.value v)
   have hGv := (L2.integrable_inner (𝕜 := ℂ) G (ComplexW12.gradient v)).const_mul (t : ℂ)
   have hre := integral_re (hfv.sub hGv)
@@ -234,48 +217,12 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
         Complex.norm_real]
       rw [Real.norm_of_nonneg (Real.exp_nonneg _), mul_add]
       linarith [mul_le_of_le_one_right
-        (by positivity : 0 ≤ ‖ComplexW12.value u x‖ * (|k| * Real.exp (k * φ x))) (hb x).1])
+        (by positivity : 0 ≤ ‖ComplexW12.value u x‖ * (|k| * Real.exp (k * φ x)))
+        ((norm_gradient_le_of_lipschitz hφL x).trans_eq NNReal.coe_one)])
   simp only [Pi.sub_apply, Pi.add_apply] at hre hup
   rw [hre, integral_sub hfv hGv, integral_const_mul, ← L2.inner_def, ← L2.inner_def] at hup
   rw [← hu v, RCLike.re_eq_complex_re, integral_add (hl.const_mul _) (hr.const_mul _),
     integral_const_mul, integral_const_mul] at hup
   linarith
-
-/-- **Off-diagonal estimate for the resolvent of `-div A∇`.** Let `A` be uniformly elliptic on `Ω`,
-with constants `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `0 ≤ t`, and let `u ∈ W^{1,2}(Ω; ℂ)` solve
-`u - t² div (A ∇u) = f + t div G` weakly, that is, `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫ - t ⟪G, ∇v⟫` for
-all `v ∈ W^{1,2}(Ω; ℂ)`. If `f` and `G` vanish almost everywhere off `F`, and the points of `E` have
-distance at least `d` from those of `F`, then
-`∫_E (‖u‖² + λ t² ‖∇u‖²) ≤ exp (-(2 c d / t)) (4 ‖f‖² + 3/λ ‖G‖²)`. -/
-theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
-    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) {t : ℝ} (ht : 0 ≤ t)
-    {u : ComplexW12 μ Ω} {f : Lp ℂ 2 (μ.restrict Ω)} {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)}
-    (hu : ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
-      (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v =
-        ⟪f, ComplexW12.value v⟫_ℂ - t * ⟪G, ComplexW12.gradient v⟫_ℂ)
-    {E F : Set (EuclideanSpace ℝ ι)} {d : ℝ} (hEF : ∀ x ∈ E, ∀ y ∈ F, d ≤ dist x y)
-    (hf : ∀ᵐ x ∂μ.restrict Ω, x ∉ F → f x = 0) (hG : ∀ᵐ x ∂μ.restrict Ω, x ∉ F → G x = 0) :
-    ∫ x in E, (‖ComplexW12.value u x‖ ^ 2 + lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)
-        ∂μ.restrict Ω ≤
-      Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
-        (4 * ‖f‖ ^ 2 + 3 / lam * ‖G‖ ^ 2) := by
-  have hf2 := (Lp.memLp f).norm.integrable_sq
-  have hG2 := (Lp.memLp G).norm.integrable_sq
-  refine (setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp_mul_le
-    (c := 2 * (daviesGaffneyRate lam Lam / t))
-    (a := fun x ↦ ‖ComplexW12.value u x‖ ^ 2 + lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)
-    (b := fun x ↦ 4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2)
-    ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
-      ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul _))
-    (.of_forall fun x ↦ add_nonneg (sq_nonneg _)
-      (mul_nonneg (mul_nonneg hA.pos.le (sq_nonneg t)) (sq_nonneg _))) ?_
-    (mul_nonneg zero_le_two (div_nonneg (daviesGaffneyRate_nonneg lam hA.upper_pos.le) ht)) hEF
-    fun φ M hφ hφL hφM ↦ hA.integral_exp_mul_norm_sq_add_le hu hφ hφL hφM).trans_eq ?_
-  · filter_upwards [hf, hG] with x hfx hGx hx
-    simp [hfx hx, hGx hx]
-  · rw [integral_add (hf2.const_mul 4) (hG2.const_mul _), integral_const_mul,
-      integral_const_mul, Lp.integral_norm_sq_eq_norm_sq, Lp.integral_norm_sq_eq_norm_sq]
-    congr 2
-    ring
 
 end TauCeti.PDE
