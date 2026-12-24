@@ -13,9 +13,11 @@ open MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal
 
 #check @ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander
+#check @ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander_two
+#check @ContinuousLinearMap.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le
 #check @TauCeti.IsDoubling.one_le
 #check @ContinuousLinearMap.setLIntegral_enorm_apply_le
-#check @MeasureTheory.lintegral_enorm_integral_le_of_integral_eq_zero
+#check @MeasureTheory.Integrable.lintegral_enorm_integral_le_of_integral_eq_zero
 #check @TauCeti.IsDoubling.sigmaFinite_of_measure_ball_ne_top
 
 namespace WipUse
@@ -23,12 +25,12 @@ namespace WipUse
 section General
 
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} [RCLike 𝕜]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [OpensMeasurableSpace X]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 -- The zero operator.
 theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hf : IsHardyAtom f q μ) : eLpNorm ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ) f) 1 μ ≤ 0 := by
-  refine ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
+  refine ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ).eLpNorm_one_le_of_isHardyAtom_of_hormander_two hD
     (K := 0) (B := 0) stronglyMeasurable_zero
     (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by
@@ -39,7 +41,7 @@ theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ
 theorem id_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hf : IsHardyAtom f q μ) :
     eLpNorm f 1 μ ≤ (D : ℝ≥0∞) ^ (1 / 2 : ℝ) * ‖ContinuousLinearMap.id ℝ (Lp 𝕜 2 μ)‖ₑ := by
-  simpa using (ContinuousLinearMap.id ℝ (Lp 𝕜 2 μ)).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
+  simpa using (ContinuousLinearMap.id ℝ (Lp 𝕜 2 μ)).eLpNorm_one_le_of_isHardyAtom_of_hormander_two hD
     (K := 0) (B := 0) stronglyMeasurable_zero
     (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r hb ↦ hb.mono fun x hx h ↦ by simp [hx h]) hq hf
@@ -53,8 +55,17 @@ theorem atom_fun (T : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ) {D : ℝ≥0} (hD : IsDo
     {a : X → 𝕜} {q : ℝ≥0∞} (hq : 2 ≤ q) (ha : IsHardyAtom a q μ) :
     eLpNorm (T ((ha.mono_exponent one_le_two hq).memLp.toLp a)) 1 μ ≤
       (D : ℝ≥0∞) ^ (1 / 2 : ℝ) * ‖T‖ₑ + B :=
-  T.eLpNorm_one_le_of_isHardyAtom_of_hormander hD hK hB hrep hq
+  T.eLpNorm_one_le_of_isHardyAtom_of_hormander_two hD hK hB hrep hq
     (ha.congr_ae (MemLp.coeFn_toLp _).symm)
+
+-- The identity on `Lᵖ`, every `1 ≤ p ≤ ∞`.
+theorem id_op_p {p : ℝ≥0∞} [Fact (1 ≤ p)] {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 p μ}
+    {q : ℝ≥0∞} (hq : p ≤ q) (hf : IsHardyAtom f q μ) : eLpNorm f 1 μ ≤
+      (D : ℝ≥0∞) ^ (1 - p.toReal⁻¹) * ‖ContinuousLinearMap.id ℝ (Lp 𝕜 p μ)‖ₑ := by
+  simpa using (ContinuousLinearMap.id ℝ (Lp 𝕜 p μ)).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
+    (K := 0) (B := 0) stronglyMeasurable_zero
+    (fun y y' ↦ by simp [← ofReal_norm])
+    (fun b y r hb ↦ hb.mono fun x hx h ↦ by simp [hx h]) hq hf
 
 end General
 
@@ -89,7 +100,7 @@ theorem standardKernel {T : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (vo
     rw [this]
     exact (h.continuousOn_uncurry.measurable_piecewise continuousOn_const
       (isOpen_ne_fun continuous_fst continuous_snd).measurableSet).stronglyMeasurable
-  refine (T.restrictScalars ℝ).eLpNorm_one_le_of_isHardyAtom_of_hormander isDoubling_volume
+  refine (T.restrictScalars ℝ).eLpNorm_one_le_of_isHardyAtom_of_hormander_two isDoubling_volume
     (K := fun x y ↦ ContinuousLinearMap.lsmul ℝ ℂ (K' x y))
     ((ContinuousLinearMap.lsmul ℝ ℂ).continuous.comp_stronglyMeasurable hK') (fun y y' ↦ ?_)
     (fun b y r hb ↦ ?_) hq hf
