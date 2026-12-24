@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Calculus.Deriv.SlopeOneSided
 import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
@@ -33,6 +34,9 @@ derivatives along the real parameter `t : ℝ` of the shifted principal complex 
   at `u : ℝ` when `(u : ℂ) + z ∈ Complex.slitPlane`.
 * `Complex.iteratedDeriv_log_ofReal_add`: for `k ≥ 1` and `(u : ℂ) + z ∈ Complex.slitPlane`,
   `iteratedDeriv k (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) u = (-1)^(k - 1) * (k - 1)! / (u + z)^k`.
+* `HasDerivWithinAt.tendsto_clog_sub_clog`: if `f : ℝ → ℂ` has a left derivative `d₁` and a right
+  derivative `d₂` at `x`, both in `Complex.slitPlane`, then
+  `log (f (x + ε) - f x) - log (f x - f (x - ε))` tends to `log d₂ - log d₁` as `ε → 0⁺`.
 -/
 
 public section
@@ -102,5 +106,29 @@ theorem iteratedDeriv_log_ofReal_add {k : ℕ} (hk : 1 ≤ k) {u : ℝ} {z : ℂ
     _root_.iteratedDeriv_succ_log h, Nat.add_sub_cancel]
   have hexp : -(m : ℤ) - 1 = -((m + 1 : ℕ) : ℤ) := by omega
   rw [hexp, zpow_neg, zpow_natCast, div_eq_mul_inv]
+
+/-- If `f : ℝ → ℂ` has a left derivative `d₁` and a right derivative `d₂` at `x`, both in the slit
+plane, then the logarithms of the increments of `f` over `[x, x + ε]` and `[x - ε, x]` differ by
+`log d₂ - log d₁` in the limit `ε → 0⁺`. -/
+theorem _root_.HasDerivWithinAt.tendsto_clog_sub_clog {f : ℝ → ℂ} {d₁ d₂ : ℂ} {x : ℝ}
+    (h₁ : HasDerivWithinAt f d₁ (Set.Iio x) x) (h₂ : HasDerivWithinAt f d₂ (Set.Ioi x) x)
+    (hd₁ : d₁ ∈ slitPlane) (hd₂ : d₂ ∈ slitPlane) :
+    Tendsto (fun ε : ℝ ↦ log (f (x + ε) - f x) - log (f x - f (x - ε))) (𝓝[>] 0)
+      (𝓝 (log d₂ - log d₁)) := by
+  have hright := h₂.tendsto_slope_zero_right
+  have hleft : Tendsto (fun ε : ℝ ↦ ε⁻¹ • (f x - f (x - ε))) (𝓝[>] 0) (𝓝 d₁) := by
+    have hneg : Tendsto Neg.neg (𝓝[>] (0 : ℝ)) (𝓝[<] 0) := by
+      simpa only [neg_zero] using tendsto_neg_nhdsGT (a := (0 : ℝ))
+    simpa only [Function.comp_def, inv_neg, neg_smul, ← smul_neg, neg_sub, ← sub_eq_add_neg] using
+      h₁.tendsto_slope_zero_left.comp hneg
+  -- Each logarithm of a difference quotient is that of the increment minus `log ε`.
+  have hlog {w : ℂ} {ε : ℝ} (hε : 0 < ε) (hw : ε⁻¹ • w ≠ 0) :
+      log (ε⁻¹ • w) = log w - Real.log ε := by
+    rw [real_smul, log_ofReal_mul (inv_pos.2 hε) (right_ne_zero_of_smul hw), Real.log_inv,
+      ofReal_neg, neg_add_eq_sub]
+  refine ((hright.clog hd₂).sub (hleft.clog hd₁)).congr' ?_
+  filter_upwards [self_mem_nhdsWithin, hright.eventually_ne (slitPlane_ne_zero hd₂),
+    hleft.eventually_ne (slitPlane_ne_zero hd₁)] with ε hε hne₂ hne₁
+  rw [hlog hε hne₂, hlog hε hne₁, sub_sub_sub_cancel_right]
 
 end Complex
