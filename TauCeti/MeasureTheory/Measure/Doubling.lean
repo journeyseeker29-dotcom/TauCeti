@@ -26,10 +26,12 @@ open sets, this is the defining property of a space of homogeneous type.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
-* `TauCeti.IsDoubling.encard_le_of_le_dist_of_subset_closedBall`: **metric doubling**. On a space of
-  homogeneous type, points of `closedBall x R` at mutual distance at least `r > 0` are at most
-  `D (1 + 4 R / r) ^ (log₂ D)` in number.
-* `TauCeti.IsDoubling.finite_of_le_dist_of_subset_closedBall`: in particular, they are finitely many.
+* `TauCeti.IsDoubling.encard_le_of_le_dist_of_subset_closedBall`: **metric doubling**. If open sets
+  are measurable and `μ` is doubling, locally finite and positive on nonempty open sets, then points
+  of `closedBall x R` at mutual distance at least `r > 0` are at most `D (1 + 4 R / r) ^ (log₂ D)`
+  in number.
+* `TauCeti.IsDoubling.finite_of_le_dist_of_subset_closedBall`: under the same hypotheses, there are
+  finitely many such points.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
 * `TauCeti.secondCountableTopology_of_isDoubling`: a space of homogeneous type is second
@@ -151,9 +153,9 @@ theorem encard_le_of_le_dist_of_subset_closedBall [OpensMeasurableSpace X]
   set C := ENNReal.ofReal (D * (1 + 4 * R / r) ^ Real.logb 2 D)
   -- The balls `B(f i, r / 2)` are disjoint and lie in `B(x, R + r / 2)`.
   have hdisj : Pairwise (Function.onFun Disjoint fun i : S ↦ ball (f i) (r / 2)) := fun i j hij ↦
-    ball_disjoint_ball ((add_halves r).trans_le (hf i.2 j.2 (Subtype.coe_ne_coe.2 hij)))
+    ball_disjoint_ball ((add_halves r).trans_le (hf i.property j.property (Subtype.coe_ne_coe.2 hij)))
   have hsub : ⋃ i : S, ball (f i) (r / 2) ⊆ ball x (R + r / 2) := iUnion_subset fun i ↦
-    ball_subset_ball' (by linarith [mem_closedBall.1 (hball i i.2)])
+    ball_subset_ball' (by linarith [mem_closedBall.1 (hball i i.property)])
   -- By the growth bound at `f i`, each has at least the measure of `B(x, R + r / 2)` over `C`.
   have hratio : (2 * R + r / 2) / (r / 2) = 1 + 4 * R / r := by field_simp; ring
   have hle (i : S) : μ (ball x (R + r / 2)) ≤ C * μ (ball (f i) (r / 2)) := by
@@ -161,11 +163,11 @@ theorem encard_le_of_le_dist_of_subset_closedBall [OpensMeasurableSpace X]
       (by linarith : r / 2 ≤ 2 * R + r / 2)
     rw [hratio] at h
     exact (measure_mono (ball_subset_ball'
-      (by linarith [mem_closedBall'.1 (hball i i.2)]))).trans h
+      (by linarith [mem_closedBall'.1 (hball i i.property)]))).trans h
   have key : S.encard * μ (ball x (R + r / 2)) ≤ C * μ (ball x (R + r / 2)) :=
     calc S.encard * μ (ball x (R + r / 2)) = ∑' _ : S, μ (ball x (R + r / 2)) := by
           rw [ENNReal.tsum_const, ENat.card_coe_set_eq]
-      _ ≤ ∑' i : S, C * μ (ball (f i) (r / 2)) := ENNReal.tsum_le_tsum hle
+      _ ≤ ∑' i : S, C * μ (ball (f i) (r / 2)) := tsum_le_tsum hle
       _ = C * ∑' i : S, μ (ball (f i) (r / 2)) := ENNReal.tsum_mul_left
       _ ≤ C * μ (ball x (R + r / 2)) := by
           gcongr
