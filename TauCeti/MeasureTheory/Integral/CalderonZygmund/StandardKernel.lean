@@ -612,7 +612,7 @@ theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpac
             ENNReal.ofReal_mul H.coe_nonneg, ofReal_norm, ofReal_norm, ENNReal.ofReal_coe_nnreal]
           ring
   rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm]
-  calc _ ≤ ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ := enorm_integral_le_lintegral_enorm _
+  calc _ ≤ ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ := eNorm_integral_le_lintegral_eNorm _
     _ ≤ _ := lintegral_mono_ae hpt
     _ = (∫⁻ y in T, ‖K x y - K x₀ y‖ₑ * ENNReal.ofReal (dist y x₀ ^ α) ∂μ) * (H * ‖g x‖ₑ) := by
         rw [lintegral_mul_const' _ _ (by finiteness), lintegral_indicator hT]
@@ -625,6 +625,7 @@ theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpac
         rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal (p := C),
           ← ENNReal.ofReal_coe_nnreal (p := A), ← ENNReal.ofReal_coe_nnreal (p := H)]
         simp only [← ENNReal.ofReal_mul, C.coe_nonneg, NNReal.coe_nonneg, mul_nonneg]
+        rw [← ENNReal.ofReal_mul (by positivity)]
         congr 1
         ring
 

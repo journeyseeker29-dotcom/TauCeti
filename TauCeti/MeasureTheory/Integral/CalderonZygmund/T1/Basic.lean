@@ -121,8 +121,9 @@ theorem integral_norm_le [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpa
     ∫ x, ‖φ x‖ ∂μ ≤ μ.real (ball (0 : V) 1) * R ^ Module.finrank ℝ V := by
   have hR := h.radius_pos.le
   have hle := h.eLpNorm_le μ (p := 1)
-  rw [eLpNorm_one_eq_lintegral_enorm, ENNReal.toReal_one, div_one, ENNReal.rpow_one] at hle
-  rw [integral_norm_eq_lintegral_enorm φ.continuous.aestronglyMeasurable]
+  rw [eLpNorm_one_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable, ENNReal.toReal_one,
+    div_one, ENNReal.rpow_one] at hle
+  rw [integral_norm_eq_lintegral_eNorm φ.continuous.aestronglyMeasurable]
   refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hR _), measureReal_def]
 
