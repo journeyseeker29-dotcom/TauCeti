@@ -22,9 +22,8 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of finite dime
 This estimate is used for paraproducts and in the proof of the `T(1)` theorem, where the kernel has
 compact support and its Fourier transform therefore has not.
 
-* `TauCeti.tsum_eLpNorm_convolution_sq_le`: the square function bound for a family of Schwartz
-  kernels whose Fourier transforms have uniformly bounded sums of squares.
-* `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`: the bound for the `ψ_j`.
+* `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`: the bound for the `ψ_j`. It
+  is an instance of `TauCeti.tsum_eLpNorm_convolution_sq_le`.
 
 ## References
 
@@ -39,34 +38,6 @@ open scoped Convolution ENNReal FourierTransform NNReal SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
-
-namespace TauCeti
-
-/-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
-Schwartz functions `k i` satisfy `∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ` and every finite `s`,
-then `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
-theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} {k : ι → 𝓢(E, ℂ)} {C : ℝ}
-    (hk : ∀ ξ (s : Finset ι), ∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) {f : E → F} (hf : MemLp f 2) :
-    ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
-      ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
-  simp only [SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp _ hf]
-  obtain ⟨m, hm⟩ : ∃ m : ι → Lp ℂ ∞ (volume : Measure E), ∀ i, m i = (𝓕 (k i)).toLp ∞ :=
-    ⟨_, fun _ ↦ rfl⟩
-  simp only [← hm]
-  have hm' (i : ι) : m i =ᵐ[volume] fun ξ ↦ 𝓕 (k i) ξ := by
-    rw [hm]; exact SchwartzMap.coeFn_toLp _ ENNReal.top_ne_zero _
-  -- It is enough to bound the finite sums, where Plancherel's theorem applies.
-  refine CompleteLattice.summable.tsum_le_of_sum_le fun s ↦ ?_
-  have h := Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq (m := fun i : s ↦ m i)
-    (fun i ↦ hm' i) (.of_forall fun ξ ↦ hasSum_fintype fun i : s ↦ ‖𝓕 (k i) ξ‖ ^ 2)
-    (.of_forall fun ξ ↦ (s.sum_coe_sort fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2).trans_le (hk ξ s)) (hf.toLp f)
-  rw [tsum_fintype, s.sum_coe_sort fun i ↦ ‖Lp.fourierMultiplierCLM F (m i) (hf.toLp f)‖ ^ 2] at h
-  have h' := ENNReal.ofReal_le_ofReal h
-  rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity, ENNReal.ofReal_mul' (by positivity)]
-    at h'
-  simpa only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, Lp.eNorm_toLp] using h'
-
-end TauCeti
 
 namespace SchwartzMap
 
