@@ -20,9 +20,9 @@ import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 For `u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)`, this file defines the `i`-th
 cofactor row `TauCeti.fderivCofactorRow u i x` of `TauCeti.derivMatrix u x` (column `i` of
 `Matrix.adjugate`). Laplace expansion along row `i` holds for every `u` and `x`, with no
-hypotheses. The other results need regularity: the cofactor rows are `C^k` on an open set on which
-`u` is `C^m` with `k + 1 ≤ m`, and the pointwise Piola identity at `x` asks for `u` differentiable
-in a neighborhood of `x` and `fderiv ℝ u` differentiable at `x`.
+hypotheses. Two results need regularity: the cofactor rows are `C^k` on an open set on which `u` is
+`C^m` with `k + 1 ≤ m`, and the pointwise Piola identity at `x` asks for `u` differentiable in a
+neighborhood of `x` and `fderiv ℝ u` differentiable at `x`.
 
 The Piola identity says each cofactor row is divergence free, so the Jacobian determinant is in
 divergence form, `det Du = div (uᵢ · cofᵢ Du)`. This is what makes integration by parts and
