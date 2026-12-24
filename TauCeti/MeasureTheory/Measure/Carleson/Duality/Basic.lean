@@ -78,8 +78,8 @@ private lemma tsum_setLIntegral_layer_le (hD : IsDoubling μ D) {F : X × ℝ �
       16 * D ^ 3 * (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ) *
         ∫⁻ x, μ.areaFunctional 1 F x ∂μ := by
   set N := (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ)
-  have hsum := tsum_zpow_mul_measure_inter_le_setLIntegral_rpow (S := univ) (N := 2) (p := 1)
-    hA.aemeasurable one_pos ENNReal.one_lt_two
+  have hsum := tsum_zpow_mul_measure_inter_le_setLIntegral_rpow (μ := μ) (S := univ) (N := 2)
+    (p := 1) hA.aemeasurable one_pos ENNReal.one_lt_two
   simp only [ENNReal.rpow_one, univ_inter, Measure.restrict_univ, ENNReal.one_sub_inv_two,
     inv_inv] at hsum
   have hlayer (k : ℤ) :
