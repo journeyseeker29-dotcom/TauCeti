@@ -26,6 +26,7 @@ open sets, this is the defining property of a space of homogeneous type.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
+* `TauCeti.IsDoubling.one_le`: a nonzero locally finite doubling measure has `1 ≤ D`.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
 * `TauCeti.secondCountableTopology_of_isDoubling`: a space of homogeneous type is second
@@ -131,6 +132,15 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
   refine ne_top_of_le_ne_top ?_ ((measure_mono (ball_subset_ball hr)).trans
     (hD.measure_ball_two_pow_mul_le x ε k))
   exact ENNReal.mul_ne_top (by simp) (measure_mono hεs |>.trans_lt hμs).ne
+
+/-- The constant of a nonzero locally finite doubling measure is at least `1`. -/
+theorem one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 0) : 1 ≤ D := by
+  refine not_lt.1 fun hD1 ↦ hμ ?_
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
+  · exact μ.eq_zero_of_isEmpty
+  rw [← Measure.measure_univ_eq_zero, ← iUnion_ball_nat x]
+  exact measure_iUnion_null fun n ↦
+    (hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x n).resolve_right (hD.measure_ball_ne_top x n)
 
 end IsDoubling
 
