@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -25,7 +27,7 @@ open MeasureTheory Module
 
 namespace SchwartzMap
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The normalized dilate `y ↦ |c ^ dim E| • φ (c y)`, `c ≠ 0`, has the same `L¹` norm as `φ`. -/
