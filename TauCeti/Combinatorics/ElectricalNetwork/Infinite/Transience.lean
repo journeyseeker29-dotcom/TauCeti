@@ -33,7 +33,7 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
 
 ## References
 
-* R. Lyons and Y. Peres, *Probability on Trees and Networks*, CUP, 2016, §2.2, Theorem 2.3.
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, CUP, 2016, Theorem 2.3.
 -/
 
 public section

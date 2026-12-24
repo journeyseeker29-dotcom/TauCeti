@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
-public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
-import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
-import TauCeti.Probability.MarkovChain.Visits
+public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Transience
 
 /-!
 # The Green function of an infinite network
@@ -28,8 +25,8 @@ be recurrent.
 
 ## References
 
-* R. Lyons and Y. Peres, *Probability on Trees and Networks*, CUP, 2016, §2.1, Proposition 2.1, and
-  §2.2, Theorem 2.3.
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, CUP, 2016, Theorem 2.3 and
+  Proposition 2.12.
 -/
 
 public section
