@@ -124,7 +124,7 @@ theorem resistanceToInfty_halfLine_le : halfLine.resistanceToInfty 0 ≤ 2 := by
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hx
       rw [finsum_eq_sum_of_support_subset (s := {k, k + 2})]
       · rw [Finset.sum_pair (by omega)]
-        simp [θ]
+        simp [θ, show ¬k = k + 1 + 1 by omega]
       · intro y hy
         by_contra h
         simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,

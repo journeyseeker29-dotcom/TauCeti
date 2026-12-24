@@ -164,11 +164,14 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
 
 /-! ### Thomson's bound at infinity -/
 
-/-- **Bergström's inequality** for a finitely supported family of weights `g ≥ 0`, where `f`
-vanishes wherever `g` does. -/
+/-- **Bergström's inequality** for a family of weights `g ≥ 0`, where `f` vanishes wherever `g`
+does. If `g` has infinite support, the left side is `0`, since `∑ᶠ i, g i = 0`. -/
 private theorem ofReal_sq_finsum_div_le {ι : Type*} {f g : ι → ℝ} (hg0 : ∀ i, 0 ≤ g i)
-    (hg : (Function.support g).Finite) (h : ∀ i, g i = 0 → f i = 0) :
+    (h : ∀ i, g i = 0 → f i = 0) :
     ENNReal.ofReal ((∑ᶠ i, f i) ^ 2 / ∑ᶠ i, g i) ≤ ∑' i, ENNReal.ofReal (f i ^ 2 / g i) := by
+  obtain hg | hg := (Function.support g).finite_or_infinite
+  swap
+  · simp [finsum_of_infinite_support hg]
   have hf : Function.support f ⊆ hg.toFinset := fun i hi => by simpa using mt (h i) hi
   rw [finsum_eq_sum_of_support_subset f hf, finsum_eq_sum_of_support_subset g hg.coe_toFinset.ge]
   refine (ENNReal.ofReal_le_ofReal (Finset.sq_sum_div_le_sum_sq_div _ f fun i hi =>
@@ -244,7 +247,7 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
     ENNReal.ofReal_ofNat]
   gcongr
   simp only [b, ← finsum_set_coe_eq_finsum_mem]
-  exact ofReal_sq_finsum_div_le (fun y => N.nonneg x y) (hfin x) fun y => hθ.support x y
+  exact ofReal_sq_finsum_div_le (fun y => N.nonneg x y) fun y => hθ.support x y
 
 /-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a locally finite
 network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
