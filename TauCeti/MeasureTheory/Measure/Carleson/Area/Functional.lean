@@ -14,8 +14,9 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 Let `X` be a pseudometric space with a measure `μ`. The **area functional** `A_α(F)` of aperture `α`
 of a function `F` on `X × ℝ` is the square root of the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))`
 over the cone `Γ_α(x)` (`TauCeti.Carleson.coneAt`), with respect to `μ.upperHalfSpaceMeasure`, which
-is `dμ dt / t` on `X × (0, ∞)`. The tent space `T^p₂` consists of the functions `F` for which `A(F)`
-lies in `L^p`.
+is `dμ dt / t` on `X × (0, ∞)`. For `0 < p < ∞` the tent space `T^p₂` consists of the
+measurable functions `F` for which `A(F)` lies in `L^p`; the space `T^∞₂` is defined by a Carleson
+condition on `‖F ·‖ₑ²`.
 
 ## Main definition
 
