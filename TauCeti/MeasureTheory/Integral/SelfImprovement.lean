@@ -75,8 +75,7 @@ private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q
   gcongr
   exact min_le_left _ _
 
-/-- A gain `ε > 0` for which the coefficient of the integrated level-set estimate is at most
-`1 / 2`. -/
+/-- A gain `ε > 0` for which the coefficient in `lintegral_mul_min_rpow_le` is at most `1 / 2`. -/
 private theorem exists_gain {A c : ℝ≥0∞} (hA : A ≠ ∞) (hc0 : c ≠ 0) (hc : c ≤ 1) :
     ∃ ε : ℝ, 0 < ε ∧ A * ENNReal.ofReal (ε / (1 + ε)) * c⁻¹ ^ (1 + ε) ≤ 2⁻¹ := by
   have hK : A * c⁻¹ ^ (2 : ℝ) ≠ ∞ := ENNReal.mul_ne_top hA
