@@ -55,6 +55,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   and partial linear operator attached to `(j, q)`, characterized by
   `ContinuousLinearMap.mem_graph_closedFormOperator_iff`,
   `ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff`,
+  `ContinuousLinearMap.le_closedFormOperator_iff` (its restrictions),
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
@@ -68,6 +69,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 * `ContinuousLinearMap.scalarShiftedForm`: the shift `q + ⟪z • j ·, j ·⟫_𝕜` by a scalar `z : 𝕜`,
   with `ContinuousLinearMap.scalarShiftedForm_zero`,
   `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`,
+  `ContinuousLinearMap.re_scalarShiftedForm_self`,
   `ContinuousLinearMap.closedFormDomain_scalarShiftedForm`, and
   `ContinuousLinearMap.closedFormOperator_scalarShiftedForm` (the shifted form represents `A + z`).
 * `ContinuousLinearMap.shiftedForm`: the shifted sesquilinear form `q + α ⟪j ·, j ·⟫_𝕜`, with
@@ -279,6 +281,19 @@ theorem isFormalAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.I
     _ = ⟪j u, closedFormOperator j hj hdense q y⟫_𝕜 := inner_conj_symm _ _
     _ = ⟪(x : H), closedFormOperator j hj hdense q y⟫_𝕜 := by rw [hx]
 
+/-- `closedFormOperator j hj hdense q` is the largest partial linear operator represented by `q`:
+its restrictions are exactly the `T` whose domain vectors `x` come from some `u : V` with `j u = x`
+and `q u v = ⟪T x, j v⟫_𝕜` for all `v`. -/
+theorem le_closedFormOperator_iff (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {T : H →ₗ.[𝕜] H} :
+    T ≤ closedFormOperator j hj hdense q ↔
+      ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜 := by
+  rw [← LinearPMap.le_graph_iff]
+  refine ⟨fun h x => (mem_graph_closedFormOperator_iff j hj hdense q).1 (h (T.mem_graph x)), ?_⟩
+  rintro hrep ⟨a, b⟩ hab
+  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hab
+  exact (mem_graph_closedFormOperator_iff j hj hdense q).2 (hrep x)
+
 /-- **Maximality uniqueness of `closedFormOperator`.** Any self-adjoint partial linear operator `T`
 on a Hilbert space `H` whose domain vectors come from `V` via `j` and satisfy
 `q u v = ⟪T x, j v⟫_𝕜` is already equal to `closedFormOperator j hj hdense q` (without assuming
@@ -287,13 +302,10 @@ theorem eq_closedFormOperator_of_isSelfAdjoint [CompleteSpace H] (j : V →L[�
     (hj : Function.Injective j) (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hHermitian : ∀ u v, q u v = star (q v u)) {T : H →ₗ.[𝕜] H} (hT : IsSelfAdjoint T)
     (hrep : ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜) :
-    T = closedFormOperator j hj hdense q := by
-  refine LinearPMap.eq_of_le_of_isFormalAdjoint hT
+    T = closedFormOperator j hj hdense q :=
+  LinearPMap.eq_of_le_of_isFormalAdjoint hT
     (isFormalAdjoint_closedFormOperator j hj hdense q hHermitian)
-    (LinearPMap.le_of_le_graph ?_)
-  rintro ⟨a, b⟩ hab
-  obtain ⟨x, rfl, rfl⟩ := (LinearPMap.mem_graph_iff T).mp hab
-  exact (mem_graph_closedFormOperator_iff j hj hdense q).mpr (hrep x)
+    ((le_closedFormOperator_iff j hj hdense q).2 hrep)
 
 /-- If `γ * ‖j u‖ ^ 2 ≤ re (q u u)` on `V`, then `closedFormOperator` is bounded below by `γ` on
 its domain. -/
@@ -391,6 +403,12 @@ theorem scalarShiftedForm_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[
   ext u v
   simp [add_smul, inner_add_left, add_assoc]
 
+/-- Diagonal real part of `scalarShiftedForm`: `re (q_z u u) = re (q u u) + re z * ‖j u‖ ^ 2`. -/
+theorem re_scalarShiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u : V) :
+    RCLike.re (scalarShiftedForm j q z u u) = RCLike.re (q u u) + RCLike.re z * ‖j u‖ ^ 2 := by
+  simp only [scalarShiftedForm_apply, map_add, inner_smul_left, inner_self_eq_norm_sq_to_K,
+    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+
 end ScalarShiftedForm
 
 section ScalarShiftedOperator
@@ -476,7 +494,7 @@ theorem shiftedForm_sub_shiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V 
 /-- Diagonal real part of `shiftedForm`: `re (q_α u u) = re (q u u) + α * ‖j u‖ ^ 2`. -/
 theorem re_shiftedForm_self (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (α : ℝ) (u : V) :
     RCLike.re (shiftedForm j q α u u) = RCLike.re (q u u) + α * ‖j u‖ ^ 2 := by
-  rw [shiftedForm_apply, map_add, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+  rw [← scalarShiftedForm_ofReal, re_scalarShiftedForm_self, RCLike.ofReal_re]
 
 /-- Shifting a Hermitian form by a real multiple of `⟪j ·, j ·⟫_𝕜` preserves conjugate symmetry. -/
 theorem shiftedForm_eq_star (j : V →L[𝕜] H) {q : V →L⋆[𝕜] V →L[𝕜] 𝕜}
