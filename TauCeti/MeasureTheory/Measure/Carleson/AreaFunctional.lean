@@ -20,7 +20,6 @@ area integral up to a constant.
 
 In the namespace `MeasureTheory.Measure`:
 
-* `measurable_areaFunctional`: `A(F)` is measurable when `‖F ·‖ₑ` is a.e. measurable.
 * `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: the localized bound.
 
 ## References
@@ -44,7 +43,6 @@ the cone of aperture one with vertex `x`. -/
 noncomputable def areaFunctional (μ : Measure X) (F : X × ℝ → E) (x : X) : ℝ≥0∞ :=
   (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ)
 
-/-- The square of the area functional is the integral over the cone. -/
 theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional F x ^ 2 =
       ∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure := by
@@ -59,6 +57,7 @@ private theorem measurable_measure_ball_fst_snd [SFinite μ] :
     measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
   simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
 
+omit [SecondCountableTopology X] in
 private theorem areaFunctional_sq_eq_lintegral_indicator
     {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞} (hg : Measurable g)
     (hFg : (fun p => ‖F p‖ₑ) =ᵐ[μ.upperHalfSpaceMeasure] g) (x : X) :
@@ -81,7 +80,7 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
   obtain ⟨g, hg, hFg⟩ := hF
   have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} := by
     simp only [mem_coneAt]
-    exact measurableSet_lt (measurable_fst.dist (measurable_fst.comp measurable_snd))
+    exact measurableSet_lt ((measurable_fst.comp measurable_snd).dist measurable_fst)
       ((measurable_snd.comp measurable_snd).const_mul 1)
   have hK : Measurable ({q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
       (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2))) :=
@@ -92,7 +91,8 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
         (fun q => g q.2 ^ 2 / μ (ball q.2.1 q.2.2)) (x, p) ∂μ.upperHalfSpaceMeasure) ^
           (1 / 2 : ℝ) := by
     ext x
-    rw [← areaFunctional_sq_eq_lintegral_indicator hg hFg x, areaFunctional]
+    simp only [areaFunctional]
+    rw [← areaFunctional_sq_eq_lintegral_indicator hg hFg x, areaFunctional_sq]
   rw [hEq]
   exact hK.lintegral_prod_right'.pow_const _
 
@@ -145,6 +145,6 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
           gcongr
           exact hdens p hpS hpt
       _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
-  · simp [Set.indicator_of_notMem hpS]
+  · exact (indicator_of_notMem hpS).trans_le zero_le
 
 end MeasureTheory.Measure
