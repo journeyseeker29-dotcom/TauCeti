@@ -452,13 +452,11 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCoun
           have hT : MeasurableSet T := measurableSet_lt (by fun_prop) (by fun_prop)
           calc _ ≤ ∫⁻ y, T.indicator (fun y ↦ ‖K x y - K x₀ y‖ₑ) y *
                 (ENNReal.ofReal M * ‖g x‖ₑ) ∂μ := by
-                refine lintegral_mono_ae ?_
-                filter_upwards [hM, hw0] with y hyM hy0
+                refine lintegral_mono_ae ((hM.and hw0).mono fun y ⟨hyM, hy0⟩ ↦ ?_)
                 by_cases hy : y ∈ ball x₀ (2 * r)
                 · simp [hy0 hy]
-                have hyT : y ∈ T := by
-                  simp only [mem_ball, not_lt] at hxr hy
-                  exact (by linarith : 2 * dist x x₀ < 2 * r).trans_le hy
+                have hyT : y ∈ T :=
+                  (mul_lt_mul_of_pos_left (mem_ball.1 hxr) two_pos).trans_le (not_lt.1 hy)
                 rw [indicator_of_mem hyT, ← ofReal_norm]
                 calc _ ≤ ENNReal.ofReal (‖K x y - K x₀ y‖ * M * ‖g x‖) := ENNReal.ofReal_le_ofReal
                       (norm_mul_le_of_le (norm_mul_le_of_le le_rfl hyM) le_rfl)
