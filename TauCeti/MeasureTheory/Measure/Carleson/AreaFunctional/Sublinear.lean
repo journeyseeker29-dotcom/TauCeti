@@ -50,9 +50,10 @@ private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X
     μ.areaFunctional F x =
       eLpNorm' (fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) 2
       ((μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) := by
-  rw [← ENNReal.rpow_one (μ.areaFunctional F x),
-    show (1 : ℝ) = ((2 : ℕ) : ℝ) * (1 / 2) by norm_num, ENNReal.rpow_mul, ENNReal.rpow_natCast,
-    areaFunctional_sq, eLpNorm'_eq_lintegral_eNorm]
+  have h1 : μ.areaFunctional F x = (μ.areaFunctional F x ^ 2) ^ (1 / 2 : ℝ) := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+    norm_num
+  rw [h1, areaFunctional_sq, eLpNorm'_eq_lintegral_eNorm]
   congr 1
   refine lintegral_congr fun p => ?_
   rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2),

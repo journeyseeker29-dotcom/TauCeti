@@ -109,8 +109,6 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
             fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
           ext p
           congr 1
-          ext y
-          simp only [mem_preimage, mem_inter_iff, mem_setOf_eq, mem_ball]
         rw [← hfun]
         exact measurable_measure_prodMk_left (ν := μ) hS''
       simp_rw [hEq]
