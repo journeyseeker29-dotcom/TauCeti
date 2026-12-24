@@ -91,7 +91,8 @@ theorem ofReal_rpow_mul_carlesonNorm_le_of_forall_lintegral_euclideanPoissonKern
 /-- **The Poisson test, sufficiency.** Let `ν` be a measure on `ℝⁿ × ℝ`, let `p > 0` be real and
 let `C < ∞`. If `∫⁻ |∫ P_t(y - z) f(z) dz|ᵖ dν(y, t) ≤ C ∫⁻ |f|ᵖ` for every real-valued
 `f ∈ Lᵖ(ℝⁿ)`, then `ν` is a Carleson measure with respect to Lebesgue measure. -/
-theorem isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le (hp : p ≠ 0) (hC : C ≠ ∞)
+theorem isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
+    (hp : p ≠ 0) (hC : C ≠ ∞)
     (h : ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, MemLp f p volume →
       ∫⁻ q, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) * f z‖ₑ ^ (p : ℝ) ∂ν ≤
         C * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ)) :
@@ -99,18 +100,18 @@ theorem isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le (h
   have hball :=
     ofReal_rpow_mul_carlesonNorm_le_of_forall_lintegral_euclideanPoissonKernel_ball_le
       (ν := ν) (p := p) (C := C) fun x r _ => by
-      have hmul (q : EuclideanSpace ℝ (Fin n) × ℝ) :
-          ∫ z, euclideanPoissonKernel q.2 (q.1 - z) * (ball x r).indicator (fun _ => (1 : ℝ)) z =
-            ∫ z in ball x r, euclideanPoissonKernel q.2 (q.1 - z) := by
-        simpa only [smul_eq_mul, mul_comm] using integral_indicator_one_smul (𝕜 := ℝ)
-          (f := fun z => euclideanPoissonKernel q.2 (q.1 - z)) (μ := volume)
-          (measurableSet_ball (x := x) (ε := r))
-      have hvol := lintegral_enorm_rpow_indicator_one (E := ℝ) volume
-        (measurableSet_ball (x := x) (ε := r)).nullMeasurableSet
-        (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))
-      rw [Pi.one_def] at hvol
-      simpa only [hmul, hvol] using h ((ball x r).indicator fun _ => 1) (memLp_indicator_const p
-        measurableSet_ball.nullMeasurableSet 1 (Or.inr measure_ball_lt_top.ne))
+        have hmul (q : EuclideanSpace ℝ (Fin n) × ℝ) :
+            ∫ z, euclideanPoissonKernel q.2 (q.1 - z) * (ball x r).indicator (fun _ => (1 : ℝ)) z =
+              ∫ z in ball x r, euclideanPoissonKernel q.2 (q.1 - z) := by
+          simpa only [smul_eq_mul, mul_comm] using integral_indicator_one_smul (𝕜 := ℝ)
+            (f := fun z => euclideanPoissonKernel q.2 (q.1 - z)) (μ := volume)
+            (measurableSet_ball (x := x) (ε := r))
+        have hvol := lintegral_enorm_rpow_indicator_one (E := ℝ) volume
+          (measurableSet_ball (x := x) (ε := r)).nullMeasurableSet
+          (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp))
+        rw [Pi.one_def] at hvol
+        simpa only [hmul, hvol] using h ((ball x r).indicator fun _ => 1) (memLp_indicator_const p
+          measurableSet_ball.nullMeasurableSet 1 (Or.inr measure_ball_lt_top.ne))
   have hc₀ : 0 < ∫ w in ball (0 : EuclideanSpace ℝ (Fin n)) 1, euclideanPoissonKernel 1 w :=
     setIntegral_pos_of_ae_pos (measure_ball_pos volume 0 one_pos).ne'
       (integrable_euclideanPoissonKernel 1).integrableOn
