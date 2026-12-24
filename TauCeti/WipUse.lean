@@ -24,11 +24,12 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Meas
 -- The zero operator.
 theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
     (hf : IsHardyAtom f q μ) : eLpNorm ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ) f) 1 μ ≤ 0 := by
-  simpa using (0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
+  refine ((0 : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ).eLpNorm_one_le_of_isHardyAtom_of_hormander hD
     (K := 0) (B := 0) stronglyMeasurable_zero
     (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by
-      refine hx.trans ?_; simp) hq hf
+      refine hx.trans ?_; simp) hq hf).trans ?_
+  simp [← ofReal_norm]
 
 -- The identity, with the kernel `0`.
 theorem id_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
