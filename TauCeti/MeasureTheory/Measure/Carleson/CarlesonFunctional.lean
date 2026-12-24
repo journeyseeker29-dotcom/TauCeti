@@ -111,8 +111,9 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
           (mem_ball_self hr : c ∈ ball c r)).trans
           (le_iSup (fun x => μ.carlesonFunctional F x) c)
         have hpow := ENNReal.rpow_le_rpow hle (by norm_num : (0 : ℝ) ≤ 2)
-        rwa [← ENNReal.rpow_mul, ENNReal.rpow_two, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
+        rw [← ENNReal.rpow_mul, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
           ENNReal.rpow_one] at hpow
+        simpa only [ENNReal.rpow_two, ENNReal.rpow_natCast] using hpow
     have hhalf := ENNReal.rpow_le_rpow hsq (by norm_num : (0 : ℝ) ≤ 1 / 2)
     rwa [← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, ENNReal.rpow_one] at hhalf
 
