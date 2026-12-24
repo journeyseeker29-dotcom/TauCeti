@@ -30,9 +30,7 @@ The proof subtracts from `B` two dyadic paraproducts: one with the symbol `T1`, 
 one with the symbol `T*1`. The difference satisfies the hypotheses of the case `T1 = T*1 = 0`
 (`TauCeti.exists_norm_apply_le_mul_eLpNorm_two`).
 
-* `TauCeti.IsStandardKernel.pairingOne_sub`: the pairing with `T1` is additive in the form and its
-  kernel, stated for differences.
-* `TauCeti.exists_norm_apply_le_mul_eLpNorm_two_of_norm_pairingOne_le`: the `T(1)` theorem.
+The main result is `TauCeti.exists_norm_apply_le_mul_eLpNorm_two_of_norm_pairingOne_le`.
 
 ## References
 
@@ -46,42 +44,6 @@ open ContinuousLinearMap Filter MeasureTheory Metric Module SchwartzMap
 open scoped NNReal Topology
 
 namespace TauCeti
-
-/-- **The pairing with `T1` of a difference.** Let `K₁` and `K₂` be standard kernels with the same
-growth exponent `n`, let `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`, let the cutoff `η` be `1` on
-`ball x₀ (2 * r)`, and let `tsupport g ⊆ ball x₀ r`. Then the pairing `TauCeti.pairingOne`
-of `B₁ - B₂` and `K₁ - K₂` is the difference of the two pairings. -/
-theorem IsStandardKernel.pairingOne_sub {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [MeasurableSpace V] [OpensMeasurableSpace V] [SecondCountableTopology V]
-    {B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K₁ K₂ : V → V → ℂ} {μ : Measure V}
-    {n δ₁ δ₂ r : ℝ} {C₁ C₂ A : ℝ≥0} {x₀ : V} {η g : 𝓢(V, ℂ)} (h₁ : IsStandardKernel K₁ n C₁ δ₁)
-    (h₂ : IsStandardKernel K₂ n C₂ δ₂)
-    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
-    (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) (hgs : tsupport g ⊆ ball x₀ r) :
-    pairingOne (B₁ - B₂) (K₁ - K₂) μ x₀ η g =
-      pairingOne B₁ K₁ μ x₀ η g - pairingOne B₂ K₂ μ x₀ η g := by
-  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
-    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
-    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
-  have hr : μ (ball x₀ r) < ⊤ := (measure_mono (ball_subset_closedBall.trans
-    (closedBall_subset_closedBall (by linarith [le_abs_self r])))).trans_lt
-      ((hμ (|r| + 1) (by positivity)).trans_lt (by finiteness))
-  have hg0 (x : V) (hx : x ∉ ball x₀ r) : g x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (hgs h)
-  have hg : Integrable g μ := (IntegrableOn.of_bound hr g.continuous.aestronglyMeasurable _
-    (.of_forall (g.norm_le_seminorm ℝ))).integrable_of_forall_notMem_eq_zero hg0
-  have hi {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ} (hK : IsStandardKernel K n C δ) :
-      Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ) :=
-    hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
-      (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
-      (.of_forall fun y hy ↦ by simp [hη y hy]) hg
-      (.of_forall hg0)
-  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_sub_add_comm,
-    ← integral_integral_sub (hi h₁) (hi h₂), LinearMap.sub_apply, LinearMap.sub_apply]
-  congr 1
-  refine integral_congr_ae (.of_forall fun x ↦ integral_congr_ae (.of_forall fun y ↦ ?_))
-  simp only [Pi.sub_apply]
-  ring
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
@@ -201,11 +163,16 @@ private theorem pairingOne_sub_sub_flip_eq_zero {B P Q : 𝓢(V, ℂ) →ₗ[ℂ
     (hP : pairingOne P L volume x η g = pairingOne B K volume x η g)
     (hQ : pairingOne Q.flip (fun u v ↦ M v u) volume x η g = 0) :
     pairingOne (B - P - Q.flip) (K - L - fun u v ↦ M v u) volume x η g = 0 := by
+  have hi {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ} (h : IsStandardKernel K (finrank ℝ V) C δ) :
+      Integrable (fun p : V × V ↦ (K p.1 p.2 - K x p.2) * (1 - η p.2) * g p.1)
+        (volume.prod volume) :=
+    h.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) (volume_closedBall_le x) (by fun_prop)
+      (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
+      (.of_forall fun y hy ↦ by simp [hη y hy]) g.integrable
+      (.of_forall fun y hy ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hy (hg h))
   have h0 := lt_min hK.exponent_pos hL.exponent_pos
-  rw [((hK.mono_exponent h0 (min_le_left _ _)).sub
-      (hL.mono_exponent h0 (min_le_right _ _))).pairingOne_sub hM.swap (volume_closedBall_le x)
-        hη hg,
-    hK.pairingOne_sub hL (volume_closedBall_le x) hη hg, hP, hQ, sub_zero,
+  have hKL := (hK.mono_exponent h0 (min_le_left _ _)).sub (hL.mono_exponent h0 (min_le_right _ _))
+  rw [pairingOne_sub (hi hKL) (hi hM.swap), pairingOne_sub (hi hK) (hi hL), hP, hQ, sub_zero,
     sub_self (pairingOne B K volume x η g)]
 
 /-- **The `T(1)` theorem**, sufficiency. Let `V` be a real inner product space of dimension `n`.
@@ -274,7 +241,6 @@ theorem exists_norm_apply_le_mul_eLpNorm_two_of_norm_pairingOne_le (δ : ℝ) (N
     ring
   have hbd := norm_add₃_le.trans (add_le_add (add_le_add hS (hP f g)) (hQ g f))
   rw [← hsplit, ← hω] at hbd
-  refine hbd.trans ?_
   have hW0 := hW.nonneg
   have hpos : 0 ≤ ((D * (C + C * ω) + C) * (C_K + C_W) + D * (A + A')) *
       ((eLpNorm f 2).toReal * (eLpNorm g 2).toReal) := by positivity

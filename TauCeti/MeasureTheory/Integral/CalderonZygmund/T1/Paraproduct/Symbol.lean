@@ -92,6 +92,76 @@ private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) 
   rw [show (1 / 2 : ℝ) * (finrank ℝ V : ℝ) + (-(finrank ℝ V : ℝ) + (finrank ℝ V : ℝ) / 2) = 0 by
     ring, Real.rpow_zero, one_mul]
 
+/-- The pairings `b j x = ⟨T1, ψ_j (· - x)⟩` do not depend on the centre and the cutoff. On every
+ball they are given, for the scales up to the radius, by one continuous functional. -/
+private theorem exists_symbol_eq_pairingOne {ψ : 𝓢(V, ℂ)} (hψs : tsupport ψ ⊆ ball 0 1)
+    (hψ : ∫ x, ψ x = 0) {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {δ : ℝ}
+    (hc : ∀ f, Continuous (B f)) (hB : HasOffDiagKernel B K volume)
+    (hK : IsStandardKernel K (finrank ℝ V) C_K δ) :
+    ∃ b : ℤ → V → ℂ,
+      (∀ {j x x₀ r} {η : 𝓢(V, ℂ)},
+        letI g : 𝓢(V, ℂ) := (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
+          ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x
+        HasCompactSupport η → (∀ u ∈ ball x₀ (2 * r), η u = 1) → tsupport g ⊆ ball x₀ r →
+          b j x = pairingOne B K volume x₀ η g) ∧
+      ∀ (x₀ : V) {r : ℝ}, 0 < r → ∃ (η : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport η ∧
+        (∀ y ∈ ball x₀ (2 * (3 * r)), η y = 1) ∧
+        (∀ g : 𝓢(V, ℂ), tsupport g ⊆ ball x₀ (3 * r) → u g = pairingOne B K volume x₀ η g) ∧
+        ∀ j : ℤ, (2 : ℝ) ^ (-j) ≤ r → ∀ x ∈ ball x₀ r, b j x =
+          u ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
+            ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) := by
+  have hs := tsupport_compSubConstCLM_dilate_subset hψs
+  have h0 := integral_compSubConstCLM_dilate_eq_zero hψ
+  have hμ (x : V) (ρ : ℝ) (hρ : 0 < ρ) : volume (closedBall x ρ) ≤
+      (volume (ball (0 : V) 1)).toNNReal * ENNReal.ofReal (ρ ^ (finrank ℝ V : ℝ)) :=
+    (volume.addHaar_closedBall_le_mul_rpow x ρ).trans_eq
+      (by rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast])
+  let φ : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
+  have hφ (x : V) (r : ℝ) (hr : 0 < r) :
+      ∃ η : 𝓢(V, ℂ), HasCompactSupport η ∧ ∀ y ∈ ball x (2 * r), η y = 1 :=
+    ⟨φ.cutoffAt x hr.ne', φ.hasCompactSupport_cutoffAt x hr.ne', fun y hy ↦
+      φ.cutoffAt_eq_one_of_mem_closedBall hr (by rw [mul_comm]; exact ball_subset_closedBall hy)⟩
+  choose! η hηc hη using hφ
+  have h2 (j : ℤ) : (0 : ℝ) < 2 ^ (-j) := by positivity
+  obtain ⟨b, hb⟩ : ∃ b : ℤ → V → ℂ, ∀ {j x x₀ r} {η' : 𝓢(V, ℂ)}, HasCompactSupport η' →
+      (∀ u ∈ ball x₀ (2 * r), η' u = 1) → tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
+        ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x₀ r →
+      b j x = pairingOne B K volume x₀ η' ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
+        ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) :=
+    ⟨fun j x ↦ pairingOne B K volume x (η x (2 ^ (-j))) _, fun hc' h1 hs' ↦
+      hB.pairingOne_eq_pairingOne hK hμ (hηc _ _ (h2 _)) (hη _ _ (h2 _)) (hs _ _) hc' h1 hs'
+        (h0 _ _)⟩
+  refine ⟨b, hb, fun x₀ r hr ↦ ?_⟩
+  have hr3 : 0 < 3 * r := by positivity
+  obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hc (η x₀ (3 * r)))
+    (hμ x₀) (hη x₀ _ hr3)
+  refine ⟨η x₀ (3 * r), u, hηc x₀ _ hr3, hη x₀ _ hr3,
+    fun g hg ↦ hu g ((subset_tsupport g).trans hg), fun j hj x hx ↦ ?_⟩
+  have hsx := (hs j x).trans (ball_subset_ball' (ε₂ := 3 * r) (by linarith [mem_ball.1 hx]))
+  rw [hu _ ((subset_tsupport _).trans hsx)]
+  exact hb (hηc x₀ _ hr3) (hη x₀ _ hr3) hsx
+
+/-- A bound for a sum of square integrals of continuous functions, in terms of `∫⁻`. -/
+private theorem sum_setLIntegral_eNorm_sq_le {s : Finset ℤ} {b F : ℤ → V → ℂ} {x₀ : V} {r R : ℝ}
+    {D : ℝ≥0} (hF : ∀ j, Continuous (F j)) (hb : ∀ j ∈ s, ∀ x ∈ ball x₀ r, b j x = F j x)
+    (h : ∑ j ∈ s, ∫ x in ball x₀ r, ‖F j x‖ ^ 2 ≤ (D : ℝ) ^ 2 * R) :
+    ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2 ≤ (D : ENNReal) ^ 2 * ENNReal.ofReal R := by
+  have hint (j : ℤ) : IntegrableOn (fun x ↦ ‖F j x‖ ^ 2) (ball x₀ r) :=
+    (((hF j).norm.pow 2).continuousOn.integrableOn_compact (isCompact_closedBall x₀ r)).mono_set
+      ball_subset_closedBall
+  calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2
+    _ = ∑ j ∈ s, ENNReal.ofReal (∫ x in ball x₀ r, ‖F j x‖ ^ 2) := by
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [ofReal_integral_eq_lintegral_ofReal (hint j) (.of_forall fun _ ↦ by positivity)]
+      refine setLIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_
+      simp only [hb j hj x hx, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    _ = ENNReal.ofReal (∑ j ∈ s, ∫ x in ball x₀ r, ‖F j x‖ ^ 2) :=
+      (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ by positivity).symm
+    _ ≤ ENNReal.ofReal ((D : ℝ) ^ 2 * R) := ENNReal.ofReal_le_ofReal h
+    _ = _ := by
+      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (NNReal.coe_nonneg _),
+        ENNReal.ofReal_coe_nnreal]
+
 /-- **The dyadic symbol of `T1`.** Let `V` be a real inner product space of dimension `n`, and let
 `ψ` be a Schwartz function with topological support in the open unit ball and `∫ ψ = 0`. There is a
 constant `C`, depending only on `V` and `ψ`, with the following property. Let the bilinear form `B`
@@ -122,6 +192,7 @@ theorem exists_dyadic_symbol_of_norm_pairingOne_le {ψ : 𝓢(V, ℂ)} (hψs : t
     ((subset_tsupport ψ).trans (hψs.trans ball_subset_closedBall)) hψ
   refine ⟨NNReal.sqrt (C * 3 ^ finrank ℝ V) + (eLpNorm ψ 2).toNNReal,
     fun {B K C_K A δ} hc hB hK hT ↦ ?_⟩
+  obtain ⟨b, hb, hu⟩ := exists_symbol_eq_pairingOne hψs hψ hc hB hK
   have hs := tsupport_compSubConstCLM_dilate_subset hψs
   have h0 := integral_compSubConstCLM_dilate_eq_zero hψ
   have hn := sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate ψ
@@ -129,90 +200,37 @@ theorem exists_dyadic_symbol_of_norm_pairingOne_le {ψ : 𝓢(V, ℂ)} (hψs : t
     ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(V, ℂ))
   obtain ⟨q, hqe⟩ : ∃ q : ℤ → V → 𝓢(V, ℂ), ∀ j x, (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
     ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x = q j x := ⟨_, fun _ _ ↦ rfl⟩
-  simp only [hqe] at hC hs h0 hn hq ⊢
-  have hμ (x : V) (ρ : ℝ) (hρ : 0 < ρ) : volume (closedBall x ρ) ≤
-      (volume (ball (0 : V) 1)).toNNReal * ENNReal.ofReal (ρ ^ (finrank ℝ V : ℝ)) :=
-    (volume.addHaar_closedBall_le_mul_rpow x ρ).trans_eq
-      (by rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast])
-  -- The cutoffs `η x r`, equal to `1` on `ball x (2 * r)`.
-  obtain ⟨η, hηc, hη⟩ : ∃ η : V → ℝ → 𝓢(V, ℂ), (∀ x r, 0 < r → HasCompactSupport (η x r)) ∧
-      ∀ x r, 0 < r → ∀ u ∈ ball x (2 * r), η x r u = 1 := by
-    let φ : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
-    have h (x : V) (r : ℝ) (hr : 0 < r) :
-        ∃ η : 𝓢(V, ℂ), HasCompactSupport η ∧ ∀ u ∈ ball x (2 * r), η u = 1 :=
-      ⟨φ.cutoffAt x hr.ne', φ.hasCompactSupport_cutoffAt x hr.ne', fun u hu ↦
-        φ.cutoffAt_eq_one_of_mem_closedBall hr
-          (by rw [mul_comm]; exact ball_subset_closedBall hu)⟩
-    choose! η hη using h
-    exact ⟨η, fun x r hr ↦ (hη x r hr).1, fun x r hr ↦ (hη x r hr).2⟩
+  simp only [hqe] at hC hb hu hs h0 hn hq ⊢
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ (-j) := by positivity
-  obtain ⟨b, hb⟩ : ∃ b : ℤ → V → ℂ, ∀ j x,
-      b j x = pairingOne B K volume x (η x (2 ^ (-j))) (q j x) := ⟨_, fun _ _ ↦ rfl⟩
-  have hbη {j : ℤ} {x x₀ : V} {r : ℝ} {η' : 𝓢(V, ℂ)} (hc' : HasCompactSupport η')
-      (h1 : ∀ u ∈ ball x₀ (2 * r), η' u = 1) (hs' : tsupport (q j x) ⊆ ball x₀ r) :
-      b j x = pairingOne B K volume x₀ η' (q j x) :=
-    (hb j x).trans (hB.pairingOne_eq_pairingOne hK hμ (hηc x _ (h2 j)) (hη x _ (h2 j)) (hs j x) hc'
-      h1 hs' (h0 j x))
-  -- On a ball `b j` is given by one continuous functional.
-  have hloc (x₀ : V) {r : ℝ} (hr : 0 < r) : ∃ u : 𝓢(V, ℂ) →L[ℂ] ℂ,
-      (∀ g : 𝓢(V, ℂ), tsupport g ⊆ ball x₀ (3 * r) →
-        u g = pairingOne B K volume x₀ (η x₀ (3 * r)) g) ∧
-          ∀ j, (2 : ℝ) ^ (-j) ≤ r → ∀ x ∈ ball x₀ r, b j x = u (q j x) := by
-    have hr3 : 0 < 3 * r := by positivity
-    obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hc (η x₀ (3 * r)))
-      (hμ x₀) (hη x₀ _ hr3)
-    refine ⟨u, fun g hg ↦ hu g ((subset_tsupport g).trans hg), fun j hj x hx ↦ ?_⟩
-    have hsx : tsupport (q j x) ⊆ ball x₀ (3 * r) :=
-      (hs j x).trans (ball_subset_ball' (by linarith [mem_ball.1 hx]))
-    rw [hu _ ((subset_tsupport _).trans hsx)]
-    exact hbη (hηc x₀ _ hr3) (hη x₀ _ hr3) hsx
   refine ⟨b, fun j ↦ continuous_iff_continuousAt.2 fun x₀ ↦ ?_, fun j x ↦ ?_,
-    fun x₀ r hr s hsr ↦ ?_, hbη⟩
-  · obtain ⟨u, -, hu⟩ := hloc x₀ (h2 j)
+    fun x₀ r hr s hsr ↦ ?_, hb⟩
+  · obtain ⟨_, u, _, _, _, hbu⟩ := hu x₀ (h2 j)
     exact (u.continuous.comp (hq j)).continuousAt.congr
-      (Filter.eventually_of_mem (ball_mem_nhds x₀ (h2 j)) fun x hx ↦ (hu j le_rfl x hx).symm)
-  · rw [hb]
-    refine (hT (hηc x _ (h2 j)) (hη x _ (h2 j)) (hs j x) (h0 j x)).trans ?_
-    rw [mul_assoc, hn, mul_comm, NNReal.coe_mul, NNReal.coe_add,
-      ENNReal.coe_toNNReal_eq_toReal]
+      (Filter.eventually_of_mem (ball_mem_nhds x₀ (h2 j)) fun x hx ↦ (hbu j le_rfl x hx).symm)
+  · obtain ⟨η, u, hη, hη1, hup, hbu⟩ := hu x (h2 j)
+    rw [hbu j le_rfl x (mem_ball_self (h2 j)),
+      hup _ ((hs j x).trans (ball_subset_ball (by linarith [h2 j])))]
+    refine (hT hη (fun v hv ↦ hη1 v (ball_subset_ball (by linarith [h2 j]) hv)) (hs j x)
+      (h0 j x)).trans ?_
+    rw [mul_assoc, hn, mul_comm, NNReal.coe_mul, NNReal.coe_add, ENNReal.coe_toNNReal_eq_toReal]
     exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_left (NNReal.coe_nonneg _)) A.coe_nonneg
-  obtain ⟨u, hu, hbu⟩ := hloc x₀ hr
-  have hint (j : ℤ) : IntegrableOn (fun x ↦ ‖u (q j x)‖ ^ 2) (ball x₀ r) :=
-    ((u.continuous.comp (hq j)).norm.pow 2).continuousOn.integrableOn_compact
-      (isCompact_closedBall x₀ r) |>.mono_set ball_subset_closedBall
+  obtain ⟨η, u, hη, hη1, hup, hbu⟩ := hu x₀ hr
   obtain ⟨w, hw⟩ : ∃ w : 𝓢'(V, ℂ), ∀ g, w g = u g :=
     ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u, fun _ ↦ rfl⟩
-  have hsum := hC (u := w)
-    (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
-      rw [hw, hu g hg]
-      refine (hT (hηc x₀ _ (by positivity)) (hη x₀ (3 * r) (by positivity)) hg hg0).trans_eq ?_
-      rw [Real.sqrt_mul (by positivity), mul_pow]
-      ring) s hsr
+  have hsum := hC (u := w) (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
+    rw [hw, hup g hg]
+    refine (hT hη hη1 hg hg0).trans_eq ?_
+    rw [Real.sqrt_mul (by positivity), mul_pow]
+    ring) s hsr
   simp only [hw] at hsum
-  calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2
-    _ = ∑ j ∈ s, ENNReal.ofReal (∫ x in ball x₀ r, ‖u (q j x)‖ ^ 2) := by
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      rw [ofReal_integral_eq_lintegral_ofReal (hint j) (.of_forall fun _ ↦ by positivity)]
-      refine setLIntegral_congr_fun measurableSet_ball fun x hx ↦ ?_
-      simp only [hbu j (hsr j hj) x hx, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ = ENNReal.ofReal (∑ j ∈ s, ∫ x in ball x₀ r, ‖u (q j x)‖ ^ 2) :=
-      (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ by positivity).symm
-    _ ≤ ENNReal.ofReal ((((NNReal.sqrt (C * 3 ^ finrank ℝ V) + (eLpNorm ψ 2).toNNReal) * A :
-        ℝ≥0) : ℝ) ^ 2 * r ^ finrank ℝ V) := by
-      refine ENNReal.ofReal_le_ofReal (hsum.trans ?_)
-      gcongr
-      calc (C : ℝ) * (A * √3 ^ finrank ℝ V) ^ 2 =
-            (NNReal.sqrt (C * 3 ^ finrank ℝ V) * A : ℝ) ^ 2 := by
-            rw [mul_pow, mul_pow, ← NNReal.coe_pow (NNReal.sqrt _), NNReal.sq_sqrt, ← pow_mul,
-              mul_comm (finrank ℝ V), pow_mul, Real.sq_sqrt (by positivity)]
-            push_cast
-            ring
-        _ ≤ _ := by
-            push_cast
-            gcongr
-            exact le_add_of_nonneg_right (by positivity)
-    _ = _ := by
-      rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (NNReal.coe_nonneg _),
-        ENNReal.ofReal_coe_nnreal]
+  refine sum_setLIntegral_eNorm_sq_le (F := fun j x ↦ u (q j x)) (fun j ↦ u.continuous.comp (hq j))
+    (fun j hj ↦ hbu j (hsr j hj)) (hsum.trans ?_)
+  have hS : (NNReal.sqrt (C * 3 ^ finrank ℝ V) : ℝ) ^ 2 = C * 3 ^ finrank ℝ V := by
+    exact_mod_cast NNReal.sq_sqrt (C * 3 ^ finrank ℝ V)
+  gcongr
+  rw [mul_pow, ← pow_mul, mul_comm (finrank ℝ V), pow_mul, Real.sq_sqrt (by positivity),
+    mul_left_comm, ← hS, mul_comm, ← mul_pow, NNReal.coe_mul, NNReal.coe_add]
+  gcongr
+  exact le_add_of_nonneg_right (NNReal.coe_nonneg _)
 
 end TauCeti

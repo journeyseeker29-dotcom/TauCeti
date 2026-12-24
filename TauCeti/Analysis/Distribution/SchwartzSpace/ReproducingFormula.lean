@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.RadialWavelet
@@ -57,16 +58,6 @@ private theorem tsupport_subset_ball {E : Type*} [NormedAddCommGroup E]
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- If `f x = 0` for `s < ‖x‖` and `g x = 0` for `t < ‖x‖`, then `(f ⋆ g) x = 0` for
-`s + t < ‖x‖`. -/
-private theorem convolution_apply_eq_zero {f g : 𝓢(E, ℂ)} {s t : ℝ}
-    (hf : ∀ x, s < ‖x‖ → f x = 0) (hg : ∀ x, t < ‖x‖ → g x = 0) (x : E) (hx : s + t < ‖x‖) :
-    convolution (lsmul ℂ ℂ) f g x = 0 := by
-  rw [convolution_apply]
-  by_contra h
-  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset _ h
-  linarith [norm_add_le a b, not_lt.1 (mt (hf a) ha), not_lt.1 (mt (hg b) hb)]
 
 /-- **The algebraic identity behind the discrete reproducing formula.** Write
 `g_c x = |c ^ dim E| g (c x)`. For a Schwartz function `φ : 𝓢(E, ℂ)` and `a ≠ 0`, put `χ = φ_a`,
@@ -122,32 +113,43 @@ theorem _root_.TauCeti.exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 
           convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • Φ.dilate hc) f =
         convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • θ.dilate hc)
           (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • ψ.dilate hc) f) := by
-  obtain ⟨φ, hφ, hφt⟩ :=
-    TauCeti.exists_integral_eq_one_and_tsupport_subset_closedBall (V := E)
-      (by positivity : 0 < r / 4)
-  have hφs (x : E) (hx : r / 4 < ‖x‖) : φ x = 0 := by
-    by_contra h
-    exact absurd (mem_closedBall_zero_iff.1 (hφt (subset_tsupport _ h))) (not_le.2 hx)
+  obtain ⟨φ, hφ, hφt⟩ := TauCeti.exists_integral_eq_one_and_tsupport_subset_closedBall (V := E)
+    (by positivity : 0 < r / 4)
+  have hφs : Function.support φ ⊆ closedBall 0 (r / 4) := (subset_tsupport _).trans hφt
   set φ₂ : 𝓢(E, ℂ) := |(2 : ℝ) ^ finrank ℝ E| • φ.dilate two_ne_zero with hφ₂
   -- The Fourier transform turns convolutions into products and integrals into values at `0`.
   have hφ1 : 𝓕 φ 0 = 1 := by rw [fourier_coe, Real.fourier_apply_zero, hφ]
   have hφ₂1 : 𝓕 φ₂ 0 = 1 := by rw [hφ₂, fourier_abs_smul_dilate_apply, smul_zero, hφ1]
-  have hφ₂s (x : E) (hx : r / 4 < ‖x‖) : φ₂ x = 0 := by
-    simp [hφ₂, hφs ((2 : ℝ) • x) (by rw [norm_smul, Real.norm_two]; linarith [norm_nonneg x])]
-  have h₁₁ := convolution_apply_eq_zero hφs hφs
-  have h₁₂ := convolution_apply_eq_zero hφs hφ₂s
-  have h₂₂ := convolution_apply_eq_zero hφ₂s hφ₂s
-  have h₁₁₁ := convolution_apply_eq_zero hφs h₁₁
+  -- A function supported in `closedBall 0 s` vanishes at every `x` with `s < ‖x‖`.
+  have h₀ {g : 𝓢(E, ℂ)} {s : ℝ} (hg : Function.support g ⊆ closedBall 0 s) (x : E)
+      (hx : s < ‖x‖) : g x = 0 :=
+    Function.support_subset_iff'.1 hg x fun h ↦ not_le.2 hx (mem_closedBall_zero_iff.1 h)
+  have hφ₂s : Function.support φ₂ ⊆ closedBall 0 (r / 4) :=
+    Function.support_subset_iff'.2 fun x hx ↦ by
+      have hx' : r / 4 < ‖x‖ := not_le.1 fun h ↦ hx (mem_closedBall_zero_iff.2 h)
+      simp [hφ₂, h₀ hφs ((2 : ℝ) • x) (by rw [norm_smul, Real.norm_two]; linarith [norm_nonneg x])]
+  -- The radii of the supports add under convolution.
+  have hconv {f g : 𝓢(E, ℂ)} {s t : ℝ} (hf : Function.support f ⊆ closedBall 0 s)
+      (hg : Function.support g ⊆ closedBall 0 t) :
+      Function.support (convolution (lsmul ℂ ℂ) f g) ⊆ closedBall 0 (s + t) :=
+    Function.support_subset_iff'.2 fun x hx ↦ by
+      rw [convolution_apply]
+      by_contra h
+      exact hx (support_convolution_subset_closedBall _ hf hg h)
+  have h₁₁ := hconv hφs hφs
+  have h₁₂ := hconv hφs hφ₂s
+  have h₂₂ := hconv hφ₂s hφ₂s
+  have h₁₁₁ := hconv hφs h₁₁
   refine ⟨(3 : ℂ) • convolution (lsmul ℂ ℂ) φ φ -
       (2 : ℂ) • convolution (lsmul ℂ ℂ) φ (convolution (lsmul ℂ ℂ) φ φ), φ₂ - φ,
     (3 : ℂ) • (φ + φ₂) - (2 : ℂ) • (convolution (lsmul ℂ ℂ) φ φ + convolution (lsmul ℂ ℂ) φ φ₂ +
       convolution (lsmul ℂ ℂ) φ₂ φ₂), tsupport_subset_ball hr fun x hx ↦ ?_,
     tsupport_subset_ball hr fun x hx ↦ ?_, tsupport_subset_ball hr fun x hx ↦ ?_, ?_, ?_, ?_,
     fun {F} _ _ {c} hc f ↦ ?_⟩
-  · simp [h₁₁ x (by linarith), h₁₁₁ x (by linarith)]
-  · simp [hφs x (by linarith), hφ₂s x (by linarith)]
-  · simp [hφs x (by linarith), hφ₂s x (by linarith), h₁₁ x (by linarith), h₁₂ x (by linarith),
-      h₂₂ x (by linarith)]
+  · simp [h₀ h₁₁ x (by linarith), h₀ h₁₁₁ x (by linarith)]
+  · simp [h₀ hφs x (by linarith), h₀ hφ₂s x (by linarith)]
+  · simp [h₀ hφs x (by linarith), h₀ hφ₂s x (by linarith), h₀ h₁₁ x (by linarith),
+      h₀ h₁₂ x (by linarith), h₀ h₂₂ x (by linarith)]
   · rw [← Real.fourier_apply_zero, ← fourier_coe]
     simp [FourierTransform.fourier_sub, FourierTransform.fourier_smul, fourier_convolution, hφ1]
     norm_num
