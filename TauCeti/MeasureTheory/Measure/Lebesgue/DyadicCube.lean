@@ -254,11 +254,8 @@ theorem le_of_dyadicCube_subset [Nonempty ι] (h : dyadicCube j m ⊆ dyadicCube
     rw [dyadicIndex_apply, ← hxi l]
     rcases eq_or_ne l i with rfl | hl
     · simp only [y, Function.update_self, x, add_div, mul_div_cancel_right₀ _ h2j.ne']
-      rw [Int.floor_eq_iff]
-      have hlt : (2 : ℝ) ^ k / 2 ^ j < 1 := (div_lt_one h2j).2 hkj'
-      have hpos : (0 : ℝ) < 2 ^ k / 2 ^ j := div_pos h2k h2j
-      push_cast
-      constructor <;> linarith
+      rw [Int.floor_intCast_add, Int.floor_eq_zero_iff.2 ⟨(div_pos h2k h2j).le,
+        (div_lt_one h2j).2 hkj'⟩, add_zero]
     · simp [y, Function.update_of_ne hl]
   have hidx : dyadicIndex k x ≠ dyadicIndex k y := by
     intro he
