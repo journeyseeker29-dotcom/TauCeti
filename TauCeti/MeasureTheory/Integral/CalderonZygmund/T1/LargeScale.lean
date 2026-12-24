@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.Convolution
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -22,6 +25,12 @@ and no continuity of `B` is assumed.
 In the proof of the `T(1)` theorem this controls the form on the averages of a function at a large
 scale `R`, which are integrals of translates of such a bump divided by `R ^ n`.
 
+The normalization of `φ` in `L¹` is `R ^ (-n) φ`. So, on an inner product space with `n ≥ 1`, if `B`
+is continuous in the first variable, `B (Φ_c ⋆ f) g → 0` as `c → 0`, `c > 0`, for `Φ` and `g` with
+compact support, where `Φ_c x = c ^ n Φ (c x)`
+(`TauCeti.HasOffDiagKernel.tendsto_apply_convolution_dilate_zero`). In the proof of the `T(1)`
+theorem this removes the term at the coarsest scale from the reproducing formula.
+
 ## References
 
 * G. David and J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund
@@ -31,8 +40,8 @@ scale `R`, which are integrals of translates of such a bump divided by `R ^ n`.
 
 public section
 
-open MeasureTheory Metric Module SchwartzMap Set
-open scoped NNReal
+open Filter MeasureTheory Metric Module SchwartzMap Set
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -141,5 +150,56 @@ theorem HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow (hB : HasOffDiagKerne
       exact norm_add_le_of_le (h.trans (le_mul_of_one_le_right ((norm_nonneg _).trans h)
         (one_le_pow₀ (Real.one_le_sqrt.2 hR)))) hfar
     _ = _ := by ring
+
+/-- **The low frequencies do not contribute.** Let `B` be a bilinear form on Schwartz functions on a
+real inner product space `V` of dimension `n ≥ 1` that is continuous in the first variable, has the
+weak boundedness property and has an off-diagonal kernel `K` with `‖K x y‖ ≤ C_K / dist x y ^ n` for
+`x ≠ y`. Let `Φ` and `g` have compact support, and let the scales `c a > 0` tend to `0` along `l`.
+Then `B (Φ_{c a} ⋆ f) g → 0` along `l` for every Schwartz function `f`, where
+`Φ_c x = |c ^ n| Φ (c x)`. -/
+theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [Nontrivial V] [MeasurableSpace V]
+    [BorelSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    (hB : HasOffDiagKernel B K volume) {C_K : ℝ≥0}
+    (hK : ∀ x y, x ≠ y → ‖K x y‖ ≤ C_K / dist x y ^ (finrank ℝ V : ℝ)) {N : ℕ} {C_W : ℝ}
+    (hW : HasWeakBoundedness B N C_W) {Φ g : 𝓢(V, ℂ)} (hBc : Continuous fun f ↦ B f g)
+    (hΦ : HasCompactSupport Φ) (hg : HasCompactSupport g) (f : 𝓢(V, ℂ)) {α : Type*} {l : Filter α}
+    {c : α → ℝ} (hc : ∀ a, 0 < c a) (hcl : Tendsto c l (𝓝 0)) :
+    Tendsto (fun a ↦ B (convolution (.lsmul ℂ ℂ) (|c a ^ finrank ℝ V| • Φ.dilate (hc a).ne') f) g)
+      l (𝓝 0) := by
+  set n := finrank ℝ V
+  obtain ⟨ρ, hρ, hΦρ⟩ := hΦ.isCompact.isBounded.subset_ball_lt 1 0
+  have hρ0 : 0 < ρ := one_pos.trans hρ
+  obtain ⟨b, hb, hbΦ⟩ := Φ.exists_isNormalizedBump_inv_smul N hρ0 hΦρ
+  obtain ⟨C, hC⟩ := hB.exists_norm_apply_le_mul_sqrt_pow hK hW hg
+  have hlim : Tendsto (fun a ↦ √(c a) ^ n * (b * C * √ρ ^ n) * ∫ x, ‖f x‖) l (𝓝 0) := by
+    have h := ((((Real.continuous_sqrt.tendsto 0).comp hcl).pow n).mul_const
+      (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)
+    simpa [n, finrank_pos.ne', Function.comp_def] using h
+  refine squeeze_zero_norm' ((hcl.eventually_le_const one_pos).mono fun a ha ↦ ?_) hlim
+  have hs0 := hc a
+  have hle (x : V) : ‖B ((|c a ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x) g‖ ≤
+      √(c a) ^ n * (b * C * √ρ ^ n) := by
+    have he : (|c a ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x =
+        (c a ^ n * b) • ((b⁻¹ • Φ).dilate hs0.ne').compSubConstCLM ℂ x := by
+      rw [abs_of_pos (by positivity)]
+      ext u; simp [hb.ne', mul_assoc]
+    rw [he, LinearMap.map_smul_of_tower, LinearMap.smul_apply, norm_smul,
+      Real.norm_of_nonneg (by positivity)]
+    calc _ ≤ c a ^ n * b * (C * √((c a)⁻¹ * ρ) ^ n) := by
+          gcongr
+          exact hC (one_le_mul_of_one_le_of_one_le ((one_le_inv₀ hs0).2 ha) hρ.le)
+            (by simpa only [abs_of_pos hs0] using hbΦ.compSubConstCLM_dilate hs0.ne' x)
+      _ = (c a / √(c a)) ^ n * (b * C * √ρ ^ n) := by
+          rw [Real.sqrt_mul (by positivity), Real.sqrt_inv]; ring
+      _ = _ := by rw [Real.div_sqrt]
+  rw [show B (convolution (.lsmul ℂ ℂ) (|c a ^ n| • Φ.dilate (hc a).ne') f) g = _ from
+    TemperedDistribution.apply_convolution_eq_integral_smul
+      (ContinuousLinearMap.toPointwiseConvergenceCLM _ _ _ _ ⟨B.flip g, hBc⟩) _ f,
+    ← integral_const_mul]
+  refine norm_integral_le_of_norm_le (f.integrable.norm.const_mul _) (.of_forall fun x ↦ ?_)
+  rw [norm_smul, mul_comm]
+  gcongr
+  exact hle x
 
 end TauCeti
