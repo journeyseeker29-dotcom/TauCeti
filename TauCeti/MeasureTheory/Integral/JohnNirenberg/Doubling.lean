@@ -278,13 +278,8 @@ theorem IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow [BorelSpa
   · simp [hBtop, ENNReal.mul_top]
   have hr₀ : 0 < r₀ := not_le.1 fun h ↦ hB0 (by simp [ball_eq_empty.2 h])
   -- By doubling, one ball of finite positive measure makes `μ` locally finite and open-positive.
-  have : IsLocallyFiniteMeasure μ := ⟨fun y ↦ ⟨ball y 1, ball_mem_nhds y one_pos, by
-    obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul x₀ y hr₀ 1
-    exact hk.trans_lt (by finiteness)⟩⟩
-  have : μ.IsOpenPosMeasure := ⟨fun U hU ⟨y, hy⟩ hU0 ↦ by
-    obtain ⟨ε, hε, hεU⟩ := isOpen_iff.1 hU y hy
-    obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul y x₀ hε r₀
-    exact hB0 (by simpa [measure_mono_null hεU hU0] using hk)⟩
+  have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hr₀ hBtop
+  have := hD.isOpenPosMeasure fun h ↦ hB0 (by simp [h])
   have hD1 : 1 ≤ D := not_lt.1 fun h ↦
     (hD.measure_ball_eq_zero_or_top_of_lt_one h x₀ r₀).elim hB0 hBtop
   rcases eq_or_ne (bmoSeminorm f μ) 0 with h0 | h0
