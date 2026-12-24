@@ -1,20 +1,12 @@
 import Lean
 import TauCeti.GameTheory.Potential.ClosedPath
+import TauCeti.GameTheory.FairDivision.Allocation
 import TauCeti.GameTheory.FairDivision.EF1
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix
-import TauCeti.Analysis.Convolution.RightArgument
-import TauCeti.Algebra.Order.Ring.MulGrowth
-import TauCeti.Algebra.Group.NormalizerQuotient.Surjective
-import TauCeti.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.RingTheory.KoszulComplex.Presentation
-import TauCeti.Topology.Connected.EMetricSpace
-import TauCeti.MeasureTheory.Integral.Average.PowerMean
-import TauCeti.Combinatorics.Additive.Expansion
-import TauCeti.Order.Partition.Setoid
-import TauCeti.Probability.MarkovChain.Cylinder
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
-import TauCeti.Data.List.Commutation
-import TauCeti.Geometry.Manifold.Algebra.Subgroup
+import TauCeti.Algebra.HopfAlgebra.Integral.Haar
+import TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered
+import TauCeti.Analysis.Convex.Width
+import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
 
 /-! Finds hypotheses that are stronger than statement and proof use. Not a `module` file on purpose:
 only then the proofs of the imported modules are visible. Each printed line is a candidate. -/
@@ -59,7 +51,7 @@ def mkCtx : MetaM Ctx := do
     let some (bi, d) := bs.back? | continue
     let some C := d.getAppFn.constName? | continue
     unless bi == .instImplicit && isClass env D && isClass env C && C != D do continue
-    if (c.getPrefix == C && last c == "to" ++ last D) || (isPropCls env D
+    if (c.getPrefix == C && last c == "to" ++ last D) || c == `instDistribLatticeOfLinearOrder || (isPropCls env D
         && bs.all (·.1 != .default) && (bs.filter (·.1 == .instImplicit)).size == 1) then
       ctx := ⟨ctx.edges.insert c (D, bs.size - 1), ctx.adj.insert C ((ctx.adj.getD C #[]).push (c, D))⟩
   return ctx
@@ -276,19 +268,11 @@ end WipAudit
 set_option maxHeartbeats 1000000 in
 run_meta WipAudit.run [
   `TauCeti.GameTheory.Potential.ClosedPath,
+  `TauCeti.GameTheory.FairDivision.Allocation,
   `TauCeti.GameTheory.FairDivision.EF1,
   `TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix,
-  `TauCeti.Analysis.Convolution.RightArgument,
-  `TauCeti.Algebra.Order.Ring.MulGrowth,
-  `TauCeti.Algebra.Group.NormalizerQuotient.Surjective,
-  `TauCeti.LinearAlgebra.TensorProduct.Finiteness,
-  `TauCeti.RingTheory.KoszulComplex.Presentation,
-  `TauCeti.Topology.Connected.EMetricSpace,
-  `TauCeti.MeasureTheory.Integral.Average.PowerMean,
-  `TauCeti.Combinatorics.Additive.Expansion,
-  `TauCeti.Order.Partition.Setoid,
-  `TauCeti.Probability.MarkovChain.Cylinder,
-  `TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport,
-  `TauCeti.Data.List.Commutation,
-  `TauCeti.Geometry.Manifold.Algebra.Subgroup
+  `TauCeti.Algebra.HopfAlgebra.Integral.Haar,
+  `TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered,
+  `TauCeti.Analysis.Convex.Width,
+  `TauCeti.RingTheory.PowerSeries.CharacteristicSeries
   ]
