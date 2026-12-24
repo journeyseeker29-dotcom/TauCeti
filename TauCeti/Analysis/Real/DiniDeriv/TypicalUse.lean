@@ -13,6 +13,9 @@ open Set Filter TauCeti.Real
 #check @residual_forall_not_differentiableAt
 #print axioms residual_forall_not_differentiableAt
 #print axioms isMeagre_setOf_exists_rightDini_finite
+#print axioms dist_nonneg
+#print axioms ContinuousMap.dist_le
+#print axioms TauCeti.Real.hasDerivAt_iff_dini
 
 /-- a dense set of nowhere differentiable functions, in particular one near each `f` -/
 theorem use_dense {a b : ℝ} (hab : a < b) :
