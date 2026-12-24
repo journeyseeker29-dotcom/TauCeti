@@ -165,16 +165,14 @@ has Euclidean norm at most the product of the Euclidean norms of the rows of `A`
 row `i`. -/
 theorem norm_designCol_adjugate_le [Fintype ι] [DecidableEq ι] (A : Matrix ι ι 𝕜) (i : ι) :
     ‖A.adjugate.designCol i‖ ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (A k)‖ := by
-  set v := A.adjugate.designCol i with hv
+  set v := A.adjugate.designCol i
   -- Replace row `i` of `A` by the conjugate of `v`: the determinant becomes `‖v‖ ^ 2`.
-  have hdet : ‖(A.updateRow i (star v.ofLp)).det‖ = ‖v‖ * ‖v‖ := by
-    have h : (A.updateRow i (star v.ofLp)).det = ⟪v, v⟫_𝕜 := by
-      rw [det_updateRow_eq_dotProduct_adjugate, EuclideanSpace.inner_eq_star_dotProduct]
-      exact congrArg (· ⬝ᵥ star v.ofLp) (funext fun j ↦ (designCol_apply _ i j).symm)
-    rw [h, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm, sq]
+  have hdet : (A.updateRow i (star v.ofLp)).det = ⟪v, v⟫_𝕜 := by
+    simp [v, det_updateRow_eq_dotProduct_adjugate, dotProduct, PiLp.inner_apply]
   have hstar : ‖WithLp.toLp 2 (star v.ofLp)‖ = ‖v‖ := by simp [EuclideanSpace.norm_eq]
   have h := norm_det_le_prod_norm_toLp (A.updateRow i (star v.ofLp))
-  rw [hdet, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), updateRow_self, hstar,
+  rw [hdet, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm, sq,
+    ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), updateRow_self, hstar,
     Finset.prod_congr rfl fun k hk ↦ by rw [updateRow_ne (Finset.ne_of_mem_erase hk)]] at h
   rcases (norm_nonneg v).eq_or_lt with h0 | h0
   · rw [← h0]

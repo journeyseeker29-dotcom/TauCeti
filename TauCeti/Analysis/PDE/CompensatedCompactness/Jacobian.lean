@@ -75,12 +75,14 @@ private theorem norm_fderivCofactorRow_le
     by_cases hx : DifferentiableAt ℝ u x
     · convert norm_gradient_piLp_apply_le_norm_fderiv hx k using 2
       ext j
-      rw [gradient_apply_eq_fderiv_apply_single, hx.fderiv_piLp_apply]
-      exact derivMatrix_apply u x k j
+      simp [gradient_apply_eq_fderiv_apply_single, hx.fderiv_piLp_apply, derivMatrix_apply]
     · have h : Matrix.of (derivMatrix u x) k = 0 := by
         ext j; simp [derivMatrix_apply, fderiv_zero_of_not_differentiableAt hx]
       simp [h]
-  calc ‖fderivCofactorRow u i x‖
+  have hcol : fderivCofactorRow u i x = (Matrix.of (derivMatrix u x)).adjugate.designCol i := by
+    ext j; simp
+  rw [hcol]
+  calc ‖(Matrix.of (derivMatrix u x)).adjugate.designCol i‖
       ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (Matrix.of (derivMatrix u x) k)‖ :=
         Matrix.norm_designCol_adjugate_le _ i
     _ ≤ ∏ _k ∈ Finset.univ.erase i, ‖fderiv ℝ u x‖ :=
@@ -101,11 +103,12 @@ theorem eLpNorm_fderivCofactorRow_le (u : EuclideanSpace ℝ (Fin n) → Euclide
           (Matrix.of fun k l ↦ L (EuclideanSpace.single l 1) k).adjugate j i := by
       refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)
       exact (Continuous.matrix_adjugate (by fun_prop)).matrix_elem j i
+    have hmat (x) : Matrix.of (derivMatrix u x) =
+        Matrix.of fun k l ↦ fderiv ℝ u x (EuclideanSpace.single l 1) k := by
+      ext k l; simp [derivMatrix_apply]
     refine (hcont.comp_aestronglyMeasurable hdu).congr (.of_forall fun x ↦ ?_)
     ext j
-    simp only [fderivCofactorRow_apply]
-    congr! with k l
-    exact (derivMatrix_apply u x k l).symm
+    rw [fderivCofactorRow_apply, hmat]
   have hle := norm_fderivCofactorRow_le u i
   rcases Nat.eq_zero_or_pos (n - 1) with h | h
   · rcases eq_or_ne q 0 with rfl | hq
