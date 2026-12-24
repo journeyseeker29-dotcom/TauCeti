@@ -252,7 +252,7 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
           hf.restrict (fun z hz ↦ hz.1.2) (havg y y.property)
       -- If `F` is not complete, then every average is zero by convention.
       refine measure_mono fun z hz ↦ ⟨hz.2, ?_⟩
-      simpa only [average_eq, integral_of_not_completeSpace hF, smul_zero] using
+      simpa only [average_of_not_completeSpace hF] using
         le_self_add.trans_lt hz.1.2
     have hE : E ≤ᵐ[μ] ⋃ y ∈ u, E ∩ ball y (ρ y) := by
       filter_upwards [hcov] with x hx hxE
@@ -278,13 +278,8 @@ theorem IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow [BorelSpa
   · simp [hBtop, ENNReal.mul_top]
   have hr₀ : 0 < r₀ := not_le.1 fun h ↦ hB0 (by simp [ball_eq_empty.2 h])
   -- By doubling, one ball of finite positive measure makes `μ` locally finite and open-positive.
-  have : IsLocallyFiniteMeasure μ := ⟨fun y ↦ ⟨ball y 1, ball_mem_nhds y one_pos, by
-    obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul x₀ y hr₀ 1
-    exact hk.trans_lt (by finiteness)⟩⟩
-  have : μ.IsOpenPosMeasure := ⟨fun U hU ⟨y, hy⟩ hU0 ↦ by
-    obtain ⟨ε, hε, hεU⟩ := isOpen_iff.1 hU y hy
-    obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul y x₀ hε r₀
-    exact hB0 (by simpa [measure_mono_null hεU hU0] using hk)⟩
+  have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hr₀ hBtop
+  have := hD.isOpenPosMeasure fun h ↦ hB0 (by simp [h])
   have hD1 : 1 ≤ D := not_lt.1 fun h ↦
     (hD.measure_ball_eq_zero_or_top_of_lt_one h x₀ r₀).elim hB0 hBtop
   rcases eq_or_ne (bmoSeminorm f μ) 0 with h0 | h0
