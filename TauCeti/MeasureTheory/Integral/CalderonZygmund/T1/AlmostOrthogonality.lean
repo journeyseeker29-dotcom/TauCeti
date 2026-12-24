@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -29,6 +34,17 @@ pseudometric space with a measure. Let `φ` be integrable, vanish almost everywh
 * `TauCeti.IsStandardKernel.norm_integral_integral_mul_mul_left_le`: the same bound for
   `∫ u, ∫ v, K v u * φ v * ψ u`, where `φ` is integrated against the first variable of `K`.
 
+If `K` is the off-diagonal kernel (`TauCeti.HasOffDiagKernel`) of a complex bilinear form `B` on
+Schwartz functions, and `f` and `g` are supported in balls about `y` and `x`, of which the function
+with the smaller ball has integral zero, this bounds `B f g`. Let `0 ≤ n + δ`.
+
+* `TauCeti.HasOffDiagKernel.norm_apply_le_of_add_max_le_dist`: for balls of radii `a` and `b` with
+  `2 * min a b < d` and `d + max a b ≤ dist x y`, the constant is `C * min a b ^ δ / d ^ (n + δ)`.
+* `TauCeti.HasOffDiagKernel.norm_apply_le_of_four_mul_two_zpow_le_norm_sub`: decay in `|j - k|` and
+  `‖x - y‖` for balls of radii `2 ^ (-k)` and `2 ^ (-j)`, if `4 * 2 ^ (-min j k) ≤ ‖x - y‖`.
+* `TauCeti.HasOffDiagKernel.norm_apply_dilate_le`: the same for `L¹`-normalized dilates of Schwartz
+  functions supported in `closedBall 0 1`, for instance of `TauCeti.dyadicWavelet`.
+
 Since `∫ φ = 0`, the kernel `K u v` may be replaced by `K u v - K u y`, and the smoothness of `K`
 gives the factor `s ^ δ`. If `ψ` lives at the scale `r ≥ s`, this is the gain `(s / r) ^ δ` in the
 ratio of the scales, relative to `r ^ δ`, from which the almost-orthogonality estimates in the proof
@@ -42,7 +58,7 @@ of the `T(1)` theorem start.
 
 public section
 
-open MeasureTheory Metric
+open MeasureTheory Metric Module SchwartzMap
 open scoped NNReal
 
 namespace TauCeti.IsStandardKernel
@@ -144,3 +160,137 @@ theorem norm_integral_integral_mul_mul_left_le (h : IsStandardKernel K n C δ) (
   h.swap.norm_integral_integral_mul_mul_le hn hsd hφ hφs hmean hψ hψs
 
 end TauCeti.IsStandardKernel
+
+namespace TauCeti.HasOffDiagKernel
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V]
+  {μ : Measure V} {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {n δ : ℝ} {C : ℝ≥0}
+  {f g : 𝓢(V, ℂ)} {x y : V}
+
+/-- **Far decay of a singular integral form.** Let the bilinear form `B` have the off-diagonal
+kernel `K`, a standard kernel, let `μ` be finite on compact sets, and let `0 ≤ n + δ`. Let `f` and
+`g` be Schwartz functions with topological supports in `closedBall y a` and `closedBall x b`, of
+which the one with the smaller ball (either one if `a = b`) has integral zero. If
+`2 * min a b < d ≤ dist x y - max a b`, then
+`‖B f g‖ ≤ C * min a b ^ δ / d ^ (n + δ) * (∫ u, ‖f u‖) * ∫ u, ‖g u‖`. -/
+theorem norm_apply_le_of_add_max_le_dist [ProperSpace V] [OpensMeasurableSpace V]
+    [IsFiniteMeasureOnCompacts μ] {a b d : ℝ} (hB : HasOffDiagKernel B K μ)
+    (hK : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ) (hf : tsupport f ⊆ closedBall y a)
+    (hg : tsupport g ⊆ closedBall x b)
+    (hmean : a ≤ b ∧ ∫ u, f u ∂μ = 0 ∨ b ≤ a ∧ ∫ u, g u ∂μ = 0) (hd : 2 * min a b < d)
+    (hxy : d + max a b ≤ dist x y) :
+    ‖B f g‖ ≤ C * min a b ^ δ / d ^ (n + δ) * (∫ u, ‖f u‖ ∂μ) * ∫ u, ‖g u‖ ∂μ := by
+  have hfc : HasCompactSupport f := (isCompact_closedBall ..).of_isClosed_subset isClosed_closure hf
+  have hgc : HasCompactSupport g := (isCompact_closedBall ..).of_isClosed_subset isClosed_closure hg
+  have hfi := f.continuous.integrable_of_hasCompactSupport (μ := μ) hfc
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
+  have hdisj : Disjoint (tsupport f) (tsupport g) := Set.disjoint_left.2 fun u huf hug ↦ by
+    have hfu := mem_closedBall.1 (hf huf)
+    have hgu := mem_closedBall.1 (hg hug)
+    linarith [dist_triangle_left x y u, min_add_max a b,
+      le_min (dist_nonneg.trans hfu) (dist_nonneg.trans hgu)]
+  obtain ⟨hab, hf0⟩ | ⟨hba, hg0⟩ := hmean
+  · simp only [min_eq_left hab, max_eq_right hab] at hd hxy ⊢
+    rw [hB.eq_integral f g hfc hgc hdisj]
+    refine hK.norm_integral_integral_mul_mul_le hn hd hfi
+      (.of_forall fun v hv ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hv (hf h)) hf0 hgi
+      (.of_forall fun u hu ↦ image_eq_zero_of_notMem_tsupport fun h ↦ ?_)
+    linarith [mem_closedBall.1 (hg h), dist_triangle_left x y u]
+  · simp only [min_eq_right hba, max_eq_left hba] at hd hxy ⊢
+    rw [← LinearMap.flip_apply, mul_right_comm,
+      (hB.flip hK.continuousOn_uncurry).eq_integral g f hgc hfc hdisj.symm]
+    refine hK.norm_integral_integral_mul_mul_left_le hn hd hgi
+      (.of_forall fun v hv ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hv (hg h)) hg0 hfi
+      (.of_forall fun u hu ↦ image_eq_zero_of_notMem_tsupport fun h ↦ ?_)
+    linarith [mem_closedBall.1 (hf h), dist_triangle_left x y u]
+
+/-- **Far decay at two dyadic scales.** Let the bilinear form `B` have the off-diagonal kernel `K`,
+a standard kernel, let `μ` be finite on compact sets, and let `0 ≤ n + δ`. Let `f` and `g` be
+Schwartz functions with topological supports in `closedBall y (2 ^ (-k))` and
+`closedBall x (2 ^ (-j))`, of which the one at the finer scale (either one if `j = k`) has integral
+zero. If `4 * r ≤ ‖x - y‖` for `r = 2 ^ (-min j k)`, then `‖B f g‖` is at most
+`(5 / 3) ^ (n + δ) * C` times
+`‖f‖₁ * ‖g‖₁ * (2 ^ (-δ)) ^ |j - k| * (r ^ δ / (r + ‖x - y‖) ^ (n + δ))`. -/
+theorem norm_apply_le_of_four_mul_two_zpow_le_norm_sub [ProperSpace V] [OpensMeasurableSpace V]
+    [IsFiniteMeasureOnCompacts μ] (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
+    (hn : 0 ≤ n + δ) {j k : ℤ} (hf : tsupport f ⊆ closedBall y (2 ^ (-k)))
+    (hg : tsupport g ⊆ closedBall x (2 ^ (-j)))
+    (hmean : j ≤ k ∧ ∫ u, f u ∂μ = 0 ∨ k ≤ j ∧ ∫ u, g u ∂μ = 0)
+    (hxy : 4 * (2 : ℝ) ^ (-min j k) ≤ ‖x - y‖) :
+    ‖B f g‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * C * ((∫ u, ‖f u‖ ∂μ) * ∫ u, ‖g u‖ ∂μ) *
+      ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs *
+        (((2 : ℝ) ^ (-min j k)) ^ δ / ((2 : ℝ) ^ (-min j k) + ‖x - y‖) ^ (n + δ)) := by
+  have hmono : Monotone fun m : ℤ ↦ (2 : ℝ) ^ m := zpow_right_mono₀ one_le_two
+  have hmax : max ((2 : ℝ) ^ (-k)) (2 ^ (-j)) = 2 ^ (-min j k) := by
+    rw [← hmono.map_max, max_neg_neg, min_comm]
+  have hmin : min ((2 : ℝ) ^ (-k)) (2 ^ (-j)) ^ δ =
+      ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs * ((2 : ℝ) ^ (-min j k)) ^ δ := by
+    rw [← hmono.map_min, show min (-k) (-j) = -min j k - (j - k).natAbs by omega,
+      zpow_sub₀ two_ne_zero, zpow_natCast, Real.div_rpow (by positivity) (by positivity)]
+    rw [Real.rpow_neg two_pos.le, inv_pow, Real.rpow_pow_comm two_pos.le, div_eq_inv_mul]
+  have hr : (0 : ℝ) < 2 ^ (-min j k) := by positivity
+  have hle := hB.norm_apply_le_of_add_max_le_dist hK hn hf hg (d := 3 / 4 * ‖x - y‖)
+    (hmean.imp (.imp_left fun h ↦ hmono (neg_le_neg h)) (.imp_left fun h ↦ hmono (neg_le_neg h)))
+    (by linarith [min_le_max (a := (2 : ℝ) ^ (-k)) (b := 2 ^ (-j))])
+    (by rw [hmax, dist_eq_norm]; linarith)
+  rw [hmin] at hle
+  generalize (2 : ℝ) ^ (-min j k) = r at *
+  have hinv : ((3 / 4 * ‖x - y‖) ^ (n + δ))⁻¹ ≤ (5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ) := by
+    have : 0 < ‖x - y‖ := by linarith
+    rw [le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity),
+      ← Real.mul_rpow (by positivity) (by positivity)]
+    gcongr
+    linarith
+  calc _ ≤ _ := hle
+    _ = C * ((∫ u, ‖f u‖ ∂μ) * ∫ u, ‖g u‖ ∂μ) * ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs * r ^ δ *
+        ((3 / 4 * ‖x - y‖) ^ (n + δ))⁻¹ := by ring
+    _ ≤ C * ((∫ u, ‖f u‖ ∂μ) * ∫ u, ‖g u‖ ∂μ) * ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs * r ^ δ *
+        ((5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ)) := by gcongr
+    _ = _ := by ring
+
+/-- **Far decay of the wavelet entries.** Let `B` have the off-diagonal kernel `K`, a standard
+kernel, with respect to an additive Haar measure `μ` on a space of finite dimension, and let
+`0 ≤ n + δ`. Let `φ` and `ψ` be Schwartz functions with topological support in `closedBall 0 1`, for
+instance `TauCeti.dyadicWavelet V`. Let `j ≤ k` and `∫ φ = 0`, or let `k ≤ j` and `∫ ψ = 0`. If
+`4 * r ≤ ‖x - y‖` for `r = 2 ^ (-min j k)`, then `B` at the `L¹`-normalized dilates of `φ` by
+`2 ^ (-k)` at `y` and of `ψ` by `2 ^ (-j)` at `x` has norm at most `(5 / 3) ^ (n + δ) * C` times
+`‖φ‖₁ * ‖ψ‖₁ * (2 ^ (-δ)) ^ |j - k| * (r ^ δ / (r + ‖x - y‖) ^ (n + δ))`. -/
+theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddHaarMeasure]
+    {φ ψ : 𝓢(V, ℂ)} (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {j k : ℤ} (hφ : tsupport φ ⊆ closedBall 0 1) (hψ : tsupport ψ ⊆ closedBall 0 1)
+    (hmean : j ≤ k ∧ ∫ u, φ u ∂μ = 0 ∨ k ≤ j ∧ ∫ u, ψ u ∂μ = 0)
+    (hxy : 4 * (2 : ℝ) ^ (-min j k) ≤ ‖x - y‖) :
+    ‖B (((2 : ℝ) ^ k) ^ finrank ℝ V • (φ.dilate (zpow_ne_zero k two_ne_zero)).compSubConstCLM ℝ y)
+        (((2 : ℝ) ^ j) ^ finrank ℝ V • (ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℝ x)‖
+      ≤ (5 / 3 : ℝ) ^ (n + δ) * C * ((∫ u, ‖φ u‖ ∂μ) * ∫ u, ‖ψ u‖ ∂μ) *
+        ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs *
+          (((2 : ℝ) ^ (-min j k)) ^ δ / ((2 : ℝ) ^ (-min j k) + ‖x - y‖) ^ (n + δ)) := by
+  set f := ((2 : ℝ) ^ k) ^ finrank ℝ V •
+    (φ.dilate (zpow_ne_zero k two_ne_zero)).compSubConstCLM ℝ y with hf
+  set g := ((2 : ℝ) ^ j) ^ finrank ℝ V •
+    (ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℝ x with hg
+  have hfu (u : V) : f u = ((2 : ℝ) ^ k) ^ finrank ℝ V • φ ((2 : ℝ) ^ k • (u - y)) := by simp [hf]
+  have hgu (u : V) : g u = ((2 : ℝ) ^ j) ^ finrank ℝ V • ψ ((2 : ℝ) ^ j • (u - x)) := by simp [hg]
+  have hfs : tsupport f ⊆ closedBall y (2 ^ (-k)) := by
+    simpa [← hfu] using (tsupport_smul_subset_right (fun _ ↦ ((2 : ℝ) ^ k) ^ finrank ℝ V) _).trans
+      <| tsupport_comp_inv_smul_sub_subset_closedBall hφ (zpow_pos two_pos (-k)) y
+  have hgs : tsupport g ⊆ closedBall x (2 ^ (-j)) := by
+    simpa [← hgu] using (tsupport_smul_subset_right (fun _ ↦ ((2 : ℝ) ^ j) ^ finrank ℝ V) _).trans
+      <| tsupport_comp_inv_smul_sub_subset_closedBall hψ (zpow_pos two_pos (-j)) x
+  have hf0 : ∫ u, f u ∂μ = ∫ u, φ u ∂μ := by
+    simpa [hfu, integral_sub_right_eq_self φ] using
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (φ <| · - y) y (zpow_pos two_pos k)
+  have hg0 : ∫ u, g u ∂μ = ∫ u, ψ u ∂μ := by
+    simpa [hgu, integral_sub_right_eq_self ψ] using
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (ψ <| · - x) x (zpow_pos two_pos j)
+  have hf1 : ∫ u, ‖f u‖ ∂μ = ∫ u, ‖φ u‖ ∂μ := by
+    simpa [hfu, norm_smul, integral_sub_right_eq_self (‖φ ·‖)] using
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ ‖φ (v - y)‖) y (zpow_pos two_pos k)
+  have hg1 : ∫ u, ‖g u‖ ∂μ = ∫ u, ‖ψ u‖ ∂μ := by
+    simpa [hgu, norm_smul, integral_sub_right_eq_self (‖ψ ·‖)] using
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ ‖ψ (v - x)‖) x (zpow_pos two_pos j)
+  rw [← hf0, ← hg0] at hmean
+  simpa only [hf1, hg1] using
+    hB.norm_apply_le_of_four_mul_two_zpow_le_norm_sub hK hn hfs hgs hmean hxy
+
+end TauCeti.HasOffDiagKernel
