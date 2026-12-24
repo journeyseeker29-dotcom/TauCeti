@@ -95,8 +95,8 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
       exact zero_le
   · have hEq (p : X × ℝ) :
           μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-          rw [inter_comm, inter_comm _ (toMeasurable μ E'),
-            measure_toMeasurable_inter_of_sfinite measurableSet_ball]
+            rw [inter_comm, inter_comm _ (toMeasurable μ E'),
+              measure_toMeasurable_inter_of_sfinite measurableSet_ball]
         have hmeas : Measurable fun p : X × ℝ =>
             g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
           have hS'' : MeasurableSet
