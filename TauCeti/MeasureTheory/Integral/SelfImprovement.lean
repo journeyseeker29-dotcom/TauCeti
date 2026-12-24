@@ -22,10 +22,9 @@ is bounded by `∫ w d(m r₁)` times the `ε`-th power of the threshold at `r�
 (`TauCeti.exists_lintegral_rpow_le_of_forall_level_set`).
 
 This is the self-improvement step in the proofs of Gehring's lemma and of the reverse Hölder
-inequality for Muckenhoupt weights, separated from the covering argument that gives the level-set
-estimate. The estimate is integrated over the heights against `ε t ^ (ε - 1)`; for small `ε` this
-bounds a truncation of `∫ w ^ (1 + ε) d(m r)` by half of the same quantity at `s`, plus a multiple
-of a power of `(s - r)⁻¹`, and the absorption lemma applies.
+inequality for Muckenhoupt weights. For small `ε`, integrating the estimate over the heights bounds
+a truncation of `∫ w ^ (1 + ε) d(m r)` by half of the same quantity at `s` plus a multiple of a
+power of `(s - r)⁻¹`, and the absorption lemma applies.
 
 ## References
 
@@ -68,11 +67,11 @@ private theorem lintegral_mul_min_rpow_le {α : Type*} [MeasurableSpace α] {p q
   rw [withDensity_apply _ .univ, Measure.restrict_univ, lintegral_withDensity_eq_lintegral_mul₀ hq
     ((hq.min aemeasurable_const).pow_const ε)] at hT
   refine hT.trans ?_
-  rw [mul_assoc _ (c⁻¹ ^ (1 + ε)),
-    ← lintegral_const_mul'' _ (hp.mul ((hp.min aemeasurable_const).pow_const ε))]
+  rw [mul_assoc _ (c⁻¹ ^ (1 + ε)), ← lintegral_const_mul'' (f := fun x ↦ w x * min (w x) k ^ ε) _
+    (hp.mul ((hp.min aemeasurable_const).pow_const ε))]
   gcongr with x
   rw [div_eq_mul_inv, mul_comm, ENNReal.mul_rpow_of_nonneg _ _ hε'.le,
-    ENNReal.rpow_add_of_nonneg _ _ zero_le_one hε.le, ENNReal.rpow_one]
+    ENNReal.rpow_add_of_nonneg (x := min (w x) k) _ _ zero_le_one hε.le, ENNReal.rpow_one]
   gcongr
   exact min_le_left _ _
 
@@ -136,7 +135,7 @@ theorem exists_lintegral_rpow_le_of_forall_level_set {A c : ℝ≥0∞} (hA : A 
       have hstep := lintegral_mul_min_rpow_le (hwm s ⟨hr'.trans hrs.le, hs⟩) (hwm r hrm)
         (min_le_right c 1) hε k fun t ht htt ↦ (h r s hr' hrs hs t ht htt).trans (by
           gcongr
-          exact (mul_le_mul_left (min_le_left c 1) (t : ℝ≥0∞)).trans_lt)
+          exact min_le_left _ _)
       rw [add_zero, ← hpow _ (sub_pos.2 hrs), add_comm]
       refine hstep.trans ?_
       gcongr
