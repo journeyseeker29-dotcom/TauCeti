@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Off-diagonal decay from exponentially weighted integral inequalities
@@ -20,9 +21,9 @@ exponentially away from `t`: on a set `s` at distance at least `d` from `t`,
 
 This is the last step of Davies' method for off-diagonal estimates. There, `a` is the energy density
 of a solution of an elliptic or parabolic equation, `b` is that of the data, and the weighted
-inequality comes from testing the equation against `exp (c φ)` times the solution. The weight `φ` is
-a smooth approximation of the truncated distance `min d (dist(·, t))`
-(`Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist`).
+inequality comes from testing the equation against `exp (c φ)` times the solution. The weight `φ`
+is a smooth approximation of the truncated distance `min (max d 0) (dist(·, t))`, supplied by
+`Metric.exists_contDiff_lipschitzWith_sub_le_of_le_dist`.
 
 ## References
 
@@ -32,23 +33,11 @@ a smooth approximation of the truncated distance `min d (dist(·, t))`
 
 public section
 
-open Filter MeasureTheory Metric Set
-open scoped ContDiff Topology
+open MeasureTheory Metric Set
+open scoped ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {s t : Set E} {c d : ℝ}
-
-/-- If `exp (c (d - ε)) x ≤ y + (exp (c ε) - 1) z` for every `ε > 0`, then `x ≤ exp (-(c d)) y`. -/
-private theorem le_exp_neg_mul_of_forall_pos {x y z : ℝ}
-    (H : ∀ ε > 0, Real.exp (c * (d - ε)) * x ≤ y + (Real.exp (c * ε) - 1) * z) :
-    x ≤ Real.exp (-(c * d)) * y := by
-  have hle := le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ))
-    (((by fun_prop : Continuous fun ε : ℝ ↦ Real.exp (c * (d - ε)) * x).tendsto
-      0).mono_left nhdsWithin_le_nhds)
-    (((by fun_prop : Continuous fun ε : ℝ ↦ y + (Real.exp (c * ε) - 1) * z).tendsto
-      0).mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall H)
-  simp only [sub_zero, mul_zero, Real.exp_zero, sub_self, zero_mul, add_zero] at hle
-  rwa [Real.exp_neg, inv_mul_eq_div, le_div_iff₀' (Real.exp_pos _)]
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {a b : E → ℝ}
 
@@ -68,7 +57,7 @@ theorem MeasureTheory.setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp
     simp only [mul_zero, Real.exp_zero, one_mul, hb] at h0 ⊢
     exact hsa.trans h0
   have hbi : Integrable b μ := not_imp_comm.1 integral_undef hb
-  refine le_exp_neg_mul_of_forall_pos (z := ∫ x, |b x| ∂μ) fun ε hε ↦ ?_
+  refine Real.le_exp_neg_mul_of_forall_pos (z := ∫ x, |b x| ∂μ) fun ε hε ↦ ?_
   obtain ⟨φ, hφ, hφL, hφI, hφs, hφt⟩ := exists_contDiff_lipschitzWith_sub_le_of_le_dist hst hε
   have hw : AEStronglyMeasurable (fun x ↦ Real.exp (c * φ x)) μ :=
     (Real.continuous_exp.comp (hφ.continuous.const_mul c)).aestronglyMeasurable
