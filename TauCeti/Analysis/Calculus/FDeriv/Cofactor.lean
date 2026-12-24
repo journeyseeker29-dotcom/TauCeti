@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.Analysis.Matrix.DesignCol
