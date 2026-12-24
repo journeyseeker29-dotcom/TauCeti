@@ -72,15 +72,16 @@ private theorem exists_mem_edges_mem_image_wiredLiftPair [DecidableEq V] {N : El
     rcases hz : d.snd with _ | z
     · rw [hz, wired_cond_some_none] at hadj
       obtain ⟨y, hyS, hy⟩ := exists_ne_zero_of_finsum_mem_ne_zero hadj.2.ne'
-      exact ⟨y, N.graph_adj.2 ⟨fun h => hyS (h ▸ x.2), (N.nonneg _ _).lt_of_ne' hy⟩, dif_neg hyS⟩
+      exact ⟨y, N.graph_adj.2 ⟨fun h => hyS (h ▸ x.property), (N.nonneg _ _).lt_of_ne' hy⟩,
+        dite_eq_right hyS⟩
     · rw [hz, wired_cond_some_some] at hadj
       exact ⟨z, N.graph_adj.2 ⟨fun h => hadj.1 (congrArg some (Subtype.ext h)), hadj.2⟩,
-        dif_pos z.2⟩
+        dite_eq_left z.property⟩
   by_contra! hno
   have hcut : s(↑x, y) ∉ cut := fun h => hno _ (List.mem_map_of_mem hd) <|
-    Finset.mem_image.2 ⟨_, h, by rw [Finset.wiredLiftPair_mk, hy, dif_pos x.2, hx]; rfl⟩
+    Finset.mem_image.2 ⟨_, h, by rw [Finset.wiredLiftPair_mk, hy, dite_eq_left x.property, hx]; rfl⟩
   have hay := hax.trans (SimpleGraph.deleteEdges_adj.2 ⟨hxy, hcut⟩).reachable
-  exact hdK ⟨⟨y, hS y hay⟩, by rw [← hy, dif_pos], hay⟩
+  exact hdK ⟨⟨y, hS y hay⟩, by rw [← hy, dite_eq_left], hay⟩
 
 /-- **The Nash-Williams criterion**: on a locally finite preconnected network with infinitely many
 vertices, pairwise disjoint finite sets of unordered pairs that each meet every infinite simple
@@ -93,7 +94,7 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
       (∀ n, N.graph.Adj (p n) (p (n + 1))) → ∃ n, s(p n, p (n + 1)) ∈ cuts k) :
     ∑' k, (∑ e ∈ cuts k, ENNReal.ofReal (N.edgeCond e))⁻¹ ≤ N.resistanceToInfty a := by
   classical
-  rw [ENNReal.tsum_eq_iSup_sum]
+  rw [tsum_eq_iSup_sum]
   refine iSup_le fun F => ?_
   have hinf : {v | N.graph.Reachable a v}.Infinite := Set.infinite_univ.mono fun v _ => hconn a v
   have hfin k := N.graph.finite_reachable_deleteEdges hlf.finite_adj (hcut k)
@@ -103,7 +104,7 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
   have ha : a ∈ S := Finset.mem_insert_self a _
   have hsub (k : F) : (hfin k).toFinset ∪ (cuts k).biUnion Sym2.toFinset ⊆ S :=
     (Finset.subset_biUnion_of_mem (fun k => (hfin k).toFinset ∪ (cuts k).biUnion Sym2.toFinset)
-      k.2).trans (Finset.subset_insert a _)
+      k.property).trans (Finset.subset_insert a _)
   have hreach (k : F) (v : V) (hv : (N.graph.deleteEdges (cuts k)).Reachable a v) : v ∈ S :=
     hsub k (Finset.mem_union_left _ ((hfin k).mem_toFinset.2 hv))
   have hEnd (k : F) : (cuts k : Set (Sym2 V)) ⊆ (S : Set V).sym2 := fun e he =>
@@ -113,7 +114,7 @@ theorem tsum_inv_le_resistanceToInfty [Infinite V] {N : ElectricalNetwork V}
     intro i j hij
     rw [Function.onFun, Finset.disjoint_iff_inter_eq_empty, ← Finset.image_inter_of_injOn _ _
       (S.wiredLiftPair_injOn.mono (Set.union_subset (hEnd i) (hEnd j))),
-      (hdisj (Subtype.coe_ne_coe.2 hij)).inter_eq, Finset.image_empty]
+      Finset.disjoint_iff_inter_eq_empty.1 (hdisj (Subtype.coe_ne_coe.2 hij)), Finset.image_empty]
   calc ∑ k ∈ F, (∑ e ∈ cuts k, ENNReal.ofReal (N.edgeCond e))⁻¹
       = ENNReal.ofReal (∑ k : F,
           (∑ e ∈ (cuts k).image S.wiredLiftPair, (N.wired S).edgeCond e)⁻¹) := by
