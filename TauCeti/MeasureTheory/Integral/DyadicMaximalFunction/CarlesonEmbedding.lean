@@ -85,8 +85,9 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
     refine (withDensity_count_le ha _).trans ?_
     rw [Measure.smul_apply, smul_eq_mul]
     gcongr
-    exact iUnion₂_subset fun q hq x hx ↦
-      (mem_ofPred_eq ▸ hq : t < avg q).trans_le (setLAverage_le_dyadicMaximalFunction f hx)
+    refine iUnion₂_subset fun q hq x hx ↦ ?_
+    rw [mem_ofPred_eq] at hq ⊢
+    exact hq.trans_le (setLAverage_le_dyadicMaximalFunction f hx)
   calc ∑' q, a q * avg q ^ p = ∫⁻ q, avg q ^ p ∂μ := by
         rw [lintegral_withDensity_eq_lintegral_mul _ .of_discrete .of_discrete, lintegral_count]
         simp only [Pi.mul_apply]

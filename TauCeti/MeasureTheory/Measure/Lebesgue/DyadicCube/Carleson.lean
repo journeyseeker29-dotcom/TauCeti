@@ -215,8 +215,8 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
             rcases dyadicCube_subset_or_disjoint (hmax q hq) q.val.2 q₀.val.2 with h | h
             · exact (dyadicCarlesonBox_subset_dyadicCarlesonBox (hmax q hq) h).trans
                 subset_union_left
-            · exact subset_union_of_subset_right
-                (subset_iUnion₂_of_subset q (Finset.mem_filter.2 ⟨hq, h⟩) Subset.rfl) _
+            · have hqt : q ∈ t := Finset.mem_filter.2 ⟨hq, h⟩
+              exact subset_union_of_subset_right (subset_iUnion₂_of_subset q hqt Subset.rfl) _
         _ ≤ ν.dyadicCarlesonNorm * volume Q₀ +
               ν.dyadicCarlesonNorm * volume (⋃ q ∈ t, dyadicCube q.val.1 q.val.2) :=
             (measure_union_le _ _).trans
@@ -232,7 +232,7 @@ theorem measure_biUnion_dyadicCarlesonBox_le (ν : Measure ((ι → ℝ) × ℝ)
                 subset_iUnion₂_of_subset q (Finset.filter_subset _ _ hq) Subset.rfl)
   rw [biUnion_eq_iUnion, iUnion_eq_iUnion_finset,
     (directed_of_isDirected_le fun s t hst => iUnion₂_subset fun q hq =>
-      subset_iUnion₂_of_subset q (hst hq) Subset.rfl).measure_iUnion]
+      subset_iUnion₂_of_subset q (Finset.mem_of_subset hst hq) Subset.rfl).measure_iUnion]
   refine iSup_le fun s => (key s).trans ?_
   gcongr
   exact iUnion₂_subset fun q _ => subset_biUnion_of_mem (u := fun q => dyadicCube q.1 q.2) q.property
