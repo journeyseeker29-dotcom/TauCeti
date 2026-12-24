@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Field.GeomSum
+public import TauCeti.Algebra.Field.GeomSum
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.NetTree
 
 /-!
@@ -30,9 +30,6 @@ points together. The scale `δ = 1 / 8` gives the explicit constants `8 / 7`.
   `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_lt`: the geometric bounds
   `dist w (T.ancestor k n w) ≤ (1 - δ ^ n) / (1 - δ) * δ ^ k` for `0 < δ < 1` and
   `dist w (T.ancestor k n w) < δ ^ k / (1 - δ)` for `0 < δ < 1`.
-* `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_le_scale`,
-  `TauCeti.DyadicSystem.Construction.NetTree.dist_ancestor_lt_scale`: the case `δ = 1 / 8`, with
-  the constant `8 / 7`.
 * `TauCeti.DyadicSystem.Construction.NetTree.ancestor_eq_of_dist_lt`: for `0 < δ ≤ 1 / 7`, a point
   of `centers (k + n)` within `(1 / 3) * δ ^ k` of `z ∈ centers k` has ancestor `z`.
 
@@ -138,22 +135,6 @@ theorem dist_ancestor_lt (T : NetTree X δ) (hδ₀ : 0 < δ) (hδ₁ : δ < 1) 
   rw [div_mul_eq_mul_div, le_div_iff₀ hden] at hle
   rw [lt_div_iff₀ hden]
   nlinarith
-
-/-- For the scale `1 / 8`,
-`dist w (T.ancestor k n w) ≤ (8 / 7) * (1 - scale ^ n) * scale ^ k`. -/
-theorem dist_ancestor_le_scale (T : NetTree X scale) (k : ℤ) (n : ℕ) (w : X) :
-    dist w (T.ancestor k n w) ≤ (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k := by
-  have h := dist_ancestor_le T scale_pos scale_lt_one k n w
-  norm_num [scale] at h ⊢
-  linarith
-
-/-- For the scale `1 / 8`, the ancestor `T.ancestor k n w` lies at distance less than
-`(8 / 7) * scale ^ k` from `w`, uniformly in `n`. -/
-theorem dist_ancestor_lt_scale (T : NetTree X scale) (k : ℤ) (n : ℕ) (w : X) :
-    dist w (T.ancestor k n w) < (8 / 7 : ℝ) * scale ^ k := by
-  have h := dist_ancestor_lt T scale_pos scale_lt_one k n w
-  norm_num [scale] at h ⊢
-  linarith
 
 /-- For `0 < δ ≤ 1 / 7`, points in `centers (k + n)` within `(1 / 3) * δ ^ k` of
 `z ∈ centers k` have ancestor `z`. -/
