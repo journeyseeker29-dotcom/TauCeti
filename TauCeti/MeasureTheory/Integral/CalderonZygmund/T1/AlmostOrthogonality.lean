@@ -11,18 +11,19 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 # Almost orthogonality for standard kernels: far pairs
 
 This file bounds a standard kernel `K` tested against a function `φ` of integral zero. Let `K` have
-growth exponent `n`, constant `C` and smoothness exponent `δ`, with `0 ≤ n + δ`, on a pseudometric
-measure space. Let `φ` be integrable, vanish almost everywhere off `closedBall y s`, and satisfy
-`∫ φ = 0`. Let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`, and put
+values in a normed ring, growth exponent `n`, constant `C` and smoothness exponent `δ`, with
+`0 ≤ n + δ`, on a pseudometric space with a measure. Let `φ` be integrable, vanish almost everywhere
+off `closedBall y s`, and satisfy `∫ φ = 0`. Let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`, and put
 `A = (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`.
 
 * `TauCeti.IsStandardKernel.norm_integral_smul_le_of_dist_le`: `‖∫ v, K u v • φ v‖ ≤ A * ‖φ‖₁` for
-  every `u` with `dist u x ≤ r`.
+  every `u` with `dist u x ≤ r`, where `φ` has values in a real normed space on which the ring acts
+  boundedly.
 * `TauCeti.IsStandardKernel.norm_integral_smul_left_le_of_dist_le`: the same bound for
   `∫ v, K v u • φ v`.
-* `TauCeti.IsStandardKernel.norm_integral_integral_mul_mul_le_of_dist_le`: if `ψ` is integrable and
-  vanishes almost everywhere off `closedBall x r`, then
-  `‖∫ u, ∫ v, K u v * φ v * ψ u‖ ≤ A * ‖φ‖₁ * ‖ψ‖₁`.
+* `TauCeti.IsStandardKernel.norm_integral_integral_mul_mul_le_of_dist_le`: if `K`, `φ` and `ψ` have
+  values in a normed real algebra and `ψ` is integrable and vanishes almost everywhere off
+  `closedBall x r`, then `‖∫ u, ∫ v, K u v * φ v * ψ u‖ ≤ A * ‖φ‖₁ * ‖ψ‖₁`.
 
 Since `∫ φ = 0`, the kernel `K u v` may be replaced by `K u v - K u y`, and the smoothness of `K`
 gives the factor `s ^ δ`. For `s = 2 ^ (-k)`, `r = 2 ^ (-j)` and `j ≤ k`, it is the decay
@@ -48,11 +49,12 @@ variable {X 𝕜 E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ ν : M
 section SMul
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] {u : X} {φ : X → E}
+  {u : X} {φ : X → E}
 
-/-- **Far decay against a function of integral zero.** Let `K` be a standard kernel with
-`0 ≤ n + δ`, let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`, and let `φ` be integrable, vanish
-almost everywhere off `closedBall y s`, and have integral zero. Then, for `dist u x ≤ r`,
+/-- **Far decay against a function of integral zero.** Let `K` be a standard kernel with values in
+a normed ring and `0 ≤ n + δ`, and let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`. Let `φ` have
+values in a real normed space on which the ring acts boundedly, be integrable, vanish almost
+everywhere off `closedBall y s`, and have integral zero. Then, for `dist u x ≤ r`,
 `‖∫ v, K u v • φ v‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ) * ∫ v, ‖φ v‖`. -/
 theorem norm_integral_smul_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
     (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y) (hux : dist u x ≤ r)
@@ -71,7 +73,10 @@ theorem norm_integral_smul_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0
     · simp [hv hvy]
   rw [← integral_const_mul]
   by_cases hint : Integrable (fun v ↦ K u v • φ v) μ
-  · have hzero : ∫ v, K u y • φ v ∂μ = 0 := by rw [hφ.integral_smul, hmean, smul_zero]
+  · -- A bounded additive action on a real normed space is automatically real linear.
+    have : SMulCommClass ℝ 𝕜 E := ⟨fun a c e ↦
+      (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) a e).symm⟩
+    have hzero : ∫ v, K u y • φ v ∂μ = 0 := by rw [hφ.integral_smul, hmean, smul_zero]
     calc ‖∫ v, K u v • φ v ∂μ‖ = ‖∫ v, (K u v • φ v - K u y • φ v) ∂μ‖ := by
           rw [integral_sub hint (hφ.fun_smul (K u y)), hzero, sub_zero]
       _ ≤ _ := norm_integral_le_of_norm_le (hφ.norm.const_mul _) hle
@@ -90,10 +95,10 @@ theorem norm_integral_smul_left_le_of_dist_le (h : IsStandardKernel K n C δ) (h
 
 end SMul
 
-/-- **Almost orthogonality of far pairs.** Let `K` be a standard kernel with `0 ≤ n + δ`, and let
-`s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`. Let `φ` be integrable, vanish almost everywhere off
-`closedBall y s`, and have integral zero, and let `ψ` be integrable and vanish almost everywhere
-off `closedBall x r`. Then `‖∫ u, ∫ v, K u v * φ v * ψ u‖` is at most
+/-- **Almost orthogonality of far pairs.** Let `K` be a standard kernel with values in a normed real
+algebra and `0 ≤ n + δ`, and let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`. Let `φ` and `ψ` have
+values in the same algebra and be integrable, let `φ` vanish almost everywhere off `closedBall y s`
+and have integral zero, and let `ψ` vanish almost everywhere off `closedBall x r`. Then `‖∫ u, ∫ v, K u v * φ v * ψ u‖` is at most
 `(5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ) * (∫ v, ‖φ v‖) * ∫ u, ‖ψ u‖`. -/
 theorem norm_integral_integral_mul_mul_le_of_dist_le [NormedAlgebra ℝ 𝕜]
     (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ) (hxy : 0 < dist x y) (hsr : s ≤ r)
