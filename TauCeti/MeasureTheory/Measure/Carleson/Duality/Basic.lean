@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.Data.Set.Lattice
+import TauCeti.Data.Set.Lattice.Succ
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Layers
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Remainder

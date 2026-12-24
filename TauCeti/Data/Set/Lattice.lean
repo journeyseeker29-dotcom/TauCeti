@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Set.Lattice.Disjoint
 public import Mathlib.Data.Set.Lattice.Indexed
-public import Mathlib.Order.SuccPred.Archimedean
 
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Nat.Find
@@ -28,8 +27,6 @@ and the later sets, and these pieces are disjoint.
 ## Main results
 
 * `Set.iUnion_vecCons_pair`: the union of a family of two sets.
-* `Antitone.iUnion_eq_iInter_union_iUnion_sdiff_succ`: the union of a decreasing family `T`, for
-  instance over `ℤ`, consists of its intersection and the layers `T i \ T (succ i)`.
 * `TauCeti.setOf_apply_eq_biUnion_iInter`:
   `{x | Φ (g · x)} = ⋃ ε ∈ {ε | Φ ε}, ⋂ i, {x | g i x = ε i}`.
 * `TauCeti.exists_notMem_succ_of_notMem_iInter`: a point outside the intersection of a decreasing
@@ -55,21 +52,6 @@ open Function Set
 @[simp]
 theorem Set.iUnion_vecCons_pair {X : Type*} (U V : Set X) : ⋃ i, ![U, V] i = U ∪ V := by
   simp only [Matrix.vecCons, Set.iUnion_cons, Set.iUnion_of_empty, Set.union_empty]
-
-/-- Let `T` be a decreasing family of sets over a nonempty linear order in which every element is
-reached from every smaller one by finitely many successor steps, such as `ℤ`. Then the union of the
-family consists of its intersection and the layers `T i \ T (succ i)`. -/
-theorem Antitone.iUnion_eq_iInter_union_iUnion_sdiff_succ {α ι : Type*} [LinearOrder ι]
-    [SuccOrder ι] [IsSuccArchimedean ι] [Nonempty ι] {T : ι → Set α} (hT : Antitone T) :
-    ⋃ i, T i = (⋂ i, T i) ∪ ⋃ i, T i \ T (Order.succ i) := by
-  refine Subset.antisymm (fun p hp => ?_)
-    (union_subset iInter_subset_iUnion (iUnion_mono fun _ => sdiff_subset))
-  obtain ⟨i, hi⟩ := mem_iUnion.1 hp
-  by_cases h : ∀ j, p ∈ T j → p ∈ T (Order.succ j)
-  · exact mem_union_left _ (mem_iInter.2 fun j => (Succ.rec_linear (p := fun j => p ∈ T j)
-      (fun j => ⟨h j, fun hj => hT (Order.le_succ j) hj⟩) i j).1 hi)
-  · obtain ⟨j, hj⟩ := not_forall.1 h
-    exact mem_union_right _ (mem_iUnion.2 ⟨j, Classical.not_imp.1 hj⟩)
 
 namespace TauCeti
 
