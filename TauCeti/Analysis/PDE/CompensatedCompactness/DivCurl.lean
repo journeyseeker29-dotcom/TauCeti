@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.CriticalSobolev
@@ -103,8 +102,8 @@ variable [FiniteDimensional ℝ E] [BorelSpace E]
 /-- The powers of the radius `t` cancel in the pointwise div–curl bound, when
 `α⁻¹ + β⁻¹ = 1 + n⁻¹` in dimension `n ≠ 0`. -/
 private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [Nontrivial E]
-    {α β K : ℝ} (hα : 0 ≤ α⁻¹) (hβ : 0 ≤ β⁻¹) (hK : 0 ≤ K)
-    (hexp : α⁻¹ + β⁻¹ = 1 + (finrank ℝ E : ℝ)⁻¹) (M : ℝ) (x : E) {t : ℝ} (ht : 0 < t) :
+    {α β K : ℝ} (hK : 0 ≤ K) (hexp : α⁻¹ + β⁻¹ = 1 + (finrank ℝ E : ℝ)⁻¹) (M : ℝ) (x : E) {t : ℝ}
+    (ht : 0 < t) :
     ENNReal.ofReal ((t ^ (finrank ℝ E + 1))⁻¹ * M) *
         ENNReal.ofReal (K / μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
         (μ (ball x t) ^ α⁻¹ * μ (ball x t) ^ β⁻¹) =
@@ -118,7 +117,7 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
       t ^ finrank ℝ E * r * (t * r ^ (finrank ℝ E : ℝ)⁻¹) := by
     rw [Real.rpow_add (by positivity), Real.rpow_one, Real.mul_rpow (by positivity) hr.le,
       Real.pow_rpow_inv_natCast ht.le finrank_pos.ne']
-  rw [← ENNReal.rpow_add_of_nonneg _ _ hα hβ, hexp, hball,
+  rw [← ENNReal.rpow_add _ _ (measure_ball_pos μ x ht).ne' measure_ball_lt_top.ne, hexp, hball,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), hpow,
     ← ENNReal.ofReal_mul' (by positivity), ← ENNReal.ofReal_mul' (by positivity)]
   congr 1
@@ -162,9 +161,8 @@ theorem IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le [μ.IsAddHaarMeas
       (by linarith [hconj.inv_add_inv_eq_one])).trans (mul_le_mul_right
         (setLIntegral_rpow_rpow_inv_ball_le_measure_mul_maximalFunction (zero_le_one.trans hβ)
           measure_ball_lt_top.ne) _)))) _).trans_eq ?_
-  rw [← ofReal_mul_ofReal_mul_measure_ball_rpow (inv_nonneg.2 hconj.nonneg)
-    (inv_nonneg.2 (zero_le_one.trans hβ)) (mul_nonneg (by positivity) hconj.symm.nonneg) hexp M x
-    ht]
+  rw [← ofReal_mul_ofReal_mul_measure_ball_rpow (mul_nonneg (by positivity) hconj.symm.nonneg) hexp
+    M x ht]
   ring
 
 /-- For `n ≥ 2` and real conjugate exponents `p` and `q` there are `1 < α < p` and `1 ≤ β < q` with
