@@ -20,12 +20,12 @@ theorem use_circle {h : ℝ → ℝ} {L : ℝ≥0} (hh : LipschitzWith L h) {R R
     (hRR : R < R') {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F (ball 0 R')) (x y : ℝ) :
     (∮ ζ in C(0, R), cauchyCurveKernel (fun s ↦ ζ * s - h s) x y • F ζ) =
       (2 * π * I : ℂ) • ((x : ℂ) - y)⁻¹ • F ((h x - h y) / (x - y)) := by
-  have hR : 0 < R := L.2.trans_lt hLR
+  have hR : 0 < R := L.coe_nonneg.trans_lt hLR
   have hq : dist (((h x : ℂ) - h y) / (x - y)) 0 < R := by
     refine lt_of_le_of_lt ?_ hLR
     rw [dist_zero_right, ← ofReal_sub, ← ofReal_sub, ← ofReal_div, norm_real, Real.norm_eq_abs,
       abs_div]
-    exact div_le_of_le_mul₀ (abs_nonneg _) L.2 (hh.dist_le_mul x y)
+    exact div_le_of_le_mul₀ (abs_nonneg _) L.coe_nonneg (hh.dist_le_mul x y)
   have h := Contour.Cycle.integral_cauchyCurveKernel_smul (h := fun s ↦ (h s : ℂ)) isOpen_ball hF
     (Γ := circleCycle 0 R) (x := x) (y := y)
     ((Cycle.isIn_circleCycle_iff hR.le).2 (sphere_subset_ball hRR))
@@ -51,7 +51,7 @@ theorem use_next {U : Set ℂ} (hU : IsOpen U) {L : ℝ≥0}
   have hK : IsClosed (ofReal '' Icc (-(L : ℝ)) L) :=
     (isCompact_Icc.image continuous_ofReal).isClosed
   have hne : (ofReal '' Icc (-(L : ℝ)) L).Nonempty :=
-    (nonempty_Icc.2 (neg_le_self L.2)).image ofReal
+    (nonempty_Icc.2 (neg_le_self L.coe_nonneg)).image ofReal
   obtain ⟨δ, hδ, hle⟩ : ∃ δ > 0, ∀ ζ ∈ Γ.trace, δ ≤ infDist ζ (ofReal '' Icc (-(L : ℝ)) L) := by
     rcases Γ.trace.eq_empty_or_nonempty with h0 | h0
     · exact ⟨1, one_pos, by simp [h0]⟩

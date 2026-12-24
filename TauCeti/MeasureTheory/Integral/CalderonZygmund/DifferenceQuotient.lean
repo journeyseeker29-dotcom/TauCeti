@@ -56,15 +56,17 @@ theorem Contour.Cycle.integral_cauchyCurveKernel_smul (hU : IsOpen U) {F : ℂ �
     integral (fun ζ ↦ cauchyCurveKernel (fun s ↦ ζ * s - h s) x y • F ζ) Γ =
       (2 * π * I * windingNumber ((h x - h y) / (x - y)) Γ) •
         ((x : ℂ) - y)⁻¹ • F ((h x - h y) / (x - y)) := by
-  have hker (ζ : ℂ) : cauchyCurveKernel (fun s ↦ ζ * s - h s) x y =
-      ((x : ℂ) - y)⁻¹ * (ζ - (h x - h y) / (x - y))⁻¹ := by
+  have hker (ζ : ℂ) : cauchyCurveKernel (fun s ↦ ζ * s - h s) x y • F ζ =
+      ((x : ℂ) - y)⁻¹ • (ζ - (h x - h y) / (x - y))⁻¹ • F ζ := by
     rcases eq_or_ne x y with rfl | hxy
     · simp
     have hxy' : (x : ℂ) - y ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy)
-    rw [cauchyCurveKernel_apply, ← mul_inv, mul_sub, mul_div_cancel₀ _ hxy']
-    ring
-  simp only [hker, mul_smul, integral_smul]
-  rw [cauchyIntegralFormula_smul_nullHomologous hU hF hΓU hΓ hq, smul_comm]
+    have hmul : ((x : ℂ) - y) * (ζ - (h x - h y) / (x - y)) = ζ * x - h x - (ζ * y - h y) := by
+      rw [mul_sub, mul_div_cancel₀ _ hxy']
+      ring
+    rw [cauchyCurveKernel_apply, smul_smul, ← mul_inv, hmul]
+  simp only [hker]
+  rw [integral_smul, cauchyIntegralFormula_smul_nullHomologous hU hF hΓU hΓ hq, smul_comm]
 
 /-- **Contour representation of a holomorphic function of difference quotients.** Let `U ⊆ ℂ` be
 open and contain `[-L, L]`. There is a cycle `Γ` in `U \ [-L, L]` such that, for every `F`
@@ -83,7 +85,7 @@ theorem exists_cycle_inv_smul_differenceQuotient_eq_integral (hU : IsOpen U) {L 
   refine ⟨Γ, hΓU, fun F hF h hh x y ↦ ?_⟩
   have hle : |(h x - h y) / (x - y)| ≤ L := by
     rw [abs_div]
-    exact div_le_of_le_mul₀ (abs_nonneg _) L.2
+    exact div_le_of_le_mul₀ (abs_nonneg _) L.coe_nonneg
       (by simpa only [Real.dist_eq] using hh.dist_le_mul x y)
   have hq : ((h x : ℂ) - h y) / (x - y) ∈ ofReal '' Icc (-(L : ℝ)) L :=
     ⟨_, abs_le.1 hle, by simp⟩

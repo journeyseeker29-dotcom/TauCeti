@@ -71,9 +71,10 @@ theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L :
         (u * (ζ * y - h y) - u * (ζ * x - h x)).re := by
   have hK : Convex ℝ (ofReal '' Icc (-(L : ℝ)) L) := by
     simpa using (convex_Icc (-(L : ℝ)) L).linear_image ofRealCLM.toLinearMap
-  obtain ⟨k, hk, hmin⟩ := (isCompact_Icc.image continuous_ofReal).exists_infDist_eq_dist
-    ((nonempty_Icc.2 (neg_le_self L.2)).image ofReal) ζ
-  rw [dist_eq_norm] at hmin
+  obtain ⟨k, hk, hmin⟩ : ∃ k ∈ ofReal '' Icc (-(L : ℝ)) L,
+      infDist ζ (ofReal '' Icc (-(L : ℝ)) L) = ‖ζ - k‖ := by
+    simpa only [dist_eq_norm] using (isCompact_Icc.image continuous_ofReal).exists_infDist_eq_dist
+      ((nonempty_Icc.2 (neg_le_self L.coe_nonneg)).image ofReal) ζ
   have hvar := inner_sub_sub_nonpos_of_norm_sub_eq_infDist hK hk hmin.symm
   rw [hmin]
   rcases eq_or_ne ζ k with hζ | hζ
@@ -87,7 +88,7 @@ theorem _root_.LipschitzWith.exists_infDist_mul_sub_le_re {h : ℝ → ℝ} {L :
   have hxy' : (y : ℂ) - x ≠ 0 := sub_ne_zero.2 (ofReal_injective.ne hxy.ne')
   have hle : |(h y - h x) / (y - x)| ≤ L := by
     rw [abs_div]
-    exact div_le_of_le_mul₀ (abs_nonneg _) L.2
+    exact div_le_of_le_mul₀ (abs_nonneg _) L.coe_nonneg
       (by simpa only [Real.dist_eq] using hh.dist_le_mul y x)
   have hq := hvar _ (mem_image_of_mem ofReal (abs_le.1 hle))
   rw [Complex.inner] at hq
