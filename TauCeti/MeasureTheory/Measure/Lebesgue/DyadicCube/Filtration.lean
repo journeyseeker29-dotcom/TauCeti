@@ -66,8 +66,8 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
   averages.
 * `MeasureTheory.LocallyIntegrable.martingaleOnCover_shiftedDyadicFiltration`: the cube averages of
-  a locally integrable function form a martingale on a cover. For the grids of the line
-  this is `TauCeti.martingaleOnCover_dyadicGridAvg`, whose proof is followed here.
+  a locally integrable function form a martingale on a cover. The statement for
+  dyadic grids of the line is `TauCeti.martingaleOnCover_dyadicGridAvg`.
 * `TauCeti.iSup_shiftedDyadicFiltration`: the levels generate the Borel σ-algebra.
 * `TauCeti.biUnion_shiftedDyadicCube_image_shiftedDyadicIndex`: a set measurable at time `n` is
   the union of the cubes of level `-n` that it meets.
