@@ -44,7 +44,7 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
+variable {X 𝕜 F : Type*} [MeasurableSpace X] [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {q : ℝ≥0∞}
 
 /-- The partial sums of a series of integrable functions converge to its pointwise sum in `L¹`
@@ -60,7 +60,7 @@ private theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → X → 𝕜} {
     fun N ↦ ?_
   have hae : ∀ᵐ x ∂μ, HasSum (fun n ↦ u (n + N) x) (f x - ∑ n ∈ Finset.range N, u n x) := by
     filter_upwards [hsum] with x hx
-    have := (hasSum_nat_add_iff (f := fun n ↦ u n x) N).1 hx
+    have := (hasSum_nat_add_iff (f := fun n ↦ u n x) N).2 hx
     rwa [← eq_sub_iff_add_eq] at this
   calc ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - f x‖ₑ ∂μ
       = ∫⁻ x, ‖f x - ∑ n ∈ Finset.range N, u n x‖ₑ ∂μ := by
