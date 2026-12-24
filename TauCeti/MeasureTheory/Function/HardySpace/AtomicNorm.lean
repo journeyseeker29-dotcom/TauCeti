@@ -275,7 +275,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     · filter_upwards [hsupp] with y hy hyB
       simp [hy hyB]
     · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
-        rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_inv, abs_of_pos hc,
+        rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
           ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
       have hprod : μ B ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
         by_cases hBtop : μ B = ∞
@@ -287,7 +287,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
           have : 1 / q.toReal - 1 + (1 - 1 / q.toReal) = 0 := by ring
           rw [this, ENNReal.rpow_zero]
       rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
-        ← mul_assoc, mul_comm (μ B ^ (1 - 1 / q.toReal)), hprod, one_mul]
+        ← mul_assoc, ← hprod, one_mul]
     · simp only [Pi.smul_apply]
       rw [integral_smul, hmean, smul_zero]
   calc eAtomicNorm f q μ
