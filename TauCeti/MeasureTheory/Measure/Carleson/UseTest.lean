@@ -19,8 +19,6 @@ open scoped ENNReal NNReal
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} {D : ℝ≥0}
 
-#check @IsDoubling.measure_tent_le_of_forall_measure_carlesonBox_le
-#check @IsDoubling.measure_tent_le_carlesonNorm_mul
 
 /-- ball case -/
 theorem use_ball [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D)
