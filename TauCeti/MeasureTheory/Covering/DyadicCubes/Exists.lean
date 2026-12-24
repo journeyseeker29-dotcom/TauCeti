@@ -56,7 +56,8 @@ private theorem one_div_rpow_neg_log_div {η : ℝ} (hη : 0 < η) :
 within distance `t * scale ^ k` of the complement have measure at most a constant times `t ^ κ`
 times the measure of the cube. -/
 private theorem measure_infEDist_compl_le {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    [BorelSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (T : NetTree X scale)
+    [OpensMeasurableSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ]
+    (T : NetTree X scale)
     (hD : IsDoubling μ D) {k : ℤ} {z : X} (hz : z ∈ centers T k) {η κ : ℝ}
     (hη : η = 1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) (hκ : κ = -Real.log η / (2 * Real.log 8))
     (hκ_pos : 0 < κ) {t : ℝ} (ht : 0 < t) :
@@ -96,7 +97,8 @@ Hytönen–Kairema 2012, Theorem 2.2). Every pseudometric Borel space with a loc
 measure `μ` with constant `D` that is positive on nonempty open sets admits a
 `TauCeti.DyadicSystem` with `δ = 1 / 8`, `c₀ = 1 / 3`, `C₀ = 2`, and with the small-boundary
 parameters `κ = -log η / (2 log 8)` and `Cbd = 6 ^ κ * η⁻¹`, where `η = 1 - (max D 2)⁻⁴`. -/
-theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) :
     ∃ 𝒟 : DyadicSystem X μ,
@@ -136,7 +138,7 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     cube_subset_parent := fun k w ↦ cube_subset_parentPt T k w.val
     small_boundary := fun _ z _ ht _ ↦
       measure_infEDist_compl_le T hD z.property hη hκ hκ_pos ht
-  }, rfl, rfl, rfl, by change κ = _; rw [hκ, hη],
-    by change (6 : ℝ) ^ κ * η⁻¹ = _; exact congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
+  }, rfl, rfl, rfl, hκ.trans (congrArg (fun x : ℝ ↦ -Real.log x / (2 * Real.log 8)) hη),
+    congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
 
 end TauCeti

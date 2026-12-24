@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.ClosedCubes
 import Mathlib.Order.Filter.Germ.Basic
+import Mathlib.Order.PiLex
+import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # Tree order and nested partitions in a net tree
@@ -53,12 +55,18 @@ variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 private noncomputable def treeGerm (T : NetTree X δ) (k : ℤ) (z : X) : Germ (atTop : Filter ℕ) X :=
   Germ.ofFun fun m : ℕ ↦ ancestor T (-(m : ℤ)) (k + m).toNat z
 
+/-- Two points lie in the same tree exactly when their ancestors agree at all sufficiently coarse
+levels. -/
+private theorem treeGerm_eq_treeGerm_iff (T : NetTree X δ) (k k' : ℤ) (x y : X) :
+    T.treeGerm k x = T.treeGerm k' y ↔ ∀ᶠ m in atTop,
+      ancestor T (-(m : ℤ)) (k + m).toNat x = ancestor T (-(m : ℤ)) (k' + m).toNat y :=
+  Germ.coe_eq
+
 /-- A point lies in the same tree as its parent. -/
 private theorem treeGerm_parentPt (T : NetTree X δ) (k : ℤ) (w : X) :
     T.treeGerm k (parentPt T k w) = T.treeGerm (k + 1) w := by
-  refine Germ.coe_eq.2 (eventually_atTop.2 ⟨(-k).toNat, fun m hm ↦ ?_⟩)
-  change ancestor T (-(m : ℤ)) (k + m).toNat (parentPt T k w) =
-    ancestor T (-(m : ℤ)) (k + 1 + m).toNat w
+  refine (T.treeGerm_eq_treeGerm_iff k (k + 1) _ _).2
+    (eventually_atTop.2 ⟨(-k).toNat, fun m hm ↦ ?_⟩)
   rw [show (k + 1 + (m : ℤ)).toNat = (k + (m : ℤ)).toNat + 1 by omega, ancestor_succ,
     show -(m : ℤ) + ((k + (m : ℤ)).toNat : ℤ) = k by omega]
 
@@ -66,7 +74,7 @@ private theorem treeGerm_parentPt (T : NetTree X δ) (k : ℤ) (w : X) :
 private theorem exists_ancestor_eq (T : NetTree X δ) {k : ℤ} {x y : X}
     (h : T.treeGerm k x = T.treeGerm k y) :
     ∃ n : ℕ, ancestor T (k - n) n x = ancestor T (k - n) n y := by
-  obtain ⟨M, hM⟩ := eventually_atTop.1 (Germ.coe_eq.1 h)
+  obtain ⟨M, hM⟩ := eventually_atTop.1 ((T.treeGerm_eq_treeGerm_iff k k x y).1 h)
   obtain ⟨m, hm, hkm⟩ : ∃ m : ℕ, M ≤ m ∧ (-k).toNat ≤ m :=
     ⟨max M (-k).toNat, le_max_left _ _, le_max_right _ _⟩
   refine ⟨(k + m).toNat, ?_⟩
@@ -86,64 +94,83 @@ private theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X)
   rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega, ancestor_succ,
     show k - (n : ℤ) + (n : ℤ) = k by omega]
 
+/-- The key of the point `z` of level `k`: its tree, together with its sequence of ancestors, in the
+lexicographic order on the well-ordered trees and the colexicographic order on the sequences. -/
+private noncomputable def treeKey (T : NetTree X δ) (k : ℤ) (z : X) :
+    Lex (Lex (Germ (atTop : Filter ℕ) X) × Colex (ℕ → X)) :=
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  toLex (toLex (T.treeGerm k z), toColex fun n : ℕ ↦ ancestor T (k - n) n z)
+
 /-- The tree order on the points of level `k`: points of different trees are compared by a
 well-order of the trees, and points of one tree by a well-order of their ancestors at the coarsest
-level at which these differ. -/
+level at which these differ. It is the lexicographic order on the keys `treeKey T k`. -/
 def treeLT (T : NetTree X δ) (k : ℤ) (x y : X) : Prop :=
-  WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) ∨
-    T.treeGerm k x = T.treeGerm k y ∧
-      ∃ n : ℕ, WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) ∧
-        ∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  T.treeKey k x < T.treeKey k y
 
 /-- The tree order is a strict order. -/
-instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.treeLT k) where
-  irrefl x h := by
-    rcases h with h | ⟨-, n, h, -⟩
-    · exact irrefl_of WellOrderingRel _ h
-    · exact irrefl_of WellOrderingRel _ h
-  trans x y z hxy hyz := by
-    rcases hxy with h₁ | ⟨e₁, n₁, h₁, H₁⟩ <;> rcases hyz with h₂ | ⟨e₂, n₂, h₂, H₂⟩
-    · exact Or.inl (trans_of WellOrderingRel h₁ h₂)
-    · exact Or.inl (by rw [← e₂]; exact h₁)
-    · exact Or.inl (by rw [e₁]; exact h₂)
-    · refine Or.inr ⟨e₁.trans e₂, ?_⟩
-      rcases lt_trichotomy n₁ n₂ with h | h | h
-      · exact ⟨n₂, by rw [H₁ n₂ h]; exact h₂, fun m hm ↦ (H₁ m (h.trans hm)).trans (H₂ m hm)⟩
-      · subst h
-        exact ⟨_, trans_of WellOrderingRel h₁ h₂, fun m hm ↦ (H₁ m hm).trans (H₂ m hm)⟩
-      · exact ⟨n₁, by rw [← H₂ n₁ h]; exact h₁, fun m hm ↦ (H₁ m hm).trans (H₂ m (h.trans hm))⟩
+instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.treeLT k) :=
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  { irrefl := fun x h ↦ lt_irrefl (T.treeKey k x) h
+    trans := fun x y z hxy hyz ↦ lt_trans (a := T.treeKey k x) hxy hyz }
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
     T.treeLT k x y ∨ T.treeLT k y x := by
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  change T.treeKey k x < T.treeKey k y ∨ T.treeKey k y < T.treeKey k x
   rcases trichotomous_of WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) with h | h | h
-  · exact Or.inl (Or.inl h)
+  · exact Or.inl (Prod.Lex.toLex_lt_toLex.2 (Or.inl h))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
       (p := fun n : ℕ ↦ ancestor T (k - n) n x = ancestor T (k - n) n y)
       (by simpa using hne) (T.exists_ancestor_eq h)
     have H (m : ℕ) (hm : n < m) : ancestor T (k - m) m x = ancestor T (k - m) m y :=
       T.ancestor_eq_of_le k (Nat.succ_le_iff.2 hm) hn'
+    have hg : toLex (T.treeGerm k x) = toLex (T.treeGerm k y) := congrArg toLex h
     rcases trichotomous_of WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y)
       with h' | h' | h'
-    · exact Or.inl (Or.inr ⟨h, n, h', H⟩)
+    · exact Or.inl (Prod.Lex.toLex_lt_toLex.2 (Or.inr ⟨hg, n, fun m hm ↦ H m hm, h'⟩))
     · exact absurd h' hn
-    · exact Or.inr (Or.inr ⟨h.symm, n, h', fun m hm ↦ (H m hm).symm⟩)
-  · exact Or.inr (Or.inl h)
+    · exact Or.inr (Prod.Lex.toLex_lt_toLex.2
+        (Or.inr ⟨hg.symm, n, fun m hm ↦ (H m hm).symm, h'⟩))
+  · exact Or.inr (Prod.Lex.toLex_lt_toLex.2 (Or.inl h))
+
+/-- The tree order is a strict total order. -/
+instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
+    IsStrictTotalOrder X (T.treeLT k) where
+  trichotomous x y hxy hyx := by
+    by_contra hne
+    exact (T.treeLT_or_treeLT_of_ne k hne).elim hxy hyx
 
 /-- **Compatibility with the parent map:** if the parent of `w₁` precedes the parent of `w₂`, then
 `w₁` precedes `w₂`. -/
 theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
     (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
-  rcases h with h | ⟨e, n, h, H⟩
-  · rw [treeGerm_parentPt, treeGerm_parentPt] at h
-    exact Or.inl h
-  · rw [treeGerm_parentPt, treeGerm_parentPt] at e
-    refine Or.inr ⟨e, n + 1, ?_, fun m hm ↦ ?_⟩
-    · rw [ancestor_sub_succ, ancestor_sub_succ]
-      exact h
-    · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
-      rw [ancestor_sub_succ, ancestor_sub_succ]
-      exact H j (by omega)
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
+  have key (w : X) : ofColex (ofLex (ofLex (T.treeKey (k + 1) w)).2) =
+      fun n : ℕ ↦ ancestor T (k + 1 - n) n w := rfl
+  change T.treeKey (k + 1) w₁ < T.treeKey (k + 1) w₂
+  change T.treeKey k (parentPt T k w₁) < T.treeKey k (parentPt T k w₂) at h
+  rcases Prod.Lex.toLex_lt_toLex.1 h with h | ⟨e, h⟩
+  · refine Prod.Lex.toLex_lt_toLex.2 (Or.inl ?_)
+    change WellOrderingRel (T.treeGerm (k + 1) w₁) (T.treeGerm (k + 1) w₂)
+    change WellOrderingRel (T.treeGerm k (parentPt T k w₁)) (T.treeGerm k (parentPt T k w₂)) at h
+    rwa [treeGerm_parentPt, treeGerm_parentPt]
+  · have e' : T.treeGerm (k + 1) w₁ = T.treeGerm (k + 1) w₂ := by
+      have e := congrArg ofLex e
+      change T.treeGerm k (parentPt T k w₁) = T.treeGerm k (parentPt T k w₂) at e
+      rwa [treeGerm_parentPt, treeGerm_parentPt] at e
+    obtain ⟨n, hn, hlt⟩ := h
+    refine Prod.Lex.toLex_lt_toLex.2 (Or.inr ⟨congrArg toLex e', n + 1, fun m hm ↦ ?_, ?_⟩)
+    · have := hn (m - 1) (by omega)
+      obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
+      simpa only [key, ancestor_sub_succ] using this
+    · simpa only [key, ancestor_sub_succ] using hlt
 
 /-- A finite nonempty set has an element that no element of the set precedes in the tree order. -/
 private theorem exists_forall_not_treeLT (T : NetTree X δ) (k : ℤ) {S : Set X} (hfin : S.Finite)

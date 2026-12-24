@@ -38,7 +38,18 @@ public section
 
 open Metric Set Filter
 
-namespace TauCeti.DyadicSystem.Construction.NetTree
+namespace TauCeti.DyadicSystem.Construction
+
+/-- The scale `1 / 8` of the nets from which the dyadic cubes are built. -/
+noncomputable abbrev scale : ℝ := 1 / 8
+
+/-- The scale is positive. -/
+theorem scale_pos : (0 : ℝ) < scale := by norm_num [scale]
+
+/-- The scale is less than `1`. -/
+theorem scale_lt_one : scale < (1 : ℝ) := by norm_num [scale]
+
+namespace NetTree
 
 variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 
@@ -192,3 +203,4 @@ theorem closedCube_eq_biUnion_children (T : NetTree X scale) (k : ℤ) (z : X) :
     exact (ancestor_succ' T k m u).trans ((congrArg (parentPt T k) hu.2).trans hw.2)
 
 end TauCeti.DyadicSystem.Construction.NetTree
+

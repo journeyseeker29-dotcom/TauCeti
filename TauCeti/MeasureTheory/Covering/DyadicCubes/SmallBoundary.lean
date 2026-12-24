@@ -104,7 +104,8 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
 
 /-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/
-private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace X] [BorelSpace X]
+private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace X]
+    [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
     {l : ℤ} {w : X} (hw : w ∈ centers T l) :
     μ (cube T l w \ ball w ((1 / 6) * scale ^ l)) ≤
@@ -128,12 +129,12 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
   rw [measure_sdiff hball_sub measurableSet_ball.nullMeasurableSet
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
   have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
-    rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
-      ← ENNReal.div_eq_inv_mul,
-      ENNReal.div_le_iff_le_mul (Or.inl (ENNReal.ofReal_pos.2 (pow_pos hD'pos 4)).ne')
-        (Or.inl ENNReal.ofReal_ne_top), mul_comm, ← NNReal.coe_pow,
-      ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
-    exact hdoub
+    have hinv : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
+      rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
+        ENNReal.ofReal_pow hD'pos.le, ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
+    rw [hinv]
+    exact (ENNReal.inv_mul_le_iff₀ (ENNReal.pow_pos (ENNReal.coe_pos.2 (by positivity)) 4).ne'
+      ENNReal.pow_ne_top ENNReal.coe_ne_top).2 hdoub
   have hsum : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) +
       ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = 1 := by
     rw [← ENNReal.ofReal_add (one_sub_max_zpow_mem_Ioo D).1.le (zpow_nonneg hD'pos.le _),
@@ -148,7 +149,8 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
 
 /-- Going down two levels contracts the measure of the boundary layers. -/
 private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [MeasurableSpace X]
-    [BorelSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
+    [OpensMeasurableSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ]
+    (hD : IsDoubling μ D)
     {k : ℤ} {z : X} (hz : z ∈ centers T k) (j : ℕ) :
     μ (boundaryLayer T k z (j + 2)) ≤
       ENNReal.ofReal (1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) * μ (boundaryLayer T k z j) := by
@@ -192,7 +194,8 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
 /-- **Decay of the boundary layers.** For a doubling measure `μ` with constant `D`, the boundary
 layer of `cube T k z` at depth `2 * n` has at most `(1 - (max D 2)⁻⁴) ^ n` times the measure of the
 cube. -/
-theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace X] [BorelSpace X]
+theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace X]
+    [OpensMeasurableSpace X]
     {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D)
     {k : ℤ} {z : X} (hz : z ∈ centers T k) (n : ℕ) :
     μ (boundaryLayer T k z (2 * n)) ≤
