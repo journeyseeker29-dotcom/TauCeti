@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional
+import Mathlib.MeasureTheory.Integral.MeanInequalities
+
+/-!
+# Sublinearity of the area functional
+
+The area functional `A(F)(x)` (`MeasureTheory.Measure.areaFunctional`) is the `L²` seminorm,
+over the cone `Γ(x)`, of `p ↦ ‖F p‖ₑ / μ (B(p.1, p.2)) ^ (1/2)`. Minkowski's inequality
+therefore makes it subadditive, and it is homogeneous.
+
+## Main results
+
+In the namespace `MeasureTheory.Measure`:
+
+* `areaFunctional_add_le`: `A(F + G)(x) ≤ A(F)(x) + A(G)(x)`.
+* `areaFunctional_const_smul`: `A(c • F)(x) = ‖c‖ₑ * A(F)(x)`.
+
+## References
+
+* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
+  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
+-/
+
+public section
+
+open MeasureTheory Metric Set TauCeti.Carleson
+open scoped ENNReal
+
+namespace MeasureTheory.Measure
+
+variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+variable [OpensMeasurableSpace X] [SecondCountableTopology X] [SFinite μ] in
+private theorem measurable_measure_ball_fst_snd :
+    Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
+  have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
+    measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
+  simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
+
+/-- The area functional as the `L²` seminorm of `p ↦ ‖F p‖ₑ * μ (B(p.1, p.2)) ^ (-1/2)`,
+over the cone `Γ(x)`. -/
+private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X) :
+    μ.areaFunctional F x =
+      eLpNorm' (fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) 2
+      ((μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) := by
+  rw [areaFunctional, eLpNorm'_eq_lintegral_eNorm]
+  congr 1
+  refine lintegral_congr fun p => ?_
+  rw [enorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
+    ← ENNReal.rpow_neg_one]
+  norm_num [ENNReal.rpow_two, div_eq_mul_inv]
+
+/-- **Subadditivity of the area functional.** If `‖F ·‖ₑ` and `‖G ·‖ₑ` are a.e. measurable
+for `dμ dt / t`, then
+`A(F + G)(x) ≤ A(F)(x) + A(G)(x)`. -/
+theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology X] [SFinite μ]
+    [SeminormedAddCommGroup E] {F G : X × ℝ → E}
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (x : X) :
+    μ.areaFunctional (F + G) x ≤ μ.areaFunctional F x + μ.areaFunctional G x := by
+  have hw : Measurable fun p : X × ℝ => (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ) :=
+    (measurable_measure_ball_fst_snd.inv).pow_const _
+  simp only [areaFunctional_eq_eLpNorm', eLpNorm'_eq_lintegral_eNorm, enorm_eq_self]
+  calc (∫⁻ p, (‖(F + G) p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) ^ (2 : ℝ)
+        ∂(μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) ^ (1 / 2 : ℝ)
+      ≤ (∫⁻ p, ((fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) +
+          fun p => ‖G p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) p ^ (2 : ℝ)
+          ∂(μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) ^ (1 / 2 : ℝ) := by
+        gcongr with p
+        simp only [Pi.add_apply, ← add_mul]
+        gcongr
+        exact enorm_add_le _ _
+    _ ≤ _ := ENNReal.lintegral_Lp_add_le (ae_restrict_of_ae (hF.mul hw.aemeasurable))
+        (ae_restrict_of_ae (hG.mul hw.aemeasurable)) one_le_two
+
+/-- **Homogeneity of the area functional.** `A(c • F)(x) = ‖c‖ₑ * A(F)(x)`. -/
+theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [ENorm 𝕜] [SMul 𝕜 E]
+    [ENormSMulClass 𝕜 E] (c : 𝕜) (F : X × ℝ → E) (x : X) :
+    μ.areaFunctional (c • F) x = ‖c‖ₑ * μ.areaFunctional F x := by
+  simp only [areaFunctional, Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
+  rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top),
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast_mul]
+  norm_num
+
+end MeasureTheory.Measure
