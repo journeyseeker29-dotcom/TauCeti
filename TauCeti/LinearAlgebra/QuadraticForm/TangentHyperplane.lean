@@ -22,7 +22,7 @@ characteristic. It fails without `polar Q p ≠ 0`: the only zero of `x² + y²`
 `[0 : 0 : 1]`, and it lies on many lines.
 
 As in `Projectivization.orthogonal`, a hyperplane is given by a normal `t`, and its points are the
-points `x` with `t.orthogonal x`.
+points `x` with `t.orthogonal x`. A vector `v`, or the point `[v]`, is singular if `Q v = 0`.
 
 ## Main results
 
@@ -37,7 +37,6 @@ points `x` with `t.orthogonal x`.
 
 public section
 
-open TauCeti.QuadraticMap
 open scoped LinearAlgebra.Projectivization
 
 namespace QuadraticMap
