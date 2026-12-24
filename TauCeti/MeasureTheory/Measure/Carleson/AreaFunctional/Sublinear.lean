@@ -37,16 +37,9 @@ namespace MeasureTheory.Measure
 
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 
-variable [OpensMeasurableSpace X] [SecondCountableTopology X] [SFinite μ] in
-private theorem measurable_measure_ball_fst_snd :
-    Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
-  have hS' : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} :=
-    measurableSet_lt (measurable_snd.dist measurable_fst.fst) measurable_fst.snd
-  simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS'
-
 /-- The area functional as the `L²` seminorm of `p ↦ ‖F p‖ₑ * μ (B(p.1, p.2)) ^ (-1/2)`,
 over the cone `Γ(x)`. -/
-private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X) :
+theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X) :
     μ.areaFunctional F x =
       eLpNorm' (fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) 2
       ((μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) := by
@@ -64,12 +57,12 @@ private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X
 for `dμ dt / t`, then
 `A(F + G)(x) ≤ A(F)(x) + A(G)(x)`. -/
 theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology X] [SFinite μ]
-    [SeminormedAddCommGroup E] {F G : X × ℝ → E}
+    [TopologicalSpace E] [ESeminormedAddMonoid E] {F G : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (x : X) :
     μ.areaFunctional (F + G) x ≤ μ.areaFunctional F x + μ.areaFunctional G x := by
   have hw : Measurable fun p : X × ℝ => (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ) :=
-    (measurable_measure_ball_fst_snd.inv).pow_const _
+    ((measurable_measure_ball_mul (μ := μ) measurable_dist 1).inv).pow_const _
   simp only [areaFunctional_eq_eLpNorm', eLpNorm'_eq_lintegral_eNorm, eNorm_eq_self]
   calc (∫⁻ p, (‖(F + G) p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) ^ (2 : ℝ)
         ∂(μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) ^ (1 / 2 : ℝ)
