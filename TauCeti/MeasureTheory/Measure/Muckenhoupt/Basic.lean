@@ -348,21 +348,21 @@ theorem IsMuckenhouptAp.measure_div_rpow_le (hw : μ.IsMuckenhouptAp p w) {x : X
   have hwB0 : (μ.withDensity w) (ball x r) ≠ 0 := by
     rw [hwB, ← measure_mul_setLAverage w hfin]
     exact mul_ne_zero h0 (hw.setLAverage_ball_ne_zero h0)
-  have hwBtop : (μ.withDensity w) (ball x r) ≠ ∞ := hwB ▸ (hw.setLIntegral_ball_lt_top x r).ne
-  -- Test the ball-average bound on the indicator of a hull `F` of `E` with `w(F) = w(E)`.
-  set F := toMeasurable (μ.withDensity w) E with hF_def
-  have hF : MeasurableSet F := measurableSet_toMeasurable _ _
-  have hEF : E ⊆ F ∩ ball x r := Set.subset_inter (subset_toMeasurable _ _) hE
+  have hwBtop : (μ.withDensity w) (ball x r) ≠ ∞ :=
+    hwB.trans_ne (hw.setLIntegral_ball_lt_top x r).ne
+  -- Test the ball-average bound on the indicator of a measurable `F ⊇ E` with `w(F) = w(E)`.
+  obtain ⟨F, hEF, hF, hwF⟩ := exists_measurable_superset (μ.withDensity w) E
   have havg : μ E / μ (ball x r) ≤ ⨍⁻ z in ball x r, F.indicator 1 z ∂μ := by
     rw [setLAverage_eq, lintegral_indicator_one hF, restrict_apply hF]
     gcongr
+    exact Set.subset_inter hEF hE
   have hint : ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ ≤ (μ.withDensity w) E := by
     calc ∫⁻ z in ball x r, F.indicator 1 z ^ p * w z ∂μ
         = ∫⁻ z in ball x r, F.indicator w z ∂μ := lintegral_congr fun z ↦ by
           by_cases hz : z ∈ F <;> simp [hz, hp]
       _ ≤ ∫⁻ z, F.indicator w z ∂μ := setLIntegral_le_lintegral _ _
       _ = (μ.withDensity w) E := by
-          rw [lintegral_indicator hF, ← withDensity_apply w hF, hF_def, measure_toMeasurable]
+          rw [lintegral_indicator hF, ← withDensity_apply w hF, hwF]
   rw [← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hwB0) (.inl hwBtop), mul_comm]
   calc (μ.withDensity w) (ball x r) * (μ E / μ (ball x r)) ^ p
       ≤ (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, F.indicator 1 z ∂μ) ^ p := by gcongr
