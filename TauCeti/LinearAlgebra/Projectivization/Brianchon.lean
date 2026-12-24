@@ -5,12 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Projectivization.Constructions
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
-import TauCeti.LinearAlgebra.Projectivization.Pascal
+public import TauCeti.LinearAlgebra.Projectivization.Pascal
+import TauCeti.LinearAlgebra.Projectivization.Collinear
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 
 /-!
 # Brianchon's theorem
+
+Let `K` be a field, `Q` a quadratic form on `K³`, and `p 0, ..., p 5` points of the projective plane
+`ℙ K (Fin 3 → K)`, no three of them collinear. Let `t i` be a line that meets the conic `Q = 0` in
+the point `p i` and in no other point. The lines `t i` are the sides of a hexagon with vertices
+`t i ∩ t (i + 1)`, and Brianchon's theorem says that its three diagonals pass through one point.
+Lines are given by their normals, so the vertices are the points `cross (t i) (t (i + 1))`.
+
+If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and these
+lie on the dual conic. Pascal's theorem for the normals is Brianchon's theorem. If the polar form has
+a nonzero kernel vector `v`, which is always so in characteristic two, then all six lines pass
+through `[v]`. In this case the six vertices are one point and the theorem has no further content.
+
+## Main statements
+
+* `Projectivization.brianchon`: Brianchon's theorem over every field.
+
+## References
+
+* R. Schultz, *Essential Concepts of Projective Geometry*, Theorem VII.25, p. 171, for a
+  nonsingular conic over a field with `2 ≠ 0`.
 -/
 
 public section
@@ -20,12 +40,12 @@ open scoped LinearAlgebra.Projectivization
 
 namespace Projectivization
 
-/-- Let the points `p i` be distinct and `p 0, p 1, p 2` not collinear, and let `t i` be distinct
-lines such that `p i` is the only point of `t i` at which `Q` vanishes. Then no `p i` lies in the
-kernel of the polar form of `Q`. -/
+/-- Let the points `p i` be distinct and `p 0, p 1, p 2` not collinear, and let `p i` be the only
+point of the line `t i` at which `Q` vanishes. Then no `p i` lies in the kernel of the polar form
+of `Q`. -/
 private theorem polarBilin_rep_ne_zero {K : Type*} [Field K] {Q : QuadraticForm K (Fin 3 → K)}
     {p t : Fin 6 → ℙ K (Fin 3 → K)} (hp : p.Injective) (hcol : ¬ IsCollinear {p 0, p 1, p 2})
-    (ht₀ : t.Injective) (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) (i : Fin 6) :
+    (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) (i : Fin 6) :
     Q.polarBilin (p i).rep ≠ 0 := by
   classical
   intro hi
@@ -41,18 +61,23 @@ private theorem polarBilin_rep_ne_zero {K : Type*} [Field K] {Q : QuadraticForm 
       (by simpa only [mk_rep] using hcol)
   -- So `Q` vanishes on the span of the `p j`, that is, everywhere.
   have hQ (v : Fin 3 → K) : Q v = 0 := by
-    refine (isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
-      ⟨?_, ?_⟩ v (hli.span_eq_top_of_card_eq_finrank (by simp) ▸ Submodule.mem_top)
+    refine ((isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
+      ⟨?_, ?_⟩).apply_eq_zero (hli.span_eq_top_of_card_eq_finrank (by simp) ▸ Submodule.mem_top)
     · rintro _ ⟨j, rfl⟩
       fin_cases j <;> exact hQp _
     · rintro _ ⟨j, rfl⟩ w -
       fin_cases j <;> exact LinearMap.congr_fun (hB _) w
-  have h01 : t 0 ≠ t 1 := ht₀.ne (by decide)
-  exact hp.ne (by decide : (0 : Fin 6) ≠ 1)
-    (((ht 0 _).1 ⟨orthogonal_cross_left h01, hQ _⟩).symm.trans
-      ((ht 1 _).1 ⟨orthogonal_cross_right h01, hQ _⟩))
+  have hp₀₁ : p 0 ≠ p 1 := hp.ne (by decide)
+  have h01 : t 0 ≠ t 1 := fun h => hp₀₁ ((ht 1 _).1 ⟨h ▸ ((ht 0 _).2 rfl).1, hQ _⟩)
+  exact hp₀₁ (((ht 0 _).1 ⟨orthogonal_cross_left h01, hQ _⟩).symm.trans
+    ((ht 1 _).1 ⟨orthogonal_cross_right h01, hQ _⟩))
 
-/-- **Brianchon's theorem** -/
+/-- **Brianchon's theorem**: let no three of the points `p 0, ..., p 5` of `ℙ K (Fin 3 → K)` be
+collinear, and let `p i` be the only point of the line with normal `t i` at which the quadratic form
+`Q` vanishes. Then the three diagonals of the hexagon with sides `t 0, ..., t 5`, which join the
+opposite vertices `cross (t i) (t (i + 1))` and `cross (t (i + 3)) (t (i + 4))`, pass through one
+point `O`. If the polar form of `Q` is degenerate, in particular in characteristic two, then all
+six vertices coincide and the conclusion is trivial. -/
 theorem brianchon {K : Type*} [Field K] [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
     (p t : Fin 6 → ℙ K (Fin 3 → K))
     (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k})
@@ -61,11 +86,11 @@ theorem brianchon {K : Type*} [Field K] [DecidableEq K] (Q : QuadraticForm K (Fi
       IsCollinear {cross (t i) (t (i + 1)), cross (t (i + 3)) (t (i + 4)), O} := by
   have hp₀ : p.Injective := fun i j h => by
     by_contra hij
-    obtain ⟨k, hik, hjk⟩ : ∃ k, i ≠ k ∧ j ≠ k := by decide +revert
+    obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
     exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk) h
   have ht₀ : t.Injective := fun i j h =>
     hp₀ ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
-  have hne := polarBilin_rep_ne_zero hp₀ (hcol 0 1 2 (by decide) (by decide) (by decide)) ht₀ ht
+  have hne := polarBilin_rep_ne_zero hp₀ (hcol 0 1 2 (by decide) (by decide) (by decide)) ht
   have hpol (i : Fin 6) := orthogonal_iff_polar_rep_eq_zero (ht i) (hne i)
   by_cases hker : ∃ v ≠ 0, Q.polarBilin v = 0
   · -- The point `[v]` lies on every tangent, so all the meets are `[v]`.
