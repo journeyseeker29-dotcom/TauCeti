@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.SpecificLimits.DyadicSum.TwoSided
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
@@ -70,7 +71,7 @@ private theorem norm_integral_mul_mul_le {X : Type*} [MeasurableSpace X] {μ : M
 
 section Kernel
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Size and smoothness of `φ x = |c ^ dim V| * Φ (c x)`, `c > 0`, at `x - y`, as decay in the
 distance of `y` to any third point `z`, with a factor growing in the distance of `x` to `z`. -/
@@ -88,7 +89,7 @@ private theorem exists_norm_dilate_sub_le (Φ : 𝓢(V, ℂ)) (N : ℕ) :
   have hcn : 0 < c ^ finrank ℝ V := pow_pos hc _
   have hφ (u : V) : (|c ^ finrank ℝ V| • Φ.dilate hc.ne' : 𝓢(V, ℂ)) u =
       c ^ finrank ℝ V • Φ (c • u) := by
-    rw [SchwartzMap.smul_apply, dilate_apply, abs_of_pos hcn]
+    rw [_root_.smul_apply, dilate_apply, abs_of_pos hcn]
   have hd (p q : V) : 0 ≤ c * dist p q := mul_nonneg hc.le dist_nonneg
   have hzy : c * dist z y ≤ ‖c • (x - y)‖ + c * dist x z := by
     rw [norm_smul, Real.norm_of_nonneg hc.le, ← dist_eq_norm, ← mul_add]
@@ -121,7 +122,7 @@ private theorem exists_norm_dilate_sub_le (Φ : 𝓢(V, ℂ)) (N : ℕ) :
   push_cast
   ring
 
-variable [MeasurableSpace V] [BorelSpace V]
+variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
 /-- For `τ x = |c ^ dim V| * θ (c x)`, `c > 0`, the integral of
 `(1 + c * dist x z) ^ N * ‖τ (x - z)‖` converges and does not depend on `c` and `z`. -/
@@ -145,7 +146,7 @@ private theorem integrable_and_integral_one_add_pow_mul_norm_dilate (μ : Measur
         (fun u ↦ c ^ finrank ℝ V * ((1 + ‖c • u‖) ^ N * ‖θ (c • u)‖)) (x - z) := by
     funext x
     beta_reduce
-    rw [SchwartzMap.smul_apply, dilate_apply, abs_of_pos hcn, norm_smul, norm_smul,
+    rw [_root_.smul_apply, dilate_apply, abs_of_pos hcn, norm_smul, norm_smul,
       Real.norm_of_nonneg hcn.le, Real.norm_of_nonneg hc.le, dist_eq_norm]
     ring
   rw [he]
@@ -269,7 +270,7 @@ private theorem integrable_and_integral_integral_mul_eq {φ τ f g : 𝓢(V, ℂ
       SchwartzMap.convolution (lsmul ℂ ℂ) φ f x = ∫ y, φ (x - y) * f y := by
     simp only [SchwartzMap.convolution_apply, convolution_eq_swap, lsmul_apply, smul_eq_mul]
   refine ⟨by simpa only [Function.uncurry, integral_mul_const] using hbG.integral_prod_right, ?_⟩
-  calc _ = ∫ p, ∫ x, b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1 ∂volume.prod volume := by
+  calc _ = ∫ p, (∫ x, b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1) ∂volume.prod volume := by
         simp only [integral_mul_const]
     _ = ∫ x, ∫ p, b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1 ∂volume.prod volume :=
         (integral_integral_swap hbG).symm
@@ -301,7 +302,7 @@ private theorem hasSum_integral_kernel_mul_mul [Nontrivial V] {k : ℤ → V →
   obtain ⟨d, hd, hd'⟩ := exists_pos_forall_lt_edist hg.isCompact (isClosed_tsupport f) hfg.symm
   -- On the product of the supports `k j` is at most `m j`, and `∑ j, m j` converges.
   obtain ⟨m, hm⟩ : ∃ m : ℤ → ℝ, ∀ j, m j =
-      D * ((2 : ℝ) ^ j) ^ finrank ℝ V * ((1 + 2 ^ j * d) ^ (finrank ℝ V + 2))⁻¹ :=
+      D * ((2 : ℝ) ^ j) ^ finrank ℝ V * ((1 + 2 ^ j * (d : ℝ)) ^ (finrank ℝ V + 2))⁻¹ :=
     ⟨_, fun _ ↦ rfl⟩
   have hms : Summable m := by
     obtain ⟨C, -, h⟩ := exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le (s := finrank ℝ V)
@@ -361,7 +362,9 @@ theorem _root_.SchwartzMap.hasOffDiagKernel_of_hasSum_integral_mul_convolution
     obtain ⟨y, hy⟩ := DFunLike.ne_iff.1 hf0
     obtain rfl : g = 0 := SchwartzMap.ext fun z ↦ by_contra fun hz ↦
       Set.disjoint_left.1 hfg (subset_tsupport f (Function.mem_support.2 (by simpa using hy)))
-        (Subsingleton.elim z y ▸ subset_tsupport g (Function.mem_support.2 (by simpa using hz)))
+        (subset_tsupport g (Function.mem_support.2 (by
+          rw [Subsingleton.elim y z]
+          simpa using hz)))
     simp
   obtain ⟨C, hC⟩ := Φ.exists_isStandardKernel_tsum_integral_mul_dilate θ volume
   obtain ⟨D, hD⟩ := exists_norm_integral_mul_dilate_le volume Φ θ (finrank ℝ V + 2)
