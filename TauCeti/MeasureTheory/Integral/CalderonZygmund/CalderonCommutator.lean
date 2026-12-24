@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.CauchyKernel
-import TauCeti.MeasureTheory.Integral.Bochner.GeometricSeries
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Calderón's commutators and the Cauchy kernels of the curves `s ↦ s + lam * h s`
