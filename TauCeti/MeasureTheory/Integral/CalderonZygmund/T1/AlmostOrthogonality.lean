@@ -258,12 +258,18 @@ theorem norm_apply_dilate_le [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteD
     (by rw [hmax, dist_eq_norm]; linarith)
   rw [hmin, hf1, hg1] at hle
   generalize (2 : ℝ) ^ (-min j k) = r at *
-  have hden : (r + ‖x - y‖) ^ (n + δ) ≤ (5 / 3) ^ (n + δ) * (3 / 4 * ‖x - y‖) ^ (n + δ) := by
-    rw [← Real.mul_rpow (by positivity) (by positivity)]
+  have hinv : ((3 / 4 * ‖x - y‖) ^ (n + δ))⁻¹ ≤ (5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ) := by
+    have : 0 < ‖x - y‖ := by linarith
+    rw [le_div_iff₀ (by positivity), inv_mul_le_iff₀ (by positivity),
+      ← Real.mul_rpow (by positivity) (by positivity)]
     gcongr
     linarith
-  refine hle.trans ?_
-  sorry
+  calc _ ≤ _ := hle
+    _ = C * ((∫ u, ‖φ u‖ ∂μ) * ∫ u, ‖ψ u‖ ∂μ) * ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs * r ^ δ *
+        ((3 / 4 * ‖x - y‖) ^ (n + δ))⁻¹ := by ring
+    _ ≤ C * ((∫ u, ‖φ u‖ ∂μ) * ∫ u, ‖ψ u‖ ∂μ) * ((2 : ℝ) ^ (-δ)) ^ (j - k).natAbs * r ^ δ *
+        ((5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ)) := by gcongr
+    _ = _ := by ring
 
 /-- **Far decay of the entries of a singular integral form against the dyadic wavelets.** -/
 theorem norm_apply_dilate_dyadicWavelet_le [NormedAddCommGroup V] [InnerProductSpace ℝ V]
