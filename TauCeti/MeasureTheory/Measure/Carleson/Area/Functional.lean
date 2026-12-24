@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.Carleson.AreaIntegral
+public import TauCeti.MeasureTheory.Measure.Carleson.Area.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -61,15 +61,23 @@ cone `Γ_α(x)`, with respect to `μ.upperHalfSpaceMeasure`. -/
 theorem areaFunctional_sq (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional α F x ^ 2 =
       ∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
-  rw [areaFunctional, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  rw [areaFunctional_def, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
+
+/-- The area functional is the square root of the integral of `‖F p‖ₑ² / μ (B(p.1, α * p.2))`
+over the cone `Γ_α(x)`. -/
+theorem areaFunctional_def (μ : Measure X) (α : ℝ) (F : X × ℝ → E) (x : X) :
+    μ.areaFunctional α F x =
+      (∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure) ^
+        (1 / 2 : ℝ) :=
+  (rfl)
 
 /-- The area functional of the zero function is zero. -/
 @[simp]
 theorem areaFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
     (μ : Measure X) (α : ℝ) : μ.areaFunctional α (0 : X × ℝ → E') = 0 := by
   ext x
-  simp [areaFunctional]
+  simp [areaFunctional_def]
 
 /-- **Monotonicity of the area functional.** If `‖F ·‖ₑ ≤ ‖G ·‖ₑ` holds
 `μ.upperHalfSpaceMeasure`-almost everywhere, then `A_α(F) ≤ A_α(G)` holds everywhere. The values of
@@ -96,10 +104,7 @@ theorem measurable_areaFunctional [SFinite μ] (hd : Measurable fun q : X × X =
   -- `g` is measurable and has the same integral over every set as the integrand.
   obtain ⟨g, hg, -, hint⟩ := exists_measurable_le_forall_setLIntegral_eq μ.upperHalfSpaceMeasure
     fun p => ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2))
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
-    simp only [mem_coneAt]
-    exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
-      (measurable_snd.snd.const_mul α)
+  have hS := measurableSet_setOf_snd_mem_coneAt hd α
   have h := (TauCeti.measurable_setLIntegral_of_measurableSet (R := fun x p => p ∈ coneAt α x) hS
     (hg.aemeasurable (μ := μ.upperHalfSpaceMeasure))).pow_const (1 / 2 : ℝ)
   simp only [ofPred_mem_eq, ← hint] at h
@@ -116,8 +121,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq [OpensMeasur
     (hST : ∀ p ∈ S, 0 < p.2 → μ (ball p.1 (α * p.2)) ≤ c * μ (ball p.1 (α * p.2) ∩ T)) :
     ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
       c * ∫⁻ x in T, μ.areaFunctional α F x ^ 2 ∂μ := by
-  have : IsLocallyFiniteMeasure μ :=
-    ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
+  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_forall_measure_ball_ne_top hfin
   -- `g` is measurable, vanishes outside `S`, and has the integrals of `1_S ‖F‖² / μ(B)`.
   obtain ⟨g, hg, hgF, hint⟩ := exists_measurable_le_forall_setLIntegral_eq μ.upperHalfSpaceMeasure
     fun p => S.indicator (fun q => ‖F q‖ₑ ^ 2) p / μ (ball p.1 (α * p.2))
@@ -150,5 +154,15 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq [OpensMeasur
         rw [areaFunctional_sq]
         exact lintegral_mono fun p => (hgF p).trans <|
           ENNReal.div_le_div_right (indicator_le_self _ _ _) _
+
+/-- **The identity `T²₂ = L²(dμ dt / t)` for the area functional.** Let `X` be second countable
+with measurable open sets, let `μ` be finite on balls, and let `0 < α`. Then, for every
+`F : X × ℝ → E`, the integral of `A_α(F)²` equals the integral of `‖F ·‖ₑ²` with respect to
+`μ.upperHalfSpaceMeasure`. -/
+theorem lintegral_areaFunctional_sq [OpensMeasurableSpace X] [SecondCountableTopology X]
+    (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {α : ℝ} (hα : 0 < α) (F : X × ℝ → E) :
+    ∫⁻ x, μ.areaFunctional α F x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure := by
+  simp_rw [areaFunctional_sq]
+  exact lintegral_setLIntegral_coneAt_div_measure_ball hfin hα _
 
 end MeasureTheory.Measure

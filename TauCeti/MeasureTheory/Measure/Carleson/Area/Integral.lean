@@ -44,6 +44,19 @@ namespace TauCeti.Carleson
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
 
+/-- If the distance is a measurable function on `X × X`, then the cone relation
+`{(x, p) | p ∈ Γ_α(x)}` is a measurable subset of `X × (X × ℝ)`. -/
+theorem measurableSet_setOf_snd_mem_coneAt (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) :
+    MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
+  simp only [mem_coneAt]
+  exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
+    (measurable_snd.snd.const_mul α)
+
+/-- A measure that is finite on every ball is locally finite. -/
+theorem isLocallyFiniteMeasure_of_forall_measure_ball_ne_top
+    (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ :=
+  ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
+
 /-- **Integration over cones.** Let `μ` and `ν` be s-finite measures on `X` and `X × ℝ`, let the
 distance be a measurable function on `X × X`, as it is when `X` is second countable and its open
 sets are measurable, and let `f` be `ν`-a.e. measurable. Then integrating over `x ∈ E` the integral
@@ -53,10 +66,7 @@ theorem setLIntegral_setLIntegral_coneAt {ν : Measure (X × ℝ)} [SFinite μ] 
     (hd : Measurable fun q : X × X => dist q.1 q.2) {f : X × ℝ → ℝ≥0∞}
     (hf : AEMeasurable f ν) (α : ℝ) (E : Set X) :
     ∫⁻ x in E, ∫⁻ p in coneAt α x, f p ∂ν ∂μ = ∫⁻ p, f p * μ (ball p.1 (α * p.2) ∩ E) ∂ν := by
-  have hS : MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
-    simp only [mem_coneAt]
-    exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
-      (measurable_snd.snd.const_mul α)
+  have hS := measurableSet_setOf_snd_mem_coneAt hd α
   have hball (p : X × ℝ) : MeasurableSet (ball p.1 (α * p.2)) := by
     simpa only [preimage_ofPred_eq, mem_coneAt_iff_mem_ball, ofPred_mem_eq] using
       measurable_prodMk_right (y := p) hS
@@ -78,8 +88,7 @@ theorem lintegral_setLIntegral_coneAt_div_measure_ball [OpensMeasurableSpace X]
     {α : ℝ} (hα : 0 < α) (f : X × ℝ → ℝ≥0∞) :
     ∫⁻ x, ∫⁻ p in coneAt α x, f p / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure ∂μ =
       ∫⁻ p, f p ∂μ.upperHalfSpaceMeasure := by
-  have : IsLocallyFiniteMeasure μ :=
-    ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
+  have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_forall_measure_ball_ne_top hfin
   have hswap {g : X × ℝ → ℝ≥0∞} (hg : Measurable g) :
       ∫⁻ x, ∫⁻ p in coneAt α x, g p ∂μ.upperHalfSpaceMeasure ∂μ =
         ∫⁻ p, g p * μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure := by
