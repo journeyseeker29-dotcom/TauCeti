@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -245,13 +246,12 @@ theorem norm_apply_le_of_four_mul_two_zpow_le_norm_sub [ProperSpace V] [OpensMea
         ((5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ)) := by gcongr
     _ = _ := by ring
 
-/-- **Far decay of the wavelet entries of a singular integral form.** Let `B` have the off-diagonal
-kernel `K`, a standard kernel, with respect to an additive Haar measure `μ` on a space of finite
-dimension, and let `0 ≤ n + δ`. Let `φ` and `ψ` be Schwartz functions with topological support in
-`closedBall 0 1`, for instance `TauCeti.dyadicWavelet V`; if `j ≤ k` let `∫ φ = 0`, or if `k ≤ j`
-let `∫ ψ = 0`. If `4 * r ≤ ‖x - y‖` for `r = 2 ^ (-min j k)`, then `B` at the `L¹`-normalized
-dilates of `φ` by `2 ^ (-k)` at `y` and of `ψ` by `2 ^ (-j)` at `x` has norm at most
-`(5 / 3) ^ (n + δ) * C` times
+/-- **Far decay of the wavelet entries.** Let `B` have the off-diagonal kernel `K`, a standard
+kernel, with respect to an additive Haar measure `μ` on a space of finite dimension, and let
+`0 ≤ n + δ`. Let `φ` and `ψ` be Schwartz functions with topological support in `closedBall 0 1`, for
+instance `TauCeti.dyadicWavelet V`; if `j ≤ k` let `∫ φ = 0`, or if `k ≤ j` let `∫ ψ = 0`. If
+`4 * r ≤ ‖x - y‖` for `r = 2 ^ (-min j k)`, then `B` at the `L¹`-normalized dilates of `φ` by
+`2 ^ (-k)` at `y` and of `ψ` by `2 ^ (-j)` at `x` has norm at most `(5 / 3) ^ (n + δ) * C` times
 `‖φ‖₁ * ‖ψ‖₁ * (2 ^ (-δ)) ^ |j - k| * (r ^ δ / (r + ‖x - y‖) ^ (n + δ))`. -/
 theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddHaarMeasure]
     {φ ψ : 𝓢(V, ℂ)} (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
@@ -283,10 +283,10 @@ theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddH
       μ.integral_pow_finrank_smul_comp_add_smul_sub (ψ <| · - x) x (zpow_pos two_pos j)
   have hf1 : ∫ u, ‖f u‖ ∂μ = ∫ u, ‖φ u‖ ∂μ := by
     simpa [hfu, norm_smul, integral_sub_right_eq_self (‖φ ·‖)] using
-      μ.integral_pow_finrank_smul_comp_add_smul_sub (‖φ (· - y)‖) y (zpow_pos two_pos k)
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ ‖φ (v - y)‖) y (zpow_pos two_pos k)
   have hg1 : ∫ u, ‖g u‖ ∂μ = ∫ u, ‖ψ u‖ ∂μ := by
     simpa [hgu, norm_smul, integral_sub_right_eq_self (‖ψ ·‖)] using
-      μ.integral_pow_finrank_smul_comp_add_smul_sub (‖ψ (· - x)‖) x (zpow_pos two_pos j)
+      μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ ‖ψ (v - x)‖) x (zpow_pos two_pos j)
   rw [← hf0, ← hg0] at hmean
   simpa only [hf1, hg1] using
     hB.norm_apply_le_of_four_mul_two_zpow_le_norm_sub hK hn hfs hgs hmean hxy
