@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Entropy
+import TauCeti.Analysis.Matrix.Entropy.DataProcessing
 import TauCeti.Analysis.Matrix.Entropy.Diagonal
 import TauCeti.Analysis.Matrix.Entropy.Isometry
 import TauCeti.Analysis.Matrix.Spectrum
