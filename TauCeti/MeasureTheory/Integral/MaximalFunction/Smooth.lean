@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
 import TauCeti.Analysis.Convolution.RightArgument
+-- Proof-only: the nontangential bound for dilated kernels with a radially decreasing majorant.
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Nontangential
 
 /-!
 # The smooth maximal function
@@ -130,6 +132,23 @@ theorem smoothMaximalFunction_le_lintegral_mul_maximalFunction {φ : E → 𝕜}
     smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * maximalFunction μ f x :=
   iSup₂_le fun _ ht =>
     eNorm_convolution_dilation_le_lintegral_mul_maximalFunction hρ hφ hf x ht
+
+/-- **Nontangential radial majorant bound:** if `ρ` is antitone on `[0, ∞)` and
+`‖φ y‖ₑ ≤ ρ ‖y‖` almost everywhere, then `nontangentialSmoothMaximalFunction μ α φ f x ≤
+(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x` for `‖f ·‖ₑ` almost everywhere
+measurable, by
+`TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`. -/
+theorem nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction {α : ℝ} {φ : E → 𝕜}
+    {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hφ : ∀ᵐ y ∂μ, ‖φ y‖ₑ ≤ ρ ‖y‖) {f : E → F}
+    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x ≤
+      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x := by
+  refine nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy ↦ ?_
+  rw [convolution_def]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  simp_rw [ContinuousLinearMap.lsmul_apply]
+  refine le_of_eq_of_le (lintegral_congr fun a ↦ eNorm_smul _ _) ?_
+  exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le hρ hφ hf ht hy.le
 
 /-- **`L¹`-dilation equivariance:** `M_φ (f_s) x = (s ^ n)⁻¹ * M_φ f (s⁻¹ • x)` for `s > 0`. -/
 theorem smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (φ : E → 𝕜) (f : E → F) {s : ℝ}
