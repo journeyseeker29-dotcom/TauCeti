@@ -45,19 +45,20 @@ private theorem withDensity_count_le
       A * volume (dyadicCube k m)) (T : Set (ℤ × (ι → ℤ))) :
     Measure.count.withDensity a T ≤ A * volume (⋃ q ∈ T, dyadicCube q.1 q.2) := by
   set μ := Measure.count.withDensity a
+  have hμ (S : Set (ℤ × (ι → ℤ))) : μ S = ∑' q : S, a q := by
+    rw [tsum_subtype, withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete,
+      lintegral_count]
   -- Move the mass of `Q` to a point of the Carleson box of `Q` that is in no box of lower level.
   let z : ℤ × (ι → ℤ) → (ι → ℝ) × ℝ := fun q ↦ (fun i ↦ ((q.2 i : ℝ) + 2⁻¹) * 2 ^ q.1, 2 ^ q.1)
   have hzm : Measurable z := .of_discrete
   have hν : (μ.map z).dyadicCarlesonNorm ≤ A := by
     refine Measure.dyadicCarlesonNorm_le_iff.2 fun k m ↦ ?_
     rw [Measure.map_apply hzm (measurableSet_dyadicCarlesonBox k m)]
-    refine le_trans (measure_mono fun q hq ↦ ?_) (Eq.trans_le ?_ (ha k m))
-    · obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
-      have h := dyadicCube_subset_dyadicCube ((zpow_le_zpow_iff_right₀ one_lt_two).1 hqk)
-        (centre_mem_dyadicCube q.1 q.2)
-      rwa [mem_dyadicCube.1 hqm] at h
-    · rw [tsum_subtype, withDensity_apply _ .of_discrete, ← lintegral_indicator .of_discrete,
-        lintegral_count]
+    refine le_trans (measure_mono fun q hq ↦ ?_) ((hμ _).trans_le (ha k m))
+    obtain ⟨hqm, -, hqk⟩ := mem_dyadicCarlesonBox.1 (mem_preimage.1 hq)
+    have h := dyadicCube_subset_dyadicCube ((zpow_le_zpow_iff_right₀ one_lt_two).1 hqk)
+      (centre_mem_dyadicCube q.1 q.2)
+    rwa [mem_dyadicCube.1 hqm] at h
   have hT : T ⊆ z ⁻¹' ⋃ q ∈ T, dyadicCarlesonBox q.1 q.2 := fun q hq ↦ mem_biUnion hq <|
     mem_dyadicCarlesonBox.2 ⟨centre_mem_dyadicCube q.1 q.2, zpow_pos two_pos q.1, le_rfl⟩
   exact ((measure_mono hT).trans (Measure.le_map_apply hzm.aemeasurable _)).trans
