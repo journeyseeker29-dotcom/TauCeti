@@ -135,15 +135,15 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
       WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) ∨
         T.treeGerm k x = T.treeGerm k y ∧
           ∃ n : ℕ, (∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y) ∧
-            WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) :=
+            WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) := by
   letI := treeKeyOrder X
-  Prod.Lex.toLex_lt_toLex
+  refine Prod.Lex.toLex_lt_toLex.trans (or_congr Iff.rfl (and_congr Iff.rfl ?_))
+  rfl
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
     T.treeLT k x y ∨ T.treeLT k y x := by
-  letI := treeKeyOrder X
-  change T.treeKey k x < T.treeKey k y ∨ T.treeKey k y < T.treeKey k x
+  unfold treeLT
   rcases trichotomous_of WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) with h | h | h
   · exact Or.inl ((T.treeKey_lt_iff k x y).2 (Or.inl h))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
@@ -170,7 +170,7 @@ instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
 `w₁` precedes `w₂`. -/
 theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
     (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
-  letI := treeKeyOrder X
+  unfold treeLT at h ⊢
   have h := (T.treeKey_lt_iff k (parentPt T k w₁) (parentPt T k w₂)).1 h
   refine (T.treeKey_lt_iff (k + 1) w₁ w₂).2 ?_
   rcases h with h | ⟨e, n, h, H⟩
@@ -181,7 +181,7 @@ theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
       rwa [treeGerm_parentPt, treeGerm_parentPt] at e
     · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
       have := h j (by omega)
-      rwa [ancestor_sub_succ, ancestor_sub_succ] at this
+      rwa [ancestor_sub_succ, ancestor_sub_succ]
     · rwa [ancestor_sub_succ, ancestor_sub_succ]
 
 /-- A finite nonempty set has an element that no element of the set precedes in the tree order. -/
