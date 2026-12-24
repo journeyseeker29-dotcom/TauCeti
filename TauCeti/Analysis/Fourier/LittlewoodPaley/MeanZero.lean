@@ -19,6 +19,9 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of finite dime
 
 `∑ j, ‖ψ_j ⋆ f‖₂² ≤ C ‖f‖₂²` for all `f ∈ L²` with values in a complex Hilbert space.
 
+This estimate is used for paraproducts and in the proof of the `T(1)` theorem, where the kernel has
+compact support and its Fourier transform therefore has not.
+
 * `TauCeti.tsum_eLpNorm_convolution_sq_le`: the square function bound for a family of Schwartz
   kernels whose Fourier transforms have uniformly bounded sums of squares.
 * `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`: the bound for the `ψ_j`.
