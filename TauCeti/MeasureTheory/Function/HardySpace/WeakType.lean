@@ -86,7 +86,7 @@ private theorem ae_eq_zero_of_weakType_bound
   ae_eq_zero_of_forall_mul_measure_lt_eNorm_le_lintegral (A := C₁) (f := f)
     (fun t _ ↦ hweak f ((integrable_zero _ _ _).congr hfae.symm) t) hfae
 
-omit [CompleteSpace F] in
+omit [PseudoMetricSpace X] [NormedSpace ℝ F] [CompleteSpace F] in
 /-- The images of the partial sums converge to `T f` in measure under the weak-type bound. -/
 private theorem tendstoInMeasure_partial_sum
     (hC₁ : C₁ ≠ ∞)
