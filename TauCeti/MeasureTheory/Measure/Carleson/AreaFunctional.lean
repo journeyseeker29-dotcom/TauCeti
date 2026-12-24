@@ -78,7 +78,26 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   simp_rw [hA]
   rw [hswap]
   rw [← lintegral_indicator hS]
-  refine le_trans (g := ∫⁻ p, c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E'))
+  have hEq (p : X × ℝ) :
+      μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+    rw [inter_comm, inter_comm _ (toMeasurable μ E'),
+      measure_toMeasurable_inter_of_sfinite measurableSet_ball]
+  have hmeas : Measurable fun p : X × ℝ =>
+      g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
+    have hS'' : MeasurableSet
+        ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
+      hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
+    have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+      have hset : (fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E')) =
+          fun p => μ (Prod.mk p ⁻¹'
+            ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E')) := by
+        funext p
+        congr 1
+      rw [hset]
+      exact measurable_measure_prodMk_left hS''
+    simp_rw [hEq]
+    exact hgm.mul hm
+  refine le_trans (b := ∫⁻ p, c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E'))
     ∂μ.upperHalfSpaceMeasure) (lintegral_mono_ae ?_) ?_
   · filter_upwards [hsupp, hpos] with p hp hpt
     by_cases hpS : p ∈ S
@@ -93,24 +112,5 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
         _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
     · rw [indicator_of_notMem hpS]
       exact zero_le
-  · by_cases hc : c = ∞
-    · subst hc
-      refine lintegral_mono_ae ?_
-      filter_upwards [hsupp, hpos] with p hp1 hp2
-      by_cases hz : g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') = 0
-      · rw [hz, ENNReal.mul_zero]
-        by_cases hpS : p ∈ S
-        · rw [indicator_of_mem hpS]
-          have hB0 : μ (ball p.1 p.2) ≠ 0 :=
-            ((Measure.mem_support_iff_forall p.1).1 hp1 _ (ball_mem_nhds p.1 hp2)).ne'
-          have hI : μ (ball p.1 p.2 ∩ E') ≠ 0 := fun h =>
-            hB0 (nonpos_iff_eq_zero.1 ((hdens p hpS hp2).trans (by rw [h, ENNReal.mul_zero])))
-          rcases mul_eq_zero.1 hz with h | h
-          · exact le_of_eq ((ENNReal.div_eq_zero_iff.1 h).resolve_right (hfin _ _))
-          · exact absurd h hI
-        · rw [indicator_of_notMem hpS]
-          exact zero_le
-      · rw [ENNReal.mul_top hz]
-        exact le_top
-    · exact (lintegral_const_mul' c _ hc).le
+  · exact (lintegral_const_mul'' c hmeas.aemeasurable).le
 end MeasureTheory.Measure
