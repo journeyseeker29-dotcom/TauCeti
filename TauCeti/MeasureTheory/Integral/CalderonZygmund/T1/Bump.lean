@@ -14,16 +14,18 @@ import Mathlib.Analysis.Calculus.MeanValue
 # Constructing normalized bumps
 
 The weak boundedness property (`TauCeti.HasWeakBoundedness`) bounds a bilinear form on normalized
-bumps (`TauCeti.IsNormalizedBump`) only. This file produces them, with constants that do not
-depend on the point and the scale:
+bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
 
-* `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: a Schwartz function supported in
-  `ball x₀ R` whose derivatives of order `k ≤ N` are at most `C * R ^ (-k)` is `C` times a
-  normalized bump.
+* `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: a Schwartz function with topological
+  support in `ball x₀ R` whose derivatives of order `k ≤ N` are at most `C * R ^ (-k)` on
+  this support is `C` times a normalized bump of order `N`.
 * `ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt`: the translated and scaled cutoffs
-  `φ (s⁻¹ • (· - y))` are one constant times a normalized bump.
-* `TauCeti.IsNormalizedBump.inv_smul_smulLeftCLM_sub`: if `f` varies at a scale `r ≥ R`, and `ψ` is
-  a normalized bump at `y` of scale `R`, then `(f - f y) * ψ` is `O(R / r)` times a normalized bump.
+  `φ (s⁻¹ • (· - y))`, `s > 0`, are normalized bumps at `y` of scale `l * s`, up to a constant that
+  does not depend on `y` and `s`, if `l > φ.rOut`.
+* `TauCeti.IsNormalizedBump.inv_smul_of_eq_sub_mul`: if `ψ` is a normalized bump of order `N` at `y`
+  of scale `R ≤ r`, and `f` is of class `C ^ max N 1` on `ball y R` with derivatives of order
+  `1 ≤ i ≤ max N 1` at most `A * r ^ (-i)` there, then a Schwartz function equal to
+  `(f - f y) * ψ` is `2 ^ N * A * (R / r)` times a normalized bump.
 
 ## References
 
@@ -39,7 +41,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace TauCeti.IsNormalizedBump
 
-variable {φ ψ : 𝓢(V, ℂ)} {N : ℕ} {x₀ y : V} {R : ℝ}
+variable {φ ψ θ : 𝓢(V, ℂ)} {N : ℕ} {x₀ y : V} {R : ℝ}
 
 /-- If `φ` has topological support in `ball x₀ R`, `R > 0`, and its derivatives of order `k ≤ N` are
 at most `C * R ^ (-k)` on this support, then `C⁻¹ • φ` is a normalized bump of order `N` at `x₀` of
@@ -59,29 +61,30 @@ theorem inv_smul_of_norm_iteratedFDeriv_le {C : ℝ} (hR : 0 < R) (hφ : tsuppor
       mul_zero]
     positivity
 
-/-- Let `ψ` be a normalized bump of order `N` at `y` of scale `R ≤ r`, and let `f` be a function of
-temperate growth whose derivatives of order `1 ≤ i ≤ max N 1` are at most `A * r ^ (-i)` on
-`ball y R`. Then `(f - f y) * ψ` is `2 ^ N * A * (R / r)` times a normalized bump of order `N` at
-`y` of scale `R`. -/
-theorem inv_smul_smulLeftCLM_sub (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ} {A r : ℝ}
-    (hr : R ≤ r) (hf : f.HasTemperateGrowth)
-    (hA : ∀ i ≠ 0, i ≤ max N 1 → ∀ u ∈ ball y R, ‖iteratedFDeriv ℝ i f u‖ ≤ A * r ^ (-(i : ℤ))) :
-    IsNormalizedBump ((2 ^ N * A * (R / r))⁻¹ • smulLeftCLM ℂ (fun u ↦ f u - f y) ψ) N y R := by
+/-- Let `ψ` be a normalized bump of order `N` at `y` of scale `R ≤ r`, and let `f` be of class
+`C ^ max N 1` on `ball y R`, with derivatives of order `1 ≤ i ≤ max N 1` at most `A * r ^ (-i)`
+there. If the Schwartz function `θ` is `(f - f y) * ψ`, then `(2 ^ N * A * (R / r))⁻¹ • θ` is a
+normalized bump of order `N` at `y` of scale `R`. -/
+theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ} {A r : ℝ} (hr : R ≤ r)
+    (hf : ContDiffOn ℝ (max N 1 : ℕ) f (ball y R))
+    (hA : ∀ i ≠ 0, i ≤ max N 1 → ∀ u ∈ ball y R, ‖iteratedFDeriv ℝ i f u‖ ≤ A * r ^ (-(i : ℤ)))
+    (hθ : ∀ u, θ u = (f u - f y) * ψ u) :
+    IsNormalizedBump ((2 ^ N * A * (R / r))⁻¹ • θ) N y R := by
   have hR := hψ.radius_pos
   have hr0 : 0 < r := hR.trans_le hr
   have hy : y ∈ ball y R := mem_ball_self hR
   have hA0 : 0 ≤ A := nonneg_of_mul_nonneg_left
     ((norm_nonneg _).trans (hA 1 one_ne_zero (le_max_right _ _) y hy)) (by positivity)
-  have hg : (fun u ↦ f u - f y).HasTemperateGrowth := hf.sub (.const _)
-  have hsupp : tsupport (smulLeftCLM ℂ (fun u ↦ f u - f y) ψ) ⊆ ball y R :=
-    ((tsupport_smulLeftCLM_subset _ ψ).trans inter_subset_left).trans hψ.tsupport_subset
+  have hsupp : tsupport θ ⊆ ball y R := by
+    rw [funext hθ]
+    exact (tsupport_mul_subset_right (f := fun u ↦ f u - f y)).trans hψ.tsupport_subset
   -- At order `0` this is the mean value inequality, at order `i ≥ 1` it is `(R / r) ^ i ≤ R / r`.
   have key : ∀ i ≤ N, ∀ u ∈ ball y R,
       ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ ≤ A * (R / r) * R ^ (-(i : ℤ)) := by
     intro i hi u hu
     obtain rfl | hi0 := eq_or_ne i 0
     · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-        (fun z _ ↦ hf.1.differentiable (by simp) z) (C := A * r⁻¹)
+        (fun z hz ↦ (hf.differentiableOn (by simp)).differentiableAt (isOpen_ball.mem_nhds hz)) (C := A * r⁻¹)
         (fun z hz ↦ by simpa using hA 1 one_ne_zero (le_max_right _ _) z hz) hy hu
       rw [norm_iteratedFDeriv_zero]
       calc ‖f u - f y‖ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
@@ -92,16 +95,20 @@ theorem inv_smul_smulLeftCLM_sub (hψ : IsNormalizedBump ψ N y R) {f : V → �
           simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
         _ ≤ _ := by gcongr; exact pow_le_of_le_one (by positivity) ((div_le_one hr0).2 hr) hi0
   refine .inv_smul_of_norm_iteratedFDeriv_le hR hsupp fun m hm u hu ↦ ?_
-  rw [smulLeftCLM_apply hg]
+  have hu' := hsupp hu
+  rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m isOpen_ball hu']
   calc _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
-        ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ * ‖iteratedFDeriv ℝ (m - i) ψ u‖ :=
-        norm_iteratedFDeriv_smul_le (hg.1.of_le (by exact_mod_cast le_top)) (ψ.smooth m) u le_rfl
+        ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ * ‖iteratedFDeriv ℝ (m - i) ψ u‖ := by
+        simpa only [iteratedFDerivWithin_of_isOpen _ isOpen_ball hu'] using
+          norm_iteratedFDerivWithin_mul_le ((hf.sub contDiffOn_const).of_le (by
+            exact_mod_cast hm.trans (le_max_left N 1))) (ψ.smooth m).contDiffOn
+            isOpen_ball.uniqueDiffOn hu' le_rfl
     _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) * (A * (R / r) * R ^ (-(m : ℤ))) := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have him : i ≤ m := Finset.mem_range_succ_iff.1 hi
         calc _ ≤ (m.choose i : ℝ) * (A * (R / r) * R ^ (-(i : ℤ))) * R ^ (-((m - i : ℕ) : ℤ)) := by
               gcongr
-              exacts [key i (him.trans hm) u (hsupp hu),
+              exacts [key i (him.trans hm) u hu',
                 hψ.norm_iteratedFDeriv_le _ ((m.sub_le i).trans hm) u]
           _ = (m.choose i : ℝ) * (A * (R / r) * (R ^ (-(i : ℤ)) * R ^ (-((m - i : ℕ) : ℤ)))) := by
               ring
