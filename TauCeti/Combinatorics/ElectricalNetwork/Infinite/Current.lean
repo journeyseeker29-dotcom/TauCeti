@@ -186,7 +186,8 @@ theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V �
 theorem flowEnergyToInfty_cond_mul_sub (f : V → ℝ) :
     N.flowEnergyToInfty (fun x y => N.cond x y * (f x - f y)) = N.potentialEnergy f := by
   rw [flowEnergyToInfty_def, potentialEnergy_def]
-  congr! 7 with x y
+  congr 1
+  refine tsum_congr fun x => tsum_congr fun y => congrArg ENNReal.ofReal ?_
   rcases eq_or_ne (N.cond x y) 0 with hc | hc
   · simp [hc]
   · field_simp
@@ -336,13 +337,13 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
   -- The node law of the wired voltages is a finite sum, so it passes to the limit.
   have hnode (x : V) : ∑ᶠ y, N.cond x y * ((⨆ S : Finset V, N.wiredVoltage S a x) -
       ⨆ S : Finset V, N.wiredVoltage S a y) = if x = a then 1 else 0 := by
-    rw [finsum_eq_sum_of_support_subset_of_finite _ (fun y hy => left_ne_zero_of_mul hy) (hrow x)]
+    rw [finsum_eq_sum_of_support_subset_of_finite _ (support_mul_subset_left _ _) (hrow x)]
     refine tendsto_nhds_unique (tendsto_finsetSum _ fun y _ => ((hv x).sub (hv y)).const_mul _)
       (tendsto_const_nhds.congr' ?_)
     filter_upwards [eventually_ge_atTop {x}] with S hS
     rw [← finsum_cond_mul_wiredVoltage_sub (connected_wired hconn (fun y => hrow y)
       S.exists_notMem).preconnected a (Finset.singleton_subset_iff.1 hS) (hrow x)]
-    exact finsum_eq_sum_of_support_subset_of_finite _ (fun y hy => left_ne_zero_of_mul hy) (hrow x)
+    exact finsum_eq_sum_of_support_subset_of_finite _ (support_mul_subset_left _ _) (hrow x)
   exact ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
     fun x hx => by simpa [hx] using hnode x, by simpa using hnode a⟩
 

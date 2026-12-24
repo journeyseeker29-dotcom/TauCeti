@@ -96,7 +96,8 @@ theorem potentialEnergy_wiredVoltage {S : Finset V} (hf : ∀ x : S, (support (N
     N.potentialEnergy (N.wiredVoltage S a) = ENNReal.ofReal (N.wiredResistance S a) := by
   classical
   rw [potentialEnergy_eq_wired hf
-    (g := (N.wired S).voltage (if h : a ∈ S then some ⟨a, h⟩ else none) none) (fun x hx => by_contra fun h => hx (by simp [wiredVoltage_def, mt Finset.mem_coe.2 h]))
+    (g := (N.wired S).voltage (if h : a ∈ S then some ⟨a, h⟩ else none) none)
+    (fun x hx => by_contra fun h => hx (by simp [wiredVoltage_def, mt Finset.mem_coe.2 h]))
     (fun x => by simp [wiredVoltage_def]) (voltage_apply_right _ _ _), dirichletEnergy_voltage]
   by_cases ha : a ∈ S
   · rw [dite_eq_left ha, wiredResistance_of_mem _ ha]
