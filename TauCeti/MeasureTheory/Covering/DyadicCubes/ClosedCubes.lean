@@ -39,23 +39,27 @@ theorem qbar_subset_closedBall (T : NetTree X) (k : ℤ) (z : X) :
   rw [mem_closedBall, ← hw.2]
   exact (dist_anc_lt T k n hw.1).le
 
-theorem qbar_subset_ball (T : NetTree X) (k : ℤ) (z : X) : qbar T k z ⊆ ball z (2 * scale ^ k) :=
+theorem qbar_subset_ball (T : NetTree X) (k : ℤ) (z : X) :
+    qbar T k z ⊆ ball z (2 * scale ^ k) :=
   (qbar_subset_closedBall T k z).trans
     (closedBall_subset_ball (by linarith [zpow_scale_pos k]))
 
-theorem disjoint_ball_qbar (T : NetTree X) {k : ℤ} {z z' : X} (hz : z ∈ Z T k) (hz' : z' ∈ Z T k)
+theorem disjoint_ball_qbar (T : NetTree X) {k : ℤ} {z z' : X} (hz : z ∈ Z T k)
+    (hz' : z' ∈ Z T k)
     (hne : z' ≠ z) : Disjoint (ball z ((1 / 3) * scale ^ k)) (qbar T k z') := by
   rw [Set.disjoint_left]; intro x hx hxbar
   obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ (isOpen_ball.mem_nhds hx)
   obtain ⟨n, hwZ, hwanc⟩ := mem_iUnion.1 hw_desc
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp only [Nat.cast_zero, add_zero, anc] at hwZ hwanc; subst hwanc
+  · simp only [Nat.cast_zero, add_zero, anc_zero] at hwZ hwanc; subst hwanc
     linarith [sep T k hz' hz hne, mem_ball.1 hw_ball, zpow_scale_pos k]
   · exact hne (hwanc.symm.trans (anc_eq_of_dist_lt T hn hwZ hz (mem_ball.1 hw_ball)))
 
-theorem finite_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : {z ∈ Z T k | x ∈ qbar T k z}.Finite :=
+theorem finite_mem_qbar (T : NetTree X) (k : ℤ) (x : X) :
+    {z ∈ Z T k | x ∈ qbar T k z}.Finite :=
   (finite_inter_ball T k x (2 * scale ^ k)).subset
-    fun z ⟨hzZ, hxq⟩ ↦ ⟨hzZ, by simpa [mem_ball, dist_comm] using qbar_subset_ball T k z hxq⟩
+    fun z ⟨hzZ, hxq⟩ ↦
+      ⟨hzZ, by simpa [mem_ball, dist_comm] using qbar_subset_ball T k z hxq⟩
 
 theorem exists_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : ∃ z ∈ Z T k, x ∈ qbar T k z := by
   classical
@@ -68,7 +72,8 @@ theorem exists_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : ∃ z ∈ Z T k, x �
     refine ⟨anc_mem T k n (hwZ n), ?_⟩
     have hpow : scale ^ (k + (n : ℕ)) ≤ scale ^ k := by
       rw [zpow_add₀ scale_pos.ne', zpow_natCast]
-      exact mul_le_of_le_one_right (zpow_scale_pos k).le (pow_le_one₀ scale_pos.le scale_lt_one.le)
+      exact
+        mul_le_of_le_one_right (zpow_scale_pos k).le (pow_le_one₀ scale_pos.le scale_lt_one.le)
     rw [mem_ball, dist_comm]
     linarith [hwd n, dist_anc_lt T k n (hwZ n), dist_triangle x (w n) (a n), zpow_scale_pos k]
   have : Finite ↥(Z T k ∩ ball x (3 * scale ^ k)) :=
@@ -110,7 +115,8 @@ theorem mem_closure_children_descendants (T : NetTree X) {k : ℤ} {z : X} (hz :
     rw [dist_comm]; exact hvd.trans (hδm.trans_le (min_le_right _ _))
   have hanc : anc T k (1 + m) v = z := anc_eq_of_dist_lt T (by omega) hvZ' hz hdist_vz
   rw [anc_add T k 1 m v] at hanc
-  simp only [anc, Nat.cast_one, Nat.cast_zero, add_zero] at hanc
+  simp only [Nat.cast_one] at hanc
+  rw [anc_one] at hanc
   refine ⟨v, mem_biUnion ⟨anc_mem T (k + 1) m hvZ, hanc⟩ (mem_iUnion.2 ⟨m, hvZ, rfl⟩),
     hvd.trans (hδm.trans_le (min_le_left _ _))⟩
 
@@ -129,17 +135,18 @@ theorem qbar_eq_biUnion_children (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ Z
   refine subset_antisymm (closure_minimal ?_ isClosed_closure) (closure_mono ?_)
   · refine iUnion_subset fun n u hu ↦ ?_
     rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp only [Nat.cast_zero, add_zero, anc] at hu
+    · simp only [Nat.cast_zero, add_zero, anc_zero] at hu
       exact hu.2 ▸ mem_closure_children_descendants T hz
     · obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
       have huZ : u ∈ Z T ((k + 1) + m) := by
         rw [show (k + 1) + (m : ℤ) = k + ((1 + m : ℕ) : ℤ) by omega]; exact hu.1
       have hanc : parent T k (anc T (k + 1) m u) = z := by
-        simpa [anc, anc_add T k 1 m u] using hu.2
+        simpa [anc_add T k 1 m u, anc_one] using hu.2
       exact subset_closure (mem_biUnion ⟨anc_mem T (k + 1) m huZ, hanc⟩
         (mem_iUnion.2 ⟨m, huZ, rfl⟩))
-  · refine iUnion₂_subset fun w hw ↦ iUnion_subset fun m u hu ↦ mem_iUnion.2 ⟨1 + m, ?_, ?_⟩
+  · refine iUnion₂_subset fun w hw ↦
+      iUnion_subset fun m u hu ↦ mem_iUnion.2 ⟨1 + m, ?_, ?_⟩
     · rw [show k + ((1 + m : ℕ) : ℤ) = (k + 1) + (m : ℤ) by omega]; exact hu.1
-    · simpa [anc, anc_add T k 1 m u, hu.2] using hw.2
+    · simpa [anc_add T k 1 m u, anc_one, hu.2] using hw.2
 
 end TauCeti.DyadicSystem.Construction.NetTree
