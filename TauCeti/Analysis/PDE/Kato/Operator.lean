@@ -23,7 +23,8 @@ space, this is the operator with Neumann boundary conditions.
 * `TauCeti.PDE.neumannOperatorComplex`: the operator, the case of
   `ContinuousLinearMap.closedFormOperator` for the form above
   (`TauCeti.PDE.neumannOperatorComplex_eq_closedFormOperator`), with its domain
-  `TauCeti.PDE.mem_domain_neumannOperatorComplex_iff`, its values
+  `TauCeti.PDE.mem_domain_neumannOperatorComplex_iff`,
+  `TauCeti.PDE.value_mem_domain_neumannOperatorComplex`, its values
   `TauCeti.PDE.neumannOperatorComplex_apply_eq`, the form identity
   `TauCeti.PDE.inner_neumannOperatorComplex`, its graph
   `TauCeti.PDE.mem_graph_neumannOperatorComplex_iff` and its restrictions
@@ -83,7 +84,7 @@ theorem mem_domain_neumannOperatorComplex_iff
   ContinuousLinearMap.mem_domain_closedFormOperator_iff _ _ _ _
 
 /-- If `J(u, v) = ⟪h, v⟫` for all `v`, then `u` lies in the domain of `-div A∇`. -/
-theorem apply_mem_domain_neumannOperatorComplex
+theorem value_mem_domain_neumannOperatorComplex
     (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
     {u : ComplexW12 μ Ω} {h : Lp ℂ 2 (μ.restrict Ω)}
     (hu : ∀ v, energyFormComplexW12L hA u v = ⟪h, ComplexW12.value v⟫_ℂ) :
