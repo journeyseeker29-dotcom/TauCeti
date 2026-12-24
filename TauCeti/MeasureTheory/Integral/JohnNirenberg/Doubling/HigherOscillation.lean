@@ -94,6 +94,7 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
       ≤ ⨍⁻ x in B, ENNReal.ofReal ((q / σ) ^ q) *
           ENNReal.ofReal (Real.exp (σ * ‖f x - ⨍ y in B, f y ∂μ‖)) ∂μ := by
         refine laverage_mono_ae (.of_forall fun x ↦ ?_)
+        beta_reduce
         rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq.le,
           ← ENNReal.ofReal_mul (by positivity)]
         refine ENNReal.ofReal_le_ofReal ?_
@@ -119,7 +120,6 @@ theorem bmoSeminormLp_le_mul_bmoSeminorm (hD : IsDoubling μ D) (hf : AEStrongly
     (hq : 0 < q) :
     bmoSeminormLp f q μ ≤
       ENNReal.ofReal (2 ^ q⁻¹ * (6 * D ^ 3 * (1 + D ^ 2) * q / Real.log 2)) * bmoSeminorm f μ := by
-  have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
   refine (bmoSeminormLp_le_iff_rpow hq).2 fun x₀ r₀ ↦
     (hD.setLAverage_enorm_sub_setAverage_rpow_le hf hq x₀ r₀).trans_eq ?_
   rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.ofReal_rpow_of_nonneg (by positivity) hq.le,

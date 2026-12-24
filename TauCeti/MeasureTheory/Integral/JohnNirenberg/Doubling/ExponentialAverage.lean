@@ -20,9 +20,8 @@ tail bound
 `μ {x ∈ B : ‖f x - f_B‖ > s} ≤ 2 exp (-c s) μ(B)`, `c = log 2 / (2 D³ (1 + D²) M)`,
 
 on every ball `B`. Integrating it by the layer-cake formula gives `⨍_B exp (σ ‖f - f_B‖) ≤ 2` as
-soon as `σ ≤ c / 3`. The constants depend only on `D`. For cubes in `ℝⁿ` the same two results, with
-constants that depend on `n`, are in
-`TauCeti.MeasureTheory.Integral.JohnNirenberg.ExponentialAverage`.
+soon as `σ ≤ c / 3`. For cubes in `ℝⁿ` the same two results, with constants that depend on `n`, are
+in `TauCeti.MeasureTheory.Integral.JohnNirenberg.ExponentialAverage`.
 
 ## Main results
 
@@ -68,8 +67,8 @@ theorem measure_lt_norm_sub_setAverage_ball_le (hD : IsDoubling μ D)
   have hN : μ {x ∈ ball x₀ r₀ | s < ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖} ≤
       2⁻¹ ^ N * μ (ball x₀ r₀) := by
     rcases le_or_gt s 0 with hs | hs
-    · rw [show N = 0 from Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg hs a.coe_nonneg), pow_zero,
-        one_mul]
+    · have hN0 : N = 0 := Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg hs a.coe_nonneg)
+      rw [hN0, pow_zero, one_mul]
       exact measure_mono (sep_subset _ _)
     refine (hD.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow hf x₀ r₀ N).trans'
       (measure_mono fun x hx ↦ ⟨hx.1, ?_⟩)
