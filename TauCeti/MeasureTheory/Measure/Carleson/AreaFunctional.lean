@@ -11,21 +11,10 @@ import Mathlib.MeasureTheory.Measure.Support
 /-!
 # The area functional of a tent space
 
-For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the **area functional** is
-`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, the integral
-over the cone `Γ(x)` of aperture one (`TauCeti.Carleson.coneAt`). On `ℝⁿ` it is the classical Lusin
-area integral up to a constant.
+The **area functional** of `F : X × ℝ → E` is the square root of the integral of
+`‖F p‖ₑ² / μ (B(p.1, p.2))` over the cone `Γ(x)` of aperture one
+(`TauCeti.Carleson.coneAt`), with respect to `μ.upperHalfSpaceMeasure`.
 
-## Main results
-
-In the namespace `MeasureTheory.Measure`:
-
-* `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: the localized bound.
-
-## References
-
-* R. R. Coifman, Y. Meyer, E. M. Stein, *Some new function spaces and their applications to
-  harmonic analysis*, J. Funct. Anal. **62** (1985), 304–335.
 -/
 
 public section
@@ -37,11 +26,12 @@ namespace MeasureTheory.Measure
 
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E] {μ : Measure X}
 
-/-- The **area functional** of `F : X × ℝ → E` at `x ∈ X`:
-`A(F)(x) = (∫⁻ p ∈ Γ(x), ‖F p‖ₑ² / μ (B(p.1, p.2)) ∂(μ.upperHalfSpaceMeasure))^(1/2)`, with `Γ(x)`
-the cone of aperture one with vertex `x`. -/
+/-- The **area functional** `A(F)(x)`: the square root of the integral of
+`‖F p‖ₑ² / μ (B(p.1, p.2))` over the cone of aperture one with vertex `x`, with respect to
+`μ.upperHalfSpaceMeasure`. -/
 noncomputable def areaFunctional (μ : Measure X) (F : X × ℝ → E) (x : X) : ℝ≥0∞ :=
-  (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ)
+  (∫⁻ p in coneAt 1 x, ‖F p‖ₑ ^ 2 / μ (ball p.1 p.2) ∂μ.upperHalfSpaceMeasure) ^
+    (1 / 2 : ℝ)
 
 theorem areaFunctional_sq (μ : Measure X) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional F x ^ 2 =
@@ -59,7 +49,7 @@ private theorem measurable_measure_ball_fst_snd [SFinite μ] :
 
 omit [SecondCountableTopology X] in
 private theorem areaFunctional_sq_eq_lintegral_indicator
-    {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞} (hg : Measurable g)
+    {F : X × ℝ → E} {g : X × ℝ → ℝ≥0∞} (_hg : Measurable g)
     (hFg : (fun p => ‖F p‖ₑ) =ᵐ[μ.upperHalfSpaceMeasure] g) (x : X) :
     μ.areaFunctional F x ^ 2 =
       ∫⁻ p, {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1}.indicator
@@ -67,13 +57,15 @@ private theorem areaFunctional_sq_eq_lintegral_indicator
   rw [areaFunctional_sq, ← lintegral_indicator (measurableSet_coneAt 1 x)]
   refine lintegral_congr_ae ?_
   filter_upwards [hFg] with p hp
-  have hmem : (x, p) ∈ {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} ↔ p ∈ coneAt 1 x := Iff.rfl
+  have hmem : (x, p) ∈ {q : X × (X × ℝ) | q.2 ∈ coneAt 1 q.1} ↔ p ∈ coneAt 1 x :=
+    Iff.rfl
   by_cases hxp : p ∈ coneAt 1 x
   · rw [indicator_of_mem hxp, indicator_of_mem (hmem.2 hxp), hp]
   · rw [indicator_of_notMem hxp, indicator_of_notMem (hmem.not.2 hxp)]
 
 /-- **Measurability of the area functional.** If `X` is second countable with measurable open
-sets, `μ` is s-finite and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is measurable. -/
+sets, `μ` is s-finite and `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, then `A(F)` is
+measurable. -/
 theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) :
     Measurable (μ.areaFunctional F) := by
@@ -98,7 +90,8 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
 
 /-- **Localized bound for the area functional.** Let `X` be second countable with measurable open
 sets and let `μ` be finite on balls. If `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, `S` is
-measurable, and `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
+measurable, and `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with
+`0 < p.2`, then
 `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`. -/
 theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {F : X × ℝ → E}
@@ -122,7 +115,8 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     (hg.pow_const 2).div measurable_measure_ball_fst_snd
   have hswap : ∫⁻ x in E', ∫⁻ p in coneAt 1 x, g p ^ 2 / μ (ball p.1 p.2)
       ∂μ.upperHalfSpaceMeasure ∂μ =
-      ∫⁻ p, g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') ∂μ.upperHalfSpaceMeasure := by
+      ∫⁻ p, g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')
+        ∂μ.upperHalfSpaceMeasure := by
     simpa only [one_mul] using setLIntegral_setLIntegral_coneAt (μ := μ) measurable_dist
       hgm.aemeasurable 1 E'
   have hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p.1 ∈ μ.support := by
@@ -132,9 +126,10 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   rw [hFS]
   simp_rw [hA]
   rw [hswap]
-  rw [← lintegral_const_mul'' c (by fun_prop (disch := measurability))]
-  rw [← lintegral_indicator hS]
-  refine lintegral_mono_ae ?_
+  by_cases hc : c = ∞
+  · simp [hc]
+  rw [← lintegral_const_mul' c _ hc]
+  refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono_ae ?_)
   filter_upwards [hsupp, hpos] with p hp hpt
   by_cases hpS : p ∈ S
   · have hB0 : μ (ball p.1 p.2) ≠ 0 :=
@@ -146,5 +141,4 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
           exact hdens p hpS hpt
       _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
   · exact (indicator_of_notMem hpS).trans_le zero_le
-
 end MeasureTheory.Measure
