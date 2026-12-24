@@ -45,12 +45,9 @@ variable (𝒟 : DyadicSystem X μ) {D : ℝ≥0}
 `r + C₀ δ ^ k` about `x`. -/
 private theorem mem_closedBall_of_cube_inter_ball_nonempty {x : X} {r : ℝ} {k : ℤ}
     {z : 𝒟.centers k} (hz : (𝒟.cube k z ∩ ball x r).Nonempty) :
-    z.val ∈ closedBall x (r + 𝒟.C₀ * 𝒟.δ ^ k) := by
-  obtain ⟨y, hyQ, hyB⟩ := hz
-  have hyz : y ∈ ball z.val (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k z hyQ
-  rw [mem_ball] at hyz hyB
-  simp only [mem_closedBall]
-  linarith [dist_triangle z.val y x, dist_comm y z.val]
+    z.val ∈ closedBall x (r + 𝒟.C₀ * 𝒟.δ ^ k) :=
+  mem_closedBall.2 (add_comm r _ ▸ dist_lt_add_of_nonempty_ball_inter_ball
+    (hz.mono (inter_subset_inter (𝒟.cube_subset_ball k z) Subset.rfl))).le
 
 /-- **Finitely many cubes meet a ball.** Let `𝒟` be a dyadic system and `ν` a locally finite
 measure that is positive on nonempty open sets and doubling, on a space whose open sets are
