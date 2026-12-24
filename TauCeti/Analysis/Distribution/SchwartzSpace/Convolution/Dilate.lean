@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Fourier.Convolution
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+
+/-!
+# Convolutions with the dilates of a Schwartz function
+
+For a complex-valued Schwartz function `φ` on a real inner product space `E` of dimension `n` and
+`c > 0`, let `φ_c x = |c ^ n| φ (c x)`. This file is about the convolutions `φ_c ⋆ f` with a
+Schwartz function `f`:
+
+* `SchwartzMap.support_convolution_abs_smul_dilate_subset`: if `φ` and `f` have topological support
+  in `ball 0 R` and `ball 0 ρ`, then `φ_c ⋆ f` has its support in `ball 0 (c⁻¹ * R + ρ)`.
+* `SchwartzMap.norm_convolution_abs_smul_dilate_le`: they are at most `‖φ‖₁ M` if `‖f‖ ≤ M`.
+* `SchwartzMap.convolution_abs_smul_dilate_apply_of_eq`: `(φ_c ⋆ f) x = (∫ φ) a` if `φ` has
+  topological support in `ball 0 R` and `f = a` on `ball x (c⁻¹ * R)`.
+* `SchwartzMap.exists_norm_convolution_abs_smul_dilate_le_mul_pow`: if `∫ f = 0`, then
+  `‖φ_c ⋆ f‖ ≤ C c ^ (n + 1)` with `C` independent of `c`.
+-/
+
+public section
+
+open ContinuousLinearMap MeasureTheory Metric Module
+open scoped Convolution SchwartzMap
+
+namespace SchwartzMap
+
+/-- If `φ` has topological support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, has
+topological support in `ball 0 (c⁻¹ * R)`. -/
+theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
+    {c : ℝ} (hc : 0 < c) : tsupport (|c ^ finrank ℝ E| • φ.dilate hc.ne') ⊆ ball 0 (c⁻¹ * R) := by
+  rw [FunLike.coe_smul, coe_dilate]
+  refine (tsupport_smul_subset_right (fun _ : E ↦ |c ^ finrank ℝ E|) _).trans fun x hx ↦ ?_
+  have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hc.le] at h
+  rwa [mem_ball_zero_iff, lt_inv_mul_iff₀ hc]
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- `SchwartzMap.convolution_apply` for the scalar product, without completeness: if `F` is not
+complete, both sides are `0`. -/
+private theorem convolution_lsmul_apply (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (x : E) :
+    convolution (lsmul ℂ ℂ) φ f x = (φ ⋆[lsmul ℂ ℂ] f) x := by
+  by_cases hF : CompleteSpace F
+  · exact convolution_apply _ φ f x
+  · simp [convolution_eq_zero_of_not_completeSpace_target _ hF, MeasureTheory.convolution_def,
+      integral_of_not_completeSpace hF]
+
+/-- If `φ` has topological support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
+`x ↦ |c ^ dim E| φ (c x)`, `c > 0`, with `g` has its support in `ball 0 (c⁻¹ * R + ρ)`. -/
+theorem support_convolution_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : 𝓢(E, F)} {R ρ : ℝ}
+    (hφ : tsupport φ ⊆ ball 0 R) (hg : tsupport g ⊆ ball 0 ρ) {c : ℝ} (hc : 0 < c) :
+    Function.support (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc.ne') g) ⊆
+      ball 0 (c⁻¹ * R + ρ) := by
+  rw [funext (convolution_lsmul_apply _ g)]
+  refine (support_convolution_subset _).trans ?_
+  rintro _ ⟨a, ha, b, hb, rfl⟩
+  have h₁ := mem_ball_zero_iff.1 (tsupport_abs_smul_dilate_subset hφ hc (subset_tsupport _ ha))
+  have h₂ := mem_ball_zero_iff.1 (hg (subset_tsupport _ hb))
+  exact mem_ball_zero_iff.2 ((norm_add_le a b).trans_lt (add_lt_add h₁ h₂))
+
+/-- The change of variables `u = c x`, with the Jacobian on the left. -/
+private theorem abs_smul_integral_comp_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (f : E → G) {c : ℝ} (hc : c ≠ 0) :
+    |c ^ finrank ℝ E| • ∫ x, f (c • x) = ∫ x, f x := by
+  rw [Measure.integral_comp_smul, smul_smul, ← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one,
+    one_smul]
+
+/-- If `φ` has topological support in `ball 0 R` and `f` is the constant `a` on `ball x (c⁻¹ * R)`,
+`c > 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value `(∫ φ) • a` at
+`x`. -/
+theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, ℂ)} {R : ℝ}
+    (hφ : tsupport φ ⊆ ball 0 R) {c : ℝ} (hc : 0 < c) {f : 𝓢(E, F)} {x : E} {a : F}
+    (hf : ∀ y ∈ ball x (c⁻¹ * R), f y = a) :
+    convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc.ne') f x = (∫ y, φ y) • a := by
+  have h (y : E) : lsmul ℂ ℂ ((|c ^ finrank ℝ E| • φ.dilate hc.ne') y) (f (x - y)) =
+      (|c ^ finrank ℝ E| • φ (c • y)) • a := by
+    rw [lsmul_apply, smul_apply, dilate_apply]
+    by_cases hy : c • y ∈ ball (0 : E) R
+    · have hxy : x - y ∈ ball x (c⁻¹ * R) := by
+        rw [mem_ball_iff_norm, sub_sub_cancel_left, norm_neg, lt_inv_mul_iff₀ hc]
+        rwa [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hc.le] at hy
+      rw [hf _ hxy]
+    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (hφ h), smul_zero, zero_smul, zero_smul]
+  rw [convolution_apply, MeasureTheory.convolution_def]
+  simp only [h]
+  rw [integral_smul_const, integral_smul, abs_smul_integral_comp_smul φ hc.ne']
+
+/-- If `‖f‖ ≤ M`, the convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are
+at most `(∫ ‖φ‖) * M`. -/
+theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
+    {f : 𝓢(E, F)} {M : ℝ} (hf : ∀ y, ‖f y‖ ≤ M) (x : E) :
+    ‖convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x‖ ≤ (∫ y, ‖φ y‖) * M := by
+  have h : ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ = ∫ y, ‖φ y‖ := by
+    simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
+    rw [integral_const_mul, ← smul_eq_mul, abs_smul_integral_comp_smul (fun y ↦ ‖φ y‖) hc]
+  rw [convolution_lsmul_apply, MeasureTheory.convolution_def, ← h, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le
+    ((|c ^ finrank ℝ E| • φ.dilate hc).integrable.norm.mul_const M) (.of_forall fun y ↦ ?_)
+  rw [lsmul_apply, norm_smul]
+  gcongr
+  exact hf _
+
+/-- **Convolutions of a function of integral zero at large scales.** Let `∫ g = 0`. Then the
+convolutions of `g` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, are at most
+`C * c ^ (dim E + 1)` in norm, with `C` independent of `c`. -/
+theorem exists_norm_convolution_abs_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {g : 𝓢(E, F)}
+    (hg0 : ∫ x, g x = 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {c : ℝ} (hc : 0 < c) (x : E),
+      ‖convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc.ne') g x‖ ≤
+        C * c ^ (finrank ℝ E + 1) := by
+  set Λ := SchwartzMap.seminorm ℝ 0 1 φ
+  have hΛ0 : 0 ≤ Λ := apply_nonneg _ _
+  have hΛ (u v : E) : ‖φ u - φ v‖ ≤ Λ * ‖u - v‖ :=
+    convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (fun z _ ↦ φ.differentiableAt)
+      (fun z _ ↦ by rw [← norm_iteratedFDeriv_one]; exact φ.norm_iteratedFDeriv_le_seminorm ℝ 1 z)
+      (Set.mem_univ v) (Set.mem_univ u)
+  refine ⟨Λ * ∫ t, ‖t‖ ^ 1 * ‖g t‖, by positivity, fun {c} hc x ↦ ?_⟩
+  have hle (t : E) : ‖(|c ^ finrank ℝ E| • φ.dilate hc.ne') (x - t) -
+      (|c ^ finrank ℝ E| • φ.dilate hc.ne') x‖ ≤ Λ * c ^ (finrank ℝ E + 1) * ‖t‖ := by
+    rw [smul_apply, smul_apply, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_abs,
+      abs_of_pos (by positivity), dilate_apply, dilate_apply]
+    refine (mul_le_mul_of_nonneg_left (hΛ _ _) (by positivity)).trans_eq ?_
+    rw [← smul_sub, sub_sub_cancel_left, norm_smul, norm_neg, Real.norm_of_nonneg hc.le]
+    ring
+  generalize |c ^ finrank ℝ E| • φ.dilate hc.ne' = φc at hle ⊢
+  -- As `∫ g = 0`, the value `φc x` can be subtracted from the kernel.
+  have h₁ : Integrable fun t ↦ φc (x - t) • g t :=
+    φc.integrable_sub_smul le_rfl (memLp_one_iff_integrable.2 g.integrable) x
+  have h₂ : Integrable fun t ↦ φc x • g t := g.integrable.smul _
+  have h : convolution (lsmul ℂ ℂ) φc g x = ∫ t, (φc (x - t) - φc x) • g t := by
+    rw [convolution_lsmul_apply, MeasureTheory.convolution_eq_swap]
+    simp only [lsmul_apply, sub_smul]
+    rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
+  rw [h]
+  refine (norm_integral_le_of_norm_le ((g.integrable_pow_mul volume 1).const_mul
+    (Λ * c ^ (finrank ℝ E + 1))) (.of_forall fun t ↦ ?_)).trans_eq ?_
+  · rw [norm_smul, pow_one, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hle t) (norm_nonneg _)
+  · rw [integral_const_mul]
+    ring
+
+end SchwartzMap
