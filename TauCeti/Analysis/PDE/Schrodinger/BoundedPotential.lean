@@ -178,8 +178,8 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     rw [← RCLike.re_eq_complex_re]
     refine L2.mul_norm_sq_le_re_inner_of_ae ?_
     filter_upwards [hγ, Lp.coeFn_maximalMultiplication u₂] with x hx hu₂
-    rw [hu₂, inner_smul_left, Complex.conj_ofReal, ← RCLike.ofReal_eq_complex_ofReal,
-      RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+    rw [hu₂, inner_smul_left, Complex.conj_ofReal, RCLike.re_eq_complex_re, Complex.re_ofReal_mul,
+      ← RCLike.re_eq_complex_re, inner_self_eq_norm_sq]
     exact mul_le_mul_of_nonneg_right hx (sq_nonneg _)
   rw [schrodingerOperator_apply, inner_add_left, Complex.add_re]
   linarith [re_inner_freeHamiltonian_self_nonneg (by norm_num) u₁]
