@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.Analysis.RCLike.Basic
 
 /-!
 # Almost-everywhere vanishing and congruence from superlevel sets
