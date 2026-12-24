@@ -57,7 +57,7 @@ vanishes on an open ball is seen to vanish on the closed ball.
 
 public noncomputable section
 
-open Filter Topology
+open Filter Metric Module Topology
 
 namespace SchwartzMap
 
@@ -246,5 +246,18 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
   rw [Real.dist_eq] at ha'
   rw [schwartzSeminormFamily_apply]
   exact (g.seminorm_dilate_sub_le k n (hd a) ha').trans_lt ha
+
+
+/-- If `φ` has topological support in `ball 0 R`, then the dilate `x ↦ φ (c x)`, `c ≠ 0`,
+has topological support in `ball 0 (|c|⁻¹ * R)`. -/
+theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
+    {c : ℝ} (hc : c ≠ 0) : tsupport (φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
+  rw [coe_dilate]
+  intro x hx
+  have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs] at h
+  rw [mem_ball_zero_iff]
+  rwa [lt_inv_mul_iff₀ (abs_pos.2 hc), mul_comm]
 
 end SchwartzMap

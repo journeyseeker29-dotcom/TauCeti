@@ -106,7 +106,29 @@ theorem convolution_eq_zero_of_not_completeSpace_right (B : F₁ →L[ℂ] F₂ 
     (hF₂ : ¬CompleteSpace F₂) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂)) : convolution B f g = 0 := by
   simp [convolution, fourier_eq_zero_of_not_completeSpace hF₂]
 
+
+/-- Pointwise, the convolution of Schwartz functions is the convolution of the underlying
+functions, even when the target is not complete: if the target is not complete then both sides
+are `0`. The two sources are complete, as in `SchwartzMap.convolution_apply`. -/
+theorem convolution_apply_eq [CompleteSpace F₁] [CompleteSpace F₂]
+    (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂)) (x : E) :
+    convolution B f g x = (f ⋆[B] g) x := by
+  by_cases hF₃ : CompleteSpace F₃
+  · exact convolution_apply B f g x
+  · simp [convolution_eq_zero_of_not_completeSpace_target B hF₃, MeasureTheory.convolution_def,
+      integral_of_not_completeSpace hF₃]
+
 end NotCompleteSpace
+
+/-- `SchwartzMap.convolution_apply` for the scalar product, without completeness of the target:
+if `F` is not complete, both sides are `0`. -/
+theorem convolution_lsmul_apply (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (x : E) :
+    convolution (lsmul ℂ ℂ) φ f x = (φ ⋆[lsmul ℂ ℂ] f) x := by
+  by_cases hF : CompleteSpace F
+  · exact convolution_apply_eq (lsmul ℂ ℂ) φ f x
+  · simp [convolution_eq_zero_of_not_completeSpace_target _ hF, MeasureTheory.convolution_def,
+      integral_of_not_completeSpace hF]
+
 
 /-- On Schwartz functions, the multiplier with a Schwartz symbol `σ` is convolution with the
 Schwartz function `𝓕⁻ σ`. -/
