@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import Mathlib.Analysis.Complex.Convex
+import Mathlib.Analysis.Convex.Integral
 
 /-!
 # Dyadic conditional expectations and martingale differences
@@ -228,17 +230,6 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
 
 end DyadicAverage
 
-/-- If `δ ≤ (f y).re` almost everywhere on a set `s` of positive finite measure, then
-`δ ≤ (⨍ y in s, f y ∂μ).re`. -/
-theorem le_re_setAverage_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Measure X} {s : Set X}
-    (h0 : μ s ≠ 0) (hs : μ s ≠ ∞) {f : X → ℂ} (hf : IntegrableOn f s μ) {δ : ℝ}
-    (h : ∀ᵐ y ∂μ.restrict s, δ ≤ (f y).re) : δ ≤ (⨍ y in s, f y ∂μ).re := by
-  have hre : (⨍ y in s, f y ∂μ).re = ⨍ y in s, (f y).re ∂μ := by
-    rw [setAverage_eq, setAverage_eq, RCLike.smul_re, integral_re hf]
-  rw [hre]
-  calc δ = ⨍ _ in s, δ ∂μ := (setAverage_const h0 hs δ).symm
-    _ ≤ ⨍ y in s, (f y).re ∂μ := average_mono_ae (integrableOn_const (hs := hs)) hf.re h
-
 section Accretive
 
 variable {b : (ι → ℝ) → ℂ} {δ : ℝ} {k : ℤ} {x : ι → ℝ}
@@ -250,8 +241,8 @@ theorem le_re_dyadicExpectation_of_accretive
     (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
     δ ≤ (dyadicExpectation k b x).re := by
   rw [dyadicExpectation_def]
-  exact le_re_setAverage_of_ae_le (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _)
-    hb hb_re
+  exact convex_halfSpace_re_ge.set_average_mem (isClosed_le continuous_const Complex.continuous_re)
+    (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _) hb_re hb
 
 /-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
 everywhere on it, then `δ ≤ ‖E_k b x‖`. -/

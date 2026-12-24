@@ -13,9 +13,10 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
 For `b, f : (ι → ℝ) → ℂ`, the **level-`k` adapted dyadic expectation** of `f` with respect to
 `b` is `E_k^b f = E_k(b f) / E_k b`, and the **level-`k` adapted dyadic difference** is
 `D_k^b f = E_k^b f - E_{k+1}^b f`. They build the `b`-adapted dyadic square function
-`∑_k |D_k^b f|²` of the accretive `T(b)` theory: for accretive `b` (`δ ≤ Re b` almost everywhere),
-the bound `δ ≤ ‖E_k b x‖` (`le_norm_dyadicExpectation_of_accretive`) and the splitting of
-`D_k^b f` reduce its estimates to those for the ordinary differences `D_k(b f)` and `D_k b`.
+`∑_k |D_k^b f|²` of the accretive `T(b)` theory: if `b` is locally integrable and `δ ≤ Re b`
+almost everywhere for some `δ > 0`, then `δ ≤ ‖E_k b x‖` (`le_norm_dyadicExpectation_of_accretive`),
+so `E_k b x ≠ 0` and `E_{k+1} b x ≠ 0`, and the splitting of `D_k^b f` reduces its estimates to
+those for the ordinary differences `D_k(b f)` and `D_k b`.
 
 ## Main results
 
@@ -41,8 +42,9 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι]
 
 /-- The **level-`k` adapted dyadic expectation** of `f : (ι → ℝ) → ℂ` with respect to `b`:
-`E_k^b f = E_k(b f) / E_k b` (with value `0` where `E_k b x = 0`; this cannot happen for
-accretive `b`, see `le_norm_dyadicExpectation_of_accretive`). -/
+`E_k^b f = E_k(b f) / E_k b` (with value `0` where `E_k b x = 0`; this cannot happen if `b` is
+integrable on the cube and `δ ≤ Re b` almost everywhere there for some `δ > 0`, see
+`le_norm_dyadicExpectation_of_accretive`). -/
 noncomputable def adaptedDyadicExpectation (b : (ι → ℝ) → ℂ) (k : ℤ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) : ℂ :=
   dyadicExpectation k (fun y ↦ b y * f y) x / dyadicExpectation k b x
@@ -75,7 +77,10 @@ theorem adaptedDyadicDifference_zero (b : (ι → ℝ) → ℂ) (k : ℤ) (x : �
 theorem adaptedDyadicExpectation_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
     (h : dyadicExpectation k b x ≠ 0) (c : ℂ) :
     adaptedDyadicExpectation b k (fun _ ↦ c) x = c := by
-  rw [adaptedDyadicExpectation_def, mul_comm, ← smul_eq_mul, dyadicExpectation_smul, smul_eq_mul,
+  have hmul : (fun y ↦ b y * c) = fun y ↦ c • b y := by
+    funext y
+    rw [mul_comm, smul_eq_mul]
+  rw [adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul, smul_eq_mul,
     mul_div_cancel_right₀ c h]
 
 theorem adaptedDyadicDifference_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : ι → ℝ}
@@ -87,7 +92,7 @@ theorem adaptedDyadicDifference_const {b : (ι → ℝ) → ℂ} {k : ℤ} {x : 
 theorem adaptedDyadicExpectation_smul (b : (ι → ℝ) → ℂ) (k : ℤ) (c : ℂ) (f : (ι → ℝ) → ℂ)
     (x : ι → ℝ) :
     adaptedDyadicExpectation b k (c • f) x = c • adaptedDyadicExpectation b k f x := by
-  have hmul : (fun y ↦ b y * (c • f) y) = c • fun y ↦ b y * f y := by
+  have hmul : (fun y ↦ b y * (c • f) y) = fun y ↦ c • (b y * f y) := by
     funext y; simp only [Pi.smul_apply, smul_eq_mul]; ring
   rw [adaptedDyadicExpectation_def, adaptedDyadicExpectation_def, hmul, dyadicExpectation_smul,
     smul_div_assoc]
