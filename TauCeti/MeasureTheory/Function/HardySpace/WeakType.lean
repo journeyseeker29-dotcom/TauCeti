@@ -76,7 +76,7 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike �
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
-/-- A weak-type \`(1, 1)\` bound forces \`T f =ᵐ[μ] 0\` whenever \`f =ᵐ[μ] 0\`. -/
+/-- A weak-type `(1, 1)` bound forces `T f =ᵐ[μ] 0` whenever `f =ᵐ[μ] 0`. -/
 private theorem ae_eq_zero_of_weakType_bound
     (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
       t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
@@ -85,7 +85,7 @@ private theorem ae_eq_zero_of_weakType_bound
     (fun t _ ↦ hweak f ((integrable_zero _ _ _).congr hfae.symm) t) hfae
 
 omit [CompleteSpace F] in
-/-- The images of the partial sums converge to \`T f\` in measure under the weak-type bound. -/
+/-- The images of the partial sums converge to `T f` in measure under the weak-type bound. -/
 private theorem tendstoInMeasure_partial_sum
     (hC₁ : C₁ ≠ ∞)
     (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
@@ -133,7 +133,7 @@ variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike �
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
-/-- The bound for one representation \`f = ∑ c n • a n\` with summable coefficients. -/
+/-- The bound for one representation `f = ∑ c n • a n` with summable coefficients. -/
 private theorem eLpNorm_one_le_of_representation
     (hC₁ : C₁ ≠ ∞) (hCat : C_at ≠ ∞)
     (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
@@ -204,15 +204,12 @@ private theorem eLpNorm_one_le_of_representation
   exact ((hvsum.hasSum.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl).trans
     (ENNReal.tsum_le_tsum hv)).trans_eq ENNReal.tsum_mul_left
 
-end AtomicBound
-
-
-/-- **Operators of weak type \`(1, 1)\` bounded on atoms are bounded on \`H¹_q\`.** Let \`T\` send
-functions \`X → 𝕜\` to functions \`X → F\`, be additive and homogeneous almost everywhere on
-integrable functions, and satisfy a weak-type \`(1, 1)\` bound with finite constant \`C₁\`. If
-\`eLpNorm (T a) 1 μ ≤ C_at\` for every \`(1, q)\`-atom \`a\`, then
-\`eLpNorm (T f) 1 μ ≤ C_at * eAtomicNorm f q μ\` whenever \`eAtomicNorm f q μ ≠ ∞\`, for a complete
-normed space \`F\`. -/
+/-- **Operators of weak type `(1, 1)` bounded on atoms are bounded on `H¹_q`.** Let `T` send
+functions `X → 𝕜` to functions `X → F`, be additive and homogeneous almost everywhere on
+integrable functions, and satisfy a weak-type `(1, 1)` bound with finite constant `C₁`. If
+`eLpNorm (T a) 1 μ ≤ C_at` for every `(1, q)`-atom `a`, then
+`eLpNorm (T f) 1 μ ≤ C_at * eAtomicNorm f q μ` whenever `eAtomicNorm f q μ ≠ ∞`, for a complete
+normed space `F`. -/
 theorem eLpNorm_one_le_mul_eAtomicNorm_of_weakType
     (hC₁ : C₁ ≠ ∞)
     (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
@@ -247,5 +244,7 @@ theorem eLpNorm_one_le_mul_eAtomicNorm_of_weakType
     · rw [hfin, ENNReal.mul_top hCat0]
       exact le_top
     · exact hrep ha hsum hfin
+
+end AtomicBound
 
 end TauCeti
