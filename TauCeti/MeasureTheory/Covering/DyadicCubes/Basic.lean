@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Order.NestedOrDisjoint
 
 /-!
 # Dyadic systems on pseudometric measure spaces
@@ -41,6 +42,8 @@ parameters `κ > 0` and `Cbd ≥ 0`, and for every level `k : ℤ` a countable s
   containing ancestor cube for `k ≤ l`.
 * `TauCeti.DyadicSystem.cube_subset_or_disjoint`: for `k ≤ l`, a level-`l` cube lies in a given
   level-`k` cube or is disjoint from it.
+* `TauCeti.DyadicSystem.nestedOrDisjoint_cube`: any two cubes, of any levels, are nested or
+  disjoint.
 
 ## References
 
@@ -212,6 +215,13 @@ theorem cube_subset_or_disjoint {k l : ℤ} (h : k ≤ l) (w : 𝒟.centers l) (
     𝒟.cube l w ⊆ 𝒟.cube k z ∨ Disjoint (𝒟.cube l w) (𝒟.cube k z) :=
   (eq_or_ne z (𝒟.centerOf k w.val)).imp (𝒟.cube_subset_cube_iff h).2 fun hne ↦
     (𝒟.pairwiseDisjoint_cube k hne.symm).mono_left (𝒟.cube_subset_cube_centerOf h w)
+
+/-- Any two cubes of a dyadic system, of the same or of different levels, are nested or disjoint. -/
+theorem nestedOrDisjoint_cube {k l : ℤ} (z : 𝒟.centers k) (w : 𝒟.centers l) :
+    NestedOrDisjoint (𝒟.cube k z) (𝒟.cube l w) := by
+  rcases le_total k l with hkl | hlk
+  · exact (𝒟.cube_subset_or_disjoint hkl w z).elim .of_ge fun hd ↦ .of_disjoint hd.symm
+  · exact (𝒟.cube_subset_or_disjoint hlk z w).elim .of_le .of_disjoint
 
 end DyadicSystem
 
