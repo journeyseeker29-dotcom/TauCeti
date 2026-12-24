@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Sobolev.W1p.Complex
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 
@@ -25,6 +26,8 @@ bounded on `Ω`. This file defines the sesquilinear form `J(u, v) = ∫_Ω ⟪A 
   `‖J(u, v)‖ ≤ C ‖∇u‖ ‖∇v‖`.
 * `TauCeti.PDE.mul_norm_gradient_sq_le_re_katoForm`: if `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every
   `x ∈ Ω` and all `ξ`, then `c ‖∇u‖² ≤ Re J(u, u)`.
+* `TauCeti.PDE.katoForm_conjTranspose`: the form of the conjugate transpose field `Aᴴ` is the
+  adjoint form `(u, v) ↦ conj J(v, u)`.
 
 For a uniformly elliptic field (`TauCeti.PDE.IsUniformlyEllipticComplex`) with constants `λ ≤ Λ`,
 the two bounds hold with `C = Λ` and `c = λ`.
@@ -102,5 +105,16 @@ theorem mul_norm_gradient_sq_le_re_katoForm
     hA.coeFn_toLp, hc] with x hx hT hcx
   rw [hx, hT, RCLike.re_eq_complex_re]
   exact hcx _
+
+/-- The form of the conjugate transpose field `Aᴴ` is the adjoint form of the form `J` of `A`: its
+value at `(u, v)` is the complex conjugate of `J(v, u)`. -/
+theorem katoForm_conjTranspose
+    (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
+    (hA' : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)ᴴ) ∞ (μ.restrict Ω))
+    (u v : ComplexW12 μ Ω) : katoForm hA' u v = star (katoForm hA v u) := by
+  rw [katoForm_apply, katoForm_apply, RCLike.star_def, ← integral_conj]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  dsimp only
+  rw [inner_conj_symm, ← adjoint_toEuclideanCLM, ContinuousLinearMap.adjoint_inner_left]
 
 end TauCeti.PDE
