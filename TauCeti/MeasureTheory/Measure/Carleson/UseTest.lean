@@ -52,7 +52,7 @@ theorem use_finite [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDou
     {ν : Measure (X × ℝ)} (hν : ν.IsCarlesonMeasure μ) {O : Set X} (hO : μ O ≠ ∞) :
     ν O.tent < ∞ :=
   (hD.measure_tent_le_carlesonNorm_mul ν O).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top (by finiteness) hν) hO.lt_top
+    ENNReal.mul_lt_top (ENNReal.mul_lt_top (by finiteness) (Measure.isCarlesonMeasure_iff.1 hν)) hO.lt_top
 
 /-- lower semicontinuity of the supremum over cones -/
 theorem use_meas (G : X × ℝ → ℝ≥0∞) : Measurable fun x => ⨆ p ∈ coneAt 1 x, G p := by
@@ -82,5 +82,5 @@ theorem use_embedding [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : Is
       (by rw [hν, add_zero]))
   rcases lt_or_ge 0 p.2 with h | h
   · refine Or.inl (mem_tent.2 ⟨h, fun x hx => ?_⟩)
-    exact hp.trans (le_iSup₂_of_le p (mem_coneAt_iff_mem_ball.2 (by rwa [one_mul])) le_rfl)
+    exact le_trans (b := G p) hp (le_iSup₂_of_le p (mem_coneAt_iff_mem_ball.2 (by rwa [one_mul])) le_rfl)
   · exact Or.inr h
