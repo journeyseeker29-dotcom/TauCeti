@@ -74,7 +74,7 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
 /-- If no three of the points `p i` are collinear and each `p i` is the only point of the line `t i`
 at which `Q` vanishes, then the normals `t i` satisfy the conclusion of Pascal's theorem. -/
 private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
-    (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k})
+    (hcol : ∀ i j k, i ≠ j → j ≠ k → i ≠ k → ¬ IsCollinear {p i, p j, p k})
     (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) :
     IsCollinear {cross (cross (t 0) (t 1)) (cross (t 3) (t 4)),
       cross (cross (t 1) (t 2)) (cross (t 4) (t 5)),
@@ -82,7 +82,7 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
   have ht₀ : t.Injective := fun i j h => by
     by_contra hij
     obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
-    exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk)
+    exact ne₁₂_of_not_isCollinear (hcol i j k hij hjk hik)
       ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
   have hne := polarBilin_rep_ne_zero (hcol 0 1 2 (by decide) (by decide) (by decide)) ht
   by_cases! hker : ∃ v, Q.polarBilin v = 0 ∧ v ≠ 0
@@ -108,7 +108,7 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
         (p l).orthogonal (mk K (e w.rep) (e.map_ne_zero_iff.2 w.rep_ne_zero)) := by
       rw [← mk_rep (p l), orthogonal_mk, dotProduct_comm, ← dotProductEquiv_apply_apply]
       simpa [e, polar_comm] using (orthogonal_iff_polar_rep_eq_zero (ht l) (hne l) w).1 (hw _ hl)
-    exact hcol i j k h.1 h.2.1 h.2.2 (isCollinear_iff_exists_orthogonal.2
+    exact hcol i j k h.1 h.2.2 h.2.1 (isCollinear_iff_exists_orthogonal.2
       ⟨_, by simpa using ⟨hl i hS.1, hl j hS.2.1, hl k hS.2.2⟩⟩)
   -- The normals `t i` lie on the conic `Q ∘ e⁻¹`.
   refine (exists_quadraticForm_iff_isCollinear t (fun i => ht₀.ne (by decide +revert))
@@ -120,27 +120,29 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
   · rw [htan i, map_rep_mk_eq_zero_iff]
     simpa using ((ht i _).2 rfl).2
 
-/-- **Brianchon's theorem**: let no three of the points `p 0, ..., p 5` of `ℙ K (Fin 3 → K)` be
-collinear, and let `p i` be the only point of the line with normal `t i` at which the quadratic form
-`Q` vanishes. Then the diagonals of the hexagon with sides `t 0, ..., t 5`, which join the opposite
-vertices `cross (t i) (t (i + 1))` and `cross (t (i + 3)) (t (i + 4))`, pass through one point `O`.
-If the polar form of `Q` is degenerate, in particular in characteristic two, then all six vertices
-coincide and the conclusion is trivial. -/
-theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
-    (p t : Fin 6 → ℙ K (Fin 3 → K))
-    (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k})
-    (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) :
-    ∃ O, ∀ i ∈ ({0, 1, 2} : Finset (Fin 6)),
-      IsCollinear {cross (t i) (t (i + 1)), cross (t (i + 3)) (t (i + 4)), O} := by
-  obtain ⟨O, hO⟩ := isCollinear_iff_exists_orthogonal.1 (isCollinear_cross_cross_of_tangent hcol ht)
+/-- **Brianchon's theorem**: let no three of the points `p 0, ..., p 5` of the conic `Q = 0` in
+`ℙ K (Fin 3 → K)` be collinear, and let the line with normal `t i` pass through `p i` and meet the
+conic at no other point. Then the diagonals of the hexagon with sides `t 0, ..., t 5`, which join
+the opposite vertices `cross (t i) (t (i + 1))` and `cross (t (i + 3)) (t (i + 4))`, pass through
+one point `O`. If the polar form of `Q` is degenerate, in particular in characteristic two, then all
+six vertices coincide and the conclusion is trivial. -/
+theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K)) (p t : Fin 6 → ℙ K (Fin 3 → K))
+    (hQ : ∀ i, Q (p i).rep = 0)
+    (hp : ∀ i j k, i ≠ j → j ≠ k → i ≠ k → ¬ IsCollinear {p i, p j, p k})
+    (ht : ∀ i, (p i).orthogonal (t i))
+    (htan : ∀ i (x : ℙ K (Fin 3 → K)), x.orthogonal (t i) → Q x.rep = 0 → x = p i) :
+    ∃ O : ℙ K (Fin 3 → K),
+      IsCollinear {cross (t 0) (t 1), cross (t 3) (t 4), O} ∧
+      IsCollinear {cross (t 1) (t 2), cross (t 4) (t 5), O} ∧
+      IsCollinear {cross (t 2) (t 3), cross (t 5) (t 0), O} := by
+  obtain ⟨O, hO⟩ := isCollinear_iff_exists_orthogonal.1 <| isCollinear_cross_cross_of_tangent hp
+    fun i x => ⟨fun h => htan i x (orthogonal_comm.1 h.1) h.2, by
+      rintro rfl; exact ⟨orthogonal_comm.1 (ht i), hQ i⟩⟩
   have hdiag {a b : ℙ K (Fin 3 → K)} (h : (cross a b).orthogonal O) : IsCollinear {a, b, O} := by
     rcases eq_or_ne a b with rfl | hab
     · simp [isCollinear_pair]
     · exact isCollinear_iff_exists_orthogonal.2 ⟨cross a b, by
         simp [orthogonal_cross_left hab, orthogonal_cross_right hab, orthogonal_comm.1 h]⟩
-  refine ⟨O, ?_⟩
-  simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq, zero_add,
-    Fin.reduceAdd]
-  exact ⟨hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
+  exact ⟨O, hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
 
 end Projectivization
