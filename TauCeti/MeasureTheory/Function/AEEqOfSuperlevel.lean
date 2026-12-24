@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Almost-everywhere vanishing and congruence from superlevel sets
@@ -32,8 +33,8 @@ independent input and output measure spaces.
 
 public section
 
-open Set MeasureTheory
-open scoped NNReal ENNReal
+open Set MeasureTheory Filter
+open scoped NNReal ENNReal Topology
 
 namespace TauCeti
 
@@ -84,5 +85,53 @@ theorem ae_eq_of_forall_mul_measure_lt_eNorm_sub_le_lintegral
   exact Filter.eventuallyEq_iff_sub.mpr hsub
 
 end SuperlevelZero
+
+
+section WeakTypeConvergence
+
+variable {X 𝕜 F : Type*} [MeasurableSpace X] [RCLike 𝕜]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {μ : Measure X}
+  {T : (X → 𝕜) → X → F} {C₁ : ℝ≥0∞} {ι : Type*} {l : Filter ι}
+
+/-- An operator that is additive and homogeneous almost everywhere on integrable functions and
+satisfies a weak-type `(1, 1)` bound with finite constant sends a family of integrable functions
+converging to `f` in `L¹` to a family converging to `T f` in measure. -/
+theorem tendstoInMeasure_of_weakType_of_tendsto_lintegral
+    (hC₁ : C₁ ≠ ∞)
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
+    (hsmul : ∀ (c : 𝕜) f, Integrable f μ → T (c • f) =ᵐ[μ] c • T f)
+    (hweak : ∀ f, Integrable f μ → ∀ t : ℝ≥0∞,
+      t * μ {x | t < ‖T f x‖ₑ} ≤ C₁ * ∫⁻ x, ‖f x‖ₑ ∂μ)
+    {g : ι → X → 𝕜} {f : X → 𝕜} (hg : ∀ i, Integrable (g i) μ) (hf : Integrable f μ)
+    (hL1 : Tendsto (fun i ↦ ∫⁻ x, ‖g i x - f x‖ₑ ∂μ) l (𝓝 0)) :
+    TendstoInMeasure μ (fun i ↦ T (g i)) l (T f) := by
+  have hneg : ∀ g, Integrable g μ → T (-g) =ᵐ[μ] -T g := fun g hg ↦ by
+    simpa [neg_one_smul] using hsmul (-1 : 𝕜) g hg
+  have hdiff : ∀ i, T (g i - f) =ᵐ[μ] T (g i) - T f := fun i ↦ by
+    rw [sub_eq_add_neg]
+    filter_upwards [hadd (g i) (-f) (hg i) hf.neg, hneg f hf] with x h1 h2
+    rw [h1, Pi.add_apply, h2, Pi.neg_apply, Pi.sub_apply, sub_eq_add_neg]
+  rw [tendstoInMeasure_iff_eNorm]
+  intro ε hε hεtop
+  have hε2 : 0 < ε / 2 := ENNReal.div_pos hε.ne' (by norm_num)
+  have hbound : ∀ i, μ {x | ε ≤ ‖T (g i) x - T f x‖ₑ} ≤
+      ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(g i - f) x‖ₑ ∂μ := fun i ↦ by
+    have h1 : μ {x | ε ≤ ‖T (g i) x - T f x‖ₑ} ≤ μ {x | ε / 2 < ‖T (g i - f) x‖ₑ} := by
+      refine measure_mono_ae ?_
+      filter_upwards [hdiff i] with x hx hle
+      rw [hx, Pi.sub_apply]
+      exact (ENNReal.half_lt_self hε.ne' hεtop).trans_le hle
+    refine h1.trans ?_
+    rw [mul_assoc, ← ENNReal.div_eq_inv_mul,
+      ENNReal.le_div_iff_mul_le (Or.inl hε2.ne')
+        (Or.inl (ENNReal.div_ne_top hεtop (by norm_num))), mul_comm]
+    exact hweak (g i - f) ((hg i).sub hf) (ε / 2)
+  have hmul : Tendsto (fun i ↦ ((ε / 2)⁻¹ * C₁) * ∫⁻ x, ‖(g i - f) x‖ₑ ∂μ) l (𝓝 0) := by
+    simp only [Pi.sub_apply]
+    simpa using ENNReal.Tendsto.const_mul hL1
+      (Or.inr (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 hε2.ne') hC₁))
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hmul (fun _ ↦ zero_le) hbound
+
+end WeakTypeConvergence
 
 end TauCeti

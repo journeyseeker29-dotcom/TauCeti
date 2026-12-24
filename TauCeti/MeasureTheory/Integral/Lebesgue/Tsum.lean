@@ -37,7 +37,7 @@ sum of the lower integrals of the `‖G i‖ₑ`.
 public section
 
 open MeasureTheory Set Function
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace Set.Countable
 
@@ -86,5 +86,27 @@ theorem lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum {G : ι → α → 
   calc ∫⁻ x, ‖g x‖ₑ ∂μ ≤ ∫⁻ x, ∑' i, ‖G i x‖ₑ ∂μ := lintegral_mono_ae <|
         hg.mono fun x hx ↦ hx.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl
     _ = ∑' i, ∫⁻ x, ‖G i x‖ₑ ∂μ := lintegral_tsum fun i ↦ (hG i).eNorm
+
+
+/-- The partial sums of a series of almost everywhere strongly measurable functions converge to its
+pointwise sum in `L¹` when the integrals of the norms are summable. -/
+theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → α → ε} {g : α → ε}
+    (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ u n x) (g x))
+    (hfin : ∑' n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≠ ∞) :
+    Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - g x‖ₑ ∂μ) atTop (𝓝 0) := by
+  have htail : Tendsto (fun N ↦ ∑' n, ∫⁻ x, ‖u (n + N) x‖ₑ ∂μ) atTop (𝓝 0) :=
+    ENNReal.tendsto_sum_nat_add _ hfin
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds htail (fun _ ↦ zero_le)
+    fun N ↦ ?_
+  have hae : ∀ᵐ x ∂μ, HasSum (fun n ↦ u (n + N) x) (g x - ∑ n ∈ Finset.range N, u n x) := by
+    filter_upwards [hsum] with x hx
+    refine (hasSum_nat_add_iff (f := fun n ↦ u n x)
+      (g := g x - ∑ n ∈ Finset.range N, u n x) N).2 ?_
+    rwa [sub_add_cancel]
+  calc ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - g x‖ₑ ∂μ
+      = ∫⁻ x, ‖g x - ∑ n ∈ Finset.range N, u n x‖ₑ ∂μ := by
+        simp_rw [eNorm_sub_rev]
+    _ ≤ ∑' n, ∫⁻ x, ‖u (n + N) x‖ₑ ∂μ :=
+        lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum (fun n ↦ hu (n + N)) hae
 
 end TauCeti
