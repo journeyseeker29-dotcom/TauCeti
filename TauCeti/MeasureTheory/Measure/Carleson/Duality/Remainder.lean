@@ -21,11 +21,14 @@ here say that these points do not matter.
 ## Main results
 
 * `MeasureTheory.Measure.setLIntegral_enorm_sq_compl_iUnion_tent_eq_zero`: if `f` is the area
-  functional of `F` of aperture `1`, then the integral of `‖F‖ₑ²` over the complement of the union
-  of the `T_k` is zero.
-* `TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero`: if `μ` is doubling, then the
-  intersection of the `T_k` is a null set for a measure `ν` on `X × ℝ`, provided that the product of
-  the Carleson norm of `ν` and `∫ f dμ` is finite.
+  functional of `F` of aperture `1`, `μ` is finite on balls and `X` is second countable with
+  measurable open sets, then the integral of `‖F‖ₑ²` over the complement of the union of the `T_k`
+  is zero.
+* `TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero`: if `μ` is a locally
+  finite doubling measure that is positive on nonempty open sets, the open sets of `X` are
+  measurable and `f` is a.e. measurable, then the intersection of the `T_k` is a null set for a
+  measure `ν` on `X × ℝ`, provided that the product of the Carleson norm of `ν` and `∫ f dμ` is
+  finite.
 
 ## References
 

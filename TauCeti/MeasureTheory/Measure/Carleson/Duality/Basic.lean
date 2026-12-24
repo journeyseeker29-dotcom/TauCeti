@@ -16,10 +16,11 @@ import TauCeti.MeasureTheory.Measure.Carleson.Duality.Remainder
 /-!
 # The duality inequality for tent spaces
 
-Let `μ` be a locally finite doubling measure on a pseudometric space `X` that is positive on
-nonempty open sets, let `A(F)` be the area functional of aperture `1` of a function `F` on `X × ℝ`,
-and let `‖ν_G‖_C` be the Carleson norm of the measure `ν_G` with density `‖G‖ₑ²` with respect to
-`dμ dt / t`. The main result is the inequality
+Let `μ` be a locally finite doubling measure with constant `D` on a pseudometric space `X` with
+measurable open sets, and let `μ` be positive on nonempty open sets. For functions `F` and `G` on
+`X × ℝ` with a.e. measurable `‖F ·‖ₑ` and `‖G ·‖ₑ`, let `A(F)` be the area functional of `F` of
+aperture `1`, and let `‖ν_G‖_C` be the Carleson norm of the measure `ν_G` with density `‖G‖ₑ²` with
+respect to `dμ dt / t`. The main result is the inequality
 
 `∫∫ ‖F‖ₑ ‖G‖ₑ dμ dt / t ≤ 16 * D³ * ‖ν_G‖_C^(1/2) * ∫ A(F) dμ`
 

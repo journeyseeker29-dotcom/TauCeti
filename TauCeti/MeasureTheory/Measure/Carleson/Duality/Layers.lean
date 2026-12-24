@@ -24,10 +24,13 @@ The proof of the duality of Coifman, Meyer and Stein cuts the upper half-space i
 ## Main results
 
 * `MeasureTheory.Measure.setLIntegral_enorm_sq_tent_sdiff_le`: the integral of `‖F‖ₑ²` over the
-  layer is at most `2 * c² * μ U`.
+  layer is at most `2 * c² * μ U`, if `μ` is finite on balls and `X` is second countable with
+  measurable open sets.
 * `TauCeti.IsDoubling.setLIntegral_enorm_mul_enorm_tent_sdiff_le`: the integral of `‖F‖ₑ * ‖G‖ₑ`
-  over the layer is at most `2 * D * ‖ν_G‖_C^(1/2) * (c * μ U)` if `μ` is doubling with constant
-  `D`; `ν_G` is the measure with density `‖G‖ₑ²`.
+  over the layer is at most `2 * D * ‖ν_G‖_C^(1/2) * (c * μ U)`, if `μ` is a locally finite doubling
+  measure with constant `D` that is positive on nonempty open sets, the open sets of `X` are
+  measurable, and `‖F ·‖ₑ` and `‖G ·‖ₑ` are a.e. measurable; `ν_G` is the measure with density
+  `‖G‖ₑ²` with respect to `dμ dt / t`, and `‖ν_G‖_C` is its Carleson norm.
 
 ## References
 
