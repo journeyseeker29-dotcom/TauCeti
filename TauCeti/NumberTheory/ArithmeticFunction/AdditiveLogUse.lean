@@ -10,6 +10,12 @@ open Filter ArithmeticFunction
 
 #check @ArithmeticFunction.IsAdditive.exists_eq_smul_log
 #check @ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log
+/--
+info: 'ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
 #print axioms ArithmeticFunction.IsCompletelyAdditive.exists_eq_smul_log
 
 /-- roadmap 1.2, verbatim -/
@@ -39,9 +45,10 @@ theorem cardFactors_fails :
     ¬ ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ (cardFactors : ArithmeticFunction ℝ) (n + 1) -
       (cardFactors : ArithmeticFunction ℝ) n := fun h ↦ by
   obtain ⟨c, hc⟩ := isCompletelyAdditive_cardFactors.natCast.exists_eq_smul_log h
-  have h2 := congrArg (· 2) hc
-  have h3 := congrArg (· 3) hc
-  simp [cardFactors_apply_prime Nat.prime_two, cardFactors_apply_prime Nat.prime_three] at h2 h3
+  have h2 : (1 : ℝ) = c * Real.log 2 := by
+    simpa [cardFactors_apply_prime Nat.prime_two] using congrArg (· 2) hc
+  have h3 : (1 : ℝ) = c * Real.log 3 := by
+    simpa [cardFactors_apply_prime Nat.prime_three] using congrArg (· 3) hc
   have : Real.log 2 < Real.log 3 := Real.log_lt_log (by norm_num) (by norm_num)
   have hc0 : c ≠ 0 := by rintro rfl; simp at h2
   exact this.ne (mul_left_cancel₀ hc0 (h2.symm.trans h3))
