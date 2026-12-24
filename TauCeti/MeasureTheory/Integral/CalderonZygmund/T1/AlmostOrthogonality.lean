@@ -54,11 +54,11 @@ additive Haar measure:
 * `TauCeti.exists_norm_apply_le_of_pairingOne_eq_zero`: if moreover `⟨T1, g⟩ = 0` and `f` is a bump
   at `x`, then `‖B f g‖` is at most a constant times
   `s ^ n * (s / r) ^ α * (r / (r + dist x y)) ^ (n + α)`.
-* `TauCeti.exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le`: for bumps `φ j x` and
-  `ψ k y` of scales `2 ^ (-j)` and `2 ^ (-k)` with integral zero, `⟨T1, ψ k y⟩ = 0` and
-  `⟨T*1, φ j x⟩ = 0`, the kernels `‖B (φ j x) (ψ k y)‖`, normalized by the volumes of the balls of
-  these radii, define a form on `ℓᵖ(Lᵖ) × ℓ^q(L^q)` that is bounded after summation over all `j`
-  and `k`.
+* `TauCeti.exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le`: let `B` be as above, let
+  `φ j x` and `ψ j x` be bumps at `x` of scale `2 ^ (-j)` and integral zero with `⟨T1, ψ j x⟩ = 0`
+  and `⟨T*1, φ j x⟩ = 0`, and let `p` and `q` be Hölder conjugate. Then the kernels
+  `2 ^ (j * n) * 2 ^ (k * n) * ‖B (φ j x) (ψ k y)‖`, summed over all `j` and `k`, define a bounded
+  form on `ℓᵖ(Lᵖ) × ℓ^q(L^q)`.
 
 ## References
 
@@ -433,10 +433,11 @@ off-diagonal kernel `K`, a standard kernel with constant `C_K` and exponent `δ`
 weakly bounded of order `N` with constant `C_W`. For `j : ℤ` let `φ j x` and `ψ j x` be normalized
 bumps of order `max N 1` at `x` of scale `2 ^ (-j)`, of integral zero. Suppose that
 `⟨T1, ψ j x⟩ = 0` and `⟨T*1, φ j x⟩ = 0` for all `j` and `x`, computed with compactly supported
-cutoffs `η j x` that are `1` on `ball x (2 * 2 ^ (-j))`. Then, for Hölder conjugate `p` and `q`, the
-sum over `j` and `k` of `∫∫ F j x * (2 ^ (j * n) * 2 ^ (k * n) * ‖B (φ j x) (ψ k y)‖) * G k y` is at
-most `D * (C_K + C_W)` times the `ℓᵖ` norm of `j ↦ ‖F j‖_p` and the `ℓ^q` norm of `k ↦ ‖G k‖_q`,
-where `n` is the dimension and `D` depends only on `V`, `μ`, `N` and `δ`. -/
+cutoffs `η j x` that are `1` on `ball x (2 * 2 ^ (-j))`. Then, for Hölder conjugate `p` and `q` and
+all functions `F j` and `G k` with values in `[0, ∞]`, the sum over `j` and `k` of
+`∫∫ F j x * (2 ^ (j * n) * 2 ^ (k * n) * ‖B (φ j x) (ψ k y)‖) * G k y` is at most `D * (C_K + C_W)`
+times the `ℓᵖ` norm of `j ↦ ‖F j‖_p` and the `ℓ^q` norm of `k ↦ ‖G k‖_q`, where `n` is the dimension
+and `D` depends only on `V`, `μ`, `N` and `δ`. -/
 theorem exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le (δ : ℝ) (μ : Measure V)
     [μ.IsAddHaarMeasure] (N : ℕ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ}

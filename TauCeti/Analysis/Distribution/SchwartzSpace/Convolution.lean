@@ -61,9 +61,9 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   derivatives of a convolution fall on the first factor.
 * `SchwartzMap.integral_iteratedFDeriv_compSubConstCLM_apply`: the derivatives of a convolution
   integrate those of the translates of the first factor against the second.
-* `SchwartzMap.tendsto_convolution_dilate`: the dilates `|c ^ n| φ (c x)`, `|c| → ∞`, of a Schwartz
-  function `φ` with `∫ φ = 1` are an approximate identity for convolution in the topology of
-  Schwartz space.
+* `SchwartzMap.tendsto_convolution_dilate`: in dimension `n`, the dilates `x ↦ |c ^ n| φ (c x)`,
+  `|c| → ∞`, of a complex-valued Schwartz function `φ` with `∫ φ = 1` are an approximate identity
+  for convolution in the topology of Schwartz space.
 * `SchwartzMap.fourier_pairing`, `SchwartzMap.fourier_pairing_apply`: the Fourier transform of a
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
@@ -406,10 +406,11 @@ theorem integral_iteratedFDeriv_compSubConstCLM_apply [CompleteSpace F₁]
 
 end Bilinear
 
-/-- **Approximate identities in Schwartz space.** Let `φ` be a Schwartz function with `∫ φ = 1`, and
-let the scales `c a ≠ 0` tend to infinity in absolute value along `l`. For every Schwartz function
-`f` with values in a complex Banach space, the convolutions of `x ↦ |c a ^ dim E| φ (c a • x)` with
-`f` converge to `f` along `l`, in the topology of Schwartz space. -/
+/-- **Approximate identities in Schwartz space.** Let `φ` be a complex-valued Schwartz function with
+`∫ φ = 1`, and let the scales `c a ≠ 0` tend to infinity in absolute value along `l`. For every
+Schwartz function `f` with values in a complex Banach space, the convolutions of
+`x ↦ |c a ^ dim E| φ (c a • x)` with `f` converge to `f` along `l`, in the topology of Schwartz
+space. -/
 theorem tendsto_convolution_dilate [CompleteSpace F] {φ : 𝓢(E, ℂ)} (hφ : ∫ x, φ x = 1)
     (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α → ℝ} (hc : ∀ a, c a ≠ 0)
     (hcl : Tendsto c l (Bornology.cobounded ℝ)) :

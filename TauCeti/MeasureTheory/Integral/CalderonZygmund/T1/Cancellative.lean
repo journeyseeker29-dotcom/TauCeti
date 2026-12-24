@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
@@ -45,11 +46,11 @@ private theorem convolution_inv_smul_convolution_smul {a : ℝ} (ha : a ≠ 0) (
     (hc : c ≠ 0) (k : ℝ) : convolution (lsmul ℂ ℂ) (k • (a⁻¹ • θ).dilate hc)
       (convolution (lsmul ℂ ℂ) (k • (a • ψ).dilate hc) h) =
     convolution (lsmul ℂ ℂ) (k • θ.dilate hc) (convolution (lsmul ℂ ℂ) (k • ψ.dilate hc) h) := by
-  have hs (b : ℝ) (φ : 𝓢(V, ℂ)) : k • (b • φ).dilate hc = b • (k • φ.dilate hc) := by
-    ext x; simp [mul_left_comm]
-  rw [hs, hs, LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower]
-  rw [ContinuousLinearMap.smul_apply, ContinuousLinearMap.smul_apply,
-    ContinuousLinearMap.map_smul_of_tower, inv_smul_smul₀ ha]
+  have hs (b : ℝ) (φ g : 𝓢(V, ℂ)) : convolution (lsmul ℂ ℂ) (k • (b • φ).dilate hc) g =
+      b • convolution (lsmul ℂ ℂ) (k • φ.dilate hc) g := by
+    rw [show k • (b • φ).dilate hc = b • (k • φ.dilate hc) by ext x; simp [mul_left_comm],
+      LinearMap.map_smul_of_tower _ b, FunLike.coe_smul, Pi.smul_apply]
+  rw [hs a⁻¹, hs a, ContinuousLinearMap.map_smul_of_tower _ a, inv_smul_smul₀ ha]
 
 /-- The reproducing formula summed over the scales, with `θ` a normalized bump of order `N`. -/
 private theorem exists_sum_convolution_eq_sub (N : ℕ) :
@@ -69,8 +70,8 @@ private theorem exists_sum_convolution_eq_sub (N : ℕ) :
   refine ⟨Φ, a • ψ, a⁻¹ • θ, (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport _)
     (hΦs.trans ball_subset_closedBall), hΦ, by simp [integral_const_mul, hψ],
     by simp [integral_const_mul, hθ], hθa, fun J ↦
-    ⟨(Finset.range (2 * J)).map ⟨fun i ↦ (i : ℤ) - J, fun i k hik ↦ by simpa using hik⟩,
-      fun f ↦ ?_⟩⟩
+    ⟨(Finset.range (2 * J)).map ⟨fun i : ℕ ↦ (i : ℤ) - J, fun i k hik ↦ by
+      simpa using hik⟩, fun f ↦ ?_⟩⟩
   obtain ⟨S, hS⟩ : ∃ S : ℤ → 𝓢(V, ℂ), ∀ j, S j = convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f :=
     ⟨_, fun _ ↦ rfl⟩
@@ -83,7 +84,7 @@ private theorem exists_sum_convolution_eq_sub (N : ℕ) :
   simp only [Finset.sum_map, Function.Embedding.coeFn_mk,
     convolution_inv_smul_convolution_smul ha.ne', ← hstep, ← hS]
   rw [Finset.sum_range_sub fun i : ℕ ↦ S (i - J)]
-  congr 2 <;> push_cast <;> ring
+  congr 2 <;> omega
 
 /-- **The `T(1)` theorem for `T1 = T*1 = 0`.** Let `V` be a real inner product space of dimension
 `n ≥ 1`. There is `D`, depending on `V`, `δ` and `N`, with the following property. Let the bilinear
@@ -114,7 +115,7 @@ theorem exists_norm_apply_le_mul_eLpNorm_two [Nontrivial V] (δ : ℝ) (N : ℕ)
     refine tendsto_convolution_dilate hΦ h _ (.mono_right ?_ IsOrderBornology.atTop_le_cobounded)
     simpa using tendsto_pow_atTop_atTop_of_one_lt (one_lt_two (α := ℝ))
   have hlow : Tendsto (fun J : ℕ ↦ (2 : ℝ) ^ (-J : ℤ)) atTop (𝓝 0) := by
-    simpa [zpow_neg] using tendsto_inv_atTop_zero.comp
+    simpa [zpow_neg, Function.comp_def] using tendsto_inv_atTop_zero.comp
       (tendsto_pow_atTop_atTop_of_one_lt (one_lt_two (α := ℝ)))
   have hSc (j : ℤ) {h : 𝓢(V, ℂ)} (hh : HasCompactSupport h) : HasCompactSupport (S j h) := by
     rw [hS, funext (convolution_apply _ _ h), FunLike.coe_smul, coe_dilate]
@@ -133,12 +134,15 @@ theorem exists_norm_apply_le_mul_eLpNorm_two [Nontrivial V] (δ : ℝ) (N : ℕ)
       refine le_of_tendsto' h.norm fun I ↦ ?_
       obtain ⟨s, hs⟩ := hsum J
       obtain ⟨t, ht⟩ := hsum I
-      simpa [hs, ht, ← hS] using hD hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g
+      have h := hD hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g
+      simp only [hs, ht, ← hS] at h
+      simpa only [Function.comp_apply, LinearMap.flip_apply, ← hS, map_sub (B _)] using h
     have h := (((hc₁ g).tendsto f).comp (hS₁ f)).sub
       (hB.tendsto_apply_convolution_dilate_zero hK.norm_le hW (hc₁ g) hΦs hg f
         (fun J ↦ by positivity) hlow)
     rw [sub_zero] at h
-    exact le_of_tendsto' h.norm fun J ↦ by simpa [← hS] using h₁ J
+    exact le_of_tendsto' h.norm fun J ↦ by
+      simpa only [Function.comp_apply, ← hS, map_sub B, LinearMap.sub_apply] using h₁ J
   simp only [← norm_toLp] at key ⊢
   refine dense_hasCompactSupport.induction (fun f hf ↦ ?_) (isClosed_le (hc₁ g).norm
     ((continuous_const.mul (continuous_toLp (p := 2)).norm).mul continuous_const)) f

@@ -25,10 +25,11 @@ for all `c ≠ 0` and all Schwartz functions `f`
 writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
 
 The formula is algebraic. If `φ` has integral `1` and `P x = 3 x ^ 2 - 2 x ^ 3`, then
-`P q - P p = (3 (p + q) - 2 (p ^ 2 + p q + q ^ 2)) (q - p)`. With convolution as the product, and
-`p`, `q` two consecutive dilates of `φ`, the left side is the difference of two dilates of
-`Φ = 3 φ ⋆ φ - 2 φ ⋆ φ ⋆ φ`, and the two factors on the right are `θ` and `ψ`. Both have mean zero
-since `P' 1 = 0`.
+`P q - P p = (3 (p + q) - 2 (p ^ 2 + p q + q ^ 2)) (q - p)`. With convolution as the product,
+`p = φ_c` and `q = φ_{2 c}`, the left side is `Φ_{2 c} - Φ_c` for `Φ = 3 φ ⋆ φ - 2 φ ⋆ φ ⋆ φ`, and
+the two factors on the right are `θ_c` and `ψ_c`. The integral of `ψ = φ_2 - φ` is `1 - 1 = 0`, and
+that of `θ` is `P' 1 = 0`. The identity is checked on the Fourier side, where dilation acts by
+`SchwartzMap.fourier_abs_smul_dilate_apply`.
 
 ## References
 
@@ -54,6 +55,13 @@ private theorem tsupport_subset_ball {E : Type*} [NormedAddCommGroup E]
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- For `c ≠ 0`, the Fourier transform of the dilate `x ↦ |c ^ dim E| f (c x)`, which has the same
+integral as `f`, is `y ↦ 𝓕 f (c⁻¹ y)`. -/
+theorem fourier_abs_smul_dilate_apply (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
+    𝓕 (|c ^ finrank ℝ E| • f.dilate hc) y = 𝓕 f (c⁻¹ • y) := by
+  rw [FourierTransform.fourier_smul, smul_apply, fourier_dilate_apply,
+    smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
 
 /-- If `f x = 0` for `s < ‖x‖` and `g x = 0` for `t < ‖x‖`, then `(f ⋆ g) x = 0` for
 `s + t < ‖x‖`. -/

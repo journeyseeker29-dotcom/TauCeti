@@ -23,9 +23,6 @@ dimension (`TauCeti.exists_norm_apply_sum_sum_convolution_le`):
 
 `‖B (∑ j ∈ s, θ_j ⋆ (ψ_j ⋆ f)) (∑ k ∈ t, θ_k ⋆ (ψ_k ⋆ g))‖ ≤ D (C_K + C_W) ‖f‖₂ ‖g‖₂`.
 
-By a reproducing formula such sums approximate `f` and `g`. The bound follows from almost
-orthogonality at all pairs of scales and the square function bound for `ψ`.
-
 ## References
 
 * G. David and J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund
@@ -41,7 +38,7 @@ namespace TauCeti
 
 /-- If `‖B (a j) (b k)‖ ≤ I j k` for all `j` and `k`, the value of `B` at two finite sums of the
 `a j` and the `b k` is at most `∑' j, ∑' k, I j k`. -/
-private theorem enorm_apply_sum_sum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+private theorem eNorm_apply_sum_sum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
     (h : ∀ j k, ‖B (a j) (b k)‖ₑ ≤ I j k) (s t : Finset ℤ) :
     ‖B (∑ j ∈ s, a j) (∑ k ∈ t, b k)‖ₑ ≤ ∑' j, ∑' k, I j k := by
@@ -129,13 +126,13 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
     rw [LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, LinearMap.smul_apply, smul_smul,
       mul_comm (((2 : ℝ) ^ k) ^ n)]
     rw [← ofReal_norm, norm_smul, Real.norm_of_nonneg (by positivity)]
-  have key (j k : ℤ) := TemperedDistribution.enorm_apply_convolution_convolution_le hc₁ hc₂
+  have key (j k : ℤ) := TemperedDistribution.eNorm_apply_convolution_convolution_le hc₁ hc₂
     (|((2 : ℝ) ^ j) ^ n| • θ.dilate (zpow_ne_zero j two_ne_zero)) (convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ n| • ψ.dilate (zpow_ne_zero j two_ne_zero)) f)
     (|((2 : ℝ) ^ k) ^ n| • θ.dilate (zpow_ne_zero k two_ne_zero)) (convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ k) ^ n| • ψ.dilate (zpow_ne_zero k two_ne_zero)) g)
   simp only [hτs, hval] at key
-  have hle := (enorm_apply_sum_sum_le key s t).trans <|
+  have hle := (eNorm_apply_sum_sum_le key s t).trans <|
     (hsum (p := 2) (q := 2) hB hK hW hτ hτ hτ0 hτ0 hηc hη
       (fun j x ↦ hT (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x))
       (fun j x ↦ hT' (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x)) _ _).trans
