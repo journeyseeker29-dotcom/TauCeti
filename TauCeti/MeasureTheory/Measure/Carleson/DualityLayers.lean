@@ -79,7 +79,6 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
       8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by
   intro O Ω
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
-  have : SFinite μ := inferInstance
   have hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞ := hD.measure_ball_ne_top
   have h1 := setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq hfin hF
     ((measurableSet_tent (Ω k)).diff (measurableSet_tent (Ω (k + 1))))
@@ -111,14 +110,14 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)),
       ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure ≤
       4 * (D : ℝ≥0∞) *
-        ((μ.upperHalfSpaceMeasure.withDensity fun p => ‖G p‖ₑ ^ 2).carlesonNorm μ)
+        ((μ.squareFunctionMeasure G).carlesonNorm μ)
         ^ (1 / 2 : ℝ) * ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
   intro O Ω
   set R := tent (Ω k) \ tent (Ω (k + 1))
-  set νG := μ.upperHalfSpaceMeasure.withDensity fun p => ‖G p‖ₑ ^ 2
+  set νG := μ.squareFunctionMeasure G
   have hG_R : ∫⁻ p in R, ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
       (D : ℝ≥0∞) ^ 2 * νG.carlesonNorm μ * μ (Ω k) := by
-    rw [← withDensity_apply _ ((measurableSet_tent _).diff (measurableSet_tent _))]
+    rw [← squareFunctionMeasure_apply μ G]
     exact (measure_mono sdiff_subset).trans (hD.measure_tent_le_carlesonNorm_mul _ (Ω k))
   have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.upperHalfSpaceMeasure.restrict R)
     Real.HolderConjugate.two_two hF.restrict hG.restrict

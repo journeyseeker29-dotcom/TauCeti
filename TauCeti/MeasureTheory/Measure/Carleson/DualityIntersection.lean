@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.DualityLayers
-import Mathlib.Order.Int.LeastGreatest
 
 /-!
 # Null pieces for the tent space duality inequality
@@ -20,7 +19,7 @@ are finite, where `ν_G` is `dμ dt / t` with density `‖G ·‖ₑ²`.
 
 ## Main results
 
-* `MeasureTheory.Measure.lintegral_enorm_mul_iInter_tent_eq_zero`: the pairing vanishes on
+* `MeasureTheory.Measure.setLIntegral_enorm_mul_iInter_tent_eq_zero`: the pairing vanishes on
   `⋂ⱼ T(Ωⱼ)`.
 
 ## References
@@ -39,31 +38,11 @@ namespace MeasureTheory.Measure
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} {D : ℝ≥0} {E₁ E₂ : Type*} [ENorm E₁] [ENorm E₂]
 
-/-- An antitone family of sets indexed by `ℤ` splits the space into its successive differences
-`T k \ T (k + 1)`, the intersection of all its members, and the complement of their union. -/
-theorem univ_eq_iUnion_sdiff_union_iInter_union_compl {α : Type*} {T : ℤ → Set α}
-    (hT : Antitone T) :
-    (univ : Set α) = (⋃ k, T k \ T (k + 1)) ∪ (⋂ k, T k) ∪ (⋃ k, T k)ᶜ := by
-  ext p
-  simp only [mem_univ, mem_union, mem_iUnion, mem_iInter, mem_compl_iff, true_iff]
-  by_cases hu : ∃ k, p ∈ T k
-  · by_cases hi : ∀ k, p ∈ T k
-    · exact Or.inl (Or.inr hi)
-    · push Not at hi
-      obtain ⟨k₁, hk₁⟩ := hu
-      obtain ⟨k₂, hk₂⟩ := hi
-      obtain ⟨k, hk, hmax⟩ := Int.exists_greatest_of_bdd (P := fun k => p ∈ T k)
-        ⟨k₂ - 1, fun k hk => by
-          by_contra hlt
-          exact hk₂ (hT (by omega) hk)⟩ ⟨k₁, hk₁⟩
-      refine Or.inl (Or.inl ⟨k, hk, fun h => ?_⟩)
-      have := hmax (k + 1) h
-      omega
-  · exact Or.inr hu
-
 variable [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
 
 omit [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] in
+/-- The tents `T(Ωⱼ)` over the enlarged dyadic level sets `Ωⱼ = {M_u(1_{A(F) > 2ʲ}) > 1/2}` decrease
+in `j`. -/
 theorem antitone_tent_enlargedLevel {F : X × ℝ → E₁} :
     Antitone fun k => tent {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
       (({y | (2 : ℝ≥0∞) ^ k < μ.areaFunctional F y}).indicator (fun _ => (1 : ℝ≥0∞))) x} :=
@@ -77,7 +56,7 @@ finite doubling measure with constant `D`, positive on nonempty open sets. If `�
 `‖G ·‖ₑ` are a.e. measurable for `dμ dt / t`, `‖ν_G‖_C` and `∫⁻ A(F) ∂μ` are finite, and
 `Ωⱼ = {M_u(1_{{A(F) > 2ʲ}}) > 1/2}`, then `∫⁻ ‖F p‖ₑ * ‖G p‖ₑ dμ dt / t = 0` over
 `⋂ⱼ T(Ωⱼ)`. -/
-theorem lintegral_enorm_mul_iInter_tent_eq_zero (hD : IsDoubling μ D) {F : X × ℝ → E₁}
+theorem setLIntegral_enorm_mul_iInter_tent_eq_zero (hD : IsDoubling μ D) {F : X × ℝ → E₁}
     {G : X × ℝ → E₂} (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure)
     (hGtop : (μ.squareFunctionMeasure G).carlesonNorm μ ≠ ∞)
@@ -134,6 +113,7 @@ theorem lintegral_enorm_mul_iInter_tent_eq_zero (hD : IsDoubling μ D) {F : X ×
   rw [hνG, (lintegral_eq_zero_iff' (hG.pow_const 2).restrict).symm] at hG_inter
   refine (lintegral_eq_zero_iff' (hF.mul hG).restrict).2 ?_
   filter_upwards [hG_inter] with p hp
-  simp_all
+  simp only [Pi.zero_apply, pow_eq_zero_iff two_ne_zero] at hp
+  rw [hp, mul_zero]
 
 end MeasureTheory.Measure
