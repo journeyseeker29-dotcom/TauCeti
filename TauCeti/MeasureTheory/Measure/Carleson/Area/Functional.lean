@@ -38,7 +38,8 @@ lies in `L^p`.
   has measure at most `c` times that of its part in `T`, then the integral of `‖F ·‖ₑ²` over `S` is
   at most `c` times the integral of `A_α(F)²` over `T`. For `S = X × ℝ` and `T = X` this is one half
   of the identity `T²₂ = L²(dμ dt / t)` (`lintegral_areaFunctional_sq`); the bound for smaller sets
-  is used to divide a function in a tent space into atoms, and in the duality of `T¹₂` and `T^∞₂`.
+  is used in the duality inequality for tent spaces
+  (`TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional`).
 
 ## References
 
