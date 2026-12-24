@@ -33,19 +33,18 @@ theorem tendsto_zpow_scale (k : ℤ) :
 
 namespace NetTree
 
-variable (T : NetTree X)
 
 /-- `n`-step ancestor from level `k + n` to level `k`. -/
-def anc (k : ℤ) : ℕ → X → X
+def anc (T : NetTree X) (k : ℤ) : ℕ → X → X
   | 0, x => x
   | n + 1, x => anc T k n (parent T (k + n) x)
 
-theorem anc_mem (k : ℤ) : ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) → anc T k n w ∈ Z T k
+theorem anc_mem (T : NetTree X) (k : ℤ) : ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) → anc T k n w ∈ Z T k
   | 0, _, hw => by simpa [anc] using hw
   | n + 1, w, hw => anc_mem T k n (parent_mem T (k + n)
       (by rwa [show (k + (n : ℕ)) + 1 = k + ((n + 1 : ℕ) : ℤ) by omega]))
 
-theorem anc_add (k : ℤ) (m : ℕ) :
+theorem anc_add (T : NetTree X) (k : ℤ) (m : ℕ) :
     ∀ (n : ℕ) (w : X), anc T k (m + n) w = anc T k m (anc T (k + m) n w)
   | 0, _ => rfl
   | n + 1, w => by
@@ -55,7 +54,7 @@ theorem anc_add (k : ℤ) (m : ℕ) :
 
 /-- Geometric distance bound along ancestor chains:
 `dist w (T.anc k n w) ≤ (8 / 7) * (1 - scale ^ n) * scale ^ k`. -/
-theorem dist_anc_le (k : ℤ) :
+theorem dist_anc_le (T : NetTree X) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) →
       dist w (T.anc k n w) ≤ (8 / 7 : ℝ) * (1 - scale ^ n) * scale ^ k
   | 0, _, _ => by simp [anc]
@@ -70,7 +69,7 @@ theorem dist_anc_le (k : ℤ) :
       _ = (8 / 7 : ℝ) * (1 - scale ^ (n + 1)) * scale ^ k := by
           rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_succ]; norm_num [scale]; ring
 
-theorem dist_anc_lt (k : ℤ) (n : ℕ) {w : X} (hw : w ∈ Z T (k + n)) :
+theorem dist_anc_lt (T : NetTree X) (k : ℤ) (n : ℕ) {w : X} (hw : w ∈ Z T (k + n)) :
     dist w (T.anc k n w) < (8 / 7 : ℝ) * scale ^ k := by
   have hle := dist_anc_le T k n hw
   have hpos : 0 < scale ^ n * scale ^ k := mul_pos (pow_pos scale_pos n) (zpow_scale_pos k)
@@ -78,7 +77,7 @@ theorem dist_anc_lt (k : ℤ) (n : ℕ) {w : X} (hw : w ∈ Z T (k + n)) :
 
 /-- Points in `Z (k + n)` (`n ≥ 1`) within `(1 / 3) * scale ^ k` of `z ∈ Z k` have
 ancestor `z`. -/
-theorem anc_eq_of_dist_lt {k : ℤ} {n : ℕ} (hn : 1 ≤ n) {w z : X}
+theorem anc_eq_of_dist_lt (T : NetTree X) {k : ℤ} {n : ℕ} (hn : 1 ≤ n) {w z : X}
     (hw : w ∈ Z T (k + n)) (hz : z ∈ Z T k) (hdist : dist w z < (1 / 3) * scale ^ k) :
     anc T k n w = z := by
   obtain ⟨m, rfl⟩ : ∃ m, n = 1 + m := ⟨n - 1, by omega⟩
