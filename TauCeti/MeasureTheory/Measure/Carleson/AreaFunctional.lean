@@ -95,22 +95,22 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
       exact zero_le
   · have hEq (p : X × ℝ) :
           μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-        rw [inter_comm, inter_comm _ (toMeasurable μ E'),
-          measure_toMeasurable_inter_of_sfinite measurableSet_ball]
-      have hmeas : Measurable fun p : X × ℝ =>
-          g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
-        have hS'' : MeasurableSet
-            ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
-          hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
-        have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-          have hset : (fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E')) =
-              fun p => μ (Prod.mk p ⁻¹'
-                ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E')) := by
-            funext p
-            congr 1
-          rw [hset]
-          exact measurable_measure_prodMk_left hS''
-        simp_rw [hEq]
-        exact hgm.mul hm
-      exact (lintegral_const_mul'' c hmeas.aemeasurable).le
+          rw [inter_comm, inter_comm _ (toMeasurable μ E'),
+            measure_toMeasurable_inter_of_sfinite measurableSet_ball]
+        have hmeas : Measurable fun p : X × ℝ =>
+            g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
+          have hS'' : MeasurableSet
+              ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
+            hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
+          have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+            have hset : (fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E')) =
+                fun p => μ (Prod.mk p ⁻¹'
+                  ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E')) := by
+              funext p
+              congr 1
+            rw [hset]
+            exact measurable_measure_prodMk_left hS''
+          simp_rw [hEq]
+          exact hgm.mul hm
+        exact (lintegral_const_mul'' c hmeas.aemeasurable).le
 end MeasureTheory.Measure
