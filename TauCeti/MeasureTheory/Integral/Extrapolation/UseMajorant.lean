@@ -5,6 +5,8 @@ import TauCeti.MeasureTheory.Integral.Extrapolation.RubioDeFrancia
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Strong
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
+/-! # Use test -/
+
 open MeasureTheory Metric TauCeti
 open scoped ENNReal NNReal
 
@@ -38,13 +40,13 @@ example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSp
 /-- The hypotheses are satisfied: a point mass on a one-point space and `h = 1`. -/
 example : (Measure.dirac PUnit.unit).IsMuckenhouptA1
     (rubioDeFrancia (uncenteredMaximalFunction (Measure.dirac PUnit.unit)) 2 fun _ ↦ 1) := by
-  have hD : IsDoubling (Measure.dirac PUnit.unit) 1 := fun x r ↦ by
+  have hD : IsDoubling (Measure.dirac PUnit.unit) 1 := isDoubling_iff.2 fun x r ↦ by
     rcases le_or_gt r 0 with hr | hr
     · simp [ball_eq_empty.2 hr, ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
     · have : ball x r = Set.univ := Set.eq_univ_of_forall fun y ↦ by simp [hr]
       simp only [this, ENNReal.coe_one, one_mul]
       exact measure_mono (Set.subset_univ _)
-  refine (hD.isMuckenhouptA1_rubioDeFrancia (p := 2) (by norm_num) (by simp) ?_ (by simp) ?_ ?_).1
+  refine (hD.isMuckenhouptA1_rubioDeFrancia (p := 2) (C := 2) (by norm_num) (by simp) ?_ (by simp) ?_ ?_).1
   · norm_num
   · simp [eLpNorm_const]
   · simp

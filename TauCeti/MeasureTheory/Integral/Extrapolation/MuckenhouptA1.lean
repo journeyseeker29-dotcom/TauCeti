@@ -18,8 +18,9 @@ import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Strong
 
 Let `M_u` be the uncentred maximal function of a measure `μ` on a pseudometric space with measurable
 open sets, and let `R h = ∑ₖ (2C)⁻ᵏ M_uᵏ h` be the majorant of `h ≥ 0` given by the Rubio de Francia
-algorithm (`TauCeti.rubioDeFrancia`). If `M_u` is bounded on an `Lᵖ` space containing `h`, with
-finite constant `C`, then `R h` is an `A₁` weight for `μ`, with `[R h]_{A₁} ≤ 2C`.
+algorithm (`TauCeti.rubioDeFrancia`). We show that `R h` is an `A₁` weight for `μ`, with
+`[R h]_{A₁} ≤ 2C`, when `C` is a finite bound for `M_u` on an `Lᵖ` space containing `h`, under the
+hypotheses listed below.
 
 ## Main results
 
