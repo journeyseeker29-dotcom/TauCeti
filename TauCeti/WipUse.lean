@@ -29,8 +29,7 @@ theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ
     (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by
       refine hx.trans ?_; simp) hq hf).trans ?_
-  simp [← ofReal_norm]
-  exact .inr ContinuousLinearMap.opNorm_zero.le
+  simpa [← ofReal_norm] using .inr ContinuousLinearMap.opNorm_zero.le
 
 -- The identity, with the kernel `0`.
 theorem id_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
