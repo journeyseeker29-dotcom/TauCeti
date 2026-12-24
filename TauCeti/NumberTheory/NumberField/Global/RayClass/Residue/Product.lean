@@ -21,6 +21,8 @@ a residue unit modulo `𝔮 * 𝔣` with its two reductions. Only the finite par
 * `IsCoprime.extendResidueUnit` embeds the units modulo the first factor by setting the second
   component to one. `IsCoprime.mk_eq_extendResidueUnit_iff` characterises the integral
   representatives of the image by two simultaneous congruences.
+* `IsCoprime.range_extendResidueUnit`: the image of extension by one is the kernel of reduction to
+  the second factor.
 * `IsCoprime.finiteUnitsMap_extendResidueUnit` shows that extension by one commutes with
   reduction in the first factor. In particular this applies to the levels `(pⁿ) * 𝔣` when
   `p` is nonzero and `𝔣` has finite part coprime to `(p)`.
@@ -99,6 +101,18 @@ theorem eq_extendResidueUnit_iff (w : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ)
       finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1 w = 1 := by
   rw [← hc.finiteUnitsMulEquiv.injective.eq_iff, extendResidueUnit_apply,
     MulEquiv.apply_symm_apply, finiteUnitsMulEquiv_apply, Prod.mk.injEq]
+
+/-- The image of extension by one consists of the residue units that reduce to one at the second
+factor. -/
+theorem range_extendResidueUnit :
+    hc.extendResidueUnit.range =
+      (finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1).ker := by
+  ext w
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker]
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact hc.finiteUnitsMap_extendResidueUnit_right u
+  · exact fun hw ↦ ⟨_, ((hc.eq_extendResidueUnit_iff w _).mpr ⟨rfl, hw⟩).symm⟩
 
 /-- Reduction at the first factor recovers the input, so extension by one is injective. -/
 theorem extendResidueUnit_injective : Function.Injective hc.extendResidueUnit :=
