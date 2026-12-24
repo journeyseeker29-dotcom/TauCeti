@@ -42,20 +42,24 @@ private theorem tsum_two_zpow_mul_indicator_lt_le (a : ℝ≥0∞) :
       ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) := by
     have hsplit : ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * (if (2 : ℝ≥0∞) ^ k < a then 1 else 0) ≤
         ∑' k : ℤ, if k ≤ m then (2 : ℝ≥0∞) ^ k else 0 := by
-      refine ENNReal.tsum_le_tsum fun k => ?_
+      refine tsum_le_tsum fun k => ?_
       by_cases hk : k ≤ m
-      · rw [if_pos hk]
+      · rw [ite_eq_left hk]
         split_ifs <;> simp
       · have hnot : ¬(2 : ℝ≥0∞) ^ k < a :=
           not_lt.2 (hm2.trans (ENNReal.zpow_le_of_le one_le_two (by omega)))
-        rw [if_neg hk, if_neg hnot, mul_zero]
+        rw [ite_eq_right hk, ite_eq_right hnot, mul_zero]
     refine hsplit.trans_eq ?_
+    have heq : (fun n : ℕ => (2 : ℝ≥0∞) ^ (m - n)) =
+        (fun k : ℤ => if k ≤ m then (2 : ℝ≥0∞) ^ k else 0) ∘ (fun n : ℕ => m - (n : ℤ)) := by
+      ext n; simp
+    rw [heq]
     refine (Function.Injective.tsum_eq (g := fun n : ℕ => m - (n : ℤ))
       (f := fun k : ℤ => if k ≤ m then (2 : ℝ≥0∞) ^ k else 0)
       (fun a b (hab : m - (a : ℤ) = m - (b : ℤ)) => by omega) fun k hk => ?_).symm
     by_cases hkm : k ≤ m
     · exact ⟨(m - k).toNat, by simp only; omega⟩
-    · exact absurd (by simpa [hkm] using hk) (by simp)
+    · simp [hkm] at hk
   refine hle.trans ?_
   have hgeom : ∑' n : ℕ, (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * 2 := by
     have hfac (n : ℕ) : (2 : ℝ≥0∞) ^ (m - n) = 2 ^ m * ((2 : ℝ≥0∞)⁻¹) ^ n := by
@@ -78,8 +82,8 @@ theorem tsum_two_zpow_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : M
     rw [lintegral_const_mul _ (measurable_one.indicator (hmeas k)),
       lintegral_indicator_one (hmeas k)]
   simp_rw [h1]
-  rw [← lintegral_tsum fun k =>
-    (measurable_const.mul (measurable_one.indicator (hmeas k))).aemeasurable]
+  rw [← lintegral_tsum (f := fun k x => (2 : ℝ≥0∞) ^ k * {x | (2 : ℝ≥0∞) ^ k < f x}.indicator 1 x)
+    fun k => (measurable_const.mul (measurable_one.indicator (hmeas k))).aemeasurable]
   calc ∫⁻ x, ∑' k : ℤ, (2 : ℝ≥0∞) ^ k * {x | (2 : ℝ≥0∞) ^ k < f x}.indicator 1 x ∂μ
       ≤ ∫⁻ x, 2 * f x ∂μ := lintegral_mono fun x => by
         simpa [indicator_apply] using tsum_two_zpow_mul_indicator_lt_le (f x)
