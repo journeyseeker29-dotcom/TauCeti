@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.Dilation.Translate
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -283,13 +285,19 @@ theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddH
         (χ.dilate (zpow_ne_zero m two_ne_zero)).compSubConstCLM ℝ z
       tsupport h ⊆ closedBall z (2 ^ (-m)) ∧ ∫ u, h u ∂μ = ∫ u, χ u ∂μ ∧
         ∫ u, ‖h u‖ ∂μ = ∫ u, ‖χ u‖ ∂μ := by
+    intro h
     have hm : (0 : ℝ) < 2 ^ m := zpow_pos two_pos m
-    have hs := tsupport_dilate_compSubConstCLM_subset_closedBall (𝕜 := ℝ) hχ hm.ne' z
-    have hi := integral_abs_smul_dilate_compSubConstCLM (𝕜 := ℝ) (μ := μ) χ hm.ne' z
-    have hn := integral_norm_abs_smul_dilate_compSubConstCLM (𝕜 := ℝ) (μ := μ) χ hm.ne' z
-    rw [abs_of_pos (pow_pos hm _)] at hi hn
-    rw [abs_of_pos hm, one_div, ← zpow_neg] at hs
-    exact ⟨(tsupport_smul_subset_right (fun _ ↦ ((2 : ℝ) ^ m) ^ finrank ℝ V) _).trans hs, hi, hn⟩
+    have he : ⇑h = fun u ↦ |((2 : ℝ) ^ m) ^ finrank ℝ V| • χ ((2 : ℝ) ^ m • (u - z)) :=
+      funext fun u ↦ by
+        rw [abs_of_pos (pow_pos hm _)]
+        simp only [h, SchwartzMap.smul_apply, compSubConstCLM_apply, dilate_apply]
+    have hs : tsupport (fun u ↦ χ ((2 : ℝ) ^ m • (u - z))) ⊆ closedBall z (2 ^ (-m)) := by
+      simpa only [zpow_neg, inv_inv, mul_one] using
+        tsupport_comp_inv_smul_sub_subset_closedBall hχ (zpow_pos (two_pos : (0 : ℝ) < 2) (-m)) z
+    rw [he]
+    exact ⟨(tsupport_smul_subset_right (fun _ ↦ |((2 : ℝ) ^ m) ^ finrank ℝ V|) _).trans hs,
+      integral_abs_pow_finrank_smul_comp_smul_sub χ hm.ne' z,
+      integral_norm_abs_pow_finrank_smul_comp_smul_sub χ hm.ne' z⟩
   obtain ⟨hfs, hf0, hf1⟩ := key hφ k y
   obtain ⟨hgs, hg0, hg1⟩ := key hψ j x
   rw [← hf0, ← hg0] at hmean
