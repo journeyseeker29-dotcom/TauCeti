@@ -193,8 +193,8 @@ section Tangent
 
 /-! ### Subspaces with a single singular point -/
 
-/-- **Tangency.** Let `Q` be a quadratic form over a reduced commutative ring, let `W` be a submodule
-and `p ∈ W` a singular vector. If every singular vector of `W` is a multiple of `p`, then `W` is
+/-- **Tangency.** Let `Q` be a quadratic form over a reduced commutative ring, `W` a submodule and
+`p ∈ W` a singular vector. If every singular vector of `W` is a multiple of `p`, then `W` is
 orthogonal to `p`. -/
 theorem polar_eq_zero_of_forall_mem_span_singleton {R M : Type*} [CommRing R] [IsReduced R]
     [AddCommGroup M] [Module R M] {Q : QuadraticForm R M} {W : Submodule R M} {p w : M}

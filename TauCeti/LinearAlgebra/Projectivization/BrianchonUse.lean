@@ -1,8 +1,11 @@
 module
 
-import TauCeti.LinearAlgebra.Projectivization.Brianchon
+public import TauCeti.LinearAlgebra.Projectivization.Brianchon
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 import TauCeti.LinearAlgebra.Projectivization.Collinear
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
+import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Iwasawa
+import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Primitive
+import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Simple
 
 /-! # Use test for Brianchon's theorem -/
 
