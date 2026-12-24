@@ -16,14 +16,16 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 # Bumps of large scale
 
 Let the bilinear form `B` on Schwartz functions on a real normed space `V` of dimension `n` have the
-weak boundedness property and an off-diagonal kernel of size at most `C |x - y| ^ (-n)`. For a
-fixed `g` with compact support, `‖B φ g‖ ≤ C' * R ^ (n / 2)` for all normalized bumps `φ` of scale
-`R ≥ 1`, at any point (`TauCeti.HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow`).
+weak boundedness property of order `N` and an off-diagonal kernel of size at most `C |x - y| ^ (-n)`
+with respect to an additive Haar measure. For a fixed `g` with compact support,
+`‖B φ g‖ ≤ C' * R ^ (n / 2)` for all normalized bumps `φ` of order `N` of scale `R ≥ 1`, at any
+point (`TauCeti.HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow`). No cancellation of `φ` or `g`
+and no continuity of `B` is assumed.
 
-The normalization of `φ` in `L¹` is `R ^ (-n) φ`. So, if `n ≥ 1` and `B` is continuous in the first
-variable, `B (Φ_c ⋆ f) g → 0` as `c → 0`, where `Φ_c x = c ^ n Φ (c x)`
-(`TauCeti.HasOffDiagKernel.tendsto_apply_convolution_dilate_zero`). No cancellation of `Φ` or `g` is
-used. In the proof of the `T(1)` theorem this removes the lower end of the sum over the scales.
+The normalization of `φ` in `L¹` is `R ^ (-n) φ`. So, on an inner product space with `n ≥ 1`, if `B`
+is continuous in the first variable, `B (Φ_c ⋆ f) g → 0` as `c → 0`, `c > 0`, for `Φ` and `g` with
+compact support, where `Φ_c x = c ^ n Φ (c x)`
+(`TauCeti.HasOffDiagKernel.tendsto_apply_convolution_dilate_zero`).
 
 ## References
 
@@ -44,7 +46,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
 
 /-- Let `‖K u y‖ ≤ C / dist u y ^ dim V` for `u ≠ y`, let `‖ω‖ ≤ 1`, and let `ω` vanish outside
-`ball x R` and on `ball u 1`, `R ≥ 0`. Then `‖∫ y, K u y * ω y‖ ≤ 2 C μ (ball 0 1) √R ^ dim V`. -/
+`ball x R` and on `ball u 1`, `R > 0`. Then `‖∫ y, K u y * ω y‖ ≤ 2 C μ (ball 0 1) √R ^ dim V`. -/
 private theorem norm_integral_mul_le_mul_sqrt_pow {C : ℝ≥0}
     (hK : ∀ x y, x ≠ y → ‖K x y‖ ≤ C / dist x y ^ (finrank ℝ V : ℝ)) {ω : V → ℂ}
     (hω : ∀ y, ‖ω y‖ ≤ 1) {x u : V} {R : ℝ} (hR : 0 < R) (hωR : ∀ y ∉ ball x R, ω y = 0)
@@ -90,10 +92,10 @@ private theorem norm_integral_mul_le_mul_sqrt_pow {C : ℝ≥0}
   ring
 
 /-- **Normalized bumps of large scale against a fixed function.** Let `B` have the weak boundedness
-property and an off-diagonal kernel `K` with `‖K x y‖ ≤ C_K / dist x y ^ dim V` for `x ≠ y`, and let
-`g` have compact support. Then there is `C` such that `‖B φ g‖ ≤ C * √R ^ dim V` for every
-normalized bump `φ` of scale `R ≥ 1`, at any point. The transpose `B.flip` satisfies the same
-hypotheses, which bounds `B g φ`. -/
+property of order `N` and an off-diagonal kernel `K` with `‖K x y‖ ≤ C_K / dist x y ^ dim V` for
+`x ≠ y`, and let `g` have compact support. Then there is `C` such that `‖B φ g‖ ≤ C * √R ^ dim V`
+for every normalized bump `φ` of order `N` of scale `R ≥ 1`, at any point. If `K` is continuous off
+the diagonal, the same holds for `B g φ`, by `HasOffDiagKernel.flip`. -/
 theorem HasOffDiagKernel.exists_norm_apply_le_mul_sqrt_pow (hB : HasOffDiagKernel B K μ) {C_K : ℝ≥0}
     (hK : ∀ x y, x ≠ y → ‖K x y‖ ≤ C_K / dist x y ^ (finrank ℝ V : ℝ)) {N : ℕ} {C_W : ℝ}
     (hW : HasWeakBoundedness B N C_W) {g : 𝓢(V, ℂ)} (hg : HasCompactSupport g) :
