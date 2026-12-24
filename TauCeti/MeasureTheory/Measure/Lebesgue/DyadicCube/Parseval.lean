@@ -88,7 +88,7 @@ theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
   have : Nonempty ι := by
     by_contra hι
     have := not_nonempty_iff.1 hι
-    exact hD fun k ↦ by ext x; simp [dyadicDifference_def, dyadicExpectation_def]
+    exact hD fun k ↦ by ext x; simp
   exact hf.tsum_eLpNorm_dyadicDifference_sq.le
 
 end TauCeti
