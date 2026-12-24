@@ -43,11 +43,11 @@ positive scale `|c|⁻¹`, up to the reflection `z ↦ -z` when `c < 0`. -/
 private theorem abs_smul_dilate_eq_dilation (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     (fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) =
       fun y ↦ ((|c|⁻¹) ^ finrank ℝ E)⁻¹ •
-        (if 0 < c then φ ((|c|⁻¹)⁻¹ • y) else φ (-((|c|⁻¹)⁻¹ • y))) := by
+        (fun z ↦ if 0 < c then φ z else φ (-z)) ((|c|⁻¹)⁻¹ • y) := by
   funext y
   have habs : 0 < |c| := abs_pos.2 hc
   simp only [smul_apply, dilate_apply, inv_inv]
-  rw [abs_pow]
+  rw [abs_pow, inv_pow, inv_inv]
   split_ifs with hpos
   · rw [abs_of_pos hpos]
   · have hneg : c < 0 := lt_of_le_of_ne (le_of_not_gt hpos) hc
