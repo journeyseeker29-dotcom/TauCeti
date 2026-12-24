@@ -62,27 +62,21 @@ private theorem katoForm_eq_inner
   rw [katoForm, ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.comp_apply,
     innerSL_apply_apply]
 
-private theorem operatorMultiplication_toLp_ae
-    (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
-    (F : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)) :
-    ∀ᵐ x ∂μ.restrict Ω,
-      Lp.operatorMultiplication 2 (hA.toLp _) F x = toEuclideanCLM (𝕜 := ℂ) (A x) (F x) := by
-  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) F, hA.coeFn_toLp] with x hF hT
-  rw [hF, hT]
-
-/-- The integral formula `J(u, v) = ∫_Ω ⟪A(x) ∇u(x), ∇v(x)⟫ dμ(x)`. -/
+/-- The integral formula `J(u, v) = ∫_Ω ⟪A(x) ∇u(x), ∇v(x)⟫ dμ(x)`, for `A` essentially bounded on
+`Ω`. -/
 theorem katoForm_apply (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω))
     (u v : ComplexW12 μ Ω) :
     katoForm hA u v = ∫ x in Ω, ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
       ComplexW12.gradient v x⟫_ℂ ∂μ := by
   rw [katoForm_eq_inner, L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [operatorMultiplication_toLp_ae hA (ComplexW12.gradient u)] with x hx
-  rw [hx]
+  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
+    hA.coeFn_toLp] with x hx hT
+  rw [hx, hT]
 
-/-- If `‖A(x)‖ ≤ C` for almost every `x ∈ Ω`, then `‖J(u, v)‖ ≤ C ‖∇u‖ ‖∇v‖`. For a uniformly
-elliptic field, `C` may be the upper ellipticity constant, by
-`TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`. -/
+/-- If `A` is essentially bounded on `Ω` and `‖A(x)‖ ≤ C` for almost every `x ∈ Ω`, then
+`‖J(u, v)‖ ≤ C ‖∇u‖ ‖∇v‖`. For a uniformly elliptic field, `C` may be the upper ellipticity
+constant, by `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`. -/
 theorem norm_katoForm_apply_le
     (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) {C : ℝ}
     (hC : ∀ᵐ x ∂μ.restrict Ω, ‖toEuclideanCLM (𝕜 := ℂ) (A x)‖ ≤ C) (u v : ComplexW12 μ Ω) :
@@ -90,13 +84,14 @@ theorem norm_katoForm_apply_le
   rw [katoForm_eq_inner]
   refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [operatorMultiplication_toLp_ae hA (ComplexW12.gradient u), hC] with x hx hCx
-  rw [hx]
+  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
+    hA.coeFn_toLp, hC] with x hx hT hCx
+  rw [hx, hT]
   exact ContinuousLinearMap.le_of_opNorm_le _ hCx _
 
-/-- If `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω` and all `ξ`, then
-`c ‖∇u‖² ≤ Re J(u, u)`. For a uniformly elliptic field, `c` may be the lower ellipticity constant,
-by `TauCeti.PDE.IsUniformlyEllipticComplex.accretive`. -/
+/-- If `A` is essentially bounded on `Ω` and `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x ∈ Ω` and
+all `ξ`, then `c ‖∇u‖² ≤ Re J(u, u)`. For a uniformly elliptic field, `c` may be the lower
+ellipticity constant, by `TauCeti.PDE.IsUniformlyEllipticComplex.accretive`. -/
 theorem mul_norm_gradient_sq_le_re_katoForm
     (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) {c : ℝ}
     (hc : ∀ᵐ x ∂μ.restrict Ω, ∀ ξ : EuclideanSpace ℂ ι,
@@ -104,8 +99,9 @@ theorem mul_norm_gradient_sq_le_re_katoForm
     c * ‖ComplexW12.gradient u‖ ^ 2 ≤ (katoForm hA u u).re := by
   rw [katoForm_eq_inner, ← RCLike.re_eq_complex_re]
   refine L2.mul_norm_sq_le_re_inner_of_ae ?_
-  filter_upwards [operatorMultiplication_toLp_ae hA (ComplexW12.gradient u), hc] with x hx hcx
-  rw [hx, RCLike.re_eq_complex_re]
+  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
+    hA.coeFn_toLp, hc] with x hx hT hcx
+  rw [hx, hT, RCLike.re_eq_complex_re]
   exact hcx _
 
 end TauCeti.PDE
