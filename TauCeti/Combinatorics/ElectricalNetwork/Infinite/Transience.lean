@@ -65,12 +65,13 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
     filter_upwards [ae_all_iff.2 fun S : Finset V =>
       Measure.ae_finite_setOf_mem_markovChainLaw (Measure.dirac a) N.walk S.finite_toSet
         fun y _ => Kernel.isTransient_iff_return_probability_lt_one.1
-          ((Kernel.isTransient_iff_isTransient a y).1 ha)] with ω hω _ S htop
+          ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))] with ω hω _ S htop
     refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
-    simpa using hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
-  have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤} =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
+    simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
+  have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤}
+      =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
     filter_upwards [hleave] with ω hω
-    refine propext ⟨fun h => Set.mem_iInter.2 fun S => ?_, fun h => ?_⟩
+    refine ⟨fun h => Set.mem_iInter.2 fun S => ?_, fun h => ?_⟩
     · exact (lt_top_iff_ne_top.2 (hω h S)).trans_eq (Eq.symm h)
     · exact Directed.hittingAfter_eq_top_of_hittingAfter_compl_le
         (S := fun S : Finset V => (S : Set V))
@@ -86,9 +87,11 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
     ((ENNReal.Tendsto.const_mul hR (.inr ENNReal.ofReal_ne_top)).inv.congr' ?_)
   filter_upwards [eventually_ge_atTop {a}] with S hS
   have hrow := N.isLocallyFiniteNetwork_def.1 hlf
-  exact (N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
-    (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
-    (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected).symm
+  symm
+  exact
+    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
+      (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
+      (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected
 
 /-- **Transience and resistance to infinity.** On a locally finite preconnected network with
 infinitely many vertices, the walk is transient at `a` exactly when the resistance from `a` to
