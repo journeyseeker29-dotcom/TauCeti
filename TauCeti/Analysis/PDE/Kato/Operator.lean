@@ -186,15 +186,11 @@ theorem div_mul_norm_inner_neumannOperatorComplex_le_re
       (⟪neumannOperatorComplex _ x, (x : Lp ℂ 2 (μ.restrict Ω))⟫_ℂ).re := by
   obtain ⟨u, hu, -⟩ := (mem_domain_neumannOperatorComplex_iff _).1 x.property
   rw [← hu, inner_neumannOperatorComplex _ hu u]
-  have hLam : ‖hA.memLp_top_toEuclideanCLM.toLp _‖ ≤ Lam := by
-    refine Lp.norm_le_of_ae_bound_top hA.upper_pos.le ?_
-    filter_upwards [hA.memLp_top_toEuclideanCLM.coeFn_toLp, hA.ae_norm_toEuclideanCLM_le]
-      with y hT hy
-    rw [hT]
-    exact hy
   have hnorm : ‖energyFormComplexW12L hA.memLp_top_toEuclideanCLM u u‖ ≤
       Lam * ‖ComplexW12.gradient u‖ * ‖ComplexW12.gradient u‖ :=
-    (norm_energyFormComplexW12L_apply_le _ u u).trans (by gcongr)
+    (norm_energyFormComplexW12L_apply_le _ u u).trans (by
+      gcongr
+      exact hA.norm_toLp_toEuclideanCLM_le)
   have hre := mul_norm_gradient_sq_le_re_energyFormComplexW12L_self
     hA.memLp_top_toEuclideanCLM hA.accretive u
   rw [div_mul_eq_mul_div, div_le_iff₀ hA.upper_pos]

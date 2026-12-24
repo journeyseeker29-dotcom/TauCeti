@@ -30,6 +30,8 @@ and `TauCeti.PDE.IsUniformlyEllipticAE` (almost everywhere).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.ae_div_mul_norm_inner_le_re`: for almost every `x`, the
   numerical range of `A(x)` lies in the sector of half-angle `arccos (λ / Λ) < π / 2`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.ae_norm_toEuclideanCLM_le`: `‖A(x)‖ ≤ Λ` a.e.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.norm_toLp_toEuclideanCLM_le`: the norm of `A` in `L^∞(μ)`
+  is at most `Λ`.
 * `TauCeti.PDE.mul_norm_sq_le_re_inner_operatorMultiplication_of_ae`: if `A` is essentially bounded
   and `c ‖ξ‖² ≤ Re ⟪A(x) ξ, ξ⟫` for almost every `x` and all `ξ`, then `c ‖F‖² ≤ Re ⟪A F, F⟫` on
   `L²(μ; ℂ^ι)`.
@@ -125,6 +127,16 @@ theorem memLp_top_toEuclideanCLM (hA : IsUniformlyEllipticComplex μ A lam Lam) 
     MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ μ :=
   memLp_top_of_bound (aestronglyMeasurable_toEuclideanCLM_iff.2 hA.aestronglyMeasurable) Lam
     hA.ae_norm_toEuclideanCLM_le
+
+/-- The norm in `L^∞(μ)` of a uniformly elliptic field, for the operator norm of the matrices, is at
+most the upper ellipticity constant `Λ`. -/
+theorem norm_toLp_toEuclideanCLM_le (hA : IsUniformlyEllipticComplex μ A lam Lam) :
+    ‖hA.memLp_top_toEuclideanCLM.toLp _‖ ≤ Lam := by
+  refine Lp.norm_le_of_ae_bound_top hA.upper_pos.le ?_
+  filter_upwards [hA.memLp_top_toEuclideanCLM.coeFn_toLp, hA.ae_norm_toEuclideanCLM_le]
+    with x hT hx
+  rw [hT]
+  exact hx
 
 /-- Multiplication by a uniformly elliptic field `A` is coercive on `L²(μ; ℂ^ι)`, with the lower
 ellipticity constant of `A`: `λ ‖F‖² ≤ Re ⟪A F, F⟫` for every `F`. -/
