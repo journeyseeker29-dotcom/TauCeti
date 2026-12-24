@@ -140,8 +140,8 @@ theorem isCollinear_iff_orthogonal_cross {a b c : ℙ F (Fin 3 → F)} (hab : a 
     refine isCollinear_iff_exists_orthogonal.2 ⟨cross a b, fun q hq => ?_⟩
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hq
     rcases hq with rfl | rfl | rfl
-    · exact orthogonal_comm.1 (cross_orthogonal_left hab)
-    · exact orthogonal_comm.1 (cross_orthogonal_right hab)
+    · exact orthogonal_cross_left hab
+    · exact orthogonal_cross_right hab
     · exact h
 
 
