@@ -14,15 +14,12 @@ import TauCeti.MeasureTheory.Integral.Dilation
 /-!
 # Lower semicontinuity of the smooth maximal function
 
-Let `μ` be an additive Haar measure on the Borel sets of a finite-dimensional real space and `φ` an
-essentially bounded kernel. This file proves that the smooth maximal function `M_φ f` of
+Throughout, `μ` is an additive Haar measure on the Borel sets of a finite-dimensional real space and
+`φ` is essentially bounded. This file proves that the smooth maximal function `M_φ f` of
 `TauCeti.smoothMaximalFunction` is lower semicontinuous in the point, for integrable `f`, and in `f`
-under `L¹` convergence, both pointwise and, by Fatou's lemma, after integration.
+under `L¹` convergence.
 
 ## Main results
-
-For `μ` an additive Haar measure on the Borel sets of a finite-dimensional real space and `φ`
-essentially bounded:
 
 * `MeasureTheory.MemLp.lowerSemicontinuous_smoothMaximalFunction`,
   `MeasureTheory.MemLp.measurable_smoothMaximalFunction`: `M_φ f` is lower semicontinuous, hence
@@ -98,29 +95,25 @@ theorem _root_.MeasureTheory.MemLp.lintegral_smoothMaximalFunction_le_liminf
     ∫⁻ x, smoothMaximalFunction μ φ g x ∂μ ≤
       liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (f i) x ∂μ) l := by
   classical
-  -- Fatou's lemma needs a countably generated filter: `l'` is the largest one with `hf` and `hfg`.
-  let l' : Filter ι := comap (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) (𝓝 0) ⊓
-    𝓟 {i | AEStronglyMeasurable (f i) μ}
-  have hl : l ≤ l' := le_inf hfg.le_comap (le_principal_iff.2 hf)
-  refine le_trans ?_ (liminf_le_liminf_of_le hl)
-  have hfg' : Tendsto (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) l' (𝓝 0) :=
-    tendsto_comap.mono_left inf_le_left
-  -- Along `l'`, eventually `f i` is integrable; replace the other `f i` by `0`.
-  have hint : ∀ᶠ i in l', Integrable (f i) μ := by
-    filter_upwards [mem_inf_of_right (mem_principal_self _),
-      hfg'.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hlt
+  have hint : ∀ᶠ i in l, Integrable (f i) μ := by
+    filter_upwards [hf, hfg.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hlt
     have hsub : Integrable (fun y ↦ f i y - g y) μ :=
       ⟨hi.fun_sub hg.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 hlt⟩
     exact (hsub.add hg).congr (.of_forall fun y ↦ by simp)
+  -- Fatou's lemma needs a countably generated filter: pass from `l` to the larger filter `l'`.
+  let l' := comap (fun i ↦ ∫⁻ y, ‖f i y - g y‖ₑ ∂μ) (𝓝 0) ⊓ 𝓟 {i | Integrable (f i) μ}
+  have hl : l ≤ l' := le_inf hfg.le_comap (le_principal_iff.2 hint)
+  refine le_trans ?_ (liminf_le_liminf_of_le hl)
+  -- It also needs measurability for every `i`: replace the `f i` that are not integrable by `0`.
   let v (i : ι) : E → F := if Integrable (f i) μ then f i else 0
-  have hv (i : ι) : Integrable (v i) μ := by
-    by_cases h : Integrable (f i) μ <;> simp [v, h]
-  have hvf : ∀ᶠ i in l', v i = f i := hint.mono fun i hi ↦ by simp [v, hi]
+  have hv (i : ι) : Integrable (v i) μ := by by_cases h : Integrable (f i) μ <;> simp [v, h]
+  have hvf : ∀ᶠ i in l', v i = f i :=
+    mem_inf_of_right (mem_principal.2 fun i (hi : Integrable (f i) μ) ↦ by simp [v, hi])
   calc ∫⁻ x, smoothMaximalFunction μ φ g x ∂μ
       ≤ ∫⁻ x, liminf (fun i ↦ smoothMaximalFunction μ φ (v i) x) l' ∂μ :=
         lintegral_mono fun x ↦ hφ.smoothMaximalFunction_le_liminf
           (.of_forall fun i ↦ (hv i).aestronglyMeasurable) hg.aestronglyMeasurable
-          (hfg'.congr' (hvf.mono fun i hi ↦ by simp only [hi])) x
+          ((tendsto_comap.mono_left inf_le_left).congr' (hvf.mono fun i hi ↦ by simp only [hi])) x
     _ ≤ liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (v i) x ∂μ) l' :=
         lintegral_liminf_le fun i ↦ hφ.measurable_smoothMaximalFunction (hv i)
     _ = liminf (fun i ↦ ∫⁻ x, smoothMaximalFunction μ φ (f i) x ∂μ) l' :=

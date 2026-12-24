@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth.LowerSemicontinuous
 public import TauCeti.Analysis.Convolution.Convergence
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
 /-! # Use test (throwaway) -/

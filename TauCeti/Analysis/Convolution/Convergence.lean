@@ -22,8 +22,7 @@ be integrable individually: the difference of the convolution integrands has fin
 eventually, and the Bochner integral vanishes on non-integrable functions.
 
 If moreover `G` is a weakly locally compact topological group with its Borel sets and `μ` is
-regular, then `k ⋆[L, μ] f` is continuous for integrable `f`, because `f` is a limit in `L¹(μ)` of
-continuous functions with compact support.
+regular, then `k ⋆[L, μ] f` is continuous for integrable `f`: approximate `f` by functions in `C_c`.
 
 ## Main declarations
 
@@ -32,7 +31,7 @@ continuous functions with compact support.
 * `MeasureTheory.tendstoUniformly_convolution_left_of_tendsto_lintegral`: symmetric
   uniform convergence of `f i ⋆[L, μ] k → g ⋆[L, μ] k`.
 * `MeasureTheory.continuous_convolution_right_of_integrable`: continuity of `k ⋆[L, μ] f` for
-  integrable `f`, on a weakly locally compact topological group with a regular measure `μ`.
+  integrable `f`, on a weakly locally compact topological group with its Borel sets and regular `μ`.
 -/
 
 public section
