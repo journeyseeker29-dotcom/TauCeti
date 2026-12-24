@@ -35,8 +35,8 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-/-- If `∑ z, (-1)^(|z| + g z)` is not `0` for a Boolean function `g` on `m` variables, where `|z|` is
-the number of variables that are `true` in the input `z`, then `m ≤ s(g)²`. -/
+/-- If `∑ z, (-1)^(|z| + g z)` is not `0` for a Boolean function `g` on `m` variables, where `|z|`
+is the number of variables that are `true` in the input `z`, then `m ≤ s(g)²`. -/
 private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool) → Bool}
     (h : ∑ z, (∏ i, spin z i) * boolSign (g z) ≠ 0) : m ≤ sensitivity g ^ 2 := by
   -- The summands are the signs of bits `σ z`; one bit `b` occurs at more than half of the inputs.
