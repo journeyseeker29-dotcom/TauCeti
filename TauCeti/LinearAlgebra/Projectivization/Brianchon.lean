@@ -12,17 +12,16 @@ import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
 /-!
 # Brianchon's theorem
 
-This file proves Brianchon's theorem over every field `K`: if the sides of a hexagon in the
-projective plane are tangent to a conic, then its three diagonals pass through one point. The conic
-is the zero set of a quadratic form `Q` on `K³`, no three of the points of contact `p 0, ..., p 5`
-are collinear, and tangency of the side `t i` at `p i` means that `p i` is the only point of the
-line `t i` on the conic. Lines are given by their normals, so the vertices of the
-hexagon are the points `cross (t i) (t (i + 1))`.
+This file proves Brianchon's theorem over every field `K`: if the six sides of a hexagon in the
+projective plane are tangent to a conic at points of which no three are collinear, then its three
+diagonals pass through one point. The conic is the zero set of a quadratic form `Q` on `K³`, and the
+line `t i` is tangent at `p i` if `p i` is its only point on the conic. Lines are given by their
+normals, so the vertices of the hexagon are the points `cross (t i) (t (i + 1))`.
 
-If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and these
-lie on the dual conic. Pascal's theorem for the normals is Brianchon's theorem. If the polar form
-has a nonzero kernel vector `v`, which is always so in characteristic two, then all six lines pass
-through `[v]`. In this case the six vertices are one point and the theorem has no further content.
+If the polar form of `Q` is nondegenerate, it maps the points `p i` to the normals `t i`, and
+Pascal's theorem for these normals gives the result. If the polar form has a nonzero kernel vector
+`v`, which is always so in characteristic two, then all six lines pass through `[v]`. In this case
+the six vertices are one point and the theorem has no further content.
 
 ## Main statements
 
@@ -50,11 +49,10 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
     Q.polarBilin (p i).rep ≠ 0 := by
   classical
   intro hi
-  have hQp (j : Fin 6) : Q (p j).rep = 0 := ((ht j _).2 rfl).2
   -- If `polar Q (p j) ≠ 0`, then `p i` lies on `t j`, so `p i = p j`.
   have hB (j : Fin 6) : Q.polarBilin (p j).rep = 0 := by
     by_contra hj
-    refine hj ((ht j (p i)).1 ⟨?_, hQp i⟩ ▸ hi)
+    refine hj ((ht j (p i)).1 ⟨?_, ((ht i _).2 rfl).2⟩ ▸ hi)
     rw [orthogonal_iff_polar_rep_eq_zero (ht j) hj, polar_comm]
     exact LinearMap.congr_fun hi _
   have hli : LinearIndependent K ![(p 0).rep, (p 1).rep, (p 2).rep] :=
@@ -63,11 +61,10 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
   -- So `Q` vanishes on the span of the `p j`, that is, everywhere.
   have hQ (v : Fin 3 → K) : Q v = 0 := by
     refine ((isTotallyIsotropic_span_iff (s := Set.range ![(p 0).rep, (p 1).rep, (p 2).rep])).2
-      ⟨?_, ?_⟩).apply_eq_zero (hli.span_eq_top_of_card_eq_finrank (by simp) ▸ Submodule.mem_top)
-    · rintro _ ⟨j, rfl⟩
-      fin_cases j <;> exact hQp _
-    · rintro _ ⟨j, rfl⟩ w -
-      fin_cases j <;> exact LinearMap.congr_fun (hB _) w
+      ⟨Set.forall_mem_range.2 fun j => ?_, Set.forall_mem_range.2 fun j w _ => ?_⟩).apply_eq_zero
+      (hli.span_eq_top_of_card_eq_finrank (by simp) ▸ Submodule.mem_top)
+    · fin_cases j <;> exact ((ht _ _).2 rfl).2
+    · fin_cases j <;> exact LinearMap.congr_fun (hB _) w
   have hp₀₁ : p 0 ≠ p 1 := ne₁₂_of_not_isCollinear hcol
   have h01 : t 0 ≠ t 1 := fun h => hp₀₁ ((ht 1 _).1 ⟨h ▸ ((ht 0 _).2 rfl).1, hQ _⟩)
   exact hp₀₁ (((ht 0 _).1 ⟨orthogonal_cross_left h01, hQ _⟩).symm.trans
@@ -115,22 +112,21 @@ private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
 
 /-- **Brianchon's theorem**: let no three of the points `p 0, ..., p 5` of `ℙ K (Fin 3 → K)` be
 collinear, and let `p i` be the only point of the line with normal `t i` at which the quadratic form
-`Q` vanishes. Then the three diagonals of the hexagon with sides `t 0, ..., t 5`, which join the
-opposite vertices `cross (t i) (t (i + 1))` and `cross (t (i + 3)) (t (i + 4))`, pass through one
-point `O`. If the polar form of `Q` is degenerate, in particular in characteristic two, then all
-six vertices coincide and the conclusion is trivial. -/
+`Q` vanishes. Then the diagonals of the hexagon with sides `t 0, ..., t 5`, which join the opposite
+vertices `cross (t i) (t (i + 1))` and `cross (t (i + 3)) (t (i + 4))`, pass through one point `O`.
+If the polar form of `Q` is degenerate, in particular in characteristic two, then all six vertices
+coincide and the conclusion is trivial. -/
 theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
     (p t : Fin 6 → ℙ K (Fin 3 → K))
     (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k})
     (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) :
     ∃ O, ∀ i ∈ ({0, 1, 2} : Finset (Fin 6)),
       IsCollinear {cross (t i) (t (i + 1)), cross (t (i + 3)) (t (i + 4)), O} := by
-  have hp₀ : p.Injective := fun i j h => by
+  have ht₀ : t.Injective := fun i j h => by
     by_contra hij
     obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
-    exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk) h
-  have ht₀ : t.Injective := fun i j h =>
-    hp₀ ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
+    exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk)
+      ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
   by_cases hker : ∀ v, Q.polarBilin v = 0 → v = 0
   · obtain ⟨O, hO⟩ := isCollinear_iff_exists_orthogonal.1
       (isCollinear_cross_cross_of_tangent hcol ht₀ ht hker)
@@ -143,8 +139,7 @@ theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
     simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
     exact ⟨hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
   -- Otherwise a point `[v]` lies on every tangent, so all the meets are `[v]`.
-  push Not at hker
-  obtain ⟨v, hBv, hv⟩ := hker
+  obtain ⟨v, hBv, hv⟩ : ∃ v, Q.polarBilin v = 0 ∧ v ≠ 0 := by simpa using hker
   have hmem (i : Fin 6) : (mk K v hv).orthogonal (t i) := by
     rw [orthogonal_comm, orthogonal_iff_polar_rep_eq_zero (ht i) (polarBilin_rep_ne_zero
       (hcol 0 1 2 (by decide) (by decide) (by decide)) ht i), polar_rep_mk_eq_zero_iff, polar_comm]
