@@ -65,7 +65,7 @@ theorem sameTree_equivalence (T : NetTree X) : Equivalence T.SameTree where
 def sameTreeSetoid (T : NetTree X) : Setoid (ℤ × X) := ⟨T.SameTree, T.sameTree_equivalence⟩
 
 theorem sameTree_parent (T : NetTree X) (k : ℤ) (w : X) :
-    T.SameTree (k + 1, w) (k, parent T k w) :=
+    T.SameTree (k + 1, w) (k, parentPt T k w) :=
   ⟨k, by omega, le_rfl, by simp [ancestor_one]⟩
 
 /-- The significance order on the coordinates `none, some n`: `none` (the tree) comes first,
@@ -100,13 +100,13 @@ noncomputable def treeLT (T : NetTree X) (k : ℤ) (z₁ z₂ : X) : Prop :=
   Pi.Lex coordLT (fun _ ↦ WellOrderingRel) (T.treeKey k z₁) (T.treeKey k z₂)
 
 theorem treeKey_parent_none (T : NetTree X) (k : ℤ) (w : X) :
-    T.treeKey (k + 1) w none = T.treeKey k (parent T k w) none :=
+    T.treeKey (k + 1) w none = T.treeKey k (parentPt T k w) none :=
   congrArg Sum.inl (Quotient.sound ⟨k, by omega, le_rfl, by simp [ancestor_one]⟩)
 
 theorem treeKey_parent_succ (T : NetTree X) (k : ℤ) (n : ℕ) (w : X) :
-    T.treeKey (k + 1) w (some (n + 1)) = T.treeKey k (parent T k w) (some n) := by
+    T.treeKey (k + 1) w (some (n + 1)) = T.treeKey k (parentPt T k w) (some n) := by
   show Sum.inr (ancestor T (k + 1 - ((n + 1 : ℕ) : ℤ)) (n + 1) w) =
-    .inr (ancestor T (k - n) n (parent T k w))
+    .inr (ancestor T (k - n) n (parentPt T k w))
   rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega,
     ancestor_add, ancestor_one, show k - (n : ℤ) + (n : ℤ) = k by omega]
 
@@ -161,7 +161,7 @@ theorem treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z
 /-- **Tree compatibility:** if `T.parent k w₁` precedes `T.parent k w₂`, then `w₁` precedes
 `w₂`. -/
 theorem treeLT_of_parent (T : NetTree X) {k : ℤ} {w₁ w₂ : X}
-    (h : T.treeLT k (parent T k w₁) (parent T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
+    (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
   obtain ⟨i, hi, hlt⟩ := h
   have hnone : coordLT none i → False := by rcases i with _ | n <;> simp [coordLT]
   rcases i with _ | n
@@ -226,9 +226,9 @@ theorem cube_subset_ball (T : NetTree X) (k : ℤ) (z : X) : T.cube k z ⊆ ball
   sdiff_subset.trans (closedCube_subset_ball T k z)
 
 theorem cube_subset_parent (T : NetTree X) {k : ℤ} {w : X} (hw : w ∈ centers T (k + 1)) :
-    T.cube (k + 1) w ⊆ T.cube k (parent T k w) := fun x hx ↦ by
+    T.cube (k + 1) w ⊆ T.cube k (parentPt T k w) := fun x hx ↦ by
   rw [T.mem_cube_iff] at hx ⊢
-  refine ⟨(closedCube_eq_biUnion_children T k (parent T k w)).symm ▸ mem_biUnion ⟨hw, rfl⟩ hx.1, ?_⟩
+  refine ⟨(closedCube_eq_biUnion_children T k (parentPt T k w)).symm ▸ mem_biUnion ⟨hw, rfl⟩ hx.1, ?_⟩
   intro z' hz'Z hlt hxq'
   obtain ⟨w', ⟨hw'Z, hpw'⟩, hxw'⟩ := mem_iUnion₂.1 ((closedCube_eq_biUnion_children T k z') ▸ hxq')
   exact hx.2 w' hw'Z (T.treeLT_of_parent (hpw'.symm ▸ hlt)) hxw'

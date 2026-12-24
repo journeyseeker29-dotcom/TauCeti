@@ -134,7 +134,7 @@ theorem small_boundary (T : NetTree X) [MeasurableSpace X] [BorelSpace X] {μ : 
       rw [show scale ^ (k + ((2 * m' : ℕ) : ℤ)) = scale ^ (2 * m') * scale ^ k by
         rw [zpow_add₀ scale_pos.ne', zpow_natCast, mul_comm], ← mul_assoc]
       exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos (mul_pos (by norm_num) (pow_pos scale_pos _))
-        (zpow_scale_pos k))).2 (mul_lt_mul_of_pos_right ht_lt (zpow_scale_pos k))
+        (scale_zpow_pos k))).2 (mul_lt_mul_of_pos_right ht_lt (scale_zpow_pos k))
     calc μ {x ∈ T.cube k z | Metric.infEDist x (T.cube k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)}
         ≤ μ (T.bdryLayer k z (2 * m')) := measure_mono hsub_layer
       _ ≤ ENNReal.ofReal (η ^ m') * μ (T.cube k z) := T.measure_bdryLayer_even_le hD hz m'
@@ -184,7 +184,7 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     iUnion_cube := DyadicSystem.Construction.NetTree.iUnion_cube T
     ball_subset_cube := fun k z ↦ DyadicSystem.Construction.NetTree.ball_subset_cube T z.property
     cube_subset_ball := fun k z ↦ DyadicSystem.Construction.NetTree.cube_subset_ball T k z.val
-    parent := fun k w ↦ ⟨DyadicSystem.Construction.NetTree.parent T k w.val,
+    parent := fun k w ↦ ⟨DyadicSystem.Construction.NetTree.parentPt T k w.val,
       DyadicSystem.Construction.NetTree.parent_mem T k w.property⟩
     cube_subset_parent := fun k w ↦ DyadicSystem.Construction.NetTree.cube_subset_parent T w.property
     small_boundary := fun k z {_} ht0 _ ↦
