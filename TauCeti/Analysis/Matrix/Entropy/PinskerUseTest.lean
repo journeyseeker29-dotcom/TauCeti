@@ -8,6 +8,12 @@ module
 public import TauCeti.Analysis.Matrix.Entropy.Pinsker
 public import TauCeti.Analysis.Matrix.Entropy.Diagonal
 
+/-!
+# Use test
+
+Throwaway file.
+-/
+
 public section
 
 open MeasureTheory InformationTheory
@@ -30,9 +36,10 @@ theorem use_half_le_log_two : (1 / 2 : ℝ) ≤ Real.log 2 := by
   have h := (hpsd p (by intro i; fin_cases i <;> simp [p])).sq_traceNorm_le_two_mul_relativeEntropy
     (hpsd q (by intro i; fin_cases i <;> simp [q])) (by simp [p, Fin.sum_univ_two])
     (by simp [q, Fin.sum_univ_two]; norm_num)
+  simp only [← RCLike.ofReal_eq_complex_ofReal] at h
   rw [relativeEntropy_diagonal_ofReal (𝕜 := ℂ) (p := p) (q := q)
     (by intro i; fin_cases i <;> simp [q])] at h
-  simp only [diagonal_sub, ← Complex.ofReal_sub] at h
+  simp only [diagonal_sub, ← RCLike.ofReal_sub] at h
   rw [cfc_diagonal_ofReal (𝕜 := ℂ) (fun x : ℝ ↦ |x|) (fun i ↦ p i - q i)] at h
   norm_num [p, q, Fin.sum_univ_two, EReal.coe_le_coe_iff, trace_diagonal] at h
   linarith
@@ -44,10 +51,9 @@ theorem use_eq_of_relativeEntropy_eq_zero {n : Type*} [Fintype n] [DecidableEq n
   have hH : (ρ - σ).IsHermitian := hρ.1.sub hσ.1
   have hle := hρ.sq_traceNorm_le_two_mul_relativeEntropy hσ hρ1 hσ1
   rw [h, ← EReal.coe_zero, EReal.coe_le_coe_iff, hH.trace_cfc] at hle
-  have h0 : ∑ i, |hH.eigenvalues i| = 0 := by
-    have : (∑ i, ((|hH.eigenvalues i| : ℝ) : ℂ)).re = ∑ i, |hH.eigenvalues i| := by simp
-    rw [← this]
-    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
+  simp only [RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_sum, Complex.ofReal_re] at hle
+  have h0 : ∑ i, |hH.eigenvalues i| = 0 :=
+    pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ abs_nonneg _] at h0
   exact sub_eq_zero.1 (hH.eigenvalues_eq_zero_iff.1
     (funext fun i ↦ abs_eq_zero.1 (h0 i (Finset.mem_univ i))))
