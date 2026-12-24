@@ -31,6 +31,9 @@ space, this is the operator with Neumann boundary conditions.
   uniformly elliptic on `Ω`, then `L` is maximal accretive.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.adjoint_katoOperator`: if `A` is uniformly
   elliptic on `Ω`, then the adjoint of `L` is the operator of the conjugate transpose field `Aᴴ`.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.div_mul_norm_inner_katoOperator_le_re`: if `A` is
+  uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of `L` lies in the
+  sector of half-angle `arccos (λ / Λ)`.
 
 ## References
 
@@ -136,6 +139,31 @@ theorem adjoint_katoOperator (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A
   ContinuousLinearMap.adjoint_closedFormOperator_of_garding _ _ _ _ _ hA.pos
     hA.mul_norm_sq_le_re_energyFormComplexW12L_self_add_mul_norm_value_sq
     (energyFormComplexW12L_conjTranspose _ _)
+
+/-- If `A` is uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of the
+operator `L = -div A∇` in `L²(Ω; ℂ)` lies in the sector of half-angle `arccos (λ / Λ)`:
+`(λ / Λ) ‖⟪L x, x⟫‖ ≤ Re ⟪L x, x⟫` for every `x` in the domain of `L`. -/
+theorem div_mul_norm_inner_katoOperator_le_re
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
+    (x : (katoOperator (Ω := Ω) hA.memLp_top_toEuclideanCLM).domain) :
+    lam / Lam * ‖⟪katoOperator _ x, (x : Lp ℂ 2 (μ.restrict Ω))⟫_ℂ‖ ≤
+      (⟪katoOperator _ x, (x : Lp ℂ 2 (μ.restrict Ω))⟫_ℂ).re := by
+  obtain ⟨u, hu, -⟩ := (mem_domain_katoOperator_iff _).1 x.property
+  rw [← hu, inner_katoOperator _ hu u]
+  have hLam : ‖hA.memLp_top_toEuclideanCLM.toLp _‖ ≤ Lam := by
+    refine Lp.norm_le_of_ae_bound_top hA.upper_pos.le ?_
+    filter_upwards [hA.memLp_top_toEuclideanCLM.coeFn_toLp, hA.ae_norm_toEuclideanCLM_le]
+      with y hT hy
+    rw [hT]
+    exact hy
+  have hnorm : ‖energyFormComplexW12L hA.memLp_top_toEuclideanCLM u u‖ ≤
+      Lam * ‖ComplexW12.gradient u‖ * ‖ComplexW12.gradient u‖ :=
+    (norm_energyFormComplexW12L_apply_le _ u u).trans (by gcongr)
+  have hre := mul_norm_gradient_sq_le_re_energyFormComplexW12L_self
+    hA.memLp_top_toEuclideanCLM hA.accretive u
+  rw [div_mul_eq_mul_div, div_le_iff₀ hA.upper_pos]
+  nlinarith [mul_le_mul_of_nonneg_left hnorm hA.pos.le,
+    mul_le_mul_of_nonneg_left hre hA.upper_pos.le]
 
 end IsUniformlyEllipticComplex
 
