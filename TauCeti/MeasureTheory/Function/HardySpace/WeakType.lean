@@ -211,6 +211,7 @@ private theorem eLpNorm_one_le_of_representation
   exact ((hvsum.hasSum.eNorm_le_of_bounded CompleteLattice.summable.hasSum fun _ ↦ le_rfl).trans
     (tsum_le_tsum hv)).trans_eq ENNReal.tsum_mul_left
 
+omit [NormedSpace ℝ F] in
 /-- **Operators of weak type `(1, 1)` bounded on atoms are bounded on `H¹_q`.** Let `T` send
 functions `X → 𝕜` to functions `X → F`, be additive and homogeneous almost everywhere on
 integrable functions, and satisfy a weak-type `(1, 1)` bound with finite constant `C₁`. If
