@@ -13,8 +13,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 This file bounds a standard kernel `K` tested against a function `φ` of integral zero. Let `K` have
 values in a normed ring, growth exponent `n`, constant `C` and smoothness exponent `δ`, with
 `0 ≤ n + δ`, on a pseudometric space with a measure. Let `φ` be integrable, vanish almost everywhere
-off `closedBall y s`, and satisfy `∫ φ = 0`. Let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`, and put
-`A = (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`.
+off `closedBall y s`, and satisfy `∫ φ = 0`. Let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`,
+and put `A = (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`.
 
 * `TauCeti.IsStandardKernel.norm_integral_smul_le_of_dist_le`: `‖∫ v, K u v • φ v‖ ≤ A * ‖φ‖₁` for
   every `u` with `dist u x ≤ r`, where `φ` has values in a real normed space on which the ring acts
@@ -96,9 +96,10 @@ theorem norm_integral_smul_left_le_of_dist_le (h : IsStandardKernel K n C δ) (h
 end SMul
 
 /-- **Almost orthogonality of far pairs.** Let `K` be a standard kernel with values in a normed real
-algebra and `0 ≤ n + δ`, and let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`. Let `φ` and `ψ` have
-values in the same algebra and be integrable, let `φ` vanish almost everywhere off `closedBall y s`
-and have integral zero, and let `ψ` vanish almost everywhere off `closedBall x r`. Then `‖∫ u, ∫ v, K u v * φ v * ψ u‖` is at most
+algebra and `0 ≤ n + δ`, and let `s ≤ r`, `0 < dist x y` and `4 * r ≤ dist x y`. Let `φ` and `ψ`
+have values in the same algebra and be integrable, let `φ` vanish almost everywhere off
+`closedBall y s` and have integral zero, and let `ψ` vanish almost everywhere off `closedBall x r`.
+Then `‖∫ u, ∫ v, K u v * φ v * ψ u‖` is at most
 `(5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ) * (∫ v, ‖φ v‖) * ∫ u, ‖ψ u‖`. -/
 theorem norm_integral_integral_mul_mul_le_of_dist_le [NormedAlgebra ℝ 𝕜]
     (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ) (hxy : 0 < dist x y) (hsr : s ≤ r)
