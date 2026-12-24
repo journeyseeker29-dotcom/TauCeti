@@ -32,8 +32,8 @@ filtration has infinite measure.
 
 ## References
 
-* A. McIntosh, Y. Meyer, *Algèbres d'opérateurs définis par des intégrales singulières*,
-  C. R. Acad. Sci. Paris Sér. I Math. 301 (1985), 395–397.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §3.1 and §3.5.
 -/
 
 public section
@@ -97,9 +97,9 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
   rw [hD, Equiv.neg_apply]
 
 /-- **Orthogonality of dyadic differences.** For every function `f` on `ℝⁿ` with values in a real
-inner product space, the squared `L²` norms of the dyadic differences `D_k f` sum to at most the
-squared `L²` norm of `f`. If `f` is not almost everywhere strongly measurable, the right side is
-`∞`. -/
+inner product space, complete or not, the squared `L²` norms of the dyadic differences `D_k f` sum
+to at most the squared `L²` norm of `f`. The dimension may be `0`. If `f` is not almost everywhere
+strongly measurable, the right side is `∞`. -/
 theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
     ∑' k : ℤ, eLpNorm (dyadicDifference k f) 2 volume ^ 2 ≤ eLpNorm f 2 volume ^ 2 := by
   by_cases hf : MemLp f 2 volume

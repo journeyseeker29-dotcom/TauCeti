@@ -48,7 +48,8 @@ theorem tsum_setLIntegral_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ) {f :
             rw [← dyadicDifference_indicator_dyadicCube k.property m f hx]]
         exact setLIntegral_le_lintegral _ _
     _ ≤ ∑' k : ℤ, eLpNorm (dyadicDifference k g) 2 volume ^ 2 :=
-        ENNReal.tsum_comp_le_tsum_of_injective Subtype.val_injective _
+        tsum_comp_le_tsum_of_injective (f := fun k : Set.Iio K ↦ (k : ℤ)) Subtype.val_injective
+          fun k ↦ eLpNorm (dyadicDifference k g) 2 volume ^ 2
     _ ≤ eLpNorm g 2 volume ^ 2 := tsum_eLpNorm_dyadicDifference_sq_le g
     _ = ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
         rw [eLpNorm_indicator_eq_eLpNorm_restrict hQ.nullMeasurableSet,
