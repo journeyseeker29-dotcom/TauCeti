@@ -390,6 +390,17 @@ theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] �
       B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
   (rfl)
 
+private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
+    [BorelSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}
+    {η g : 𝓢(V, ℂ)} (hK : IsStandardKernel K n C δ)
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
+    (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) (hgs : tsupport g ⊆ ball x₀ r) (hg : Integrable g μ) :
+    Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ) :=
+  hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
+    (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
+    (.of_forall fun y hy ↦ by simp [hη y hy]) hg
+    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hgs h))
+
 /-- **`⟨T1, g⟩` is well defined.** Let `B` have the off-diagonal kernel `K`, a standard kernel, let
 `μ (closedBall x r) ≤ A rⁿ` for all `x` and `r > 0`, and let `∫ g = 0`. For `i = 1, 2` let
 `tsupport g ⊆ ball xᵢ rᵢ` and let `ηᵢ` have compact support and be `1` on `ball xᵢ (2 * rᵢ)`. Then
@@ -409,16 +420,8 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V] [Bor
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
   have hgi : Integrable g μ := g.continuous.integrable_of_hasCompactSupport hgc
-  have hF₁ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₁ y) (r := r₁)
-    (hμ x₁) (by fun_prop) (.of_forall fun y ↦ (norm_sub_le _ _).trans
-      (add_le_add_right (η₁.norm_le_seminorm ℝ y) _))
-    (.of_forall fun y hy ↦ by simp [hη₁ y hy]) hgi
-    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg₁ h))
-  have hF₂ := hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η₂ y) (r := r₂)
-    (hμ x₂) (by fun_prop) (.of_forall fun y ↦ (norm_sub_le _ _).trans
-      (add_le_add_right (η₂.norm_le_seminorm ℝ y) _))
-    (.of_forall fun y hy ↦ by simp [hη₂ y hy]) hgi
-    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hg₂ h))
+  have hF₁ := hK.integrable_pairingOne_tail (hμ x₁) hη₁ hg₁ hgi
+  have hF₂ := hK.integrable_pairingOne_tail (hμ x₂) hη₂ hg₂ hgi
   -- Both cutoffs are `1` near the support of `g`, so `B (η₁ - η₂) g` is given by the kernel.
   have hdisj : Disjoint (tsupport (η₁ - η₂ : 𝓢(V, ℂ))) (tsupport g) := by
     refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
@@ -432,11 +435,12 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V] [Bor
     hG'.1.integrable_of_hasCompactSupport hG'.2
   have hBG : B η₁ g - B η₂ g = ∫ p, K p.1 p.2 * (η₁ - η₂ : 𝓢(V, ℂ)) p.2 * g p.1 ∂μ.prod μ := by
     rw [← LinearMap.sub_apply, ← map_sub, hB.eq_integral _ g hc hgc hdisj, integral_prod _ hG]
-  rw [← sub_eq_zero, pairingOne_def, pairingOne_def, ← integral_prod _ hF₁, ← integral_prod _ hF₂,
-    add_sub_add_comm, hBG, ← integral_sub hF₁ hF₂, ← integral_add hG (hF₁.sub hF₂)]
+  rw [← sub_eq_zero, pairingOne_def, pairingOne_def, add_sub_add_comm, hBG]
+  rw [← integral_prod _ hF₁, ← integral_prod _ hF₂, ← integral_sub' hF₁ hF₂,
+    ← integral_add' hG (hF₁.sub hF₂)]
   -- The kernel at `x` cancels, and `∫ g = 0` removes the kernels at the two centres.
   calc _ = ∫ p : V × V, g p.1 * (K x₂ p.2 * (1 - η₂ p.2) - K x₁ p.2 * (1 - η₁ p.2)) ∂μ.prod μ :=
-        integral_congr_ae (.of_forall fun p ↦ by simp only [Pi.sub_apply, sub_apply]; ring)
+        integral_congr_ae (.of_forall fun p ↦ by simp only [Pi.add_apply, Pi.sub_apply, sub_apply]; ring)
     _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₂ y * (1 - η₂ y) - K x₁ y * (1 - η₁ y), hg0,
         zero_mul]
 
