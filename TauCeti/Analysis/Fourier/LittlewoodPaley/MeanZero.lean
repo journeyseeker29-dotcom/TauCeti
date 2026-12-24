@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.SchwartzKernel
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecificLimits.DyadicSum

@@ -70,19 +70,17 @@ private theorem exists_sum_convolution_eq_sub (N : ℕ) :
   refine ⟨Φ, a • ψ, a⁻¹ • θ, (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport _)
     (hΦs.trans ball_subset_closedBall), hΦ, by simp [integral_const_mul, hψ],
     by simp [integral_const_mul, hθ], hθa, fun J ↦
-    ⟨(Finset.range (2 * J)).map ⟨fun i : ℕ ↦ (i : ℤ) - J, fun i k hik ↦ by
-      simpa using hik⟩, fun f ↦ ?_⟩⟩
+    ⟨(Finset.range (2 * J)).image fun i : ℕ ↦ (i : ℤ) - J, fun f ↦ ?_⟩⟩
   obtain ⟨S, hS⟩ : ∃ S : ℤ → 𝓢(V, ℂ), ∀ j, S j = convolution (lsmul ℂ ℂ)
-      (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f :=
-    ⟨_, fun _ ↦ rfl⟩
+      (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f := ⟨_, fun _ ↦ rfl⟩
   have hd {c d : ℝ} (hc : c ≠ 0) (hcd : c = d) : |c ^ finrank ℝ V| • Φ.dilate hc =
       |d ^ finrank ℝ V| • Φ.dilate (hcd ▸ hc) := by subst hcd; rfl
   have hstep (i : ℕ) := h (zpow_ne_zero ((i : ℤ) - J) (two_ne_zero (α := ℝ))) f
   have h2 (i : ℕ) : 2 * (2 : ℝ) ^ ((i : ℤ) - J) = 2 ^ (((i + 1 : ℕ) : ℤ) - J) := by
     rw [← zpow_one_add₀ two_ne_zero]; congr 1; push_cast; ring
   simp only [hd _ (h2 _), ← hS] at hstep
-  simp only [Finset.sum_map, Function.Embedding.coeFn_mk,
-    convolution_inv_smul_convolution_smul ha.ne', ← hstep, ← hS]
+  rw [Finset.sum_image fun i _ k _ hik ↦ by simpa using hik]
+  simp only [convolution_inv_smul_convolution_smul ha.ne', ← hstep, ← hS]
   rw [Finset.sum_range_sub fun i : ℕ ↦ S (i - J)]
   congr 2 <;> omega
 
