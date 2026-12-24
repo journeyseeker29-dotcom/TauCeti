@@ -72,12 +72,12 @@ private theorem sum_subset_dyadicCube_le_of_carleson {b : (ι → ℝ) → ℂ}
         ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 ≤
       ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := by
   refine le_trans (le_of_eq ?_) (carleson_lintegral_enorm_dyadicDifference_sq hb hb_norm K m₀)
-  rw [(tsum_subtype (f := fun q : ℤ × (ι → ℤ) ↦
+  erw [(tsum_subtype (f := fun q : ℤ × (ι → ℤ) ↦
       ∫⁻ x in dyadicCube q.1 q.2, ‖dyadicDifference (q.1 - 1) b x‖ₑ ^ 2)
-      {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}).symm,
+      {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}),
     (tsum_subtype (f := fun q : ℤ × (ι → ℤ) ↦
       ∫⁻ x in dyadicCube q.1 q.2, ‖dyadicDifference (q.1 - 1) b x‖ₑ ^ 2)
-      {q : ℤ × (ι → ℤ) | q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀}).symm]
+      {q : ℤ × (ι → ℤ) | q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀})]
   refine tsum_congr fun q ↦ ?_
   by_cases hq : dyadicCube q.1 q.2 ⊆ dyadicCube K m₀
   · have hmem : q ∈ {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} := hq
