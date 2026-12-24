@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Integral.NormRpow.ScaleKernel
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -198,11 +199,11 @@ theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V �
   have hr := hf.radius_pos
   have hc : (0 : ℝ) ≤ 2 ^ (δ - α) - 1 :=
     sub_nonneg.2 (Real.one_le_rpow one_le_two (sub_nonneg.2 hα.le))
+  obtain ⟨A, hA⟩ : ∃ A : ℝ≥0, (A : ℝ) = 2 / r ^ α := ⟨⟨_, by positivity⟩, rfl⟩
   -- The Hölder bound for `f`.
-  have hw (v : V) : ‖(f v - f y) * (1 - χ v)‖ ≤ (⟨2 * r ^ (-α), by positivity⟩ : ℝ≥0) *
-      dist v y ^ α := by
+  have hw (v : V) : ‖(f v - f y) * (1 - χ v)‖ ≤ A * dist v y ^ α := by
     refine (norm_mul_le_of_le (hf.norm_sub_le_rpow hM hα₀ hα₁ v y) (hχ₁ v)).trans_eq ?_
-    rw [Real.div_rpow dist_nonneg hr.le, Real.rpow_neg hr.le, NNReal.coe_mk]
+    rw [Real.div_rpow dist_nonneg hr.le, hA]
     ring
   refine (hK.norm_integral_integral_sub_mul_mul_le hα₀ hα
     (A := (μ (ball (0 : V) 1)).toNNReal) (fun ρ hρ ↦ ?_) (.of_forall hw)
@@ -212,8 +213,7 @@ theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V �
   · refine (μ.addHaar_closedBall_le_mul_rpow y ρ).trans_eq ?_
     rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast]
   · refine (mul_le_mul_of_nonneg_left (hg.integral_norm_le μ) (by positivity)).trans_eq ?_
-    rw [ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, NNReal.coe_mk,
-      Real.div_rpow hs.le hr.le, Real.rpow_neg hr.le]
+    rw [ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, hA, Real.div_rpow hs.le hr.le]
     ring
 
 end Tail
@@ -460,31 +460,31 @@ theorem exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le (δ : ℝ) (�
   obtain ⟨hα₁, hα⟩ := lt_min_iff.1 hα'
   obtain ⟨D, hD, h⟩ := exists_norm_apply_le_of_pairingOne_eq_zero hα₀.le hα₁.le hα μ N
   set n := Module.finrank ℝ V
-  set b : ℝ := 2 ^ (-α)
-  have hb₀ : 0 < b := by positivity
-  have hb₁ : b < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα₀)
-  set S : ℝ := (1 + b) * (1 - b)⁻¹ * (μ.real (ball (0 : V) 1) * (1 + n / α))
+  have hb₀ : (0 : ℝ) < 2 ^ (-α) := by positivity
+  have hb₁ : (2 : ℝ) ^ (-α) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα₀)
+  set S : ℝ := (1 + 2 ^ (-α)) * (1 - 2 ^ (-α))⁻¹ * (μ.real (ball (0 : V) 1) * (1 + n / α))
   have hS : 0 < S := by
-    have : 0 < 1 - b := sub_pos.2 hb₁
-    have : 0 < μ.real (ball (0 : V) 1) := measureReal_ball_pos μ _ one_pos
+    have : (0 : ℝ) < 1 - 2 ^ (-α) := sub_pos.2 hb₁
+    have : 0 < μ.real (ball (0 : V) 1) := Metric.measureReal_ball_pos μ _ one_pos
     positivity
   refine ⟨D * S, by positivity, fun {B K C_K C_W φ ψ η} hB hK hW hφ hψ hφ0 hψ0 hηc hη hT hT'
     p q _ F G ↦ ?_⟩
   have key (j k : ℤ) (x y : V) : (2 ^ j) ^ n * (2 ^ k) ^ n * ‖B (φ j x) (ψ k y)‖ ≤
-      D * (C_K + C_W) * b ^ (j - k).natAbs * ((2 ^ (-min j k)) ^ α /
+      D * (C_K + C_W) * (2 ^ (-α)) ^ (j - k).natAbs * ((2 ^ (-min j k)) ^ α /
         (2 ^ (-min j k) + ‖x - y‖) ^ (n + α)) := by
     obtain hjk | hjk := le_total j k
     · refine (mul_le_mul_of_nonneg_left (h hB hK hW (hφ j x) ((hψ k y).mono_order (le_max_left _ _))
         (zpow_le_zpow_right₀ one_le_two (by lia)) (hψ0 k y) (hηc k y) (hη k y) (hT k y))
         (by positivity)).trans_eq ?_
-      rw [min_eq_left hjk, dist_eq_norm, ← zpow_mul_rpow_div_eq hjk (norm_nonneg _)]
-      ring
+      rw [min_eq_left hjk, dist_eq_norm]
+      linear_combination D * (C_K + C_W) *
+        zpow_mul_rpow_div_eq (n := n) (α := α) hjk (norm_nonneg (x - y))
     · refine (mul_le_mul_of_nonneg_left (h (hB.flip hK.continuousOn_uncurry) hK.swap hW.flip
         (hψ k y) ((hφ j x).mono_order (le_max_left _ _)) (zpow_le_zpow_right₀ one_le_two (by lia))
         (hφ0 j x) (hηc j x) (hη j x) (hT' j x)) (by positivity)).trans_eq ?_
-      rw [min_eq_right hjk, dist_comm, dist_eq_norm, ← Int.natAbs_neg, neg_sub,
-        ← zpow_mul_rpow_div_eq hjk (norm_nonneg _)]
-      ring
+      rw [min_eq_right hjk, dist_comm, dist_eq_norm, ← Int.natAbs_neg, neg_sub]
+      linear_combination D * (C_K + C_W) *
+        zpow_mul_rpow_div_eq (n := n) (α := α) hjk (norm_nonneg (x - y))
   refine (tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs hα₀
     (r := fun j k ↦ 2 ^ (-min j k)) (fun j k ↦ by positivity) hb₀.le hb₁
     (fun j k ↦ .of_forall fun x ↦ .of_forall fun y ↦ ENNReal.ofReal_le_ofReal (key j k x y))
