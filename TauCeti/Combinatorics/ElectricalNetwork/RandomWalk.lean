@@ -22,9 +22,8 @@ probability `c x y / c x` when `c x > 0` and staying at `x` when `c x = 0`. The 
 lazy: from a vertex with positive finite total conductance it stays at `x` only through a loop.
 
 On a locally finite (in particular, finite) connected network the walk is irreducible, every vertex
-reaching every other along the edges of the graph of the network. On a countable vertex type, the
-walk of a locally finite network is reversible with respect to the measure with masses `c x`. On a
-finite vertex type, the walk is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total weight:
+reaching every other along the edges of the graph of the network. On a finite vertex type, the walk
+is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total weight:
 the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is symmetric in `x` and `y`. Hence
 `π` is invariant, and it is a probability measure as soon as `c_G > 0`. Conversely, on a finite
 state space, every Markov kernel that is reversible with respect to a probability measure charging
@@ -32,6 +31,9 @@ every point is the walk of the network with conductances `c x y = π {x} * κ x 
 invariant measure is `π`. Every such reversible Markov chain on a finite state space is thus the
 walk of an electrical network, which is what lets voltages and effective resistances describe
 hitting probabilities and hitting times of reversible chains.
+
+On a locally finite network with countably many vertices, the walk is reversible with respect to the
+measure `x ↦ c x`, which is not normalized and may be infinite.
 
 ## Main definitions
 
@@ -44,10 +46,10 @@ hitting probabilities and hitting times of reversible chains.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
-  the walk of a locally finite network is reversible with respect to the measure with masses `c x`.
-* `TauCeti.ElectricalNetwork.isReversible_walk`: on a finite vertex type, the walk is reversible with respect to
+* `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
+* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
+  the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
