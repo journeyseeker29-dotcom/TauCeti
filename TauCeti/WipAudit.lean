@@ -290,5 +290,6 @@ example {m n : ℕ} (f : (Fin n → Bool) → Bool) (e : Fin m ↪ Fin n) (a : F
 /-- `S = ∅`: the constant coefficient -/
 example {R ι : Type*} [CommRing R] {p : MvPolynomial ι R} (hp : p ∈ restrictDegree ι R 1) :
     p.coeff 0 = eval 0 p := by
-  simpa [show Finsupp.indicator (∅ : Finset ι) (fun _ _ ↦ 1) = (0 : ι →₀ ℕ) by ext; simp] using
+  simpa [show Finsupp.indicator (∅ : Finset ι) (fun _ _ ↦ 1) = (0 : ι →₀ ℕ) by
+    ext; simp [Finsupp.indicator_apply]] using
     coeff_indicator_eq_sum_powerset_eval hp ∅
