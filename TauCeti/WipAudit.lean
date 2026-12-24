@@ -16,11 +16,11 @@ open Lean Meta Std
 
 namespace WipAudit
 
-/-- Binder `x` is used at class/structure `cls`, as argument number `by?.2` of the constant `by?.1`. -/
+/-- Binder `x` is used at class/structure `cls`, as argument number `via.2` of the constant `via.1`. -/
 structure Use (α : Type) where
   x : α
   cls : Name
-  by? : Option (Name × Nat)
+  via : Option (Name × Nat)
   deriving BEq, Hashable
 
 /-- `edges`: forgetful instances `C.toD` and `[C] : D` with `D` a proposition, with the position of `C`. -/
@@ -93,10 +93,10 @@ structure S where
 partial def visit (ctx : Ctx) (cls : HashMap FVarId Name) (e : Expr) : StateT S MetaM Unit := do
   if !e.hasFVar || (← get).visited.contains e then return
   modify fun s => { s with visited := s.visited.insert e }
-  let mark (e : Expr) (by? : Option (Name × Nat)) : StateT S MetaM Unit := do
+  let mark (e : Expr) (via : Option (Name × Nat)) : StateT S MetaM Unit := do
     match chain ctx cls e with
     | some (x, D, ps) =>
-      modify fun s => { s with seen := s.seen.insert x, uses := s.uses.insert ⟨x, D, by?⟩ }
+      modify fun s => { s with seen := s.seen.insert x, uses := s.uses.insert ⟨x, D, via⟩ }
       ps.forM (visit ctx cls)
     | none => visit ctx cls e
   if (chain ctx cls e).isSome then mark e none
@@ -133,10 +133,15 @@ def usage (ctx : Ctx) (c : Name) (pp : Bool) : MetaM (Array Binder × Array (Use
         if isClass env T || (isStructure env T && !d.type.isForall) then cls := cls.insert x.fvarId! T
     let ds ← xs.mapM (·.fvarId!.getDecl)
     let body := v.beta xs
-    let ((), s) ← (do ds.forM (visit ctx cls ·.type); visit ctx cls concl; visit ctx cls body).run {}
-    let bs ← ds.mapM fun d => return
-      ⟨d.userName, d.binderInfo, cls[d.fvarId]?, if pp then toString (← ppExpr d.type) else "", s.seen.contains d.fvarId⟩
-    let us := s.uses.toArray.filterMap fun u => (xs.idxOf? (.fvar u.x)).map (⟨·, u.cls, u.by?⟩)
+    let walk : StateT S MetaM Unit := do
+      for d in ds do visit ctx cls d.type
+      visit ctx cls concl
+      visit ctx cls body
+    let (_, s) ← walk.run {}
+    let bs ← ds.mapM fun d => do
+      let ty ← if pp then toString <$> ppExpr d.type else pure ""
+      return Binder.mk d.userName d.binderInfo cls[d.fvarId]? ty (s.seen.contains d.fvarId)
+    let us := s.uses.toArray.filterMap fun u => (xs.idxOf? (.fvar u.x)).map (⟨·, u.cls, u.via⟩)
     return (bs, us, body.consumeMData.getAppFn)
 
 /-- Weaker classes that provide everything in `R`, if they do not share data; `none` if `C` is needed. -/
@@ -195,7 +200,7 @@ partial def onlyTotal (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (
   let mut ok := !us.isEmpty
   for u in us do
     if ok && u.x == j && !pre.contains u.cls && u.cls != ``Std.Total then
-      ok ← match u.by? with
+      ok ← match u.via with
         | some (k, m) => if k == `LinearOrder.le_total then pure true
           else if env.isProjectionFn k then pure (isThm && (last k).startsWith "toDecidable")
           else onlyTotal ctx memo k m
@@ -231,8 +236,8 @@ def audit (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (c : Name) : 
         else if C == `LinearOrder then
           if ← onlyTotal ctx memo c i then
             say s!"[{b.type}]: only Preorder and le_total are used, also inside the lemmas applied"
-      else if b.bi == .default && ![``Fin, ``Subtype, ``Prod, ``Sigma, ``PSigma].contains C then
-        let ps := (mine.map fun u => part? env C u.by?).toList.eraseDups
+      else if b.bi == .default && !([``Fin, ``Subtype, ``Prod, ``Sigma, ``PSigma].contains C) then
+        let ps := (mine.map fun u => part? env C u.via).toList.eraseDups
         let restates := head.constName?.any fun k => last k == last c || (part? env C (some (k, 0))).isSome
         unless restates || ps.contains none || ps.length > 2 || (getStructureFields env C).size ≤ ps.length do
           say s!"{b.name} : {b.type} used only via {", ".intercalate (ps.filterMap id)}"
