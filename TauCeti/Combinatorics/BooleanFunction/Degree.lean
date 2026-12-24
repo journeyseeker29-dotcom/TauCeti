@@ -122,8 +122,7 @@ theorem coeff_indicator_eq_sum_powerset_eval {R : Type*} [CommRing R] {p : MvPol
     (ite_eq_left (by ext i; simp))).symm
   · ext i
     have := (mem_restrictDegree _ _ _).1 hp m hm i
-    have := Finsupp.mem_support_iff (f := m) (a := i)
-    grind [Finsupp.indicator_apply]
+    grind [Finsupp.indicator_apply, Finsupp.mem_support_iff]
   · simp [notMem_support_iff.1 h]
 
 end MvPolynomial

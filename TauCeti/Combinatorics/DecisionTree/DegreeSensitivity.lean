@@ -98,11 +98,10 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
         ext j
         rcases em (∃ i, e i = j) with ⟨i, rfl⟩ | hj
         · simp [Set.indicator, bit_def, e.injective.extend_apply]
-        · simpa [Set.indicator, bit_def, Function.extend_apply' _ _ _ hj] using
-            fun i _ hi ↦ hj ⟨i, hi⟩
+        · simp [Set.indicator, bit_def, Function.extend_apply' _ _ _ hj, not_exists.1 hj]
       rw [hz, hpf.eval_bit, card_map, pow_sub₀ _ (by norm_num) (card_finset_fin_le _), ← inv_pow,
         inv_neg_one, prod_congr rfl fun i _ ↦ spin_eq_boolSign z i, prod_boolSign]
-      cases f (Function.extend e z fun _ ↦ false) <;> simp <;> ring
+      cases f (Function.extend e z fun _ ↦ false) <;> simp; ring
   rw [key, ← mul_sum, sum_sub_distrib, hsum, h, sub_zero, mul_zero]
 
 end TauCeti
