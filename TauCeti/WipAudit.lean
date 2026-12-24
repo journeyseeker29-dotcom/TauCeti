@@ -201,7 +201,8 @@ partial def onlyTotal (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (
   for u in us do
     if ok && u.x == j && !pre.contains u.cls && u.cls != ``Std.Total then
       ok ← match u.via with
-        | some (k, m) => if k == `LinearOrder.le_total then pure true
+        | some (k, m) =>
+          if k == `LinearOrder.le_total then pure true
           else if env.isProjectionFn k then pure (isThm && (last k).startsWith "toDecidable")
           else onlyTotal ctx memo k m
         | none => pure false
