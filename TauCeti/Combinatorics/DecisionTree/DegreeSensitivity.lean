@@ -35,8 +35,8 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-/-- If the sum of `(-1)^|z| (-1)^(g z)` over the inputs `z` of a Boolean function `g` on `m`
-variables is not `0`, then `m ≤ s(g)²`. -/
+/-- If `∑ z, (-1)^(|z| + g z)` is not `0` for a Boolean function `g` on `m` variables, where `|z|` is
+the number of variables that are `true` in the input `z`, then `m ≤ s(g)²`. -/
 private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool) → Bool}
     (h : ∑ z, (∏ i, spin z i) * boolSign (g z) ≠ 0) : m ≤ sensitivity g ^ 2 := by
   -- The summands are the signs of bits `σ z`; one bit `b` occurs at more than half of the inputs.
@@ -98,7 +98,7 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
         ext j
         rcases em (∃ i, e i = j) with ⟨i, rfl⟩ | hj
         · simp [Set.indicator, bit_def, e.injective.extend_apply]
-        · simp [Set.indicator, bit_def, Function.extend_apply' _ _ _ hj, not_exists.1 hj]
+        · simp [Set.indicator, not_exists.1 hj]
       rw [hz, hpf.eval_bit, card_map, pow_sub₀ _ (by norm_num) (card_finset_fin_le _), ← inv_pow,
         inv_neg_one, prod_congr rfl fun i _ ↦ spin_eq_boolSign z i, prod_boolSign]
       cases f (Function.extend e z fun _ ↦ false) <;> simp; ring
