@@ -27,8 +27,8 @@ distribution functions, using `{|F| ≥ s} ⊆ T({N F ≥ s})` up to `{p | p.2 �
 
 In the namespace `TauCeti.IsDoubling`:
 
-* `lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt`: Carleson's embedding.
-* `lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow`: the same for the
+* `lintegral_enorm_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm`: Carleson's embedding.
+* `lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm_rpow`: the same for the
   `r`-th powers, for `0 ≤ r`.
 
 ## References
@@ -59,13 +59,13 @@ locally finite doubling measure with constant `D` that is positive on nonempty o
 be a measure on `X × ℝ` with `ν {p | p.2 ≤ 0} = 0`, and let `F` have `ν`-a.e. measurable
 extended norm. Then `∫⁻ ‖F p‖ₑ ∂ν ≤ D² ‖ν‖_C ∫⁻ x, ⨆ p ∈ Γ(x), ‖F p‖ₑ ∂μ`, where `Γ(x)` is the
 cone of aperture one with vertex `x`. -/
-theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFiniteMeasure μ]
+theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {ν : Measure (X × ℝ)}
     (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) :
     ∫⁻ p, ‖F p‖ₑ ∂ν ≤ D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ ∂μ := by
   have hN : Measurable fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ :=
-    (Carleson.lowerSemicontinuous_biSup_coneAt_enorm 1 F).measurable
+    (Carleson.lowerSemicontinuous_biSup_coneAt 1 (fun p => ‖F p‖ₑ)).measurable
   rw [lintegral_eq_lintegral_measure_ofReal_le ν hF,
     lintegral_eq_lintegral_measure_ofReal_le μ hN.aemeasurable]
   calc ∫⁻ s in Ioi (0 : ℝ), ν {p : X × ℝ | ENNReal.ofReal s ≤ ‖F p‖ₑ}
@@ -99,15 +99,16 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFini
         rw [lintegral_const_mul _ hant.measurable]
 
 /-- **Carleson's embedding theorem for powers.** Under the hypotheses of
-`TauCeti.IsDoubling.lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt`, for every `r ≥ 0`,
+`TauCeti.IsDoubling.lintegral_enorm_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm`,
+for every `r ≥ 0`,
 `∫⁻ ‖F p‖ₑ ^ r ∂ν ≤ D² ‖ν‖_C ∫⁻ x, (⨆ p ∈ Γ(x), ‖F p‖ₑ) ^ r ∂μ`. -/
-theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
+theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm_rpow
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {ν : Measure (X × ℝ)}
     (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 ≤ r) :
     ∫⁻ p, ‖F p‖ₑ ^ r ∂ν ≤
       D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ^ r ∂μ := by
-  have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt hD hν
+  have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_biSup_coneAt_enorm hD hν
     (F := fun p => ‖F p‖ₑ ^ r) (by simpa using hF.pow_const r)
   simp only [eNorm_eq_self] at h1
   refine h1.trans ?_
