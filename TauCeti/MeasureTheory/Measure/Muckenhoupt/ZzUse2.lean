@@ -23,7 +23,7 @@ theorem use_roadmap [OpensMeasurableSpace X] (hp : 1 < p)
       ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ) :
     μ.muckenhouptApConst p w < ⊤ := by
   obtain ⟨C, hC⟩ := h
-  refine (muckenhouptApConst_le_of_strongType hp fun f ↦ ?_).trans_lt ENNReal.coe_lt_top
+  refine (muckenhouptApConst_le_of_strongType (C := C) hp fun f ↦ ?_).trans_lt ENNReal.coe_lt_top
   have he (x : X) : ‖(((f x : ℝ≥0) : ℝ) : ℂ)‖ₑ = ‖f x‖ₑ := by
     simp [enorm_eq_nnnorm, eNorm_eq_nnNorm]
   have hf : Measurable fun x ↦ (((f x : ℝ≥0) : ℝ) : ℂ) :=
@@ -41,5 +41,6 @@ theorem use_membership (hp : 1 < p) (hw : AEMeasurable w μ) (h0 : ∀ᵐ x ∂�
       t ^ p * (μ.withDensity w) {x | t < uncenteredMaximalFunction μ f x} ≤
         C * ∫⁻ x, f x ^ p * w x ∂μ) : μ.IsMuckenhouptAp p w := by
   refine ⟨hp, hw, h0, ht, hμ, (muckenhouptApConst_le_of_weakType hp fun f t ↦ ?_).trans_lt hC⟩
-  have := h (fun x ↦ ‖f x‖ₑ) f.measurable.enorm.aemeasurable t
-  rwa [uncenteredMaximalFunction_enorm] at this
+  have hM := uncenteredMaximalFunction_enorm μ f
+  simp only [NNReal.eNorm_eq_coe] at hM ⊢
+  simpa only [hM] using h (fun x ↦ (f x : ℝ≥0∞)) f.measurable.coe_nnreal_ennreal.aemeasurable t

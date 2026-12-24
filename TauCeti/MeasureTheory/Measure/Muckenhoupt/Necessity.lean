@@ -19,8 +19,7 @@ with values in `ℝ≥0`.
 ## Main results
 
 * `MeasureTheory.Measure.muckenhouptApConst_le_of_setLAverage_rpow_mul_le`: if
-  `(⨍_B g dμ)^p w(B) ≤ C ∫_B g^p w dμ` for all simple `g` and all balls `B` of finite
-  measure, then `[w]_{A_p} ≤ C`.
+  `(⨍_B g dμ)^p w(B) ≤ C ∫_B g^p w dμ` for all simple `g` and all balls `B`, then `[w]_{A_p} ≤ C`.
 * `MeasureTheory.Measure.muckenhouptApConst_le_of_weakType`: a weak type `(p, p)` inequality for
   `M_u` with constant `C` gives `[w]_{A_p} ≤ C`.
 * `MeasureTheory.Measure.muckenhouptApConst_le_of_strongType`: a strong type `(p, p)` inequality
@@ -53,9 +52,9 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} 
 
 /-- **The `A_p` condition from ball averages.** Let `1 < p`. If
 `(⨍_B g dμ)^p ∫_B w dμ ≤ C ∫_B g^p w dμ` for every simple function `g : X → ℝ≥0` and every open
-ball `B` of finite measure, then `[w]_{A_p} ≤ C`. Neither `w` nor the balls need be measurable. -/
+ball `B`, then `[w]_{A_p} ≤ C`. Neither `w` nor the balls need be measurable. -/
 theorem muckenhouptApConst_le_of_setLAverage_rpow_mul_le (hp : 1 < p)
-    (hball : ∀ (g : SimpleFunc X ℝ≥0) (x : X) (r : ℝ), μ (ball x r) ≠ ∞ →
+    (hball : ∀ (g : SimpleFunc X ℝ≥0) (x : X) (r : ℝ),
       (⨍⁻ z in ball x r, g z ∂μ) ^ p * ∫⁻ z in ball x r, w z ∂μ ≤
         C * ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
@@ -86,20 +85,22 @@ theorem muckenhouptApConst_le_of_setLAverage_rpow_mul_le (hp : 1 < p)
   calc μ (ball x r) * a * ((⨍⁻ z in ball x r, w z ∂μ) * a ^ (p - 1))
       = a ^ p * ∫⁻ z in ball x r, w z ∂μ := by
         rw [← measure_mul_setLAverage w hBt, ENNReal.rpow_eq_mul_rpow_sub_one a hp.le]; ring
-    _ ≤ C * ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ := hball g x r hBt
+    _ ≤ C * ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ := hball g x r
     _ ≤ C * ∫⁻ z in ball x r, g z ∂μ := by gcongr with z; exact hpt z
     _ = μ (ball x r) * a * C := by rw [hint, mul_comm]
 
-/-- For `0 < p`, a simple function `g : X → ℝ≥0` and a ball `B` of finite measure, there is a
-simple function `f`, the restriction of `g` to a measurable hull of `B`, with `⨍_B g ≤ M_u f` on
-`B` and `∫ f^p w = ∫_B g^p w`. Neither `B` nor `w` need be measurable. -/
+/-- For `0 < p`, a simple function `g : X → ℝ≥0` and a ball `B`, there is a simple function `f`
+with `⨍_B g ≤ M_u f` on `B` and `∫ f^p w ≤ ∫_B g^p w`. If `μ B < ∞`, it is the restriction of `g` to
+a measurable hull of `B`; otherwise `⨍_B g = 0`. Neither `B` nor `w` need be measurable. -/
 private theorem exists_setLAverage_le_uncenteredMaximalFunction (hp : 0 < p) (w : X → ℝ≥0∞)
-    (g : SimpleFunc X ℝ≥0) {x : X} {r : ℝ} (hB : μ (ball x r) ≠ ∞) :
+    (g : SimpleFunc X ℝ≥0) (x : X) (r : ℝ) :
     ∃ f : SimpleFunc X ℝ≥0,
       (∀ y ∈ ball x r, ⨍⁻ z in ball x r, g z ∂μ ≤ uncenteredMaximalFunction μ f y) ∧
-      ∫⁻ z, ‖f z‖ₑ ^ p * w z ∂μ = ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ := by
+      ∫⁻ z, ‖f z‖ₑ ^ p * w z ∂μ ≤ ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ := by
+  rcases eq_or_ne (μ (ball x r)) ∞ with hB | hB
+  · exact ⟨0, by simp [setLAverage_eq, hB], by simp [ENNReal.zero_rpow_of_pos hp]⟩
   have hT := measurableSet_toMeasurable μ (ball x r)
-  refine ⟨g.restrict (toMeasurable μ (ball x r)), fun y hy ↦ ?_, ?_⟩
+  refine ⟨g.restrict (toMeasurable μ (ball x r)), fun y hy ↦ ?_, le_of_eq ?_⟩
   · refine (laverage_congr ?_).trans_le (setLAverage_le_uncenteredMaximalFunction μ _ hy)
     rw [← restrict_toMeasurable hB]
     filter_upwards [ae_restrict_mem hT] with z hz
@@ -118,11 +119,12 @@ theorem muckenhouptApConst_le_of_weakType (hp : 1 < p)
         C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
   have hp0 : 0 < p := one_pos.trans hp
-  refine muckenhouptApConst_le_of_setLAverage_rpow_mul_le hp fun g x r hB ↦ ?_
-  obtain ⟨f, hf, hfg⟩ := exists_setLAverage_le_uncenteredMaximalFunction hp0 w g hB
-  rw [← hfg, ENNReal.rpow_eq_iSup_lt _ hp0]
+  refine muckenhouptApConst_le_of_setLAverage_rpow_mul_le hp fun g x r ↦ ?_
+  obtain ⟨f, hf, hfg⟩ := exists_setLAverage_le_uncenteredMaximalFunction hp0 w g x r
+  rw [ENNReal.rpow_eq_iSup_lt _ hp0]
   simp only [ENNReal.iSup_mul, iSup_le_iff]
-  refine fun t ht ↦ (mul_le_mul_right ?_ _).trans (hweak f t)
+  refine fun t ht ↦ (mul_le_mul_right ?_ _).trans
+    ((hweak f t).trans (mul_le_mul_right hfg C))
   exact (withDensity_apply_le w _).trans (measure_mono fun y hy ↦ ht.trans_le (hf y hy))
 
 /-- **Necessity of `A_p` for the strong type inequality.** Let `1 < p` and let open sets be
@@ -133,10 +135,10 @@ theorem muckenhouptApConst_le_of_strongType [OpensMeasurableSpace X] (hp : 1 < p
       ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
   have hp0 : 0 < p := one_pos.trans hp
-  refine muckenhouptApConst_le_of_setLAverage_rpow_mul_le hp fun g x r hB ↦ ?_
-  obtain ⟨f, hf, hfg⟩ := exists_setLAverage_le_uncenteredMaximalFunction hp0 w g hB
-  rw [← hfg]
-  refine ((lintegral_const_mul_le _ _).trans ?_).trans (hstrong f)
+  refine muckenhouptApConst_le_of_setLAverage_rpow_mul_le hp fun g x r ↦ ?_
+  obtain ⟨f, hf, hfg⟩ := exists_setLAverage_le_uncenteredMaximalFunction hp0 w g x r
+  refine ((lintegral_const_mul_le _ _).trans ?_).trans
+    ((hstrong f).trans (mul_le_mul_right hfg C))
   refine (setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_).trans (setLIntegral_le_lintegral _ _)
   exact mul_le_mul_left (ENNReal.rpow_le_rpow (hf y hy) hp0.le) _
 
