@@ -74,7 +74,8 @@ private theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → X → 𝕜} {
 section WeakTypeExtension
 
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
 omit [PseudoMetricSpace X] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] in
@@ -99,7 +100,8 @@ private theorem tendstoInMeasure_partial_sum
     TendstoInMeasure μ (fun N ↦ T (∑ n ∈ Finset.range N, u n)) atTop (T f) := by
   set s : ℕ → X → 𝕜 := fun N ↦ ∑ n ∈ Finset.range N, u n
   have hs : ∀ N, Integrable (s N) μ := fun N ↦
-    (integrable_finsetSum _ fun n _ ↦ hu n).congr (Eventually.of_forall fun _ ↦ (Finset.sum_apply _ _ _).symm)
+    (integrable_finsetSum _ fun n _ ↦ hu n).congr
+      (Eventually.of_forall fun _ ↦ (Finset.sum_apply _ _ _).symm)
   have hneg : ∀ g, Integrable g μ → T (-g) =ᵐ[μ] -T g := fun g hg ↦ by
     simpa [neg_one_smul] using hsmul (-1 : 𝕜) g hg
   have hdiff : ∀ N, T (s N - f) =ᵐ[μ] T (s N) - T f := fun N ↦ by
@@ -133,7 +135,8 @@ end WeakTypeExtension
 section AtomicBound
 
 variable {X 𝕜 F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [RCLike 𝕜]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F] {μ : Measure X} {q : ℝ≥0∞}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [CompleteSpace F]
+  {μ : Measure X} {q : ℝ≥0∞}
   {T : (X → 𝕜) → X → F} {C₁ C_at : ℝ≥0∞}
 
 omit [NormedSpace ℝ F] in
