@@ -78,9 +78,9 @@ theorem tsum_setLIntegral_enorm_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ
           eLpNorm_two_sq_eq_lintegral hf]
 
 
+omit [Fintype ι] in
 /-- A cube of level `K` is the disjoint union of the cubes of any finer level `j ≤ K` contained
 in it. -/
-omit [Fintype ι] in
 private theorem dyadicCube_eq_biUnion_level {j K : ℤ} (hjK : j ≤ K) (m : ι → ℤ) :
     dyadicCube K m =
       ⋃ m' ∈ {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube K m}, dyadicCube j m' := by
@@ -117,7 +117,7 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ∑' q : {q : ℤ × (ι → ℤ) // q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀},
           ∫⁻ x in dyadicCube q.val.1 q.val.2, ‖dyadicDifference (q.val.1 - 1) b x‖ₑ ^ 2 =
         ∑' k : Iio K, ∫⁻ x in dyadicCube K m₀, ‖dyadicDifference k.val b x‖ₑ ^ 2 := by
-    rw [← e.tsum_eq (fun p ↦ ∫⁻ x in dyadicCube (p.1.val + 1) p.2.val,
+    rw [e.tsum_eq (fun p ↦ ∫⁻ x in dyadicCube (p.1.val + 1) p.2.val,
       ‖dyadicDifference p.1.val b x‖ₑ ^ 2), ENNReal.tsum_sigma']
     simp only [e, Equiv.coe_fn_mk, sub_add_cancel]
     congr 1
@@ -138,7 +138,7 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ≤ ∫⁻ _ in dyadicCube K m₀, ENNReal.ofReal M ^ 2 := by
         refine setLIntegral_mono_ae' (measurableSet_dyadicCube K m₀) ?_
         filter_upwards [hb_norm] with x hx _
-        exact pow_le_pow_left' (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2
+        exact pow_le_pow_left₀ (by positivity) (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2
     _ = ENNReal.ofReal M ^ 2 * volume (dyadicCube K m₀) := setLIntegral_const _ _
 
 end TauCeti
