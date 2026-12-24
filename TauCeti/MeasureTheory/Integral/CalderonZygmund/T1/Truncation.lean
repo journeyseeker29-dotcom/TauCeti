@@ -17,10 +17,10 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 # The truncated `T(1)` theorem
 
 Let `B` be a separately continuous bilinear form on Schwartz functions that satisfies the hypotheses
-of the `T(1)` theorem, with `T1 = T*1 = 0`. Let `θ` and `θ'` be normalized bumps of integral zero
-and write `g_j x = 2 ^ (j n) g (2 ^ j x)`, `n` the dimension. This file bounds `B` on finite sums
-over the scales, for any families `F` and `G` of Schwartz functions
-(`TauCeti.exists_eNorm_apply_sum_sum_convolution_le`):
+of the `T(1)` theorem, with `T1 = T*1 = 0` (`TauCeti.PairingOneBMO` with constant `0`). Let `θ` and
+`θ'` be normalized bumps of integral zero and write `g_j x = 2 ^ (j n) g (2 ^ j x)`, `n` the
+dimension. This file bounds `B` on finite sums over the scales, for any families `F` and `G` of
+Schwartz functions (`TauCeti.exists_eNorm_apply_sum_sum_convolution_le`):
 
 `‖B (∑ j ∈ s, θ_j ⋆ F j) (∑ k ∈ t, θ'_k ⋆ G k)‖ ≤ D (C_K + C_W) (∑ ‖F j‖₂²)^½ (∑ ‖G k‖₂²)^½`.
 
@@ -66,7 +66,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 of dimension `n`. There is `D`, depending on `V`, `δ` and `N`, with the following property. Let the
 bilinear form `B` be continuous in each variable, have the off-diagonal kernel `K`, a standard
 kernel with constant `C_K` and exponent `δ`, and be weakly bounded of order `N` with constant `C_W`.
-Suppose that `⟨T1, g⟩ = 0` and `⟨T*1, g⟩ = 0` for all `g` of integral zero with compact support. Let
+Suppose that `T1 = 0` and `T*1 = 0`, that is `TauCeti.PairingOneBMO` with the constant `0`. Let
 `θ` and `θ'` be normalized bumps of order `max N 1` at `0` of scale `1`, with `∫ θ = ∫ θ' = 0`.
 Then, with `θ_j x = |(2 ^ j) ^ n| θ (2 ^ j x)`, the value of `B` at `∑ j ∈ s, θ_j ⋆ F j` and
 `∑ k ∈ t, θ'_k ⋆ G k` is at most `D (C_K + C_W)` times the `ℓ²(L²)` norms of `F` and `G`, for all
@@ -76,11 +76,7 @@ theorem exists_eNorm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) :
       {θ θ' : 𝓢(V, ℂ)}, (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 → pairingOne B K volume x η g = 0) →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 →
-          pairingOne B.flip (fun u v ↦ K v u) volume x η g = 0) →
+      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       IsNormalizedBump θ (max N 1) 0 1 → IsNormalizedBump θ' (max N 1) 0 1 → ∫ x, θ x = 0 →
       ∫ x, θ' x = 0 → ∀ (s t : Finset ℤ) (F G : ℤ → 𝓢(V, ℂ)),
       ‖B (∑ j ∈ s, convolution (lsmul ℂ ℂ)
@@ -129,8 +125,10 @@ theorem exists_eNorm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) :
   simp only [hτs, hval] at key
   have hle := (eNorm_apply_sum_sum_le key s t).trans <|
     hsum (p := 2) (q := 2) hB hK hW (hτ hθ) (hτ hθ') (hτ0 hθ0) (hτ0 hθ0') hηc hη
-      (fun j x ↦ hT (hηc j x) (hη j x) (hτ hθ' j x).tsupport_subset (hτ0 hθ0' j x))
-      (fun j x ↦ hT' (hηc j x) (hη j x) (hτ hθ j x).tsupport_subset (hτ0 hθ0 j x))
+      (fun j x ↦ pairingOneBMO_zero_iff.1 hT (hηc j x) (hη j x) (hτ hθ' j x).tsupport_subset
+        (hτ0 hθ0' j x))
+      (fun j x ↦ pairingOneBMO_zero_iff.1 hT' (hηc j x) (hη j x) (hτ hθ j x).tsupport_subset
+        (hτ0 hθ0 j x))
       (fun j x ↦ ‖F j x‖ₑ) (fun k y ↦ ‖G k y‖ₑ)
   have hnorm (f : 𝓢(V, ℂ)) : eLpNorm (fun x ↦ ‖f x‖ₑ) 2 volume = eLpNorm f 2 volume :=
     eLpNorm_eNorm _ f.continuous.aestronglyMeasurable
@@ -148,11 +146,7 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ ψ' : 
       {θ θ' : 𝓢(V, ℂ)}, (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 → pairingOne B K volume x η g = 0) →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 →
-          pairingOne B.flip (fun u v ↦ K v u) volume x η g = 0) →
+      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       IsNormalizedBump θ (max N 1) 0 1 → IsNormalizedBump θ' (max N 1) 0 1 → ∫ x, θ x = 0 →
       ∫ x, θ' x = 0 → ∀ (s t : Finset ℤ) (f g : 𝓢(V, ℂ)),
       letI P (θ ψ : 𝓢(V, ℂ)) (j : ℤ) (h : 𝓢(V, ℂ)) : 𝓢(V, ℂ) := convolution (lsmul ℂ ℂ)

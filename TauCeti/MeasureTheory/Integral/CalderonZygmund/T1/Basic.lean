@@ -39,6 +39,8 @@ For a standard kernel `K` and `μ (closedBall x₀ ρ) ≤ A ρⁿ`, `f` of comp
 `tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`, `B f g` is the sum of
 `B ((f - c) * η) g`, `c * pairingOne B K μ x₀ η g` and an integral against `K`
 (`HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral`).
+`PairingOneBMO` is the condition `T1 ∈ BMO`, tested on functions of integral zero in balls; with the
+constant `0` it says that `T1 = 0` (`pairingOneBMO_zero_iff`).
 
 ## References
 
@@ -705,5 +707,32 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [OpensMeasurab
     ← integral_const_mul, add_assoc, add_assoc, add_assoc, ← integral_add (hF₁.const_mul c) hF₂]
   congr 2
   exact integral_congr_ae (.of_forall fun p ↦ by simp only [hρ]; ring)
+
+/-- **The condition `T1 ∈ BMO`** with constant `A`, for a bilinear form `B f g = ⟨Tf, g⟩` with
+off-diagonal kernel `K`: `‖⟨T1, g⟩‖ ≤ A * r ^ (n / 2) * ‖g‖₂` for every `g` with `∫ g = 0` and
+topological support in a ball of radius `r`, where `n = dim V`. The pairing is
+`TauCeti.pairingOne`, with any cutoff `η` of compact support that is `1` on the ball of twice the
+radius. The condition on `T*1` is `PairingOneBMO B.flip (fun x y ↦ K y x) μ A`. -/
+def PairingOneBMO (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V) (A : ℝ) :
+    Prop :=
+  ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+    tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 →
+      ‖pairingOne B K μ x η g‖ ≤ A * √r ^ Module.finrank ℝ V * (eLpNorm g 2 μ).toReal
+
+/-- The definition of `TauCeti.PairingOneBMO`. -/
+theorem pairingOneBMO_iff {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
+    {A : ℝ} : PairingOneBMO B K μ A ↔
+      ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+        tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 →
+          ‖pairingOne B K μ x η g‖ ≤ A * √r ^ Module.finrank ℝ V * (eLpNorm g 2 μ).toReal :=
+  Iff.rfl
+
+/-- `TauCeti.PairingOneBMO` with the constant `0` says that `⟨T1, g⟩ = 0` for all `g` of integral
+zero with compact support, that is `T1 = 0`. -/
+theorem pairingOneBMO_zero_iff {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} : PairingOneBMO B K μ 0 ↔
+      ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
+        tsupport g ⊆ ball x r → ∫ u, g u ∂μ = 0 → pairingOne B K μ x η g = 0 := by
+  simp only [pairingOneBMO_iff, zero_mul, norm_le_zero_iff]
 
 end TauCeti

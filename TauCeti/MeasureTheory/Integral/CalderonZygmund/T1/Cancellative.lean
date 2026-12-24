@@ -102,18 +102,14 @@ private theorem norm_apply_le_of_forall_norm_apply_sub_le [Nontrivial V] {K : V 
 `n ≥ 1`. There is `D`, depending on `V`, `δ` and `N`, with the following property. Let the bilinear
 form `B` be continuous in each variable, have the off-diagonal kernel `K`, a standard kernel with
 constant `C_K` and exponent `δ`, and be weakly bounded of order `N` with constant `C_W`. Suppose
-that `⟨T1, g⟩ = 0` and `⟨T*1, g⟩ = 0` for all `g` of integral zero with compact support. Then
+that `T1 = 0` and `T*1 = 0`, that is `TauCeti.PairingOneBMO` with the constant `0`. Then
 `‖B f g‖ ≤ D (C_K + C_W) ‖f‖₂ ‖g‖₂` for all Schwartz functions `f` and `g`. -/
 theorem exists_norm_apply_le_mul_eLpNorm_two [Nontrivial V] (δ : ℝ) (N : ℕ) :
     ∃ D : ℝ≥0, ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ},
       (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 → pairingOne B K volume x η g = 0) →
-      (∀ {x r} {η g : 𝓢(V, ℂ)}, HasCompactSupport η → (∀ u ∈ ball x (2 * r), η u = 1) →
-        tsupport g ⊆ ball x r → ∫ u, g u = 0 →
-          pairingOne B.flip (fun u v ↦ K v u) volume x η g = 0) →
+      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       ∀ f g : 𝓢(V, ℂ),
         ‖B f g‖ ≤ D * (C_K + C_W) * (eLpNorm f 2).toReal * (eLpNorm g 2).toReal := by
   obtain ⟨Φ, ψ, θ, hΦs, hΦ, hψ, hθ0, hθ, hsum⟩ := exists_sum_convolution_eq_sub (V := V) (max N 1)
