@@ -113,7 +113,8 @@ theorem exists_lintegral_rpow_le_of_forall_level_set {A c : ℝ≥0∞} (hA : A 
         C * (a * ENNReal.ofReal ((r₁ - r₀) ^ (-γ))) ^ ε * ∫⁻ x, w x ∂m r₁ := by
   -- Lowering `c` weakens the level-set estimate, so it may be assumed to be at most `1`.
   obtain ⟨ε, hε, hgain⟩ := exists_gain hA (c := min c 1) (by simpa using hc) (min_le_right _ _)
-  obtain ⟨C, hC⟩ := exists_le_mul_ofReal_rpow_add_of_le_mul_add ENNReal.one_half_lt_one (γ * ε)
+  obtain ⟨C, -, hC⟩ :=
+    exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add ENNReal.one_half_lt_one (γ * ε)
   refine ⟨ε, hε, C, fun {α _ m w r₀ r₁ a} hr hm hw hI h ↦ ?_⟩
   set I := ∫⁻ x, w x ∂m r₁
   have hpow : ∀ d : ℝ, 0 < d → (a * ENNReal.ofReal (d ^ (-γ))) ^ ε * I =
