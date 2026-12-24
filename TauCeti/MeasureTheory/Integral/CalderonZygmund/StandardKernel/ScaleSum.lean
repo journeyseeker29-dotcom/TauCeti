@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
-import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.Analysis.SpecificLimits.DyadicSum.LargeScales
 
 /-!
 # Standard kernels as sums over dyadic scales
