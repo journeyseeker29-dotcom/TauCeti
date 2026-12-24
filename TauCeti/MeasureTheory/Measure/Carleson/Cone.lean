@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Nontangential cones
@@ -106,5 +107,20 @@ theorem isOpen_coneAt (α : ℝ) (x : X) : IsOpen (coneAt α x) := by
 theorem measurableSet_coneAt [MeasurableSpace X] [OpensMeasurableSpace X] (α : ℝ)
     (x : X) : MeasurableSet (coneAt α x) :=
   (isOpen_coneAt α x).measurableSet
+
+variable {E : Type*} [ENorm E] in
+/-- For every aperture `α`, `x ↦ ⨆ p ∈ Γ_α(x), ‖F p‖ₑ` is lower semicontinuous: the set where it
+exceeds `s` is the union of the balls `B(p.1, α * p.2)` over the points `p` with `s < ‖F p‖ₑ`. -/
+theorem lowerSemicontinuous_biSup_coneAt_enorm [PseudoMetricSpace X] (α : ℝ) (F : X × ℝ → E) :
+    LowerSemicontinuous fun x => ⨆ p ∈ coneAt α x, ‖F p‖ₑ := by
+  rw [lowerSemicontinuous_iff_isOpen_preimage]
+  intro s
+  have hEq : (fun x => ⨆ p ∈ coneAt α x, ‖F p‖ₑ) ⁻¹' Set.Ioi s =
+      ⋃ (p : X × ℝ) (_ : s < ‖F p‖ₑ), ball p.1 (α * p.2) := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_Ioi, lt_iSup_iff, Set.mem_iUnion, exists_prop,
+      mem_coneAt_iff_mem_ball, and_comm]
+  rw [hEq]
+  exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
 
 end TauCeti.Carleson
