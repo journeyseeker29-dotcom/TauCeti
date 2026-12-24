@@ -46,9 +46,8 @@ are the motivating examples.
 * `TauCeti.methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`: when `h = 0` on a real inner
   product space `E`, the Riesz specialization equals `(rieszConst E)⁻¹ * rieszKernel v (x - y)`.
 * `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure on a
-  finite-dimensional space `E` and opposite parity of `(Ω, F)`, an absolutely convergent integral
-  of the kernel against `f` over `ε < ‖x - y‖` is half the integral over `θ`, with weight `Ω θ`, of
-  the directional integrals over `ε < |s|`.
+  finite-dimensional `E` and opposite parity of `(Ω, F)`, an absolutely convergent integral of the
+  kernel against `f` over `ε < ‖x - y‖` as half an integral over `θ` of directional integrals.
 
 ## References
 
@@ -223,8 +222,7 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   · -- On the zero space both sides vanish: opposite parity makes the kernel zero.
     have hK : ∀ y, methodOfRotationsKernel h Ω F x y = 0 := fun y ↦ by
       simpa [Subsingleton.elim y x, self_eq_neg] using methodOfRotationsKernel_swap hpar h x x
-    have : IsEmpty (sphere (0 : E) 1) :=
-      ⟨fun θ ↦ ne_zero_of_mem_unit_sphere θ (Subsingleton.elim _ _)⟩
+    have : IsEmpty (sphere (0 : E) 1) := ⟨(ne_zero_of_mem_unit_sphere · (Subsingleton.elim _ _))⟩
     simp [hK, integral_of_isEmpty]
   have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
   rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,
@@ -238,7 +236,8 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
   by_cases hεs : ε < |s|
   · -- The Jacobian `|s| ^ (n - 1)` turns the factor `sgn s * |s| ^ (-n)` of the kernel into `s⁻¹`.
     have hsgn : (SignType.sign s : ℂ) * s = (|s| : ℝ) := by
-      rw [← sign_mul_self s, Complex.ofReal_mul, ← Complex.ofRealHom_eq_coe, SignType.map_cast]
+      rw [← sign_mul_self s, Complex.ofReal_mul, ← Complex.ofRealHom_eq_coe (SignType.sign s : ℝ),
+        SignType.map_cast]
     have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
         ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
       have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
