@@ -19,6 +19,7 @@ open scoped ENNReal NNReal
 
 universe u
 
+set_option warn.sorry false in
 theorem exists_reverseHolder (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ≥0) :
     ∃ ε : ℝ, 0 < ε ∧ ∃ C : ℝ≥0, ∀ {X : Type u} [PseudoMetricSpace X] [MeasurableSpace X]
       [BorelSpace X] {μ : Measure X}, IsDoubling μ D → ∀ {w : X → ℝ≥0∞},

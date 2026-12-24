@@ -18,7 +18,7 @@ constant depend only on `p`, the doubling constant and a bound for `[w]_{A_p}`.
 ## Main results
 
 * `MeasureTheory.Measure.muckenhouptApConst_le_of_setLAverage_rpow_le`: a reverse Hölder inequality
-  with exponent `s > 0` and constant `C` for the dual weight `w ^ (-(p - 1)⁻¹)`, `1 ≤ p`, gives
+  with exponent `s` and constant `C` for the dual weight `w ^ (-(p - 1)⁻¹)`, `1 ≤ p`, gives
   `[w]_{A_q} ≤ C ^ (p - 1) * [w]_{A_p}` for `q = 1 + (p - 1) / s`.
 * `MeasureTheory.Measure.exists_isMuckenhouptAp_sub`: openness, uniformly over all doubling
   measures with constant `D` and all weights with `[w]_{A_p} ≤ K`.
@@ -48,17 +48,17 @@ open scoped ENNReal NNReal
 
 universe u
 
-/-- **A reverse Hölder inequality for the dual weight lowers the exponent of `A_p`.** Let `1 ≤ p`,
-`0 < s` and `σ = w ^ (-(p - 1)⁻¹)`. If `(⨍_B σ ^ s dμ) ^ (1 / s) ≤ C ⨍_B σ dμ` for every open ball
-`B`, then `[w]_{A_q} ≤ C ^ (p - 1) * [w]_{A_p}` for `q = 1 + (p - 1) / s`. Neither `w` nor the
-balls need be measurable. -/
+/-- **A reverse Hölder inequality for the dual weight lowers the exponent of `A_p`.** Let `1 ≤ p`
+and `σ = w ^ (-(p - 1)⁻¹)`. If `(⨍_B σ ^ s dμ) ^ (1 / s) ≤ C ⨍_B σ dμ` for every open ball `B` of
+positive radius, then `[w]_{A_q} ≤ C ^ (p - 1) * [w]_{A_p}` for `q = 1 + (p - 1) / s`. Neither `w`
+nor the balls need be measurable, and `s` is any real number. -/
 theorem muckenhouptApConst_le_of_setLAverage_rpow_le {X : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] {μ : Measure X} {p s : ℝ} (hp : 1 ≤ p) (hs : 0 < s) {w : X → ℝ≥0∞}
-    {C : ℝ≥0∞} (hC : ∀ (x : X) (r : ℝ), (⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ (1 / s) ≤
+    [MeasurableSpace X] {μ : Measure X} {p s : ℝ} (hp : 1 ≤ p) {w : X → ℝ≥0∞} {C : ℝ≥0∞}
+    (hC : ∀ (x : X) (r : ℝ), 0 < r → (⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ (1 / s) ≤
       C * ⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) :
     μ.muckenhouptApConst (1 + (p - 1) / s) w ≤ C ^ (p - 1) * μ.muckenhouptApConst p w := by
   have hp1 : 0 ≤ p - 1 := sub_nonneg.2 hp
-  refine muckenhouptApConst_le_iff.2 fun x r _ ↦ ?_
+  refine muckenhouptApConst_le_iff.2 fun x r hr ↦ ?_
   have hexp : -((p - 1) / s)⁻¹ = -(p - 1)⁻¹ * s := by rw [inv_div]; ring
   simp only [add_sub_cancel_left, hexp, ENNReal.rpow_mul]
   rw [← one_div_mul_eq_div s, ENNReal.rpow_mul]
@@ -66,7 +66,7 @@ theorem muckenhouptApConst_le_of_setLAverage_rpow_le {X : Type*} [PseudoMetricSp
         ((⨍⁻ z in ball x r, (w z ^ (-(p - 1)⁻¹)) ^ s ∂μ) ^ (1 / s)) ^ (p - 1)
       ≤ (⨍⁻ z in ball x r, w z ∂μ) * (C * ⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
         gcongr
-        exact hC x r
+        exact hC x r hr
     _ = C ^ (p - 1) * ((⨍⁻ z in ball x r, w z ∂μ) *
           (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hp1, mul_left_comm]
@@ -99,10 +99,10 @@ theorem exists_isMuckenhouptAp_sub (D : ℝ≥0) {p : ℝ} (hp : 1 < p) (K : ℝ
   rw [show p - (p - 1 - (p - 1) / (1 + ε)) = 1 + (p - 1) / (1 + ε) by ring]
   have hle : μ.muckenhouptApConst (1 + (p - 1) / (1 + ε)) w ≤ (C ^ (p - 1) * K : ℝ≥0) := by
     rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hp1.le]
-    refine (muckenhouptApConst_le_of_setLAverage_rpow_le hp.le (by positivity) ?_).trans
+    refine (muckenhouptApConst_le_of_setLAverage_rpow_le hp.le fun x r _ ↦ ?_).trans
       (mul_le_mul_right hK _)
     rw [← hdual]
-    refine hRH hD ((isMuckenhouptAp_rpow_one_sub_iff hpq).2 hw) ?_
+    refine hRH hD ((isMuckenhouptAp_rpow_one_sub_iff hpq).2 hw) ?_ x r
     rw [muckenhouptApConst_rpow_one_sub hpq, ENNReal.coe_rpow_of_nonneg _ hq]
     exact ENNReal.rpow_le_rpow hK hq
   exact ⟨⟨by linarith, hw.aemeasurable, hw.ae_pos, hw.ae_lt_top, hw.measure_ball_lt_top,
