@@ -35,37 +35,36 @@ open Finset MvPolynomial
 
 namespace TauCeti
 
-/-- If the signs of `g z` and of the parity of `z` have products whose sum over the inputs `z` of
-the Boolean function `g` on `m` variables is not `0`, then `m ≤ s(g)²`. -/
+/-- If the sum of `(-1)^|z| (-1)^(g z)` over the inputs `z` of a Boolean function `g` on `m`
+variables is not `0`, then `m ≤ s(g)²`. -/
 private theorem le_sensitivity_sq_of_sum_ne_zero {m : ℕ} {g : (Fin m → Bool) → Bool}
     (h : ∑ z, (∏ i, spin z i) * boolSign (g z) ≠ 0) : m ≤ sensitivity g ^ 2 := by
-  -- The products are the signs of the bits `σ z`; one bit occurs at more than half of the inputs.
+  -- The summands are the signs of bits `σ z`; one bit `b` occurs at more than half of the inputs.
   obtain ⟨σ, hσ⟩ : ∃ σ : (Fin m → Bool) → Bool,
       ∀ z, (∏ i, spin z i) * boolSign (g z) = boolSign (σ z) :=
     ⟨fun z ↦ xor (decide (Odd #{i | z i = true})) (g z), fun z ↦ by
       simp [spin_eq_boolSign, prod_boolSign]⟩
   obtain ⟨b, hb⟩ : ∃ b, 2 ^ m < 2 * #{z | σ z = b} := by
     by_contra! hle
-    have hcard := card_filter_add_card_filter_not (s := (univ : Finset (Fin m → Bool))) (σ · = true)
-    simp at hcard
+    have hcard : #{z | σ z = true} + #{z | σ z = false} = 2 ^ m := by
+      simpa using card_filter_add_card_filter_not (s := univ) (σ · = true)
     have heq : #{z | σ z = false} = #{z | σ z = true} := by linarith [hle true, hle false]
-    simp [hσ, boolSign_def, sum_ite, heq] at h
+    simp_rw [hσ] at h
+    simp [boolSign_def, sum_ite, heq] at h
   obtain ⟨z, hz, hle⟩ := exists_sqrt_le_card_flipBlock_mem _ hb
   rw [← Nat.cast_le (α := ℝ), Nat.cast_pow, ← Real.sqrt_le_left (Nat.cast_nonneg _)]
   refine hle.trans (Nat.cast_le.2 (le_trans ?_ (sensitivityAt_le_sensitivity g z)))
   rw [sensitivityAt_eq_card]
-  refine card_le_card fun i hi ↦ mem_filter.2 ⟨mem_univ i, fun hg ↦ ?_⟩
-  -- A flip negates the parity, so it changes `σ` unless it changes `g`.
-  have h1 := hσ (flipBlock z {i})
-  rw [(mem_filter.1 (mem_filter.1 hi).2).2, ← (mem_filter.1 hz).2, ← hσ z, hg, flipBlock_singleton,
-    prod_spin_bitFlip, spin_eq_boolSign] at h1
-  sorry
+  refine card_le_card fun i hi ↦ ?_
+  simp only [mem_filter, mem_univ, true_and, flipBlock_singleton] at hi hz ⊢
+  intro hg
+  have hflip := hσ (bitFlip i z)
+  cases b <;> norm_num [prod_spin_bitFlip, hg, hi, hσ z, hz] at hflip
 
 /-- **The sensitivity theorem.** The degree of a Boolean function is at most the square of its
 sensitivity. -/
 theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) :
     exactDegree f ≤ sensitivity f ^ 2 := by
-  classical
   rcases eq_or_ne (exactDegree f) 0 with h0 | h0
   · simp [h0]
   obtain ⟨p, hp, hd, hpf⟩ := exists_mem_restrictDegree_totalDegree_eq_exactDegree f
@@ -73,9 +72,8 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
     (support_nonempty.2 fun h ↦ h0 (by rw [← hd, h, totalDegree_zero])) fun s ↦ s.sum fun _ k ↦ k
   have hm1 : ∀ i ∈ m.support, m i = 1 := fun i hi ↦ by
     grind [(mem_restrictDegree _ _ _).1 hp m hm i]
-  have hS : m = Finsupp.indicator m.support fun _ _ ↦ 1 := by
-    ext i
-    grind [Finsupp.indicator_apply]
+  have hS : m = Finsupp.indicator m.support fun _ _ ↦ 1 :=
+    Finsupp.ext fun i ↦ by grind [Finsupp.indicator_apply]
   have hcard : exactDegree f = #m.support := by
     rw [← hd, totalDegree, hmd, Finsupp.sum, sum_congr rfl hm1, card_eq_sum_ones]
   rw [hcard] at h0 ⊢
@@ -101,41 +99,11 @@ theorem exactDegree_le_sensitivity_sq {n : ℕ} (f : (Fin n → Bool) → Bool) 
     · have hz : Set.indicator (({i | z i = true} : Finset _).map e : Set (Fin n)) (1 : Fin n → ℝ) =
           bit (Function.extend e z fun _ ↦ false) := by
         ext j
-        by_cases hj : ∃ i, e i = j
-        · obtain ⟨i, rfl⟩ := hj
-          simp [e.injective.extend_apply, Set.indicator_apply, bit_def]
-        · simp_all [Set.indicator_apply]
+        by_cases hj : ∃ i, e i = j <;> [obtain ⟨i, rfl⟩ := hj; skip] <;>
+          simp_all [Set.indicator, bit_def, e.injective.extend_apply]
       rw [hz, hpf.eval_bit, card_map, pow_sub₀ _ (by norm_num) (card_finset_fin_le _), ← inv_pow,
         inv_neg_one, prod_congr rfl fun i _ ↦ spin_eq_boolSign z i, prod_boolSign]
       cases f (Function.extend e z fun _ ↦ false) <;> simp <;> ring
   rw [key, ← mul_sum, sum_sub_distrib, hsum, h, sub_zero, mul_zero]
-
-private theorem test1 {m n : ℕ} (e : Fin m ↪ Fin n) (z : Fin m → Bool) :
-    Set.indicator (({i | z i = true} : Finset _).map e : Set (Fin n)) (1 : Fin n → ℝ) =
-          bit (Function.extend e z fun _ ↦ false) := by
-  classical
-  ext j
-  grind [bit_def, Set.indicator_apply, Function.Injective.extend_apply, Function.extend_apply',
-    e.injective, mem_coe, mem_map, Pi.one_apply]
-
-private theorem test2 {m n : ℕ} (e : Fin m ↪ Fin n) (z : Fin m → Bool) :
-    Set.indicator (({i | z i = true} : Finset _).map e : Set (Fin n)) (1 : Fin n → ℝ) =
-          bit (Function.extend e z fun _ ↦ false) := by
-  ext j
-  by_cases hj : ∃ i, e i = j <;> [obtain ⟨i, rfl⟩ := hj; skip] <;>
-    simp_all [Set.indicator, bit_def, e.injective.extend_apply]
-
-private theorem test3 {m : ℕ} {c d s : ℝ} (hc : c = boolSign true ∨ c = 1) (h : -c * d = c * d)
-   (hd : |d| = 1) : False := by
-  grind [boolSign_true]
-
-private theorem test4 {p : ℕ} {f : (Fin p → Bool) → Bool} {m : Fin p →₀ ℕ} (q : MvPolynomial (Fin p) ℝ)
-    (hm1 : ∀ i ∈ m.support, m i = 1) : m = Finsupp.indicator m.support fun _ _ ↦ 1 :=
-  Finsupp.ext fun i ↦ by grind [Finsupp.indicator_apply]
-
-private theorem test5 {p : ℕ} {f : (Fin p → Bool) → Bool} {m : Fin p →₀ ℕ} 
-    (hm1 : ∀ i ∈ m.support, m i = 1) : m = Finsupp.indicator m.support fun _ _ ↦ 1 := by
-  rw [Finsupp.indicator_eq_sum_single]
-  exact (Finsupp.sum_single m).symm.trans (sum_congr rfl fun i hi ↦ by rw [hm1 i hi])
 
 end TauCeti
