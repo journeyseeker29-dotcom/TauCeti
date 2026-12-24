@@ -208,7 +208,7 @@ theorem resistanceToInfty_biasedNetwork_eq_top (hT : ¬T.IsFinite)
     (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ = ⊤ := by
   rw [← ENNReal.inv_eq_zero, ← nonpos_iff_eq_zero]
   refine (le_iInf₂ fun C hC ↦ ENNReal.inv_le_iff_inv_le.1
-    (hC.inv_tsum_le_resistanceToInfty hT lam)).trans ?_
+    (IsCutset.inv_tsum_le_resistanceToInfty hC hT lam)).trans ?_
   by_contra h
   exact hbr.not_ge (branchingNumber_def ▸ le_sSup (not_le.1 h))
 
