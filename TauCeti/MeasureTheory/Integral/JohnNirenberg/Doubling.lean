@@ -18,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.Average.Oscillation.LevelShift
 Let `(X, μ)` be a pseudometric space equipped with a doubling measure `μ` with doubling constant
 `D` (`TauCeti.IsDoubling μ D`), and let `f : X → F` be a function into a real normed space `F`.
 
-This file proves the John–Nirenberg inequality on Borel doubling spaces in its geometric form, and
-the ball-comparison, stopping-radius, and Vitali covering lemmas behind it:
+This file provides the ball-comparison, stopping-radius, and Vitali covering lemmas for the
+John–Nirenberg inequality on spaces of homogeneous type, and its geometric form:
 
 * `TauCeti.IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow`: for a doubling measure
   on a Borel space, an a.e. strongly measurable `f` and every ball `B`, the set of `x ∈ B` with
@@ -173,21 +173,20 @@ theorem exists_vitali_ball_cover_mul_tsum_measure_le [OpensMeasurableSpace X]
   · have hE' : E' = ∅ := subset_empty_iff.1 (hE'B.trans (by simp [ball_eq_empty.2 (not_lt.1 hr₀)]))
     exact ⟨∅, by simp [hE']⟩
 
-/-- **One Vitali step.** Let `μ` be doubling with constant `D ≥ 1`, let `f` have finite nonzero BMO
-seminorm, and let `β = 2 D³ (1 + D²) ‖f‖_{BMO}`. Almost all points of `B = B(x₀, r₀)` where
+/-- **One Vitali step.** Let `μ` be doubling with constant `D ≥ 1`, let `f` have nonzero BMO seminorm,
+and let `β = 2 D³ (1 + D²) ‖f‖_{BMO}` be finite. Almost all points of `B = B(x₀, r₀)` where
 `‖f - f_B‖ > β` are covered by countably many balls of total measure at most `μ(B) / 2`, on each of
 which the mean deviation of `f` from `f_B` is at most `β`. -/
 private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hD1 : 1 ≤ D) {f : X → F}
-    (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) (htop : bmoSeminorm f μ ≠ ∞)
-    {β : ℝ≥0∞} (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
+    (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) {β : ℝ≥0∞} (hβtop : β ≠ ∞)
+    (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
     (x₀ : X) {r₀ : ℝ} (hr₀ : 0 < r₀) :
     ∃ (u : Set X) (ρ : X → ℝ), u.Countable ∧
       ∑' y : u, μ (ball (y : X) (ρ y)) ≤ 2⁻¹ * μ (ball x₀ r₀) ∧
       (∀ y ∈ u, ⨍⁻ z in ball y (ρ y), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β) ∧
       ∀ᵐ x ∂μ, x ∈ ball x₀ r₀ → β < ‖f x - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ →
         x ∈ ⋃ y ∈ u, ball y (ρ y) := by
-  have hβtop : β ≠ ∞ := by rw [hβ]; finiteness
   -- Stopping radii at the points where some average of `‖f - f_B‖` exceeds `β`; a Vitali cover.
   have hex (y : X) (hy : y ∈ {y ∈ ball x₀ r₀ | {r ∈ Ioc 0 (2 * r₀) |
       β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ}.Nonempty}) :=
@@ -201,17 +200,14 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
     (by linarith [hpos y (huE hy)]) (by linarith [hlt y (huE hy)]), ?_⟩
   · refine (ENNReal.mul_le_mul_iff_right (a := β) (by
       rw [hβ]; simp [h0, (zero_lt_one.trans_le hD1).ne']) hβtop).1 ?_
-    have h4 (y : X) : μ (ball y (4 * ρ y)) ≤ (D : ℝ≥0∞) ^ 2 * μ (ball y (ρ y)) := by
-      simpa [show (4 : ℝ) = 2 ^ 2 by norm_num] using hD.measure_ball_two_pow_mul_le y (ρ y) 2
     calc β * ∑' y : u, μ (ball (y : X) (4 * ρ y))
-        ≤ β * ∑' y : u, (D : ℝ≥0∞) ^ 2 * μ (ball (y : X) (ρ y)) :=
-          mul_le_mul_right (tsum_le_tsum fun y ↦ h4 y) _
-      _ = (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) := by
-          rw [ENNReal.tsum_mul_left, mul_left_comm]
+        ≤ (D : ℝ≥0∞) ^ 2 * (β * ∑' y : u, μ (ball (y : X) (ρ y))) := by
+          rw [mul_left_comm, ← ENNReal.tsum_mul_left]
+          refine mul_le_mul_right (tsum_le_tsum fun y ↦ ?_) _
+          simpa [show (4 : ℝ) = 2 ^ 2 by norm_num] using hD.measure_ball_two_pow_mul_le y (ρ y) 2
       _ ≤ (D : ℝ≥0∞) ^ 2 * (D * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ * μ (ball x₀ r₀)) := by
           refine mul_le_mul_right (hsum.trans ?_) _
-          gcongr
-          exact le_self_pow₀ (ENNReal.one_le_coe_iff.2 hD1) two_ne_zero
+          gcongr; exact le_self_pow₀ (ENNReal.one_le_coe_iff.2 hD1) two_ne_zero
       _ = 2 * 2⁻¹ * ((D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ * μ (ball x₀ r₀)) := by
           rw [ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]; ring
       _ = β * (2⁻¹ * μ (ball x₀ r₀)) := by rw [hβ]; ring
@@ -229,11 +225,11 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
   exact hcov ⟨hxB, r, hr₂, hr.trans_le (setLAverage_mono_ae _ (.of_forall fun _ ↦ min_le_left _ _))⟩
 
 /-- The geometric decay for a locally finite, open-positive doubling measure with constant `D ≥ 1`
-and a finite nonzero BMO seminorm. -/
+and a nonzero BMO seminorm. -/
 private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSpace X]
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) (hD1 : 1 ≤ D) {f : X → F}
-    (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) (htop : bmoSeminorm f μ ≠ ∞)
-    {β : ℝ≥0∞} (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
+    (hf : AEStronglyMeasurable f μ) (h0 : bmoSeminorm f μ ≠ 0) {β : ℝ≥0∞}
+    (hβ : β = 2 * (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * bmoSeminorm f μ)
     (x₀ : X) (r₀ : ℝ) (N : ℕ) :
     μ {x ∈ ball x₀ r₀ | N * β < ‖f x - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ} ≤
       2⁻¹ ^ N * μ (ball x₀ r₀) := by
@@ -242,9 +238,11 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
   | succ N ih =>
     rcases le_or_gt r₀ 0 with hr₀ | hr₀
     · simp [ball_eq_empty.2 hr₀]
-    obtain ⟨u, ρ, hu, hsum, havg, hcov⟩ :=
-      exists_ball_cover_tsum_measure_le_half hD hD1 hf h0 htop hβ x₀ hr₀
     rw [Nat.cast_succ, add_one_mul]
+    rcases eq_or_ne β ∞ with hβtop | hβtop
+    · simp [hβtop]
+    obtain ⟨u, ρ, hu, hsum, havg, hcov⟩ :=
+      exists_ball_cover_tsum_measure_le_half hD hD1 hf h0 hβtop hβ x₀ hr₀
     set E := {x ∈ ball x₀ r₀ | N * β + β < ‖f x - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ}
     have hshift (y : u) : μ (E ∩ ball (y : X) (ρ y)) ≤ 2⁻¹ ^ N * μ (ball (y : X) (ρ y)) := by
       refine le_trans ?_ (ih y (ρ y))
@@ -252,10 +250,9 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
       · exact measure_inter_le_measure_setOf_lt_enorm_sub_setAverage (hD.measure_ball_ne_top _ _)
           hf.restrict (fun z hz ↦ hz.1.2) (havg y y.property)
       -- If `F` is not complete, then every average is zero by convention.
-      have hav (s : Set X) : ⨍ w in s, f w ∂μ = 0 := by
-        rw [average_eq, integral_of_not_completeSpace hF, smul_zero]
       refine measure_mono fun z hz ↦ ⟨hz.2, ?_⟩
-      simpa only [hav] using le_self_add.trans_lt hz.1.2
+      simpa only [average_eq, integral_of_not_completeSpace hF, smul_zero] using
+        le_self_add.trans_lt hz.1.2
     have hE : E ≤ᵐ[μ] ⋃ y ∈ u, E ∩ ball y (ρ y) := by
       filter_upwards [hcov] with x hx hxE
       rw [← inter_iUnion₂]
@@ -264,8 +261,7 @@ private theorem measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux [BorelSp
           (measure_mono_ae hE).trans (measure_biUnion_le μ hu _)
       _ ≤ ∑' y : u, 2⁻¹ ^ N * μ (ball (y : X) (ρ y)) := tsum_le_tsum hshift
       _ ≤ 2⁻¹ ^ (N + 1) * μ (ball x₀ r₀) := by
-          rw [ENNReal.tsum_mul_left, pow_succ, mul_assoc]
-          exact mul_le_mul_right hsum _
+          rw [ENNReal.tsum_mul_left, pow_succ, mul_assoc]; exact mul_le_mul_right hsum _
 
 /-- **The John–Nirenberg inequality on doubling spaces, geometric form.** Let `μ` be a doubling
 measure with constant `D` on a pseudometric Borel space, and let `f` be a.e. strongly measurable
@@ -296,10 +292,6 @@ theorem IsDoubling.measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow [BorelSpa
     refine (measure_eq_zero_iff_ae_notMem.2 ?_).trans_le zero_le
     filter_upwards [(ae_restrict_iff' measurableSet_ball).1 hae] with x hx hxS
     exact hxS.2.not_ge (by simp [hx hxS.1])
-  rcases eq_or_ne (bmoSeminorm f μ) ∞ with htop | htop
-  · rcases eq_or_ne N 0 with rfl | hN
-    · exact (measure_mono (sep_subset _ _)).trans (by simp)
-    simp [htop, ENNReal.mul_top, hN, (zero_lt_one.trans_le hD1).ne']
-  exact measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux hD hD1 hf h0 htop rfl x₀ r₀ N
+  exact measure_lt_enorm_sub_setAverage_ball_le_inv_two_pow_aux hD hD1 hf h0 rfl x₀ r₀ N
 
 end TauCeti
