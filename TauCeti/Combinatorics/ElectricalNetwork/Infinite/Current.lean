@@ -183,6 +183,7 @@ theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V �
   · rintro rfl x y; simp
 
 /-- The energy of the current driven by a potential is the energy of the potential. -/
+@[simp]
 theorem flowEnergyToInfty_cond_mul_sub (f : V → ℝ) :
     N.flowEnergyToInfty (fun x y => N.cond x y * (f x - f y)) = N.potentialEnergy f := by
   rw [flowEnergyToInfty_def, potentialEnergy_def]
