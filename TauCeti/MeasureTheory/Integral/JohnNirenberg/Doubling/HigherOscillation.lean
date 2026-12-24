@@ -22,7 +22,8 @@ at most a constant times `‖f‖_{BMO} ^ q`, with a constant that depends only 
 `TauCeti.bmoSeminorm_le_bmoSeminormLp`, and the two seminorms are equivalent.
 
 For balls of the sup distance on `ℝⁿ`, that is, for cubes, the bound of the averages, with a
-constant that depends on `n`, is in `TauCeti.MeasureTheory.Integral.JohnNirenberg.HigherOscillation`.
+constant that depends on `n`, is in
+`TauCeti.MeasureTheory.Integral.JohnNirenberg.HigherOscillation`.
 
 ## Main results
 
@@ -70,7 +71,8 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
   set K : ℝ := 6 * D ^ 3 * (1 + D ^ 2)
   have hK : 0 < K := by positivity
   rcases eq_or_ne (bmoSeminorm f μ) ∞ with hMtop | hMtop
-  · rw [hMtop, ENNReal.top_rpow_of_pos hq, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+  · rw [hMtop, ENNReal.top_rpow_of_pos hq,
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
   rcases eq_or_ne (bmoSeminorm f μ) 0 with hM0 | hM0
   · -- If the seminorm vanishes, then `f = f_B` almost everywhere on `B`.
@@ -107,9 +109,9 @@ theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
           ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
         ring
 
-/-- **The `BMO^q` seminorm on doubling spaces is at most a multiple of the BMO seminorm.** Let `μ` be
-a doubling measure with constant `D` on a pseudometric Borel space, and let `f` be almost everywhere
-strongly measurable with values in a real normed space. Then for every `0 < q`,
+/-- **The `BMO^q` seminorm on doubling spaces is at most a multiple of the BMO seminorm.** Let `μ`
+be a doubling measure with constant `D` on a pseudometric Borel space, and let `f` be almost
+everywhere strongly measurable with values in a real normed space. Then for every `0 < q`,
 
 `‖f‖_{BMO^q} ≤ 2 ^ (1 / q) (6 D³ (1 + D²) q / log 2) ‖f‖_{BMO}`.
 
