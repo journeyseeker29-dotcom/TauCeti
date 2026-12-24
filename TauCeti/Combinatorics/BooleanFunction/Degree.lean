@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import TauCeti.Algebra.MvPolynomial.Funext
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Representing polynomials and the degree of a Boolean function
@@ -42,6 +43,8 @@ information used by the polynomial method.
 
 * `MvPolynomial.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq`: every polynomial agrees on
   the cube with a multilinear polynomial of no larger total degree.
+* `MvPolynomial.coeff_indicator_eq_sum_powerset_eval`: the coefficient of `∏ i ∈ S, X i` in a
+  multilinear polynomial over a commutative ring as an alternating sum of values.
 * `TauCeti.eq_zero_of_mem_restrictDegree_of_eval_bit_eq_zero`: a multilinear polynomial in
   finitely many variables that vanishes on the cube is zero.
 * `TauCeti.existsUnique_exactlyRepresents`: on a finite cube exactly one multilinear polynomial
@@ -93,6 +96,34 @@ theorem exists_mem_restrictDegree_totalDegree_le_eval_bit_eq (q : MvPolynomial �
     beta_reduce
     rw [min_eq_right (Nat.one_le_iff_ne_zero.2 hmi), pow_one]
     cases h : x i <;> simp [h, hmi]
+
+/-- If a polynomial `p` over a commutative ring has degree at most `1` in each variable, then for
+every finite set `S` of variables the coefficient of `∏ i ∈ S, X i` in `p` is the alternating sum,
+over the subsets `T` of `S`, of the values of `p` at the indicator vectors of `T`. -/
+theorem coeff_indicator_eq_sum_powerset_eval {R : Type*} [CommRing R] {p : MvPolynomial ι R}
+    (hp : p ∈ restrictDegree ι R 1) (S : Finset ι) :
+    p.coeff (Finsupp.indicator S fun _ _ ↦ 1) =
+      ∑ T ∈ S.powerset, (-1) ^ (S.card - T.card) * eval (Set.indicator T 1) p := by
+  classical
+  have heval (T : Finset ι) : eval (Set.indicator T 1) p =
+      ∑ m ∈ p.support, if m.support ⊆ T then p.coeff m else 0 := by
+    rw [eval_eq]
+    refine Finset.sum_congr rfl fun m _ ↦ ?_
+    split_ifs with h
+    · rw [Finset.prod_eq_one fun i hi ↦ by simp [h hi], mul_one]
+    · obtain ⟨i, hi, hiT⟩ := Finset.not_subset.1 h
+      rw [Finset.prod_eq_zero hi (by simp [hiT, Finsupp.mem_support_iff.1 hi]), mul_zero]
+  simp_rw [heval, Finset.mul_sum, mul_ite, mul_zero]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_filter, ← Finset.Icc_eq_filter_powerset, ← Finset.sum_mul,
+    Finset.sum_Icc_neg_one_pow_card_sub_card_right, ite_mul, one_mul, zero_mul]
+  -- The only exponent of `p` with support `S` is the indicator of `S`.
+  refine ((Finset.sum_eq_single _ (fun m hm hne ↦ ite_eq_right fun h ↦ hne ?_) fun h ↦ ?_).trans
+    (ite_eq_left (by ext i; simp))).symm
+  · ext i
+    have := (mem_restrictDegree _ _ _).1 hp m hm i
+    grind [Finsupp.indicator_apply, Finsupp.mem_support_iff]
+  · simp [notMem_support_iff.1 h]
 
 end MvPolynomial
 
