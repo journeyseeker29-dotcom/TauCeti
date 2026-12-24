@@ -120,7 +120,6 @@ theorem _root_.HasDerivWithinAt.tendsto_clog_sub_clog {f : ℝ → ℂ} {d₁ d�
       simpa only [neg_zero] using tendsto_neg_nhdsGT (a := (0 : ℝ))
     simpa only [Function.comp_def, inv_neg, neg_smul, ← smul_neg, neg_sub, ← sub_eq_add_neg] using
       h₁.tendsto_slope_zero_left.comp hneg
-  -- Each logarithm of a difference quotient is that of the increment minus `log ε`.
   have hlog {w : ℂ} {ε : ℝ} (hε : 0 < ε) (hw : ε⁻¹ • w ≠ 0) :
       log (ε⁻¹ • w) = log w - Real.log ε := by
     rw [real_smul, log_ofReal_mul (inv_pos.2 hε) (right_ne_zero_of_smul hw), Real.log_inv,

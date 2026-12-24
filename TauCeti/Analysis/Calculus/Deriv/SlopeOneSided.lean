@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
