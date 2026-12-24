@@ -238,7 +238,9 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
   set B := ball x r
   -- `f` is integrable: it is in `L^q`, `1 ≤ q`, and vanishes outside a set of finite measure.
   have hint : Integrable f μ := by
-    have : IsFiniteMeasure (μ.restrict B) := ⟨by rw [Measure.restrict_apply_univ]; exact lt_top_iff_ne_top.2 hB⟩
+    have : IsFiniteMeasure (μ.restrict B) := ⟨by
+      rw [Measure.restrict_apply_univ]
+      exact lt_top_iff_ne_top.2 hB⟩
     have hres : Integrable f (μ.restrict B) := (hf.restrict B).integrable hq
     exact IntegrableOn.integrable_of_ae_notMem_eq_zero hres
       (by filter_upwards [hsupp] with y hy hyB using hy hyB)
@@ -268,7 +270,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
   have hc : 0 < C.toReal := ENNReal.toReal_pos hC0 hCtop
   -- The normalised function `C.toReal⁻¹ • f` is a `(1, q)`-atom.
   have hatom : IsHardyAtom ((C.toReal⁻¹ : 𝕜) • f) q μ := by
-    refine .of_ball hq hr ?_ ?_ ?_
+    refine .of_ball (x := x) hq hr ?_ ?_ ?_
     · filter_upwards [hsupp] with y hy hyB
       simp [hy hyB]
     · rw [eLpNorm_const_smul, ← ofReal_norm, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hc),
