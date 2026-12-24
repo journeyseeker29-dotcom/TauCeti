@@ -38,9 +38,11 @@ given by `‖u‖² = ‖u‖²_{L²} + ‖∇u‖²_{L²}`.
   (`ComplexW12.value_apply_ae`), squared-norm splitting (`ComplexW12.norm_value_sq`),
   injectivity (`ComplexW12.value_injective`), and dense range (`ComplexW12.denseRange_value`).
 * `TauCeti.ComplexW12.gradient`: the continuous `ℂ`-linear weak gradient
-  `ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)` for `Ω ⊆ ℝ^ι`, determined by its
-  real and imaginary parts (`ComplexW12.reCLM_compLp_gradient`,
-  `ComplexW12.imCLM_compLp_gradient`).
+  `ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)` for `Ω ⊆ ℝ^ι`, with
+  defining equation (`ComplexW12.gradient_def`), the formula `∇(Re u) + i ∇(Im u)` in `L²(Ω; ℂ^ι)`
+  (`ComplexW12.gradient_eq`) and pointwise a.e. (`ComplexW12.gradient_apply_ae`), exact
+  real/imaginary parts (`ComplexW12.reCLM_compLp_gradient`, `ComplexW12.imCLM_compLp_gradient`),
+  and squared-norm splitting (`ComplexW12.norm_gradient_sq`).
 * `TauCeti.ComplexW12.norm_sq_eq_norm_value_sq_add_norm_gradient_sq`: for `Ω ⊆ ℝ^ι`, the squared
   norm of `u` is the sum of the squared `L²` norms of its value and of its weak gradient.
 -/
@@ -142,13 +144,25 @@ def gradient : ComplexW12 μ Ω →L[ℂ] Lp (EuclideanSpace ℂ ι) 2 (μ.restr
       (μ.restrict Ω)).toContinuousLinearEquiv.toContinuousLinearMap.comp
     (W1p.gradient (mu := μ) (Omega := Ω) (p := 2)).complexifyL2
 
+/-- Defining equation for `ComplexW12.gradient`. -/
+theorem gradient_def (u : ComplexW12 μ Ω) :
+    gradient u = Lp.complexificationEuclideanEquiv (μ.restrict Ω)
+      ((W1p.gradient (p := 2)).complexifyL2 u) :=
+  (rfl)
+
+/-- In `L²(Ω; ℂ^ι)`, the weak gradient of `u` is `∇(Re u) + i ∇(Im u)`. -/
+theorem gradient_eq (u : ComplexW12 μ Ω) :
+    gradient u = EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.re) +
+      Complex.I • EuclideanSpace.ofRealCLM.compLp (W1p.gradient u.ofLp.im) := by
+  rw [gradient_def, Lp.complexificationEuclideanEquiv_apply]
+  simp only [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
+
 /-- Under the identification of `L²(Ω; ℂ^ι)` with the complexification of `L²(Ω; ℝ^ι)`, the weak
 gradient is the complexification of the real one. -/
 private theorem complexificationEuclideanEquiv_symm_gradient (u : ComplexW12 μ Ω) :
     (Lp.complexificationEuclideanEquiv (μ.restrict Ω)).symm (gradient u) =
       (W1p.gradient (p := 2)).complexifyL2 u := by
-  simp only [gradient, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.symm_apply_apply]
+  rw [gradient_def, LinearIsometryEquiv.symm_apply_apply]
 
 /-- The componentwise real part of `ComplexW12.gradient u` in `L²(Ω; ℝ^ι)` is the weak gradient of
 the real part of `u`. -/
@@ -168,16 +182,27 @@ theorem imCLM_compLp_gradient (u : ComplexW12 μ Ω) :
     ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply] using
     congrArg (fun w ↦ w.ofLp.im) (complexificationEuclideanEquiv_symm_gradient u)
 
+/-- Pointwise a.e. formula for `ComplexW12.gradient`. -/
+theorem gradient_apply_ae (u : ComplexW12 μ Ω) :
+    ∀ᵐ x ∂μ.restrict Ω,
+      gradient u x = EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.re x) +
+        Complex.I • EuclideanSpace.ofRealCLM (W1p.gradient u.ofLp.im x) := by
+  rw [← reCLM_compLp_gradient, ← imCLM_compLp_gradient]
+  filter_upwards [EuclideanSpace.reCLM.coeFn_compLp (gradient u),
+    EuclideanSpace.imCLM.coeFn_compLp (gradient u)] with x hre him
+  rw [hre, him, EuclideanSpace.ofRealCLM_reCLM_add_I_smul]
+
+/-- Squared `L²` norm of `ComplexW12.gradient u`. -/
+theorem norm_gradient_sq (u : ComplexW12 μ Ω) :
+    ‖gradient u‖ ^ 2 = ‖W1p.gradient u.ofLp.re‖ ^ 2 + ‖W1p.gradient u.ofLp.im‖ ^ 2 := by
+  rw [gradient_def, LinearIsometryEquiv.norm_map, WithLp.complexification_norm_sq_eq]
+  simp only [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
+
 /-- **The norm of `W^{1,2}(Ω; ℂ)`** for an open subset `Ω` of `ℝ^ι`: the squared norm of a complex
 Sobolev function is the sum of the squared `L²` norms of its value and of its weak gradient. -/
 theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : ComplexW12 μ Ω) :
     ‖u‖ ^ 2 = ‖value u‖ ^ 2 + ‖gradient u‖ ^ 2 := by
-  have hgrad : ‖gradient u‖ ^ 2 =
-      ‖W1p.gradient u.ofLp.re‖ ^ 2 + ‖W1p.gradient u.ofLp.im‖ ^ 2 := by
-    rw [← (Lp.complexificationEuclideanEquiv (μ.restrict Ω)).symm.norm_map,
-      complexificationEuclideanEquiv_symm_gradient, WithLp.complexification_norm_sq_eq]
-    simp only [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply]
-  rw [WithLp.complexification_norm_sq_eq, norm_value_sq, hgrad,
+  rw [WithLp.complexification_norm_sq_eq, norm_value_sq, norm_gradient_sq,
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.re,
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
   ring
