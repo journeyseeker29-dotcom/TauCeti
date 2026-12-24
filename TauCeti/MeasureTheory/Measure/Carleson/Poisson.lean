@@ -142,12 +142,15 @@ private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
       fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • hf.mk f z :=
     funext fun q => integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
   rw [hEq]
-  apply StronglyMeasurable.integral_prod_right' (ν := (volume : Measure (EuclideanSpace ℝ (Fin n))))
   have hker : Measurable fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
       euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) := by
     simp only [euclideanPoissonKernel_def]
     fun_prop
-  exact hker.stronglyMeasurable.smul (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
+  have hjoint : StronglyMeasurable
+      fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
+        euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) • hf.mk f qz.2 :=
+    hker.stronglyMeasurable.smul (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
+  exact hjoint.integral_prod_right' (ν := (volume : Measure (EuclideanSpace ℝ (Fin n))))
 
 /-- **The Poisson test, necessity.** Let `ν` be a measure on `ℝⁿ × ℝ` with `ν {q | q.2 ≤ 0} = 0`
 and let `1 < p < ∞`. Then for every
