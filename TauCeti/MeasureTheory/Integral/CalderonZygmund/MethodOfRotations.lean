@@ -45,10 +45,10 @@ are the motivating examples.
   to a linear functional `ℓ : E →ₗ[ℝ] ℝ`.
 * `TauCeti.methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`: when `h = 0` on a real inner
   product space `E`, the Riesz specialization equals `(rieszConst E)⁻¹ * rieszKernel v (x - y)`.
-* `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure `μ` on a
-  nontrivial finite-dimensional real normed space and `(Ω, F)` of opposite parity, the integral of
-  the kernel against `f` over `ε < ‖x - y‖`, if it converges absolutely, is half the average
-  over `θ`, with weight `Ω θ`, of the truncated directional integrals over `ε < |s|`.
+* `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure on a nontrivial
+  finite-dimensional space `E` and opposite parity of `(Ω, F)`, an absolutely convergent integral
+  of the kernel against `f` over `ε < ‖x - y‖` is half the integral over `θ`, with weight `Ω θ`, of
+  the directional integrals over `ε < |s|`.
 
 ## References
 
@@ -207,12 +207,11 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup G] [NormedSpace ℂ G]
 
 /-- **The method of rotations** for truncated integrals. On a nontrivial finite-dimensional real
-normed space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity and let
-`y ↦ K (x, y) • f y` be integrable over `ε < ‖x - y‖`, where `K` is the method-of-rotations kernel
-of `h`, `Ω`, `F`, and `f` has values in a complex normed space. Then the integral over
-`ε < ‖x - y‖` is half the integral over the directions `θ` of the unit sphere, with weight `Ω θ`,
-of the truncated integrals `∫ F ((h x - h (x - s • θ)) / s) f (x - s • θ) ds / s`, `ε < |s|`,
-along the line through `x` in the direction `θ`. -/
+normed space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity, let `K` be the
+method-of-rotations kernel of `h`, `Ω`, `F`, and let `f` have values in a complex normed space. If
+`y ↦ K x y • f y` is integrable over `ε < ‖x - y‖`, its integral there is half the integral over
+the directions `θ` of the unit sphere, with weight `Ω θ`, of the truncated line integrals
+`∫ F ((h x - h (x - s • θ)) / s) f (x - s • θ) ds / s` over `ε < |s|`. -/
 theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → ℂ}
     (hpar : ∀ θ w, Ω (-θ) * F (-w) = -(Ω θ * F w)) (h : E → ℝ) (f : E → G) (x : E) (ε : ℝ)
     (hint : IntegrableOn (fun y ↦ methodOfRotationsKernel h Ω F x y • f y)
@@ -238,20 +237,18 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
       rcases hs.lt_or_gt with h0 | h0 <;> simp [h0, abs_of_neg, abs_of_pos]
     have hrad : ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) *
         ((SignType.sign s : ℂ) * ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹) = (s : ℂ)⁻¹ := by
-      rw [eq_inv_iff_mul_eq_one₀ (Complex.ofReal_ne_zero.2 hs)]
-      calc _ = ((|s| ^ (Module.finrank ℝ E - 1) : ℝ) : ℂ) * ((SignType.sign s : ℂ) * s) *
-            ((|s| ^ Module.finrank ℝ E : ℝ) : ℂ)⁻¹ := by ring
-        _ = 1 := by
-          rw [hsgn, ← Complex.ofReal_mul, pow_sub_one_mul Module.finrank_pos.ne', mul_inv_cancel₀]
-          exact Complex.ofReal_ne_zero.2 (pow_ne_zero _ (abs_ne_zero.2 hs))
+      have hs0 : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs
+      have ha0 : ((|s| : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (abs_ne_zero.2 hs)
+      rw [← pow_sub_one_mul Module.finrank_pos.ne' |s|, Complex.ofReal_mul, Complex.ofReal_pow]
+      field_simp
+      linear_combination hsgn
     rw [indicator_of_mem (by simpa only [mem_ofPred_eq, hnorm]),
       indicator_of_mem (by simpa only [mem_ofPred_eq]),
       methodOfRotationsKernel_sub_smul_of_ne_zero hpar h x (norm_eq_of_mem_sphere θ) hs,
       ← Complex.coe_smul, smul_smul, smul_smul, ← hrad]
     congr 1
     ring
-  · rw [indicator_of_notMem (by simpa only [mem_ofPred_eq, hnorm]),
-      indicator_of_notMem (by simpa only [mem_ofPred_eq]), smul_zero]
+  · simp only [indicator, mem_ofPred_eq, hnorm, hεs, if_false, smul_zero]
 
 end Polar
 

@@ -14,18 +14,15 @@ import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 Let `E` be a nontrivial finite-dimensional real normed space of dimension `d` with an additive Haar
 measure `μ`. Polar coordinates (`TauCeti.integral_eq_integral_toSphere_integral_Ioi`) integrate
-over the rays `r ↦ r • u`, `r > 0`. The two opposite rays of the directions `u` and `-u` form a
-line, so an integrable function `f` can also be integrated over the lines `s ↦ s • u`, `s ∈ ℝ`:
+over the rays `r ↦ r • u`, `r > 0`. Applied to `x ↦ f x + f (-x)` they integrate an integrable
+function `f` over the lines `s ↦ s • u`, `s ∈ ℝ`, each of which belongs to two directions:
 
 `∫ x, f x ∂μ = (1 / 2) ∫ u ∈ S, ∫ s, |s| ^ (d - 1) • f (s • u) ∂μ.toSphere`.
 
-The factor `1 / 2` is there because every line belongs to two directions. The formula is polar
-coordinates for the function `x ↦ f x + f (-x)`.
-
 ## Main results
 
-* `MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere`: for `f` integrable and almost
-  every direction `u`, the function `s ↦ |s| ^ (d - 1) • f (s • u)` is integrable on `ℝ`.
+* `MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere`: for `f` integrable, the function
+  `s ↦ |s| ^ (d - 1) • f (s • u)` is integrable on `ℝ` for almost every direction `u`.
 * `TauCeti.integral_eq_inv_two_smul_integral_toSphere_integral`: integration of an integrable
   function over the lines through the origin of a nontrivial space.
 -/
