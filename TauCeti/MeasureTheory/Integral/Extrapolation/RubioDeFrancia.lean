@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.WithDensity
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -23,10 +24,9 @@ Francia extrapolation** to `1 < p < ∞` from `p₀ = 1` (`lintegral_rpow_mul_le
 and from any `1 ≤ p₀ < ∞` (`lintegral_rpow_mul_le_of_extrapolation`),
 after Rubio de Francia (1984) and Cruz-Uribe–Martell–Pérez (*Weights, Extrapolation...*, 2011).
 
-The case of general `p₀` is reduced to `p₀ = 1`. For `t > 0` let `H` be the majorant of
-`N ^ (1 / p₀) * g + t * f`. The weighted `L^{p₀}` inequality for the weights `v * H ^ (1 - p₀)` and
-Young's inequality give `∫ f v ≤ ∫ H v` for every admissible `v`. So the case `p₀ = 1` applies to
-the pair `(f, H)`, and `t` tends to `0`.
+The general case reduces to `p₀ = 1`: if `H` is the majorant of `N ^ (1 / p₀) * g + t * f`, `t > 0`,
+the hypothesis for the weights `v * H ^ (1 - p₀)` and Young's inequality give `∫ f v ≤ ∫ H v` for
+admissible `v`, so the case `p₀ = 1` applies to the pair `(f, H)`; then `t` tends to `0`.
 -/
 
 public section
@@ -101,8 +101,7 @@ private theorem lintegral_mul_le_of_factored_weight {μ : Measure X} {p₀ : ℝ
           (ENNReal.ofReal_mul_le_rpow_mul_rpow_one_sub_add hp₀ (f x) (H x)) _).trans_eq (by ring)
     _ ≤ ∫⁻ x, H x * v x ∂μ + ENNReal.ofReal (p₀ - 1) * ∫⁻ x, H x * v x ∂μ := by
         have hm : AEMeasurable (fun x ↦ ENNReal.ofReal (p₀ - 1) * (H x * v x)) μ := by fun_prop
-        rw [lintegral_add_right' _ hm,
-          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        rw [lintegral_add_right' _ hm, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
         gcongr
     _ = ENNReal.ofReal p₀ * ∫⁻ x, H x * v x ∂μ := by
         rw [← one_add_mul, ← ENNReal.ofReal_one,
@@ -129,9 +128,10 @@ private theorem lintegral_mul_rubioDeFrancia_dual_le {A : ℝ≥0∞}
   have hH₂ : AEMeasurable (rubioDeFrancia M K₂ h₂) μ := aemeasurable_rubioDeFrancia hM_meas K₂ hh₂
   have hrew {v} (hv : AEMeasurable v μ) : eLpNorm v (ENNReal.ofReal q) (μ.withDensity σ) =
       (∫⁻ x, v x ^ q * σ x ∂μ) ^ (1 / q) := by
-    simp [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hpq.symm.pos).ne'
-      ENNReal.ofReal_ne_top (hv.mono_ac hac).aestronglyMeasurable, ENNReal.toReal_ofReal
-      hpq.symm.pos.le, lintegral_withDensity_eq_lintegral_mul₀ hσ (hv.pow_const q), mul_comm (σ _)]
+    have h := lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow hσ hv.aestronglyMeasurable
+      hpq.symm.pos
+    simp only [eNorm_eq_self] at h
+    rw [h, one_div, ENNReal.rpow_rpow_inv hpq.symm.pos.ne']
   have hh₂_norm : ∫⁻ x, h₂ x ^ q * σ x ∂μ = 1 := (lintegral_congr_ae <| by
     filter_upwards [hw_pos, hw_top] with x h0 ht
     rw [ENNReal.mul_rpow_of_nonneg _ _ hpq.symm.pos.le, ← ENNReal.rpow_mul, mul_assoc,
@@ -208,8 +208,8 @@ countably subadditive, sub-homogeneous `M` preserving a.e. measurability and bou
 `Lᵖ(μ.withDensity w)` with `K₁ ∈ (0, ∞)` and on `L^q(μ.withDensity (w ^ (1 - q)))` with
 `K₂ ∈ (0, ∞)`, suppose that `∫⁻ f ^ p₀ * W ≤ N * ∫⁻ g ^ p₀ * W` whenever the left side is finite
 and `W = v₀ * v₁ ^ (1 - p₀)` with a.e.-measurable, a.e.-finite `v₀, v₁` satisfying the `A₁`-type
-bounds `M v₀ ≤ (2 * K₂) * v₀` and `M v₁ ≤ (2 * K₁) * v₁`. Then `∫⁻ f ^ p * w ≤ (4 * N ^ (1 / p₀)) ^ p * ∫⁻ g ^ p * w`
-whenever `∫⁻ f ^ p * w ≠ ∞`. -/
+bounds `M v₀ ≤ (2 * K₂) * v₀` and `M v₁ ≤ (2 * K₁) * v₁`. Then
+`∫⁻ f ^ p * w ≤ (4 * N ^ (1 / p₀)) ^ p * ∫⁻ g ^ p * w` whenever `∫⁻ f ^ p * w ≠ ∞`. -/
 theorem lintegral_rpow_mul_le_of_extrapolation
     (hsub : ∀ (u : ℕ → X → ℝ≥0∞), (∀ k, AEMeasurable (u k) μ) →
       ∀ x, M (fun y ↦ ∑' k, u k y) x ≤ ∑' k, M (u k) x)
@@ -233,10 +233,8 @@ theorem lintegral_rpow_mul_le_of_extrapolation
   have hac' := withDensity_absolutelyContinuous' hw (hw_pos.mono fun _ h ↦ h.ne')
   have hnorm {u} (hu : AEMeasurable u μ) : ∫⁻ x, u x ^ p * w x ∂μ =
       eLpNorm u (ENNReal.ofReal p) (μ.withDensity w) ^ p := by
-    rw [← lintegral_rpow_eq_eLpNorm_ofReal_rpow (hu.mono_ac hac) hpq.pos,
-      lintegral_withDensity_eq_lintegral_mul₀ hw (hu.pow_const p)]
-    exact lintegral_congr fun x ↦ mul_comm _ _
-  have hG : AEMeasurable (fun x ↦ N ^ (1 / p₀) * g x) μ := hg.const_mul _
+    simpa only [eNorm_eq_self] using
+      lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow hw hu.aestronglyMeasurable hpq.pos
   have hf_top : eLpNorm f (ENNReal.ofReal p) (μ.withDensity w) ≠ ∞ := fun h ↦
     hfin (by rw [hnorm hf, h, ENNReal.top_rpow_of_pos hpq.pos])
   rw [hnorm hf, hnorm hg, ← ENNReal.mul_rpow_of_nonneg _ _ hpq.pos.le, mul_assoc,
@@ -245,7 +243,7 @@ theorem lintegral_rpow_mul_le_of_extrapolation
   obtain ⟨t, ht0, ht⟩ := ENNReal.exists_nnreal_pos_mul_lt
     (ENNReal.mul_ne_top (by simp : (4 : ℝ≥0∞) ≠ ∞) hf_top) (ENNReal.coe_ne_zero.2 hε.ne')
   -- The majorant `H` of `N ^ (1 / p₀) * g + t * f` and its norm.
-  have hh := hG.add (hf.const_mul (t : ℝ≥0∞))
+  have hh := (hg.const_mul (N ^ (1 / p₀))).add (hf.const_mul (t : ℝ≥0∞))
   have hH := aemeasurable_rubioDeFrancia hM_meas K₁ hh
   have hle := le_rubioDeFrancia M K₁ (fun x ↦ N ^ (1 / p₀) * g x + t * f x)
   have hHn := (eLpNorm_rubioDeFrancia_le (fun v hv ↦ (hM_meas v (hv.mono_ac hac')).mono_ac hac)
