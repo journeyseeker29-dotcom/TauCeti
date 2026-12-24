@@ -76,11 +76,11 @@ theorem mk_eq_unitsQuotientMulEquivProd_symm_iff (hK : K = I * J) (h : IsCoprime
   obtain ⟨v, rfl⟩ := (unitsQuotientMulEquivProd hK h).surjective x
   obtain ⟨y, hy⟩ := Quotient.mk_surjective (v : R ⧸ K)
   rw [MulEquiv.symm_apply_apply, unitsQuotientMulEquivProd_fst, unitsQuotientMulEquivProd_snd,
-    Units.coe_map, Units.coe_map, ← hy, MonoidHom.coe_coe, MonoidHom.coe_coe, Quotient.factor_mk,
-    Quotient.factor_mk]
+    Units.coe_map, Units.coe_map, ← hy, MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
+    Quotient.factor_mk, Quotient.factor_mk]
   -- Two elements agree modulo `I * J = I ⊓ J` exactly when they agree modulo `I` and modulo `J`.
   simp only [Quotient.eq]
-  rw [hK, mul_eq_inf_of_coprime (isCoprime_iff_sup_eq.mp h), mem_inf]
+  rw [hK, mul_eq_inf_of_isCoprime h, mem_inf]
 
 /-- Extend a unit modulo `I` by one modulo a coprime ideal `J`, to a unit modulo `K = I * J`. -/
 noncomputable def extendUnit (hK : K = I * J) (h : IsCoprime I J) : (R ⧸ I)ˣ →* (R ⧸ K)ˣ :=
@@ -124,8 +124,8 @@ theorem units_map_factor_extendUnit {I' J' K' : Ideal R} (hK' : K' = I' * J')
   obtain ⟨y, hy⟩ := Quotient.mk_surjective (extendUnit hK' h' u : R ⧸ K')
   obtain ⟨hyI, hyJ⟩ := (mk_eq_extendUnit_iff hK' h' u y).mp hy
   refine Units.ext ?_
-  rw [Units.coe_map, ← hy, MonoidHom.coe_coe, Quotient.factor_mk, mk_eq_extendUnit_iff,
-    Units.coe_map, ← hyI, MonoidHom.coe_coe, Quotient.factor_mk, ← Quotient.factor_mk hJ, hyJ,
+  rw [Units.coe_map, ← hy, MonoidHom.coe_ofClass, Quotient.factor_mk, mk_eq_extendUnit_iff,
+    Units.coe_map, ← hyI, MonoidHom.coe_ofClass, Quotient.factor_mk, ← Quotient.factor_mk hJ, hyJ,
     map_one]
   exact ⟨rfl, rfl⟩
 
