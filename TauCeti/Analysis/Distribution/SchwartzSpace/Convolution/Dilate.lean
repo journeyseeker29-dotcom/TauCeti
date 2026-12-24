@@ -40,6 +40,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- The normalized dilate, read as the kernel in `convolution_dilation_eq_integral` at the
 positive scale `|c|⁻¹`, up to the reflection `z ↦ -z` when `c < 0`. -/
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem abs_smul_dilate_eq_dilation (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     (fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) =
       fun y ↦ ((|c|⁻¹) ^ finrank ℝ E)⁻¹ •
@@ -81,8 +82,9 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
     have hε : 0 < |c|⁻¹ := inv_pos.2 habs
     rw [convolution_lsmul_apply]
     change ((fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) ⋆[lsmul ℂ ℂ] f) x = _
-    rw [abs_smul_dilate_eq_dilation φ hc,
-      MeasureTheory.convolution_dilation_eq_integral (μ := volume) hε]
+    rw [abs_smul_dilate_eq_dilation φ hc]
+    erw [MeasureTheory.convolution_dilation_eq_integral (μ := volume)
+      (k := fun z ↦ if 0 < c then φ z else φ (-z)) hε]
     have hφsupp : Function.support φ ⊆ ball 0 R := (subset_tsupport _).trans hφ
     by_cases hpos : 0 < c
     · simp only [hpos, ↓reduceIte]
@@ -136,8 +138,9 @@ theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 
   have hε : 0 < |c|⁻¹ := inv_pos.2 habs
   rw [convolution_lsmul_apply]
   change ‖((fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) ⋆[lsmul ℂ ℂ] f) x‖ ≤ _
-  rw [abs_smul_dilate_eq_dilation φ hc,
-    MeasureTheory.convolution_dilation_eq_integral (μ := volume) hε]
+  rw [abs_smul_dilate_eq_dilation φ hc]
+  erw [MeasureTheory.convolution_dilation_eq_integral (μ := volume)
+    (k := fun z ↦ if 0 < c then φ z else φ (-z)) hε]
   have hbound : ∀ z, ‖(if 0 < c then φ z else φ (-z)) • f (x - |c|⁻¹ • z)‖ ≤
       ‖if 0 < c then φ z else φ (-z)‖ * M := by
     intro z
