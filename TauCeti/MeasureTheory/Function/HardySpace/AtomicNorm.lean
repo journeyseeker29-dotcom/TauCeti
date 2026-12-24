@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Tsum
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # The atomic `(1, q)`-norm
@@ -25,6 +26,8 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 * `TauCeti.eAtomicNorm_le`, `le_eAtomicNorm_iff`, `eAtomicNorm_lt_iff`: upper-, lower-, and
   strict-upper-bound characterizations.
 * `TauCeti.IsHardyAtom.eAtomicNorm_le_one`: every `(1, q)`-atom has norm at most `1`.
+* `TauCeti.IsHardyAtom.eAtomicNorm_const_smul_le`: a scalar multiple of a `(1, q)`-atom has atomic
+  norm at most the norm of the scalar.
 * `TauCeti.eAtomicNorm_eq_top_of_lt_one`: `eAtomicNorm f q μ = ∞` for `q < 1`.
 * `TauCeti.eAtomicNorm_zero` (`1 ≤ q`), `eAtomicNorm_zero_eq_zero_iff`: the zero function has
   norm `0` (iff `1 ≤ q`).
@@ -32,6 +35,8 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
   `eAtomicNorm_const_smul` (`1 ≤ q`), `eAtomicNorm_add_le`, `eAtomicNorm_mono_exponent`
   (`1 ≤ q₂ ≤ q₁`), `eLpNorm_one_le_eAtomicNorm`: seminorm, monotonicity, and `L¹`-domination API.
 * `TauCeti.eAtomicNorm_eq_zero_iff` (`1 ≤ q`): `eAtomicNorm f q μ = 0` iff `f = 0` a.e.
+* `TauCeti.eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero` (`1 ≤ q`): a mean-zero
+  function supported on a ball `B` has atomic norm at most `μ(B) ^ (1 - 1 / q.toReal) * ‖f‖_q`.
 
 ## References
 
@@ -42,7 +47,7 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 public section
 noncomputable section
 
-open MeasureTheory Filter
+open Metric MeasureTheory Filter
 open scoped ENNReal
 
 namespace TauCeti
@@ -166,6 +171,12 @@ theorem eAtomicNorm_const_smul (hq : 1 ≤ q) (t : 𝕜) :
   · simp [ht, eAtomicNorm_zero hq]
   · exact eAtomicNorm_const_smul_of_ne_zero ht
 
+/-- A scalar multiple of a `(1, q)`-atom has atomic norm at most the norm of the scalar:
+`eAtomicNorm (t • a) q μ ≤ ‖t‖ₑ`. -/
+theorem IsHardyAtom.eAtomicNorm_const_smul_le {a : X → 𝕜} (ha : IsHardyAtom a q μ) (t : 𝕜) :
+    eAtomicNorm (t • a) q μ ≤ ‖t‖ₑ :=
+  (eAtomicNorm_const_smul ha.one_le t).trans_le (mul_le_of_le_one_right' ha.eAtomicNorm_le_one)
+
 /-- Subadditivity of the extended atomic `(1, q)`-norm. -/
 theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + eAtomicNorm g q μ := by
   rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
@@ -219,5 +230,64 @@ theorem eAtomicNorm_eq_zero_iff (hq : 1 ≤ q) : eAtomicNorm f q μ = 0 ↔ f =�
   have hf : eLpNorm f 1 μ = 0 :=
     le_antisymm ((eLpNorm_one_le_eAtomicNorm (q := q)).trans_eq h) zero_le
   exact (eLpNorm_eq_zero_iff one_ne_zero).1 hf
+
+/-- **Mean-zero functions supported on a ball have bounded atomic norm.** If `1 ≤ q` and `f`
+vanishes almost everywhere outside a ball `B` and has integral zero, then
+`eAtomicNorm f q μ ≤ μ(B) ^ (1 - 1 / q.toReal) * eLpNorm f q μ`. -/
+theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1 ≤ q)
+    {x : X} {r : ℝ} (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0)
+    (hmean : ∫ y, f y ∂μ = 0) :
+    eAtomicNorm f q μ ≤ μ (ball x r) ^ (1 - 1 / q.toReal) * eLpNorm f q μ := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  set B := ball x r
+  set C := μ B ^ (1 - 1 / q.toReal) * eLpNorm f q μ with hC
+  -- If `f = 0` almost everywhere, the left side vanishes.
+  by_cases hf0 : f =ᵐ[μ] 0
+  · rw [eAtomicNorm_congr_ae hf0, eAtomicNorm_zero hq]
+    exact zero_le
+  by_cases hB0 : μ B = 0
+  · refine absurd ?_ hf0
+    filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hB0] with y hy hyB
+    exact hy hyB
+  -- If the right side is infinite, the bound is trivial.
+  by_cases hCtop : C = ∞
+  · rw [hCtop]
+    exact le_top
+  have hr : 0 < r := by
+    by_contra! hr
+    exact hB0 (by rw [show B = ∅ from ball_eq_empty.2 hr, measure_empty])
+  have hfn : eLpNorm f q μ ≠ 0 := fun h ↦ hf0 ((eLpNorm_eq_zero_iff hq0).1 h)
+  have hexp : 0 ≤ 1 - 1 / q.toReal := ENNReal.one_sub_one_div_toReal_nonneg hq
+  have hpow0 : μ B ^ (1 - 1 / q.toReal) ≠ 0 := by
+    rw [Ne, ENNReal.rpow_eq_zero_iff]
+    rintro (⟨h, -⟩ | ⟨-, h⟩)
+    · exact hB0 h
+    · exact (not_lt.2 hexp) h
+  have hC0 : C ≠ 0 := mul_ne_zero hpow0 hfn
+  have hpowtop : μ B ^ (1 - 1 / q.toReal) ≠ ∞ := fun h ↦
+    hCtop (by rw [hC, h, ENNReal.top_mul hfn])
+  have hc : 0 < C.toReal := ENNReal.toReal_pos hC0 hCtop
+  have hnormC : ‖(C.toReal : 𝕜)‖ₑ = C := by
+    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos hc, ENNReal.ofReal_toReal hCtop]
+  -- The normalised function `C.toReal⁻¹ • f` is a `(1, q)`-atom.
+  have hatom : IsHardyAtom ((C.toReal⁻¹ : 𝕜) • f) q μ := by
+    refine .of_ball (x := x) hq hr ?_ ?_ ?_
+    · filter_upwards [hsupp] with y hy hyB
+      simp [hy hyB]
+    · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
+        rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
+          ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
+      have hprod :
+          μ (ball x r) ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
+        rw [← neg_sub, ENNReal.rpow_neg, ENNReal.inv_mul_cancel hpow0 hpowtop]
+      rw [eLpNorm_const_smul, hinv, ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff hC0 hCtop, hC,
+        ← mul_assoc, hprod, one_mul]
+    · simp only [Pi.smul_apply]
+      rw [integral_smul, hmean, smul_zero]
+  calc eAtomicNorm f q μ
+      = eAtomicNorm ((C.toReal : 𝕜) • ((C.toReal⁻¹ : 𝕜) • f)) q μ := by
+        rw [smul_inv_smul₀ (RCLike.ofReal_ne_zero.2 hc.ne')]
+    _ ≤ ‖(C.toReal : 𝕜)‖ₑ := hatom.eAtomicNorm_const_smul_le _
+    _ = C := hnormC
 
 end TauCeti
