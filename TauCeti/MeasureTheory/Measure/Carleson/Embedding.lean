@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Cone
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
-import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
@@ -116,7 +116,7 @@ theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
     (hν : ν {p : X × ℝ | p.2 ≤ 0} = 0) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) {r : ℝ} (hr : 0 ≤ r) :
     ∫⁻ p, ENNReal.rpow ‖F p‖ₑ r ∂ν ≤
-      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ).rpow r ∂μ := by
+      D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, ENNReal.rpow (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) r ∂μ := by
   have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt hD hν
     (F := fun p => ENNReal.rpow ‖F p‖ₑ r) (by simpa using hF.pow_const r)
   simp only [eNorm_eq_self] at h1
