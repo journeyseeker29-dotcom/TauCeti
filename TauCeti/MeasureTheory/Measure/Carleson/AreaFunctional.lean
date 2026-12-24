@@ -109,8 +109,6 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
                 ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E')) := by
             funext p
             congr 1
-            ext y
-            simp [ball, and_comm, dist_comm]
           rw [hset]
           exact measurable_measure_prodMk_left hS''
         simp_rw [hEq]
