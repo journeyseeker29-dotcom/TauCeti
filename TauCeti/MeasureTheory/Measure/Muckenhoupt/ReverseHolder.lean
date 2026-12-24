@@ -36,8 +36,9 @@ set `B` with no restriction on `α, β`.
   and `⨍⁻_B w > t ≥ ⨍⁻_{2B} w`, bounds `(μ.withDensity w) (4B)` by
   `Dw * D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})` (including `α = 0`, where `0⁻¹ = ∞`).
 * `TauCeti.IsDoubling.withDensity_ball_inter_lt_le_of_aInfty`: the level-set estimate. For
-  `r < s ≤ R` and `t` at least `D² * (2 * R / (s - r)) ^ (log₂ D)` times the average of `w` over
-  `B(x₀, R)`, the `(α, β)` `A_∞` condition with `β < 1` on the balls inside `B(x₀, s)` bounds
+  doubling `μ` (`D`) and `μ.withDensity w` (`Dw`) with `w` a.e. measurable, `r < s ≤ R`,
+  `μ (B(x₀, R)) < ∞` and `t` at least `D² * (2 * R / (s - r)) ^ (log₂ D)` times the average of `w`
+  over `B(x₀, R)`, the `(α, β)` `A_∞` condition with `β < 1` on the balls inside `B(x₀, s)` bounds
   `(μ.withDensity w) (B(x₀, r) ∩ {t < w})` by
   `Dw * D * α⁻¹ * t * μ (B(x₀, s) ∩ {((1 - β) / 2) * t < w})`.
 
@@ -165,10 +166,13 @@ section LevelSet
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
 variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
 
-/-- The Vitali step of the level-set estimate. Let every centre `y ∈ S` have a ball of radius at
-most `a` on which the average of `w` exceeds `t`, while the averages over the balls of radius in
-`(a, 2 * a]` are at most `t`. Then `S` lies in a measurable set whose `μ.withDensity w`-measure is
-controlled on any measurable `T` that contains the balls `B(y, 2 * a)`. -/
+/-- The Vitali step of the level-set estimate, for `D`-doubling `μ` and an a.e. measurable `w` with
+`Dw`-doubling `ν = μ.withDensity w`. Let `T` be a measurable set that contains the balls
+`B(y, 2 * a)` with `y ∈ S`, and let the `(α, β)` `A_∞` condition with `β < 1` hold on every ball
+inside `T`. Suppose that every `y ∈ S` is the centre of a ball of radius at most `a` on which the
+average of `w` exceeds `t`, while the averages over the balls `B(y, ρ)` with `a < ρ ≤ 2 * a` are at
+most `t`. Then `S` lies in a measurable set `U` with
+`ν U ≤ Dw * D * α⁻¹ * t * μ (T ∩ {((1 - β) / 2) * t < w})`. -/
 private theorem exists_superset_withDensity_le_of_aInfty [TopologicalSpace.SeparableSpace X]
     (hD : IsDoubling μ D) (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ)
     {α β t : ℝ≥0∞} (hβ1 : β < 1) {S T : Set X} {a : ℝ} (hT : MeasurableSet T)
@@ -223,8 +227,8 @@ theorem IsDoubling.withDensity_ball_inter_lt_le_of_aInfty (hD : IsDoubling μ D)
   have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hR0 hR
   -- Off-centre growth: `B(x₀, R)` against the balls of radius `(s - r) / 2` with centre in it.
   have hgrowth (y : X) (hy : y ∈ ball x₀ R) :=
-    hD.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_ball (half_pos (sub_pos.2 hrs))
-      (by linarith : (s - r) / 2 ≤ R) hy
+    hD.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall (half_pos (sub_pos.2 hrs))
+      (by linarith : (s - r) / 2 ≤ R) (ball_subset_closedBall hy)
   simp only [show R / ((s - r) / 2) = 2 * R / (s - r) by field_simp] at hgrowth
   set K : ℝ≥0∞ := ENNReal.ofReal (D ^ 2 * (2 * R / (s - r)) ^ Real.logb 2 D)
   -- The average of `w` over `B(x₀, R)` is finite, so `μ.withDensity w` is locally finite.
