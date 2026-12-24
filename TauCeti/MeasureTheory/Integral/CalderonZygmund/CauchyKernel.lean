@@ -43,6 +43,18 @@ theorem cauchyCurveKernel_const_mul (c : ℂ) (z : ℝ → ℂ) (x y : ℝ) :
     cauchyCurveKernel (fun t ↦ c * z t) x y = c⁻¹ * cauchyCurveKernel z x y := by
   rw [cauchyCurveKernel, cauchyCurveKernel, ← mul_sub, mul_inv]
 
+/-- The Cauchy kernel of `s ↦ ζ * s - h s` is `(x - y)⁻¹ * (ζ - (h x - h y) / (x - y))⁻¹`. -/
+theorem cauchyCurveKernel_mul_sub (ζ : ℂ) (h : ℝ → ℂ) (x y : ℝ) :
+    cauchyCurveKernel (fun s ↦ ζ * s - h s) x y =
+      ((x : ℂ) - y)⁻¹ * (ζ - (h x - h y) / (x - y))⁻¹ := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  have hxy' : (x : ℂ) - y ≠ 0 := sub_ne_zero.2 (Complex.ofReal_injective.ne hxy)
+  rw [cauchyCurveKernel, ← mul_inv]
+  congr 1
+  field_simp
+  ring
+
 /-- **Size estimate for the Cauchy kernel:** `‖cauchyCurveKernel z x y‖ ≤ δ⁻¹ / dist x y`. -/
 theorem norm_cauchyCurveKernel_le {z : ℝ → ℂ} {δ : ℝ} (hδ : 0 < δ) {x y : ℝ}
     (hlow : δ * dist x y ≤ ‖z x - z y‖) :
