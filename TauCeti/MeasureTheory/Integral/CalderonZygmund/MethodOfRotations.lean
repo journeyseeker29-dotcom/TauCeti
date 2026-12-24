@@ -45,7 +45,7 @@ are the motivating examples.
   to a linear functional `ℓ : E →ₗ[ℝ] ℝ`.
 * `TauCeti.methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`: when `h = 0` on a real inner
   product space `E`, the Riesz specialization equals `(rieszConst E)⁻¹ * rieszKernel v (x - y)`.
-* `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure on a nontrivial
+* `TauCeti.setIntegral_methodOfRotationsKernel_smul`: for an additive Haar measure on a
   finite-dimensional space `E` and opposite parity of `(Ω, F)`, an absolutely convergent integral
   of the kernel against `f` over `ε < ‖x - y‖` is half the integral over `θ`, with weight `Ω θ`, of
   the directional integrals over `ε < |s|`.
@@ -203,11 +203,11 @@ section Polar
 open MeasureTheory Metric Set
 
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup G] [NormedSpace ℂ G]
 
-/-- **The method of rotations** for truncated integrals. On a nontrivial finite-dimensional real
-normed space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity, let `K` be the
+/-- **The method of rotations** for truncated integrals. On a finite-dimensional real normed
+space with an additive Haar measure `μ`, let `(Ω, F)` have opposite parity, let `K` be the
 method-of-rotations kernel of `h`, `Ω`, `F`, and let `f` have values in a complex normed space. If
 `y ↦ K x y • f y` is integrable over `ε < ‖x - y‖`, its integral there is half the integral over
 the directions `θ` of the unit sphere, with weight `Ω θ`, of the truncated line integrals
@@ -219,16 +219,21 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
     ∫ y in {y | ε < ‖x - y‖}, methodOfRotationsKernel h Ω F x y • f y ∂μ =
       (2 : ℝ)⁻¹ • ∫ θ : sphere (0 : E) 1, Ω θ • (∫ s in {s : ℝ | ε < |s|},
         (F ((h x - h (x - s • (θ : E))) / s) * (s : ℂ)⁻¹) • f (x - s • (θ : E))) ∂μ.toSphere := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space both sides vanish: opposite parity makes the kernel zero.
+    have hK : ∀ y, methodOfRotationsKernel h Ω F x y = 0 := fun y ↦ by
+      simpa [Subsingleton.elim y x, self_eq_neg] using methodOfRotationsKernel_swap hpar h x x
+    have : IsEmpty (sphere (0 : E) 1) :=
+      ⟨fun θ ↦ ne_zero_of_mem_unit_sphere θ (Subsingleton.elim _ _)⟩
+    simp [hK]
   have hS : MeasurableSet {y : E | ε < ‖x - y‖} := measurableSet_lt (by fun_prop) (by fun_prop)
-  have hT : MeasurableSet {s : ℝ | ε < |s|} := measurableSet_lt (by fun_prop) (by fun_prop)
   rw [← integral_indicator hS, ← integral_sub_left_eq_self _ μ x,
     integral_eq_inv_two_smul_integral_toSphere_integral _
       ((hint.integrable_indicator hS).comp_sub_left x)]
   refine congrArg _ (integral_congr_ae (ae_of_all _ fun θ ↦ ?_))
   dsimp only
-  rw [← integral_smul, ← integral_indicator hT]
-  refine integral_congr_ae ?_
-  filter_upwards [Measure.ae_ne volume (0 : ℝ)] with s hs
+  rw [← integral_smul, ← integral_indicator (measurableSet_lt (by fun_prop) (by fun_prop))]
+  refine integral_congr_ae ((Measure.ae_ne volume (0 : ℝ)).mono fun s hs ↦ ?_)
   have hnorm : ‖x - (x - s • (θ : E))‖ = |s| := by
     rw [sub_sub_cancel, norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs]
   by_cases hεs : ε < |s|
@@ -248,7 +253,7 @@ theorem setIntegral_methodOfRotationsKernel_smul {Ω : E → ℂ} {F : ℝ → �
       ← Complex.coe_smul, smul_smul, smul_smul, ← hrad]
     congr 1
     ring
-  · simp only [indicator, mem_ofPred_eq, hnorm, hεs, if_false, smul_zero]
+  · simp [indicator, hnorm, hεs]
 
 end Polar
 

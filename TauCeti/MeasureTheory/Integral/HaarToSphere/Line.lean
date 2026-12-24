@@ -29,7 +29,7 @@ function `f` over the lines `s ↦ s • u`, `s ∈ ℝ`, each of which belongs 
 
 public section
 
-open MeasureTheory Metric Set Filter
+open MeasureTheory Metric Set
 
 namespace TauCeti
 
@@ -60,11 +60,9 @@ theorem _root_.MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere {f :
       (Ioi (-0)) := by simpa only [neg_zero] using hneg
   rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ)), integrableOn_union,
     integrableOn_Iic_iff_integrableOn_Iio]
-  refine ⟨?_, ?_⟩
-  · refine hneg'.comp_neg_Iio.congr_fun (fun s hs ↦ ?_) measurableSet_Iio
-    simp only [neg_smul, neg_neg, abs_of_neg (mem_Iio.1 hs)]
-  · refine hpos.congr_fun (fun r hr ↦ ?_) measurableSet_Ioi
-    simp only [abs_of_pos (mem_Ioi.1 hr)]
+  exact ⟨hneg'.comp_neg_Iio.congr_fun (fun s hs ↦ by simp [abs_of_neg (mem_Iio.1 hs)])
+    measurableSet_Iio,
+    hpos.congr_fun (fun r hr ↦ by simp [abs_of_pos (mem_Ioi.1 hr)]) measurableSet_Ioi⟩
 
 /-- **Polar coordinates along lines.** On a nontrivial finite-dimensional real normed space of
 dimension `d` with an additive Haar measure `μ`, the integral of an integrable function `f` is half
@@ -78,8 +76,8 @@ theorem integral_eq_inv_two_smul_integral_toSphere_integral [Nontrivial E] (f : 
     rw [integral_add hf hf.comp_neg, integral_neg_eq_self, two_smul]
   rw [eq_inv_smul_iff₀ two_ne_zero, ← hsum,
     integral_eq_integral_toSphere_integral_Ioi (fun x ↦ f x + f (-x)) (hf.add hf.comp_neg)]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.ae_integrable_abs_pow_smul_toSphere] with u hu
+  refine integral_congr_ae (hf.ae_integrable_abs_pow_smul_toSphere.mono fun u hu ↦ ?_)
+  dsimp only
   rw [integral_eq_setIntegral_Ioi_add_comp_neg hu]
   refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
   simp only [abs_neg, abs_of_pos (mem_Ioi.1 hr), neg_smul, smul_add]
