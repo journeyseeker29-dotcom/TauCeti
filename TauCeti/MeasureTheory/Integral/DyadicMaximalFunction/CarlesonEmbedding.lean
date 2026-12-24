@@ -87,17 +87,18 @@ theorem tsum_mul_setLAverage_enorm_rpow_le {F : Type*} [ENorm F]
   calc ∑' q, a q * avg q ^ p = ∫⁻ q, avg q ^ p ∂μ := by
         rw [lintegral_withDensity_eq_lintegral_mul _ .of_discrete .of_discrete, lintegral_count]
         simp only [Pi.mul_apply]
-    _ ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
-          μ {q | ENNReal.ofReal t < avg q} * ENNReal.ofReal (t ^ (p - 1)) :=
-        μ.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp0
+    _ ≤ _ := μ.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp0
     _ ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
           (A • volume) {x | ENNReal.ofReal t < dyadicMaximalFunction f x} *
             ENNReal.ofReal (t ^ (p - 1)) := by gcongr; exact hlevel _
     _ = A * ∫⁻ x, dyadicMaximalFunction f x ^ p := by
         rw [← lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul _
-          (measurable_dyadicMaximalFunction f).aemeasurable hp0, lintegral_smul_measure, smul_eq_mul]
-    _ ≤ A * _ := by gcongr; exact lintegral_dyadicMaximalFunction_rpow_le f hp
-    _ = _ := by ring
+          (measurable_dyadicMaximalFunction f).aemeasurable hp0, lintegral_smul_measure,
+          smul_eq_mul]
+    _ ≤ _ := by
+        rw [mul_comm _ A, mul_assoc]
+        gcongr
+        exact lintegral_dyadicMaximalFunction_rpow_le f hp
 
 /-- **The `L²` dyadic Carleson embedding theorem.** Let `a_Q ≥ 0` be weights on the dyadic cubes
 with `∑_{Q' ⊆ Q} a_{Q'} ≤ A |Q|` for every dyadic cube `Q`. Then for every function `g` on `ℝⁿ`
@@ -109,8 +110,6 @@ theorem tsum_mul_enorm_setAverage_sq_le {E : Type*} [NormedAddCommGroup E] [Norm
   have h := tsum_mul_setLAverage_enorm_rpow_le ha g one_lt_two
   have hc : ENNReal.ofReal ((2 : ℝ) / (2 - 1)) ^ (2 : ℝ) = 4 := by rw [ENNReal.rpow_two]; norm_num
   simp only [hc, ENNReal.rpow_two] at h
-  refine (tsum_le_tsum fun q ↦ ?_).trans h
-  gcongr
-  exact enorm_setAverage_le_setLAverage _ _ _
+  exact (tsum_le_tsum fun q ↦ by gcongr; exact enorm_setAverage_le_setLAverage _ _ _).trans h
 
 end TauCeti
