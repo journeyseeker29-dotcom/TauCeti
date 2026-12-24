@@ -44,9 +44,11 @@ the solutions of `u = θ • T u` with `θ` in a compact set of parameters form 
 
 ## Main results
 
-* `TauCeti.exists_sub_mem_of_isCompact`: approximate fixed points in a topological vector space.
-* `TauCeti.schauder_tychonoff`: the Schauder–Tychonoff theorem in a Hausdorff locally convex space.
-* `TauCeti.exists_dist_le_of_isCompact_closure_image`: approximate fixed points.
+* `TauCeti.exists_sub_mem_of_isCompact`: approximate fixed points, up to a convex neighbourhood of
+  `0`, in a real topological vector space, for a continuous map from a nonempty convex set `C` to a
+  compact subset of the closure of `C`.
+* `TauCeti.schauder_tychonoff`: the Schauder–Tychonoff theorem in a real Hausdorff locally convex
+  space, for a continuous map from a nonempty convex set `C` to a compact subset of `C`.
 * `TauCeti.schauderFixedPoint_closedConvex_continuousOn`: Schauder's theorem for a function of
   the ambient space.
 * `TauCeti.schauderFixedPoint_closedConvex`: Schauder's theorem for a bundled self-map.
@@ -96,37 +98,25 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun i : t ↦ U i)
     (fun i ↦ hU i) (by simpa only [iUnion_subtype] using ht)
   -- `P` maps `K` to the simplex `D` of `t → ℝ` with coordinates `ρ i`, and `L` maps `D` to `C`.
-  let D : Set (t → ℝ) := convexHull ℝ (range fun i ↦ Pi.single i 1)
-  let P (y : K) : D := ⟨∑ᶠ i, ρ i y • Pi.single i 1, ρ.finsum_smul_mem_convex (mem_univ y)
-    (g := fun i _ ↦ Pi.single i 1) (fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i))
-    (convex_convexHull ℝ _)⟩
-  let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
-  have hPc : Continuous P := (ρ.continuous_finsum_smul fun _ _ _ ↦ continuousAt_const).subtype_mk _
-  have hL : MapsTo L D C := convexHull_min (range_subset_iff.2 (by simp [L])) (hC.linear_preimage L)
+  let D : Set (t → ℝ) := stdSimplex ℝ t
   have hsum y : ∑ i, ρ i y = 1 := by rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
+  let P (y : K) : D := ⟨fun i ↦ ρ i y, fun i ↦ ρ.nonneg i y, hsum y⟩
+  let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
+  have hPc : Continuous P := (continuous_pi fun i ↦ (ρ i).continuous).subtype_mk _
+  have hL : MapsTo L D C := fun w hw ↦ by
+    simpa only [L, Fintype.linearCombination_apply] using
+      hC.sum_mem (fun i _ ↦ hw.1 i) hw.2 fun i _ ↦ (i : C).property
   have h y : ∑ᶠ i, ρ i y • ((y : E) - (i : C)) = y - L (P y) := by
     simp [P, L, finsum_eq_sum_of_fintype, smul_sub, ← Finset.sum_smul, hsum, -Finset.univ_eq_attach]
   -- Brouwer's theorem on `D` gives a fixed point `w` of `P ∘ f ∘ L`.
   let F := (hfK.comp hL).restrict (f ∘ L) D K
-  obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex ((finite_range _).isCompact_convexHull ℝ)
-    (convex_convexHull ℝ _) ⟨_, (P ⟨_, hfK hne.some_mem⟩).property⟩
+  obtain ⟨w, hw⟩ := brouwerFixedPoint_compactConvex (isCompact_stdSimplex ℝ t)
+    (convex_stdSimplex ℝ t) ⟨_, (P ⟨_, hfK hne.some_mem⟩).property⟩
     ⟨P ∘ F, hPc.comp ((hf.comp L.continuous_on_pi.continuousOn hL).mapsToRestrict _)⟩
   replace hw : P (F w) = w := by simpa only [ContinuousMap.coe_mk, comp_apply] using hw.eq
   have hF : f (L w) = F w := (MapsTo.val_restrict_apply (hfK.comp hL) w).symm
   exact ⟨_, hL w.prop, by simpa only [h, hw, hF] using (ρ.finsum_smul_mem_convex (mem_univ (F w))
     (g := fun i y ↦ (y : E) - i) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV)⟩
-
-/-- **Approximate fixed points**: a continuous self-map `f` of a nonempty convex set `C`
-in a real seminormed space, whose image has compact closure, moves some point of `C` by at most `ε`,
-for every `ε > 0`. -/
-theorem exists_dist_le_of_isCompact_closure_image {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {C : Set E} (hconv : Convex ℝ C)
-    (hne : C.Nonempty) {f : E → E} (hf : ContinuousOn f C) (hfC : MapsTo f C C)
-    (hK : IsCompact (closure (f '' C))) {ε : ℝ} (hε : 0 < ε) :
-    ∃ x ∈ C, dist (f x) x ≤ ε := by
-  simpa only [mem_closedBall_zero_iff, ← dist_eq_norm] using exists_sub_mem_of_isCompact hconv hne
-    hK (closure_mono (image_subset_iff.2 hfC)) hf ((mapsTo_image f C).mono_right subset_closure)
-    (convex_closedBall 0 ε) (closedBall_mem_nhds 0 hε)
 
 section LocallyConvex
 
