@@ -30,9 +30,9 @@ shifted profile has finite mass whenever `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z�
 * `AntitoneOn.lintegral_comp_max_sub_zero_le`: mass bound for `z ↦ ρ (max (‖z‖ - α) 0)`.
 * `AntitoneOn.lintegral_comp_max_sub_zero_ne_top`: finiteness of the shifted profile mass when
   `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞`.
-* `AntitoneOn.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
+* `TauCeti.antitoneOn_ofReal_one_add_rpow_neg`: `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is
   antitone on `[0, ∞)` for `0 ≤ r`.
-* `AntitoneOn.lintegral_ofReal_one_add_max_sub_zero_rpow_ne_top`: the shifted profile mass of
+* `TauCeti.lintegral_ofReal_one_add_max_sub_zero_rpow_ne_top`: the shifted profile mass of
   `(1 + s) ^ (-r)` is finite for `finrank ℝ E < r`.
 
 ## References
@@ -95,6 +95,13 @@ theorem lintegral_comp_max_sub_zero_ne_top (hρ : AntitoneOn ρ (Ici 0)) (hρ0 :
         ENNReal.mul_ne_top ENNReal.ofReal_ne_top hmass⟩)
     (hρ.lintegral_comp_max_sub_zero_le α)
 
+end AntitoneOn
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
 /-- For `0 ≤ r`, the profile `s ↦ ENNReal.ofReal ((1 + s) ^ (-r))` is antitone on `[0, ∞)`. -/
 theorem antitoneOn_ofReal_one_add_rpow_neg {r : ℝ} (hr : 0 ≤ r) :
     AntitoneOn (fun s : ℝ ↦ ENNReal.ofReal ((1 + s) ^ (-r))) (Ici 0) :=
@@ -109,4 +116,4 @@ theorem lintegral_ofReal_one_add_max_sub_zero_rpow_ne_top {r : ℝ} (hr : (finra
     |>.lintegral_comp_max_sub_zero_ne_top ENNReal.ofReal_ne_top
       (finite_integral_one_add_norm (μ := μ) hr).ne α
 
-end AntitoneOn
+end TauCeti
