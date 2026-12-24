@@ -1,0 +1,1 @@
+feat(Data/Int/ExerciseProgression): sums of an arithmetic progression of integers
