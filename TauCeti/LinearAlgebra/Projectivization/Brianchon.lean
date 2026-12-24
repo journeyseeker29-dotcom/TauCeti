@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Projectivization.Pascal
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
+import TauCeti.LinearAlgebra.QuadraticForm.TangentHyperplane
 
 /-!
 # Brianchon's theorem
