@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
 import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
@@ -53,11 +52,11 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
     ∑' k : ℤ, eLpNorm (dyadicDifference k f) 2 volume ^ 2 = eLpNorm f 2 volume ^ 2 := by
   set ℱ := shiftedDyadicFiltration (0 : ι → Fin 3)
   have hℱ : SigmaFiniteFiltration volume ℱ := sigmaFiniteFiltration_shiftedDyadicFiltration 0
-  set A : ℤ → (ι → ℝ) → E := fun n ↦ dyadicExpectation (-n) f with hAdef
+  set A : ℤ → (ι → ℝ) → E := fun n ↦ dyadicExpectation (-n) f
   have hA (n : ℤ) : A n = fun x ↦
       ⨍ y in shiftedDyadicCube 0 (-n) (shiftedDyadicIndex 0 (-n) x), f y ∂volume := by
     ext x
-    simp only [hAdef, dyadicExpectation_def, shiftedDyadicIndex_zero, shiftedDyadicCube_zero]
+    simp only [A, dyadicExpectation_def, shiftedDyadicIndex_zero, shiftedDyadicCube_zero]
   -- The averages are relative conditional expectations of `f`, so they form a martingale.
   have hrel (n : ℤ) : IsRelativeCondExp (ℱ.le n) volume f (A n) := by
     rw [hA]
@@ -106,20 +105,20 @@ theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
   swap
   · rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, not_lt, top_le_iff] at hf
     simp [hf]
-  by_cases hE : CompleteSpace E
-  swap
-  · -- Averages in an incomplete space are `0` by definition.
-    have h (k : ℤ) : dyadicDifference k f = 0 := by
+  by_cases hD : ∀ k : ℤ, dyadicDifference k f = 0
+  · simp [hD]
+  -- Averages in an incomplete space are `0` by definition.
+  have : CompleteSpace E := by
+    by_contra hE
+    exact hD fun k ↦ by
       ext x
       simp [dyadicDifference_def, dyadicExpectation_def, setAverage_eq,
         integral_of_not_completeSpace hE]
-    simp [h]
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · -- In dimension `0` the only dyadic cube is the whole space.
-    have h (k : ℤ) : dyadicDifference k f = 0 := by
-      ext x
-      simp [dyadicDifference_def, dyadicExpectation_def]
-    simp [h]
-  · exact hf.tsum_eLpNorm_dyadicDifference_sq.le
+  -- In dimension `0` the only dyadic cube is the whole space.
+  have : Nonempty ι := by
+    by_contra hι
+    have := not_nonempty_iff.1 hι
+    exact hD fun k ↦ by ext x; simp [dyadicDifference_def, dyadicExpectation_def]
+  exact hf.tsum_eLpNorm_dyadicDifference_sq.le
 
 end TauCeti
