@@ -22,9 +22,10 @@ infinitude of the vertex type (`IsUnitFlowToInfty.infinite`), energy scaling and
 (`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), and strict positivity on unit flows
 (`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness and closure under affine
 combinations hold on locally finite networks. These objects are the competitors in Thomson's
-principle at infinity: on a locally finite connected network with an infinite vertex type, the
-resistance to infinity is the infimum of their energies, so they support Thomson's bound and energy
-minimization for the resistance to infinity.
+principle at infinity. Its lower bound is `resistanceToInfty_le_flowEnergyToInfty`: on a locally
+finite network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
+infinity. That the resistance is the infimum of these energies when the network is also connected
+and has an infinite vertex type is not proved here.
 
 Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
 `0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has
@@ -207,9 +208,8 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   have hfin (x : S) : (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).Finite :=
     (N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn
   have hb0 (x : S) (hx : ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y = 0) : b x = 0 := by
-    rw [← finsum_set_coe_eq_finsum_mem] at hx
-    refine (finsum_set_coe_eq_finsum_mem _).symm.trans (finsum_eq_zero_of_forall_eq_zero fun y =>
-      hθ.support x y (le_antisymm ?_ (N.nonneg x y)))
+    simp only [b, ← finsum_set_coe_eq_finsum_mem] at hx ⊢
+    refine finsum_eq_zero_of_forall_eq_zero fun y => hθ.support x y (le_antisymm ?_ (N.nonneg x y))
     exact (single_le_finsum y (hfin x) fun _ => N.nonneg _ _).trans_eq hx
   have hrow (x : S) : ∑ v, φ (some x) v = ∑ᶠ y, θ x y := by
     rw [Fintype.sum_option, finsum_eq_sum_add_finsum_compl (hθ.finite_support hlf x) S,
@@ -219,13 +219,10 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   · rintro (_ | x) (_ | y)
     all_goals simp [φ, ← hθ.antisymm]
   · rintro (_ | x) (_ | y) hc
-    · rfl
-    · rw [wired_cond_none_some] at hc
-      simp [φ, hb0 y hc]
-    · rw [wired_cond_some_none] at hc
-      exact hb0 x hc
-    · rw [wired_cond_some_some] at hc
-      exact hθ.support x y hc
+    · simp [φ]
+    · simp [φ, hb0 y (N.wired_cond_none_some S y ▸ hc)]
+    · simp [φ, hb0 x (N.wired_cond_some_none S x ▸ hc)]
+    · simp [φ, hθ.support x y (N.wired_cond_some_some S x y ▸ hc)]
   · rintro (_ | x) hx
     · simp at hx
     · exact (hrow x).trans (hθ.node x fun h => hx (by simp [← h]))
@@ -240,10 +237,10 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
     ENNReal.ofReal_ofNat, hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
       (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
-  refine ENNReal.div_le_div_right (le_trans (Finset.sum_le_sum fun x _ => ?_)
+  refine ENNReal.div_le_div_right (le_trans (Finset.sum_le_sum fun x _ =>
+    ENNReal.ofReal_add_le.trans ?_)
     (sum_add_two_mul_tsum_le (S := S) fun x y => by rw [hθ.antisymm x y, neg_sq, N.symm x y])) 2
-  rw [ENNReal.ofReal_add (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x)),
-    ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
+  rw [ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
   gcongr
   simp only [b, ← finsum_set_coe_eq_finsum_mem]
