@@ -24,8 +24,6 @@ on the doubled ball, Hörmander's condition gives `B` off it.
 
 * `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander`: the bound above, for an atom in
   `Lᵖ(μ)`, `1 ≤ p ≤ q`.
-* `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander_two`: the case `p = 2`, with the
-  bound `D^{1/2} ‖T‖ + B`.
 
 ## References
 
@@ -97,19 +95,5 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
       (le_mul_of_one_le_left' (ENNReal.one_le_coe_iff.2 (hD.one_le h0)))).trans le_self_add
     rw [← one_div p.toReal, Lp.eNorm_def, eLpNorm_congr_ae hae]
     exact eLpNorm_const_inv_measure_univ_le
-
-/-- `ContinuousLinearMap.eLpNorm_one_le_of_isHardyAtom_of_hormander` for a bounded linear operator
-`T` on `L²(μ)`, where `μ` is doubling with constant `D` and `T` is given off closed balls by a
-strongly measurable kernel with Hörmander's condition: if `f ∈ L²(μ)` is a `(1, q)`-atom with
-`2 ≤ q`, then `‖T f‖₁ ≤ D^{1/2} ‖T‖ + B`. -/
-theorem eLpNorm_one_le_of_isHardyAtom_of_hormander_two (T : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ)
-    (hD : IsDoubling μ D) {K : X → X → 𝕜 →L[ℝ] F} (hK : StronglyMeasurable (Function.uncurry K))
-    (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
-    (hrep : ∀ (b : Lp 𝕜 2 μ) (y : X) (r : ℝ), (∀ᵐ x ∂μ, x ∉ closedBall y r → b x = 0) →
-      ∀ᵐ x ∂μ, x ∉ closedBall y r → T b x = ∫ z, K x z (b z) ∂μ)
-    {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q) (hf : IsHardyAtom f q μ) :
-    eLpNorm (T f) 1 μ ≤ (D : ℝ≥0∞) ^ (1 / 2 : ℝ) * ‖T‖ₑ + B := by
-  have h : 1 - (2 : ℝ≥0∞).toReal⁻¹ = 1 / 2 := by norm_num
-  simpa only [h] using T.eLpNorm_one_le_of_isHardyAtom_of_hormander hD hK hB hrep hq hf
 
 end ContinuousLinearMap
