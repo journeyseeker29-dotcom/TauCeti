@@ -73,8 +73,8 @@ defined, it agrees with Mathlib's multipliers.
   convolution with the Schwartz kernel `𝓕⁻ σ`, that is `T_σ f x = ∫ 𝓕⁻ σ (x - y) • f y` for
   almost every `x`. On Schwartz functions this is `SchwartzMap.fourierMultiplierCLM_eq_convolution`.
   In convolution notation this is `SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution`.
-* `SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp`: for a Schwartz function `k`
-  and `f ∈ L²`, `‖k ⋆ f‖₂ = ‖T_{𝓕 k} f‖`.
+* `SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp`: for a Schwartz function
+  `k` and `f ∈ L²`, the `L²` norm of `k ⋆ f` is that of `T_{𝓕 k} f`.
 * `SchwartzMap.integral_fourierInv_sub_mul_fourierChar`: convolution with `𝓕⁻ σ` multiplies the
   character `𝐞 ⟪·, ξ⟫` by `σ ξ`.
 * `TauCeti.convolutionLp_eq_fourierMultiplierCLM`: convolution with an integrable kernel `k` is
@@ -513,8 +513,8 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution (σ : 
   rw [hx, convolution_lsmul, ← integral_sub_left_eq_self _ volume x]
   simp_rw [sub_sub_cancel, SchwartzMap.fourierInv_coe]
 
-/-- For a Schwartz function `k` and `f ∈ L²`, the `L²` norm of `k ⋆ f` is that of the `L²`
-multiplier with symbol `𝓕 k` applied to `f`. -/
+/-- For a Schwartz function `k` and `f ∈ L²` with values in a complex Hilbert space, the `L²` norm
+of `k ⋆ f` is that of the `L²` Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
 theorem _root_.SchwartzMap.eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp (k : 𝓢(E, ℂ))
     {f : E → F} (hf : MemLp f 2) : eLpNorm (k ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
       ‖fourierMultiplierCLM F ((𝓕 k).toLp ∞) (hf.toLp f)‖ₑ := by
