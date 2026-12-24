@@ -155,7 +155,7 @@ theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
             refine tsum_le_tsum fun k ↦
               (lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le b f k).trans_eq
                 (tsum_congr fun m ↦ ?_)
-            rfl
+            simp [a]
       _ = ∑' j : ℤ, ∑' m : ι → ℤ,
             a (j, m) * ‖⨍ x in dyadicCube j m, b x * f x ∂volume‖ₑ ^ 2 :=
           (Equiv.addRight (1 : ℤ)).tsum_eq fun j ↦
