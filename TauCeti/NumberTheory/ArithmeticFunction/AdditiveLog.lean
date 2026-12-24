@@ -11,8 +11,8 @@ public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyAdditive
 /-!
 # Additive functions with asymptotically nonnegative increments
 
-A real additive arithmetic function `f` whose increments satisfy `liminf (f (n + 1) - f n) ≥ 0` is
-a constant multiple of the logarithm.
+A real additive arithmetic function `f` whose increments `f (n + 1) - f n` are eventually at least
+`-ε` for every `ε > 0` is a constant multiple of the logarithm.
 
 ## Main results
 
@@ -50,8 +50,7 @@ private theorem eventually_sub_le_apply_add (hinc : ∀ ε > 0, ∀ᶠ n in atTo
 `f M = 0` for some `M ≥ 2`, then `n ↦ f n + δ * log n` is bounded below for every `δ > 0`. -/
 private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
     (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M : ℕ} (hM : 2 ≤ M) (hfM : f M = 0)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C : ℝ, ∀ n : ℕ, C ≤ f n + δ * Real.log n := by
+    {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ, ∀ n : ℕ, C ≤ f n + δ * Real.log n := by
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 <| (eventually_all_finset (Finset.range (M ^ 2))).2
     fun a _ ↦ eventually_sub_le_apply_add hinc a
       (mul_pos hδ (Real.log_pos (Nat.one_lt_cast.2 hM)))
@@ -76,11 +75,13 @@ private theorem IsAdditive.exists_forall_le_add_mul_log (hf : IsAdditive f)
   linarith [mul_le_mul_of_nonneg_left h₃ hδ.le]
 
 /-- If `f` is additive, its increments are eventually at least `-ε` for every `ε > 0`, and
-`f M = 0` for some `M ≥ 2`, then `f N ≥ 0` for every `N ≥ 2`. -/
+`f M = 0` for some `M ≥ 2`, then `f N ≥ 0` for every `N`. -/
 private theorem IsAdditive.apply_nonneg_of_apply_eq_zero (hf : IsAdditive f)
-    (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M N : ℕ} (hM : 2 ≤ M) (hN : 2 ≤ N)
-    (hfM : f M = 0) : 0 ≤ f N := by
+    (hinc : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) {M : ℕ} (hM : 2 ≤ M) (hfM : f M = 0)
+    (N : ℕ) : 0 ≤ f N := by
   by_contra! hfN
+  have hN : 2 ≤ N := (Nat.two_le_iff N).2
+    ⟨by rintro rfl; simp at hfN, by rintro rfl; simp [hf.map_one] at hfN⟩
   have hlog : 0 < Real.log N := Real.log_pos (Nat.one_lt_cast.2 hN)
   obtain ⟨δ, hδ, hδN⟩ : ∃ δ > 0, δ * Real.log N = -f N / 4 :=
     ⟨-f N / 4 / Real.log N, div_pos (by linarith) hlog, div_mul_cancel₀ _ hlog.ne'⟩
@@ -106,8 +107,7 @@ private theorem IsAdditive.apply_nonneg_of_apply_eq_zero (hf : IsAdditive f)
   obtain ⟨j, hj⟩ := exists_lt_nsmul (show 0 < -f N / 2 by linarith)
     (f (N * n₀ + 1) + δ * Real.log (N * n₀ + 1 : ℕ) - C)
   obtain ⟨n, -, -, -, h⟩ := key j
-  rw [nsmul_eq_mul] at hj
-  linarith [hC n]
+  linarith [hC n, nsmul_eq_mul j (-f N / 2) ▸ hj]
 
 /-- If `f` is additive and its increments are eventually at least `-ε` for every `ε > 0`, then
 `f M / log M ≤ f N / log N` for all `M, N ≥ 2`. -/
@@ -124,7 +124,7 @@ private theorem IsAdditive.div_log_le_div_log (hf : IsAdditive f)
   have h := hg.apply_nonneg_of_apply_eq_zero (fun ε hε ↦ by
     filter_upwards [hinc _ (half_pos hε), hlim.eventually_le_const (half_pos hε)] with n h₁ h₂
     simp only [sub_apply, smul_apply, log_apply, smul_eq_mul, Nat.cast_add, Nat.cast_one]
-    linarith) hM hN (by simp [c, (hlog hM).ne'])
+    linarith) hM (by simp [c, (hlog hM).ne']) N
   simpa [le_div_iff₀ (hlog hN)] using h
 
 /-- An additive real arithmetic function `f` such that for every `ε > 0` the increments

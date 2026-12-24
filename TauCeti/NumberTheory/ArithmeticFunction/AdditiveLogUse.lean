@@ -2,6 +2,8 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.AdditiveLog
 
+/-! # Use test -/
+
 public section
 
 open Filter ArithmeticFunction
@@ -16,7 +18,7 @@ theorem exists_eq_mul_log_of_logarithmic {f : ℕ → ℝ}
     (hdiff : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) :
     ∃ c : ℝ, ∀ n, 0 < n → f n = c * Real.log n := by
   let g : ArithmeticFunction ℝ := ⟨fun n ↦ if n = 0 then 0 else f n, by simp⟩
-  have hgf (n : ℕ) (hn : n ≠ 0) : g n = f n := if_neg hn
+  have hgf (n : ℕ) (hn : n ≠ 0) : g n = f n := ite_eq_right hn
   have hg : IsCompletelyAdditive g :=
     { map_one := by have := hmul 1 1 one_pos one_pos; rw [hgf 1 one_ne_zero]; simpa using this
       map_mul := fun {m n} hm hn ↦ by
@@ -41,6 +43,5 @@ theorem cardFactors_fails :
   have h3 := congrArg (· 3) hc
   simp [cardFactors_apply_prime Nat.prime_two, cardFactors_apply_prime Nat.prime_three] at h2 h3
   have : Real.log 2 < Real.log 3 := Real.log_lt_log (by norm_num) (by norm_num)
-  have hl : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hc0 : c ≠ 0 := by rintro rfl; simp at h2
   exact this.ne (mul_left_cancel₀ hc0 (h2.symm.trans h3))
