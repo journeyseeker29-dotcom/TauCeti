@@ -142,7 +142,8 @@ theorem IsUniformlyEllipticComplex.exists_value_eq_exp_mul_and_integral_le_re
         (⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
           (t : ℂ) ^ 2 * katoForm hA.memLp_top_toEuclideanCLM u v).re := by
   have hb := exp_weight_bounds hφL hφM (2 * (daviesGaffneyRate lam Lam / t))
-  have hψ := (contDiff_const (c := 2 * (daviesGaffneyRate lam Lam / t))).mul hφ |>.exp
+  have hψ : ContDiff ℝ ∞ fun x ↦ Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) :=
+    (contDiff_const.mul hφ).exp
   have hB := (abs_nonneg _).trans (hb 0).2.1
   have hv := ComplexW12.value_contDiffSMulL_ae hψ hB (fun x _ ↦ (hb x).2.1)
     (fun x _ ↦ (hb x).2.2) u
@@ -206,14 +207,16 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
       ∫ x in Ω, Real.exp (2 * (daviesGaffneyRate lam Lam / t) * φ x) *
         (4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2) ∂μ := by
   obtain ⟨v, hv, hgv, hlow⟩ := hA.exists_value_eq_exp_mul_and_integral_le_re t hφ hφL hφM u
-  set k := 2 * (daviesGaffneyRate lam Lam / t)
+  set k := 2 * (daviesGaffneyRate lam Lam / t) with hk
   have hb := exp_weight_bounds hφL hφM k
   have hw : AEStronglyMeasurable (fun x ↦ Real.exp (k * φ x)) (μ.restrict Ω) :=
     (Real.continuous_exp.comp (hφ.continuous.const_mul k)).aestronglyMeasurable
-  have hl := ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
+  have hl : Integrable (fun x ↦ Real.exp (k * φ x) * (‖ComplexW12.value u x‖ ^ 2 +
+      lam * t ^ 2 * ‖ComplexW12.gradient u x‖ ^ 2)) (μ.restrict Ω) := ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
     ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul (lam * t ^ 2))).bdd_mul hw
       (.of_forall fun x ↦ (hb x).2.1)
-  have hr := (((Lp.memLp f).norm.integrable_sq.const_mul 4).add
+  have hr : Integrable (fun x ↦ Real.exp (k * φ x) * (4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2))
+      (μ.restrict Ω) := (((Lp.memLp f).norm.integrable_sq.const_mul 4).add
     ((Lp.memLp G).norm.integrable_sq.const_mul (3 / lam))).bdd_mul hw
       (.of_forall fun x ↦ (hb x).2.1)
   have hfv := L2.integrable_inner (𝕜 := ℂ) f (ComplexW12.value v)
@@ -224,16 +227,13 @@ theorem IsUniformlyEllipticComplex.integral_exp_mul_norm_sq_add_le
       filter_upwards [hv, hgv] with x hx hgx
       simp only [Pi.sub_apply, Pi.add_apply, RCLike.re_eq_complex_re, hx]
       refine re_inner_sub_le hA.pos hA.le (Real.exp_nonneg _) ?_
-      rw [hgx]
+      rw [hgx, ← hk]
       refine (norm_add_le _ _).trans ?_
       rw [norm_smul, norm_smul, EuclideanSpace.norm_ofRealCLM, norm_gradient_exp_const_mul,
         Complex.norm_real]
       rw [Real.norm_of_nonneg (Real.exp_nonneg _), mul_add]
-      gcongr
-      calc _ ≤ ‖ComplexW12.value u x‖ * (|k| * Real.exp (k * φ x) * 1) := by
-            gcongr
-            exact (hb x).1
-        _ = _ := by ring)
+      linarith [mul_le_of_le_one_right
+        (by positivity : 0 ≤ ‖ComplexW12.value u x‖ * (|k| * Real.exp (k * φ x))) (hb x).1])
   simp only [Pi.sub_apply, Pi.add_apply] at hre hup
   rw [hre, integral_sub hfv hGv, integral_const_mul, ← L2.inner_def, ← L2.inner_def] at hup
   rw [← hu v, RCLike.re_eq_complex_re, integral_add (hl.const_mul _) (hr.const_mul _),
@@ -267,7 +267,6 @@ theorem IsUniformlyEllipticComplex.setIntegral_norm_sq_add_le_exp_neg_mul
     (c := 2 * (daviesGaffneyRate lam Lam / t)) (b := fun x ↦ 4 * ‖f x‖ ^ 2 + 3 / lam * ‖G x‖ ^ 2)
     ((Lp.memLp (ComplexW12.value u)).norm.integrable_sq.add
       ((Lp.memLp (ComplexW12.gradient u)).norm.integrable_sq.const_mul _))
-    (.of_forall fun x ↦ by positivity)
     (.of_forall fun x ↦ by positivity) ?_
     (mul_nonneg zero_le_two (div_nonneg (daviesGaffneyRate_nonneg lam hA.upper_pos.le) ht)) hEF
     fun φ M hφ hφL hφM ↦ hA.integral_exp_mul_norm_sq_add_le hu hφ hφL hφM).trans_eq ?_

@@ -13,8 +13,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 /-!
 # Off-diagonal decay from exponentially weighted integral inequalities
 
-Let `a` and `b` be nonnegative functions on a finite-dimensional real normed space, with `a`
-integrable. If `∫ exp (c φ) a ≤ ∫ exp (c φ) b` for every bounded smooth `1`-Lipschitz function `φ`,
+Let `a` and `b` be real functions on a finite-dimensional real normed space, with `a` integrable and
+nonnegative. If `∫ exp (c φ) a ≤ ∫ exp (c φ) b` for every bounded smooth `1`-Lipschitz function `φ`,
 and `b` is supported in a set `t`, then `a` decays exponentially away from `t`: on a set `s` at
 distance at least `d` from `t`, `∫_s a ≤ exp (-(c d)) ∫ b`. The sets `s` and `t` need not be
 measurable.
@@ -58,15 +58,27 @@ private theorem exists_contDiff_lipschitzWith_sub_le_of_le_dist (ht : t.Nonempty
     rw [infDist_zero_of_mem hx, min_eq_right (le_max_right d 0)] at this
     linarith
 
+/-- The limit `ε → 0` in the proof below, where both sets are met only up to `ε`. -/
+private theorem le_exp_neg_mul_of_forall_pos {x y z : ℝ}
+    (H : ∀ ε > 0, Real.exp (c * (d - ε)) * x ≤ y + (Real.exp (c * ε) - 1) * z) :
+    x ≤ Real.exp (-(c * d)) * y := by
+  have hle := le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ))
+    (((by fun_prop : Continuous fun ε : ℝ ↦ Real.exp (c * (d - ε)) * x).tendsto
+      0).mono_left nhdsWithin_le_nhds)
+    (((by fun_prop : Continuous fun ε : ℝ ↦ y + (Real.exp (c * ε) - 1) * z).tendsto
+      0).mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall H)
+  simp only [sub_zero, mul_zero, Real.exp_zero, sub_self, zero_mul, add_zero] at hle
+  rwa [Real.exp_neg, inv_mul_eq_div, le_div_iff₀' (Real.exp_pos _)]
+
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {a b : E → ℝ}
 
-/-- **Off-diagonal decay from exponential weights.** Let `a, b` be nonnegative almost everywhere,
-with `a` integrable and `b` zero almost everywhere off `t`, let `0 ≤ c`, and suppose that
+/-- **Off-diagonal decay from exponential weights.** Let `a` be integrable and nonnegative almost
+everywhere, let `b` be zero almost everywhere off `t`, let `0 ≤ c`, and suppose that
 `∫ exp (c φ) a ≤ ∫ exp (c φ) b` for every bounded smooth `1`-Lipschitz function `φ`. If the points
 of `s` have distance at least `d` from those of `t`, then `∫_s a ≤ exp (-(c d)) ∫ b`. -/
 theorem MeasureTheory.setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp_mul_le
-    (ha : Integrable a μ) (ha0 : 0 ≤ᵐ[μ] a) (hb0 : 0 ≤ᵐ[μ] b)
-    (hbt : ∀ᵐ x ∂μ, x ∉ t → b x = 0) (hc : 0 ≤ c) (hst : ∀ x ∈ s, ∀ y ∈ t, d ≤ dist x y)
+    (ha : Integrable a μ) (ha0 : 0 ≤ᵐ[μ] a) (hbt : ∀ᵐ x ∂μ, x ∉ t → b x = 0)
+    (hc : 0 ≤ c) (hst : ∀ x ∈ s, ∀ y ∈ t, d ≤ dist x y)
     (h : ∀ (φ : E → ℝ) (M : ℝ), ContDiff ℝ ∞ φ → LipschitzWith 1 φ → (∀ x, |φ x| ≤ M) →
       ∫ x, Real.exp (c * φ x) * a x ∂μ ≤ ∫ x, Real.exp (c * φ x) * b x ∂μ) :
     ∫ x in s, a x ∂μ ≤ Real.exp (-(c * d)) * ∫ x, b x ∂μ := by
@@ -80,42 +92,36 @@ theorem MeasureTheory.setIntegral_le_exp_neg_mul_integral_of_forall_integral_exp
     rw [← ne_empty_iff_nonempty]
     rintro rfl
     exact hb (integral_eq_zero_of_ae (hbt.mono fun x hx ↦ hx (notMem_empty x)))
-  -- It is enough to lose an arbitrary `ε > 0` on both sets.
-  suffices H : ∀ ε > 0, Real.exp (c * (d - ε)) * ∫ x in s, a x ∂μ ≤
-      Real.exp (c * ε) * ∫ x, b x ∂μ by
-    have hle := le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ))
-      (((by fun_prop : Continuous fun ε : ℝ ↦ Real.exp (c * (d - ε)) * ∫ x in s, a x ∂μ).tendsto
-        0).mono_left nhdsWithin_le_nhds)
-      (((by fun_prop : Continuous fun ε : ℝ ↦ Real.exp (c * ε) * ∫ x, b x ∂μ).tendsto
-        0).mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall H)
-    rw [sub_zero, mul_zero, Real.exp_zero, one_mul] at hle
-    rwa [Real.exp_neg, inv_mul_eq_div, le_div_iff₀' (Real.exp_pos _)]
-  intro ε hε
+  refine le_exp_neg_mul_of_forall_pos (z := ∫ x, |b x| ∂μ) fun ε hε ↦ ?_
   obtain ⟨φ, hφ, hφL, hφI, hφs, hφt⟩ := exists_contDiff_lipschitzWith_sub_le_of_le_dist ht hst hε
-  have hint {g : E → ℝ} (hg : Integrable g μ) : Integrable (fun x ↦ Real.exp (c * φ x) * g x) μ :=
-    hg.bdd_mul (c := Real.exp (c * max d 0))
-      (Real.continuous_exp.comp (hφ.continuous.const_mul c)).aestronglyMeasurable
-      (.of_forall fun x ↦ by
-        rw [Real.norm_of_nonneg (Real.exp_nonneg _)]
-        gcongr
-        exact (hφI x).2)
+  have hw : AEStronglyMeasurable (fun x ↦ Real.exp (c * φ x)) μ :=
+    (Real.continuous_exp.comp (hφ.continuous.const_mul c)).aestronglyMeasurable
+  have hwb : ∀ᵐ x ∂μ, ‖Real.exp (c * φ x)‖ ≤ Real.exp (c * max d 0) := .of_forall fun x ↦ by
+    rw [Real.norm_of_nonneg (Real.exp_nonneg _)]
+    gcongr
+    exact (hφI x).2
   have hs : ∀ᵐ x ∂μ.restrict s, d - ε ≤ φ x :=
     (ae_restrict_iff (measurableSet_le measurable_const hφ.continuous.measurable)).2
       (.of_forall hφs)
   calc Real.exp (c * (d - ε)) * ∫ x in s, a x ∂μ
       = ∫ x in s, Real.exp (c * (d - ε)) * a x ∂μ := (integral_const_mul _ _).symm
     _ ≤ ∫ x in s, Real.exp (c * φ x) * a x ∂μ := by
-        refine setIntegral_mono_ae_restrict (ha.const_mul _).integrableOn (hint ha).integrableOn ?_
+        refine setIntegral_mono_ae_restrict (ha.const_mul _).integrableOn
+          (ha.bdd_mul hw hwb).integrableOn ?_
         filter_upwards [hs, ae_restrict_of_ae ha0] with x hx hax
         exact mul_le_mul_of_nonneg_right (by gcongr) hax
-    _ ≤ ∫ x, Real.exp (c * φ x) * a x ∂μ := setIntegral_le_integral (hint ha)
+    _ ≤ ∫ x, Real.exp (c * φ x) * a x ∂μ := setIntegral_le_integral (ha.bdd_mul hw hwb)
         (ha0.mono fun x hx ↦ mul_nonneg (Real.exp_nonneg _) hx)
     _ ≤ ∫ x, Real.exp (c * φ x) * b x ∂μ :=
         h φ (max d 0) hφ hφL fun x ↦ (abs_of_nonneg (hφI x).1).trans_le (hφI x).2
-    _ ≤ ∫ x, Real.exp (c * ε) * b x ∂μ := by
-        refine integral_mono_ae (hint hbi) (hbi.const_mul _) ?_
-        filter_upwards [hb0, hbt] with x hbx hx
+    _ ≤ ∫ x, (b x + (Real.exp (c * ε) - 1) * |b x|) ∂μ := by
+        refine integral_mono_ae (hbi.bdd_mul hw hwb) (hbi.add (hbi.abs.const_mul _)) ?_
+        filter_upwards [hbt] with x hx
         by_cases hxt : x ∈ t
-        · exact mul_le_mul_of_nonneg_right (by gcongr; exact hφt x hxt) hbx
+        · have h1 := Real.one_le_exp (mul_nonneg hc (hφI x).1)
+          have h2 := Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hφt x hxt) hc)
+          linarith [mul_le_mul_of_nonneg_left (le_abs_self (b x)) (sub_nonneg.2 h1),
+            mul_le_mul_of_nonneg_right (sub_le_sub_right h2 1) (abs_nonneg (b x))]
         · simp [hx hxt]
-    _ = Real.exp (c * ε) * ∫ x, b x ∂μ := integral_const_mul _ _
+    _ = ∫ x, b x ∂μ + (Real.exp (c * ε) - 1) * ∫ x, |b x| ∂μ := by
+        rw [integral_add hbi (hbi.abs.const_mul _), integral_const_mul]
