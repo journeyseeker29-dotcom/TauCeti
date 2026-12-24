@@ -135,16 +135,19 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
           (∫⁻ p in R, ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) := hcs
     _ ≤ (8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k)) ^ (1 / 2 : ℝ) *
           ((D : ℝ≥0∞) ^ 2 * νG.carlesonNorm μ * μ (Ω k)) ^ (1 / 2 : ℝ) := by
-        gcongr
-        · exact setLIntegral_enorm_sq_tent_diff_le hD hF k
-        · exact hG_R
+        exact mul_le_mul'
+          (ENNReal.rpow_le_rpow (setLIntegral_enorm_sq_tent_diff_le hD hF k) (by norm_num))
+          (ENNReal.rpow_le_rpow hG_R (by norm_num))
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
         have hm : μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ) = μ (Ω k) := by
           rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
-        calc _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
-              ((2 : ℝ≥0∞) ^ k * (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ))) := by ring
+        refine Eq.trans (b := (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) *
+          νG.carlesonNorm μ ^ (1 / 2 : ℝ) * ((2 : ℝ≥0∞) ^ k *
+          (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ)))) ?_ ?_
+        · ring
+        · rw [hm]; ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
