@@ -256,7 +256,8 @@ variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 the `L²` complexification of `L²(μ; ℝⁿ)`. -/
 private def reImₗᵢ : Lp (EuclideanSpace ℂ ι) 2 μ →ₗᵢ[ℂ]
     WithLp 2 (Complexification (Lp (EuclideanSpace ℝ ι) 2 μ)) where
-  toFun F := toLp 2 ⟨reCLM.compLpL 2 μ F, imCLM.compLpL 2 μ F⟩
+  toFun F := toLp 2
+    ⟨EuclideanSpace.reCLM.compLpL 2 μ F, EuclideanSpace.imCLM.compLpL 2 μ F⟩
   map_add' F G := by
     apply ofLp_injective 2
     apply Complexification.ext <;> simp only [map_add, ofLp_add, Complexification.add_re,
@@ -282,6 +283,9 @@ private theorem reImₗᵢ_ofRealCLM_compLp_add_I_smul
       ContinuousLinearMap.reCLM_compLpL_smul, ContinuousLinearMap.imCLM_compLpL_smul]
     simp
 
+private theorem reImₗᵢ_surjective : Function.Surjective (reImₗᵢ (ι := ι) (μ := μ)) :=
+  fun z ↦ ⟨_, reImₗᵢ_ofRealCLM_compLp_add_I_smul z⟩
+
 variable (μ) in
 /-- **`L²(μ; ℂⁿ)` is the complexification of `L²(μ; ℝⁿ)`**: the complex-linear isometric
 equivalence from the `L²` complexification of `L²(μ; ℝⁿ)` to `L²(μ; ℂⁿ)` sending `f + i g` to the
@@ -289,8 +293,7 @@ complex function `f + i g`. Its inverse takes the componentwise real and imagina
 def complexificationEuclideanEquiv :
     WithLp 2 (Complexification (Lp (EuclideanSpace ℝ ι) 2 μ)) ≃ₗᵢ[ℂ]
       Lp (EuclideanSpace ℂ ι) 2 μ :=
-  (LinearIsometryEquiv.ofSurjective reImₗᵢ
-    fun z ↦ ⟨_, reImₗᵢ_ofRealCLM_compLp_add_I_smul z⟩).symm
+  (LinearIsometryEquiv.ofSurjective reImₗᵢ reImₗᵢ_surjective).symm
 
 /-- `MeasureTheory.Lp.complexificationEuclideanEquiv` sends `f + i g` to `f + i g`. -/
 theorem complexificationEuclideanEquiv_apply
