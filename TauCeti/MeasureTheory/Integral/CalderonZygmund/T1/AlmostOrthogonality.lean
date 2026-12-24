@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Instances.RealVectorSpace
@@ -45,10 +44,6 @@ additive Haar measure:
   `s ^ n * (s / r) ^ α`, where `0 ≤ α ≤ 1`, `α < δ` and `n` is the dimension. Here
   `‖f v - f y‖ ≤ 2 * (dist v y / r) ^ α`, and the smoothness of `K` absorbs the weight
   `dist v y ^ α`, as `α < δ`.
-* `TauCeti.exists_norm_apply_sub_mul_pairingOne_le`: if `B` is a weakly bounded bilinear form on
-  Schwartz space with the off-diagonal kernel `K`, `s ≤ r` and `∫ g = 0`, then `B f g` differs from
-  `f y * ⟨T1, g⟩` by at most a constant times `s ^ n * (s / r) ^ α`. Near `y`, `f - f y` is `s / r`
-  times a normalized bump of scale `4 * s`, up to a constant, and weak boundedness applies.
 
 ## References
 
@@ -207,99 +202,5 @@ theorem IsStandardKernel.norm_integral_integral_sub_mul_sub_mul_mul_le {K : V �
     ring
 
 end Tail
-
-section NearPairs
-
-variable {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {θ : 𝓢(V, ℂ)}
-
-/-- The local part of a near pair. If `f` and `g` are normalized bumps at `x` and `y` of scales `r`
-and `s ≤ r`, and `C₀⁻¹ • χ` is one at `y` of scale `4 * s`, then for `θ = (f - f y) * χ` weak
-boundedness bounds `B θ g` by a constant times `s ^ n * (s / r)`. -/
-private theorem HasWeakBoundedness.norm_apply_le_of_eq_sub_mul {C C₀ : ℝ} {χ : 𝓢(V, ℂ)}
-    (hW : HasWeakBoundedness B N C) (hf : IsNormalizedBump f (max N 1) x r)
-    (hg : IsNormalizedBump g N y s) (hsr : s ≤ r) (hC₀ : 0 < C₀)
-    (hχ : IsNormalizedBump (C₀⁻¹ • χ) N y (4 * s)) (hθ : ∀ u, θ u = (f u - f y) * χ u) :
-    ‖B θ g‖ ≤ C₀ * 2 ^ N * 4 ^ max N 1 * 4 ^ N * 4 ^ Module.finrank ℝ V * C *
-      s ^ Module.finrank ℝ V * (s / r) := by
-  have hs := hg.radius_pos
-  have hr := hf.radius_pos
-  -- At the scale `4 * r ≥ 4 * s` the derivatives of `f` have the constant `4 ^ max N 1`.
-  have hA : ∀ i ≠ 0, i ≤ max N 1 → ∀ u ∈ ball y (4 * s),
-      ‖iteratedFDeriv ℝ i f u‖ ≤ 4 ^ max N 1 * (4 * r) ^ (-(i : ℤ)) := fun i _ hi u _ ↦ by
-    calc _ ≤ r ^ (-(i : ℤ)) := hf.norm_iteratedFDeriv_le i hi u
-      _ = 4 ^ i * (4 * r) ^ (-(i : ℤ)) := by
-          simp only [zpow_neg, zpow_natCast, mul_pow]; field_simp
-      _ ≤ _ := by gcongr; norm_num
-  have hθ' := hχ.inv_smul_of_eq_sub_mul (θ := C₀⁻¹ • θ) (r := 4 * r) (by linarith)
-    f.differentiable.differentiableOn hA fun u ↦ by
-      simp only [smul_apply, hθ, Complex.real_smul]; ring
-  rw [smul_smul, ← mul_inv] at hθ'
-  have hg' := hg.inv_smul_of_le (R' := 4 * s) (by linarith)
-  refine (hW.norm_le_of_inv_smul (by positivity) (by positivity) hθ' hg').trans_eq ?_
-  rw [mul_div_mul_left _ _ (four_ne_zero' ℝ), mul_div_cancel_right₀ _ hs.ne', mul_pow]
-  ring
-
-variable [MeasurableSpace V] [BorelSpace V]
-
-/-- **Almost orthogonality of near pairs.** Let `μ` be an additive Haar measure, `0 ≤ α ≤ 1` and
-`α < δ`. Let `B` have the off-diagonal kernel `K`, a standard kernel with constant `C_K` and
-exponent `δ`, and let `B` be weakly bounded of order `N` with constant `C_W`. Let `f` be a
-normalized bump of order `max N 1` at `x` of scale `r`, and `g` one of order `N` at `y` of scale
-`s ≤ r` with `∫ g = 0`. Then `B f g` differs from `f y * ⟨T1, g⟩` by at most
-`D * (C_K + C_W) * s ^ n * (s / r) ^ α`, where `n` is the dimension and `D` depends only on `V`,
-`μ`, `N`, `α` and `δ`. The pairing `⟨T1, g⟩` is `TauCeti.pairingOne` with the centre `y` and any
-cutoff `η` that has compact support and is `1` on `ball y (2 * s)`. -/
-theorem exists_norm_apply_sub_mul_pairingOne_le {α δ : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1)
-    (hα : α < δ) (μ : Measure V) [μ.IsAddHaarMeasure] (N : ℕ) :
-    ∃ D : ℝ, 0 < D ∧ ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ}
-      {f g η : 𝓢(V, ℂ)} {x y : V} {r s : ℝ}, HasOffDiagKernel B K μ →
-      IsStandardKernel K (Module.finrank ℝ V) C_K δ → HasWeakBoundedness B N C_W →
-      IsNormalizedBump f (max N 1) x r → IsNormalizedBump g N y s → s ≤ r → ∫ u, g u ∂μ = 0 →
-      HasCompactSupport η → (∀ u ∈ ball y (2 * s), η u = 1) →
-      ‖B f g - f y * pairingOne B K μ y η g‖ ≤
-        D * (C_K + C_W) * s ^ Module.finrank ℝ V * (s / r) ^ α := by
-  let φ : ContDiffBump (0 : V) := ⟨2, 3, by norm_num, by norm_num⟩
-  obtain ⟨C₀, hC₀, hφ⟩ := φ.exists_isNormalizedBump_inv_smul_cutoffAt N (l := 4)
-    (show (3 : ℝ) < 4 by norm_num)
-  set n := Module.finrank ℝ V
-  set D₁ : ℝ := C₀ * 2 ^ N * 4 ^ max N 1 * 4 ^ N * 4 ^ n
-  set D₂ : ℝ := 2 * μ.real (ball (0 : V) 1) ^ 2 * (2 ^ (n : ℝ) / (2 ^ (δ - α) - 1))
-  have hD₂ : 0 ≤ D₂ := mul_nonneg (by positivity) (div_nonneg (by positivity)
-    (sub_nonneg.2 (Real.one_le_rpow one_le_two (sub_nonneg.2 hα.le))))
-  refine ⟨D₁ + D₂, by positivity,
-    fun {B K C_K C_W f g η x y r s} hB hK hW hf hg hsr hg0 hηc hη ↦ ?_⟩
-  have hs := hg.radius_pos
-  have hr := hf.radius_pos
-  have hμ (z : V) (ρ : ℝ) (hρ : 0 < ρ) :
-      μ (closedBall z ρ) ≤ (μ (ball (0 : V) 1)).toNNReal * ENNReal.ofReal (ρ ^ (n : ℝ)) := by
-    refine (μ.addHaar_closedBall_le_mul_rpow z ρ).trans_eq ?_
-    rw [ENNReal.ofReal_rpow_of_pos hρ, NNReal.coe_natCast]
-  set χ : 𝓢(V, ℂ) := φ.cutoffAt y hs.ne'
-  have hχ : ∀ u ∈ ball y (2 * s), χ u = 1 := fun u hu ↦
-    φ.cutoffAt_eq_one_of_mem_closedBall hs (by rw [mul_comm]; exact ball_subset_closedBall hu)
-  let θ : 𝓢(V, ℂ) := smulLeftCLM ℂ f χ - f y • χ
-  have hθ (u : V) : θ u = (f u - f y) * χ u := by
-    simp only [θ, sub_apply, smul_apply, smulLeftCLM_apply_apply f.hasTemperateGrowth, smul_eq_mul]
-    ring
-  have hloc := hW.norm_apply_le_of_eq_sub_mul hf hg hsr hC₀ (hφ y hs) hθ
-  have htail := hK.norm_integral_integral_sub_mul_sub_mul_mul_le (μ := μ) hα₀ hα₁ hα hf
-    (le_max_right _ _) hg hχ (φ.norm_one_sub_cutoffAt_le_one y hs.ne')
-  rw [hB.pairingOne_eq_pairingOne hK hμ hηc hη hg.tsupport_subset
-      (φ.hasCompactSupport_cutoffAt y hs.ne') hχ hg.tsupport_subset hg0,
-    hB.apply_eq_add_mul_pairingOne_add_integral hK (hμ y) hf.hasCompactSupport hχ
-      hg.tsupport_subset hg0 hθ, add_right_comm, add_sub_cancel_right]
-  have hsα : s / r ≤ (s / r) ^ α := by
-    simpa using Real.rpow_le_rpow_of_exponent_ge' (by positivity) ((div_le_one hr).2 hsr) hα₀ hα₁
-  have hW0 := hW.nonneg
-  calc _ ≤ D₁ * C_W * s ^ n * (s / r) ^ α + D₂ * C_K * s ^ n * (s / r) ^ α :=
-        norm_add_le_of_le (hloc.trans (by gcongr)) htail
-    _ = (D₁ * C_W + D₂ * C_K) * s ^ n * (s / r) ^ α := by ring
-    _ ≤ _ := by
-        gcongr
-        have h₁ : 0 ≤ D₁ * C_K := by positivity
-        have h₂ : 0 ≤ D₂ * C_W := by positivity
-        linarith
-
-end NearPairs
 
 end TauCeti
