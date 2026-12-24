@@ -218,6 +218,7 @@ private theorem exists_ball_cover_tsum_measure_le_half [BorelSpace X] [IsLocally
   have := Measure.isLocallyFiniteMeasure_of_le ((withDensity_mono (μ := μ) (.of_forall fun y ↦
     min_le_right ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))).trans (withDensity_const _).le)
   filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ
+    (f := fun y ↦ min ‖f y - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ (β + 1))
     ((hf.sub aestronglyMeasurable_const).eNorm.min aemeasurable_const)] with x hx hxB hxβ
   obtain ⟨r, hr, hr₂⟩ := ((hx.eventually (lt_mem_nhds
     (lt_min hxβ (ENNReal.lt_add_right hβtop one_ne_zero)))).and
