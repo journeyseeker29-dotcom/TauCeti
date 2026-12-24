@@ -16,9 +16,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 The weak boundedness property (`TauCeti.HasWeakBoundedness`) bounds a bilinear form on normalized
 bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
 
-* `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: a Schwartz function with topological
-  support in `ball x₀ R` whose derivatives of order `k ≤ N` are at most `C * R ^ (-k)` on
-  this support is `C` times a normalized bump of order `N`.
+* `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: if a Schwartz function has
+  topological support in `ball x₀ R`, `R > 0`, and derivatives of order `k ≤ N` at most
+  `C * R ^ (-k)` on this support, it is `C` times a normalized bump of order `N`.
 * `ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt`: the translated and scaled cutoffs
   `φ (s⁻¹ • (· - y))`, `s > 0`, are normalized bumps at `y` of scale `l * s`, up to a constant that
   does not depend on `y` and `s`, if `l > φ.rOut`.
@@ -54,7 +54,8 @@ theorem inv_smul_of_norm_iteratedFDeriv_le {C : ℝ} (hR : 0 < R) (hφ : tsuppor
   by_cases hx : x ∈ tsupport φ
   · have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0 N.zero_le x hx)
     rw [Real.norm_of_nonneg (inv_nonneg.2 hC0)]
-    calc C⁻¹ * ‖iteratedFDeriv ℝ k φ x‖ ≤ C⁻¹ * (C * R ^ (-(k : ℤ))) := by gcongr; exact hC k hk x hx
+    calc C⁻¹ * ‖iteratedFDeriv ℝ k φ x‖ ≤ C⁻¹ * (C * R ^ (-(k : ℤ))) := by
+          gcongr; exact hC k hk x hx
       _ = C⁻¹ * C * R ^ (-(k : ℤ)) := (mul_assoc _ _ _).symm
       _ ≤ R ^ (-(k : ℤ)) := mul_le_of_le_one_left (by positivity) inv_mul_le_one
   · rw [Function.notMem_support.1 fun h ↦ hx (support_iteratedFDeriv_subset k h), norm_zero,
@@ -83,8 +84,8 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
       ‖iteratedFDeriv ℝ i (fun u ↦ f u - f y) u‖ ≤ A * (R / r) * R ^ (-(i : ℤ)) := by
     intro i hi u hu
     obtain rfl | hi0 := eq_or_ne i 0
-    · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-        (fun z hz ↦ (hf.differentiableOn (by simp)).differentiableAt (isOpen_ball.mem_nhds hz)) (C := A * r⁻¹)
+    · have h := (convex_ball y R).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (C := A * r⁻¹)
+        (fun z hz ↦ (hf.differentiableOn (by simp)).differentiableAt (isOpen_ball.mem_nhds hz))
         (fun z hz ↦ by simpa using hA 1 one_ne_zero (le_max_right _ _) z hz) hy hu
       rw [norm_iteratedFDeriv_zero]
       calc ‖f u - f y‖ ≤ A * r⁻¹ * R := h.trans (by gcongr; exact (mem_ball_iff_norm.1 hu).le)
