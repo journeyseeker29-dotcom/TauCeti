@@ -262,7 +262,7 @@ theorem measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration [Finite ι]
       rw [volume_dyadicCube, ← volume_shiftedDyadicCube a k (shiftedDyadicIndex a k x)]
       exact measure_mono (hsub k)
   rw [Measure.isAddLeftInvariant_eq_smul μ volume, smul_apply, hvol, ENNReal.smul_top,
-    if_neg (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne']
+    ite_eq_right (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne']
 
 variable [Finite ι] {μ : Measure (ι → ℝ)} [IsFiniteMeasureOnCompacts μ]
 
