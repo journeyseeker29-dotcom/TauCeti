@@ -205,7 +205,7 @@ theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
     exact lintegral_mono fun p => pow_le_pow_left (eNorm_add_le (F p) (G p)) 2
   refine (ENNReal.rpow_le_rpow h (by norm_num)).trans ?_
   rw [one_div, ENNReal.rpow_inv_le_iff two_pos]
-  rw [← ENNReal.rpow_natCast]
+  rw [ENNReal.rpow_natCast]
   refine lintegral_add_sq_le_of_le hG.restrict ?_ ?_ <;>
     rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul, one_div_mul_cancel two_ne_zero, ENNReal.rpow_one,
       ← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
