@@ -25,6 +25,8 @@ relative error in Linnik's range, small once `x ≥ q ^ L`.
 * `Real.tendsto_mul_exp_mul_nhds_zero`: `c e^{a u} → c` as `u → 0`.
 * `Real.tendsto_exp_mul_abs_sub_nhds`: `e^{a |t - s|} → 1` as `t → s`.
 * `Real.le_of_forall_pos_le_exp_mul`: a bound `a ≤ e^{δ c} N` for all `δ > 0` gives `a ≤ N`.
+* `Real.le_exp_neg_mul_of_forall_pos`: if `e^{c (d - ε)} x ≤ y + (e^{c ε} - 1) z` for every
+  `ε > 0`, then `x ≤ e^{-c d} y`.
 * `Real.tendsto_exp_mul_sub_one_div`: `(e^{a t} - 1) / t → a` as `t → 0`, `t ≠ 0`.
 * `Real.eventually_mul_lt_and_exp_mul_sub_one_lt`: near `0`, both `a x` and `e^{b x} - 1` are
   smaller than a given `ε > 0`.
@@ -62,6 +64,19 @@ theorem le_of_forall_pos_le_exp_mul {a c N : ℝ} (h : ∀ δ > 0, a ≤ exp (δ
     ((tendsto_mul_exp_mul_nhds_zero N c).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0)))
     (eventually_nhdsWithin_of_forall fun δ hδ =>
       (h δ hδ).trans_eq (by rw [mul_comm N, mul_comm c]))
+
+/-- If `exp (c (d - ε)) x ≤ y + (exp (c ε) - 1) z` for every `ε > 0`, then
+`x ≤ exp (-(c d)) y`. -/
+theorem le_exp_neg_mul_of_forall_pos {c d x y z : ℝ}
+    (H : ∀ ε > 0, exp (c * (d - ε)) * x ≤ y + (exp (c * ε) - 1) * z) :
+    x ≤ exp (-(c * d)) * y := by
+  have hle := le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ))
+    (((by fun_prop : Continuous fun ε : ℝ ↦ exp (c * (d - ε)) * x).tendsto
+      0).mono_left nhdsWithin_le_nhds)
+    (((by fun_prop : Continuous fun ε : ℝ ↦ y + (exp (c * ε) - 1) * z).tendsto
+      0).mono_left nhdsWithin_le_nhds) (eventually_nhdsWithin_of_forall H)
+  simp only [sub_zero, mul_zero, exp_zero, sub_self, zero_mul, add_zero] at hle
+  rwa [exp_neg, inv_mul_eq_div, le_div_iff₀' (exp_pos _)]
 
 /-- The difference quotient `(e^{a t} - 1) / t` of `t ↦ e^{a t}` at zero tends to `a` as
 `t → 0` with `t ≠ 0`. -/
