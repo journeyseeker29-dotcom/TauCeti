@@ -18,7 +18,11 @@ For `F : X × ℝ → E` and a measure `μ` on the pseudometric space `X`, the *
 `((μ.squareFunctionMeasure F) (S(B)) / μ B) ^ (1 / 2)`: the square root of the integral of `‖F‖ₑ²`
 over the Carleson box `S(B)` against `dμ dt / t`, normalized by `μ B`. The tent space `T^∞₂`
 consists of the `F` for which `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and `‖F‖ₑ² dμ dt / t` is a
-Carleson measure with respect to `μ`.
+Carleson measure with respect to `μ`. It is the space paired with `T¹₂` in the Coifman–Meyer–Stein
+duality, which the duality and atomic-decomposition results use. Membership is stated through the
+pointwise supremum `⨆ x, C(F)(x)`; this matches the roadmap's `C(F) ∈ L^∞` when nonempty open sets
+have positive measure, since `C(F)` is lower semicontinuous. Division is in `ℝ≥0∞`: a ball with
+`μ B = 0` under a box with mass gives `∞`, and heights `t ≤ 0` are ignored.
 
 ## Main results
 
@@ -35,11 +39,11 @@ Carleson measure with respect to `μ`.
 -/
 
 public section
+
 open MeasureTheory Metric Set TauCeti.Carleson
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
-
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E]
 
 /-- The **Carleson functional** of `F : X × ℝ → E` at `x ∈ X`:
@@ -67,21 +71,19 @@ theorem rpow_squareFunctionMeasure_carlesonBox_div_le_carlesonFunctional (μ : M
     (μ.squareFunctionMeasure F (carlesonBox c r) / μ (ball c r)) ^ (1 / 2 : ℝ) ≤
       μ.carlesonFunctional F x :=
   le_iSup_of_le c <| le_iSup₂_of_le r hx le_rfl
-
 /-- The Carleson functional of the zero function is zero. -/
 @[simp]
 theorem carlesonFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
-    (μ : Measure X) (x : X) : μ.carlesonFunctional (0 : X × ℝ → E') x = 0 := by simp [carlesonFunctional]
+    (μ : Measure X) (x : X) : μ.carlesonFunctional (0 : X × ℝ → E') x = 0 := by
+  simp [carlesonFunctional]
 
 /-- The Carleson functional is monotone under a.e. bounds of the extended norms. -/
 theorem carlesonFunctional_mono {E' : Type*} [ENorm E'] (μ : Measure X) {F : X × ℝ → E}
     {G : X × ℝ → E'} (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ)
-    (x : X) :
-    μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
+    (x : X) : μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
   refine iSup_mono fun c => iSup_mono fun r => iSup_mono fun _ => ?_
   gcongr
   exact squareFunctionMeasure_mono μ h
-
 /-- The Carleson functional is lower semicontinuous for every `F`. -/
 theorem lowerSemicontinuous_carlesonFunctional (μ : Measure X) (F : X × ℝ → E) :
     LowerSemicontinuous (μ.carlesonFunctional F) := by
@@ -95,10 +97,10 @@ theorem lowerSemicontinuous_carlesonFunctional (μ : Measure X) (F : X × ℝ �
     isOpen_ball.lowerSemicontinuous_indicator zero_le
 
 /-- The Carleson functional is Borel measurable for every `F`. -/
+@[fun_prop]
 theorem measurable_carlesonFunctional [OpensMeasurableSpace X] (μ : Measure X) (F : X × ℝ → E) :
     Measurable (μ.carlesonFunctional F) :=
   (lowerSemicontinuous_carlesonFunctional μ F).measurable
-
 /-- **The supremum of the Carleson functional** is the square root of the Carleson norm of the
 square-function measure `‖F‖ₑ² dμ dt / t`. -/
 theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × ℝ → E) :
@@ -120,8 +122,8 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
 /-- Membership in the tent space `T^∞₂`: `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and
 `‖F‖ₑ² dμ dt / t` is a Carleson measure with respect to `μ`. -/
 def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
-  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧ (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
-
+  AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
+    (μ.squareFunctionMeasure F).IsCarlesonMeasure μ
 /-- The zero function belongs to `T^∞₂`. -/
 @[simp]
 theorem memTentInfty_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
@@ -133,12 +135,10 @@ theorem MemTentInfty.mono {E' : Type*} [ENorm E'] {μ : Measure X} {F : X × ℝ
     (hG : μ.MemTentInfty G) (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
     (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) : μ.MemTentInfty F :=
   ⟨hF, hG.2.mono (squareFunctionMeasure_mono μ h)⟩
-
 /-- Unfolding lemma for `MeasureTheory.Measure.MemTentInfty`. -/
 theorem memTentInfty_iff {μ : Measure X} {F : X × ℝ → E} :
     μ.MemTentInfty F ↔ AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure ∧
       (μ.squareFunctionMeasure F).IsCarlesonMeasure μ := Iff.rfl
-
 /-- `F` belongs to `T^∞₂` exactly when `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t` and the
 Carleson functional `C(F)` is bounded. -/
 theorem memTentInfty_iff_iSup_carlesonFunctional_lt_top {μ : Measure X} {F : X × ℝ → E} :
