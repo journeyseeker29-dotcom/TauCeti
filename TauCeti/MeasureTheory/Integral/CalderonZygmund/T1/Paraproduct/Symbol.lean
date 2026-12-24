@@ -11,7 +11,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Translation
 import TauCeti.Analysis.Fourier.LittlewoodPaley.LocalSquareFunction
-import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
 import TauCeti.MeasureTheory.Measure.Haar.ClosedBall
 
@@ -49,49 +48,23 @@ omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ : tsupport ψ ⊆ ball 0 1)
     (j : ℤ) (x : V) : tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x (2 ^ (-j)) := by
-  intro u hu
-  have he : ⇑((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-      ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) =
-      fun u ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V| • (ψ ∘ fun u ↦ (2 : ℝ) ^ j • (u - x)) u := by
-    ext u
-    simp only [compSubConstCLM_apply, smul_apply, dilate_apply, Function.comp_apply]
-  rw [he] at hu
-  have hc : Continuous fun u : V ↦ (2 : ℝ) ^ j • (u - x) := by fun_prop
-  have h := hψ (tsupport_comp_subset_preimage ψ hc
-    (tsupport_smul_subset_right (fun _ ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V|)
-      (ψ ∘ fun u ↦ (2 : ℝ) ^ j • (u - x)) hu))
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)] at h
-  rwa [mem_ball_iff_norm, zpow_neg, ← one_div, lt_div_iff₀' (by positivity)]
-
-/-- If `∫ ψ = 0`, the functions `ψ_j (· - x)` have integral zero. -/
-private theorem integral_compSubConstCLM_dilate_eq_zero {ψ : 𝓢(V, ℂ)} (hψ : ∫ x, ψ x = 0)
-    (j : ℤ) (x : V) : ∫ u, (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-      ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x u = 0 := by
-  simp only [compSubConstCLM_apply]
-  rw [integral_sub_right_eq_self (⇑(|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-    ψ.dilate (zpow_ne_zero j two_ne_zero))) x, integral_abs_pow_finrank_smul_dilate, hψ]
+  simpa only [mul_one, zpow_neg] using
+    tsupport_compSubConstCLM_abs_smul_dilate_subset ℂ hψ (zpow_pos two_pos j) x
 
 /-- The `L²` norm of `ψ_j (· - x)` is `(2 ^ (-j)) ^ (-n / 2) * ‖ψ‖₂`. -/
 private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) :
     √((2 : ℝ) ^ (-j)) ^ finrank ℝ V * (eLpNorm ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) 2).toReal =
         (eLpNorm ψ 2).toReal := by
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = 2 ^ (-j) := ⟨_, rfl⟩
-  have hr0 : 0 < r := by rw [hr]; positivity
-  have hri : (2 : ℝ) ^ j = r⁻¹ := by rw [hr, zpow_neg, inv_inv]
-  have he : ⇑((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-      ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) =
-      fun u ↦ ((1 : ℝ) * r ^ (-(finrank ℝ V : ℝ))) • ψ (r⁻¹ • (u - x)) := by
-    ext u
-    simp only [compSubConstCLM_apply, smul_apply, dilate_apply]
-    rw [hri, abs_of_nonneg (by positivity), one_mul, Real.rpow_neg hr0.le, Real.rpow_natCast,
-      inv_pow]
-  have hpow : √r ^ finrank ℝ V * r ^ (-(finrank ℝ V : ℝ) + (finrank ℝ V : ℝ) / 2) = 1 := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hr0.le, ← Real.rpow_add hr0]
-    convert Real.rpow_zero r using 2
+  have hc : (0 : ℝ) < 2 ^ j := by positivity
+  have hpow : √((2 : ℝ) ^ (-j)) ^ finrank ℝ V *
+      ((2 : ℝ) ^ j) ^ ((finrank ℝ V : ℝ) - finrank ℝ V / 2) = 1 := by
+    rw [zpow_neg, Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (inv_nonneg.2 hc.le),
+      Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, ← Real.rpow_add hc]
+    convert Real.rpow_zero ((2 : ℝ) ^ j) using 2
     ring
-  rw [he, Measure.eLpNorm_smul_comp_inv_smul_sub (μ := volume) ψ zero_le_one hr0, ← hr,
-    ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
+  rw [eLpNorm_compSubConstCLM_abs_smul_dilate ℂ ψ hc x 2, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
   linear_combination (eLpNorm ψ 2).toReal * hpow
 
 /-- The pairings `b j x = ⟨T1, ψ_j (· - x)⟩` do not depend on the centre and the cutoff. On every
@@ -113,7 +86,8 @@ private theorem exists_symbol_eq_pairingOne {ψ : 𝓢(V, ℂ)} (hψs : tsupport
           u ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
             ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) := by
   have hs := tsupport_compSubConstCLM_dilate_subset hψs
-  have h0 := integral_compSubConstCLM_dilate_eq_zero hψ
+  have h0 (j : ℤ) (x : V) := (integral_compSubConstCLM_abs_smul_dilate ℂ (μ := volume) ψ
+    (zpow_ne_zero j (two_ne_zero (α := ℝ))) x).trans hψ
   have hμ := (volume : Measure V).addHaar_closedBall_le_mul_ofReal_rpow
   let φ : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
   have hφ (x : V) (r : ℝ) (hr : 0 < r) :
@@ -196,7 +170,8 @@ theorem exists_dyadic_symbol_of_pairingOneBMO {ψ : 𝓢(V, ℂ)} (hψs : tsuppo
   rw [pairingOneBMO_iff] at hT
   obtain ⟨b, hb, hu⟩ := exists_symbol_eq_pairingOne hψs hψ hc hB hK
   have hs := tsupport_compSubConstCLM_dilate_subset hψs
-  have h0 := integral_compSubConstCLM_dilate_eq_zero hψ
+  have h0 (j : ℤ) (x : V) := (integral_compSubConstCLM_abs_smul_dilate ℂ (μ := volume) ψ
+    (zpow_ne_zero j (two_ne_zero (α := ℝ))) x).trans hψ
   have hn := sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate ψ
   have hq := fun j : ℤ ↦ continuous_compSubConstCLM (𝕜 := ℂ) (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
     ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(V, ℂ))
@@ -222,9 +197,7 @@ theorem exists_dyadic_symbol_of_pairingOneBMO {ψ : 𝓢(V, ℂ)} (hψs : tsuppo
     ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u, fun _ ↦ rfl⟩
   have hsum := hC (u := w) (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
     rw [hw, hup g hg]
-    refine (hT hη hη1 hg hg0).trans_eq ?_
-    rw [Real.sqrt_mul (by positivity), mul_pow]
-    ring) s hsr
+    exact (hT hη hη1 hg hg0).trans_eq (by rw [Real.sqrt_mul (by positivity), mul_pow]; ring)) s hsr
   simp only [hw] at hsum
   refine sum_setLIntegral_eNorm_sq_le (F := fun j x ↦ u (q j x)) (fun j ↦ u.continuous.comp (hq j))
     (fun j hj ↦ hbu j (hsr j hj)) (hsum.trans ?_)
@@ -233,9 +206,6 @@ theorem exists_dyadic_symbol_of_pairingOneBMO {ψ : 𝓢(V, ℂ)} (hψs : tsuppo
   gcongr
   calc C * (A * √3 ^ finrank ℝ V) ^ 2
     _ = (S * A : ℝ) ^ 2 := by linear_combination (C * A ^ 2 : ℝ) * h3 - (A : ℝ) ^ 2 * hS
-    _ ≤ _ := by
-      push_cast
-      gcongr
-      exact le_add_of_nonneg_right M.coe_nonneg
+    _ ≤ _ := by push_cast; gcongr; exact le_add_of_nonneg_right M.coe_nonneg
 
 end TauCeti

@@ -71,10 +71,9 @@ theorem IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset
     hK.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y) hμ (by fun_prop)
       (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
       (.of_forall fun y hy ↦ by simp [hη y hy]) hχi (.of_forall hχ0)
-  obtain ⟨w, hw⟩ := hF.integral_prod_left.exists_clm_apply_eq_integral_smul (F := ℂ)
   obtain ⟨v, hv⟩ : ∃ v : 𝓢(V, ℂ) →L[ℂ] ℂ, ∀ g, v g = B η g := ⟨⟨B η, hB⟩, fun _ ↦ rfl⟩
-  refine ⟨v + w, fun g hg ↦ ?_⟩
-  rw [add_apply, hv, hw, pairingOne_def]
+  refine ⟨v + integralSMulCLM hF.integral_prod_left, fun g hg ↦ ?_⟩
+  rw [add_apply, hv, integralSMulCLM_apply, pairingOne_def]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hχ : χ x * g x = g x := by

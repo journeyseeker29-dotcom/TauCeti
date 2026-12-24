@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import TauCeti.Analysis.Distribution.SchwartzSpace.LpContinuity
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp.Continuity
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Paraproduct
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Cancellative
@@ -143,11 +143,7 @@ private theorem pairingOne_sub_sub_flip_eq_zero {B P Q : 𝓢(V, ℂ) →ₗ[ℂ
   have hi {K : V → V → ℂ} {C : ℝ≥0} {δ : ℝ} (h : IsStandardKernel K (finrank ℝ V) C δ) :
       Integrable (fun p : V × V ↦ (K p.1 p.2 - K x p.2) * (1 - η p.2) * g p.1)
         (volume.prod volume) :=
-    h.integrable_prod_sub_mul_mul (w := fun y ↦ 1 - η y)
-      (volume.addHaar_closedBall_le_mul_ofReal_rpow x) (by fun_prop)
-      (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
-      (.of_forall fun y hy ↦ by simp [hη y hy]) g.integrable
-      (.of_forall fun y hy ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hy (hg h))
+    h.integrable_pairingOne_tail (volume.addHaar_closedBall_le_mul_ofReal_rpow x) hη hg
   have h0 := lt_min hK.exponent_pos hL.exponent_pos
   have hKL := (hK.mono_exponent h0 (min_le_left _ _)).sub (hL.mono_exponent h0 (min_le_right _ _))
   rw [pairingOne_sub (hi hKL) (hi hM.swap), pairingOne_sub (hi hK) (hi hL), hP, hQ, sub_zero,

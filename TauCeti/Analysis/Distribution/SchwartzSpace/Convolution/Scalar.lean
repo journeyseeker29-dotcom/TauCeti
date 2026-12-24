@@ -9,15 +9,18 @@ public import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 
 /-!
-# Convolutions with scalar Schwartz functions commute
+# Convolutions with scalar Schwartz functions
 
 For complex-valued Schwartz functions `f` and `g` and a Schwartz function `h` with values in a
-complex normed space, `f ⋆ (g ⋆ h) = g ⋆ (f ⋆ h)` (`SchwartzMap.convolution_left_comm`).
+complex normed space:
+
+* `SchwartzMap.convolution_left_comm`: `f ⋆ (g ⋆ h) = g ⋆ (f ⋆ h)`.
+* `SchwartzMap.integral_convolution_lsmul`: `∫ f ⋆ h = (∫ f) • ∫ h`.
 -/
 
 public section
 
-open ContinuousLinearMap
+open ContinuousLinearMap MeasureTheory
 open scoped SchwartzMap
 
 namespace SchwartzMap
@@ -37,5 +40,14 @@ theorem convolution_left_comm (f g : 𝓢(E, ℂ)) (h : 𝓢(E, F)) :
   simp only [FourierTransform.fourierCLE_apply, fourier_convolution, pairing_apply_apply,
     lsmul_apply]
   exact smul_comm _ _ _
+
+/-- The integral of the convolution of a complex-valued Schwartz function `f` with a Schwartz
+function `g` is `(∫ f) • ∫ g`. -/
+theorem integral_convolution_lsmul (f : 𝓢(E, ℂ)) (g : 𝓢(E, F)) :
+    ∫ x, convolution (lsmul ℂ ℂ) f g x = (∫ x, f x) • ∫ x, g x := by
+  by_cases hF : CompleteSpace F
+  · simp only [convolution_lsmul_apply]
+    rw [MeasureTheory.integral_convolution _ f.integrable g.integrable, lsmul_apply]
+  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF, smul_zero]
 
 end SchwartzMap

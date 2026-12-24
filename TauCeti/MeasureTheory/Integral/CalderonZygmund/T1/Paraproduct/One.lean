@@ -8,13 +8,13 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.PairingLimit
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
-import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.LeftComm
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
-import TauCeti.Analysis.Real.Sqrt
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
 import TauCeti.MeasureTheory.Measure.Haar.ClosedBall
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -71,18 +71,6 @@ theorem HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum (hPL : HasOffDiagKern
   simp only [hθ, zero_mul] at h
   exact h.unique hasSum_zero
 
-/-- The topological support of `φ_t ⋆ g` for `φ` supported in the unit ball. -/
-private theorem tsupport_convolution_dilate_subset {φ : 𝓢(V, ℂ)} {ρ s t : ℝ}
-    (hφ : tsupport φ ⊆ ball 0 1) (hg : tsupport g ⊆ ball 0 ρ) (ht : 0 < t) (hs : ρ + t⁻¹ < s) :
-    tsupport (convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • φ.dilate ht.ne') g) ⊆ ball 0 s :=
-  (closure_mono (support_convolution_abs_smul_dilate_subset hφ hg ht)).trans <|
-    closure_ball_subset_closedBall.trans (closedBall_subset_ball (by linarith))
-
-private theorem integral_convolution_eq_zero (φ : 𝓢(V, ℂ)) (hg0 : ∫ x, g x = 0) :
-    ∫ x, convolution (lsmul ℂ ℂ) φ g x = 0 := by
-  simp only [convolution_apply]
-  rw [MeasureTheory.integral_convolution _ φ.integrable g.integrable, hg0, map_zero]
-
 /-- On the Schwartz functions with support in a given ball, the pairing with `T1` for one large
 cutoff is a continuous functional. -/
 private theorem exists_clm_apply_eq_pairingOne_zero (hBc : ∀ f, Continuous (B f))
@@ -98,18 +86,6 @@ private theorem exists_clm_apply_eq_pairingOne_zero (hBc : ∀ f, Continuous (B 
     (hBc (c.cutoffAt 0 hR2.ne')) (volume.addHaar_closedBall_le_mul_ofReal_rpow 0) h1
   exact ⟨_, u, c.hasCompactSupport_cutoffAt 0 _, h1,
     fun h hh ↦ hu h ((subset_tsupport h).trans hh)⟩
-
-/-- A continuous functional passes under the convolution. -/
-private theorem integral_mul_eq_apply_convolution (u : 𝓢(V, ℂ) →L[ℂ] ℂ) {a : V → ℂ}
-    {φ h : 𝓢(V, ℂ)} (ha : ∀ x ∈ Function.support h, a x = u (φ.compSubConstCLM ℂ x)) :
-    ∫ x, a x * h x = u (convolution (lsmul ℂ ℂ) φ h) := by
-  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans
-    (TemperedDistribution.apply_convolution_eq_integral_smul
-      (toPointwiseConvergenceCLM _ _ _ _ u) φ h).symm
-  by_cases hx : h x = 0
-  · simp [hx]
-  · simp only [ha x hx, toPointwiseConvergenceCLM_apply, smul_eq_mul]
-    exact mul_comm _ _
 
 /-- The partial sums of `⟨Π1, g⟩` telescope. -/
 private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continuous (B f))
@@ -149,7 +125,8 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
   have huS {j : ℤ} (hj : -J ≤ j) : pairingOne B K volume 0 χ (S j) = u (S j) := by
     refine (hu _ ?_).symm
     rw [hS]
-    exact tsupport_convolution_dilate_subset hΦs hg (h2 j) (by linarith [hinv hj, h2 J])
+    exact (tsupport_convolution_abs_smul_dilate_subset hΦs hg (h2 j)).trans
+      (closedBall_subset_ball (by linarith [hinv hj, h2 J]))
   have hd {c d : ℝ} (hc : c ≠ 0) (hcd : c = d) : |c ^ finrank ℝ V| • Φ.dilate hc =
       |d ^ finrank ℝ V| • Φ.dilate (hcd ▸ hc) := by subst hcd; rfl
   have h2j (j : ℤ) : 2 * (2 : ℝ) ^ j = 2 ^ (j + 1) := by
@@ -159,59 +136,39 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
   have hterm {j : ℤ} (hj : -J ≤ j) : ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • θ.dilate (zpow_ne_zero j two_ne_zero)) g x =
         u (S (j + 1)) - u (S j) := by
-    rw [← map_sub, hstep, convolution_left_comm]
-    refine integral_mul_eq_apply_convolution u fun x hx ↦ ?_
+    rw [← map_sub, hstep, convolution_left_comm,
+      ← TemperedDistribution.integral_smul_eq_apply_convolution (a := b j) u]
+    · exact integral_congr_ae (.of_forall fun x ↦ (mul_comm _ _).trans (smul_eq_mul _ _).symm)
+    intro x hx
     have hx' := mem_ball_zero_iff.1 (support_convolution_abs_smul_dilate_subset hθs hg (h2 j) hx)
-    have hs : tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-        ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆
-          ball 0 (ρ + 1 + 2 * 2 ^ (J : ℤ)) := fun y hy ↦ by
-      have h := mem_ball_zero_iff.1 <| tsupport_abs_smul_dilate_subset hψs (h2 j) <|
-        tsupport_comp_subset_preimage _ (f := fun y : V ↦ y - x) (by fun_prop) hy
-      rw [mem_ball_zero_iff]
-      linarith [norm_sub_norm_le y x, hinv hj]
+    have hs := (tsupport_compSubConstCLM_abs_smul_dilate_subset ℂ hψs (h2 j) x).trans <|
+      ball_subset_ball' (ε₂ := ρ + 1 + 2 * 2 ^ (J : ℤ)) (y := 0) (by
+        rw [dist_zero_right]
+        linarith [hinv hj])
     rw [hu _ hs]
     exact hbT j x 0 _ χ hχc hχ hs
   rw [Finset.sum_congr rfl fun j hj ↦ hterm (Finset.mem_Ico.1 hj).1, ← hS, ← hS, huS (by omega),
     huS le_rfl]
   simpa only [neg_sub_neg] using Finset.sum_Ico_int_sub J fun j ↦ -u (S j)
 
-/-- The `L²` seminorm of a bounded function with support in a ball. -/
-private theorem toReal_eLpNorm_two_le {R M : ℝ} (hR : 0 < R) {h : 𝓢(V, ℂ)}
-    (hh : tsupport h ⊆ ball 0 R) (hM : ∀ x, ‖h x‖ ≤ M) :
-    (eLpNorm h 2).toReal ≤ √(R ^ finrank ℝ V * volume.real (ball (0 : V) 1)) * M := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have h2 := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume) (s := ball 0 R)
-    h.continuous.aestronglyMeasurable
-    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h' ↦ hx (hh h')) (.of_forall hM)
-  have hfin : volume (ball (0 : V) R) ^ (2 : ENNReal).toReal⁻¹ * ENNReal.ofReal M ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
-      measure_ball_lt_top.ne) ENNReal.ofReal_ne_top
-  refine (ENNReal.toReal_mono hfin h2).trans_eq ?_
-  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0, ← measureReal_def,
-    volume.addHaar_real_ball_of_pos 0 hR, Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
-
-/-- The two factors `√R ^ n`, from the `BMO` condition and from the `L²` seminorm, multiply to
-`R ^ n`. -/
-private theorem mul_sqrt_pow_mul_le {R β M x : ℝ} {n : ℕ} (hR : 0 ≤ R) (hx0 : 0 ≤ x)
-    (hx : x ≤ √(R ^ n * β) * M) : A * √R ^ n * x ≤ |A| * √β * (R ^ n * M) := by
-  have h1 : √R ^ n * √R ^ n = R ^ n := by rw [← mul_pow, Real.mul_self_sqrt hR]
-  rw [Real.sqrt_mul (pow_nonneg hR n), Real.sqrt_pow hR] at hx
-  have h3 : A * √R ^ n ≤ |A| * √R ^ n :=
-    mul_le_mul_of_nonneg_right (le_abs_self A) (pow_nonneg (Real.sqrt_nonneg R) n)
-  refine (mul_le_mul h3 hx hx0 (by positivity)).trans_eq ?_
-  rw [← h1]
-  ring
-
 /-- The `BMO` condition on `T1` bounds its pairing with a bounded function. -/
-private theorem PairingOneBMO.norm_pairingOne_le
-    (hT : PairingOneBMO B K volume A)
+private theorem PairingOneBMO.norm_pairingOne_le (hT : PairingOneBMO B K volume A)
     {R M : ℝ} (hR : 0 < R) {χ h : 𝓢(V, ℂ)} (hχc : HasCompactSupport χ)
     (hχ : ∀ y ∈ ball (0 : V) (2 * R), χ y = 1) (hh : tsupport h ⊆ ball 0 R) (h0 : ∫ x, h x = 0)
     (hM : ∀ x, ‖h x‖ ≤ M) :
     ‖pairingOne B K volume 0 χ h‖ ≤
-      |A| * √(volume.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) :=
-  (pairingOneBMO_iff.1 hT hχc hχ hh h0).trans
-    (mul_sqrt_pow_mul_le hR.le ENNReal.toReal_nonneg (toReal_eLpNorm_two_le hR hh hM))
+      |A| * √(volume.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
+  have h2 := norm_toLp_two_le_of_support_subset_closedBall h hR.le
+    ((subset_tsupport h).trans (hh.trans ball_subset_closedBall)) hM
+  rw [norm_toLp] at h2
+  have hRn : √R ^ finrank ℝ V * R ^ ((finrank ℝ V : ℝ) / 2) = R ^ finrank ℝ V := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast hR.le, ← Real.rpow_add hR, ← Real.rpow_natCast]
+    congr 1
+    ring
+  refine (pairingOneBMO_iff.1 hT hχc hχ hh h0).trans ((mul_le_mul (mul_le_mul_of_nonneg_right
+    (le_abs_self A) (by positivity)) h2 ENNReal.toReal_nonneg (by positivity)).trans_eq ?_)
+  rw [← hRn]
+  ring
 
 /-- The low frequencies `Φ_t ⋆ g`, `t → 0`, do not contribute to `⟨T1, g⟩`, by the `BMO` condition
 on `T1`. -/
@@ -231,8 +188,9 @@ private theorem exists_norm_pairingOne_convolution_le
     rw [add_mul, mul_assoc, inv_mul_cancel₀ ht.ne']
     linarith [mul_le_of_le_one_right (by positivity : 0 ≤ ρ + 1) ht1]
   refine (PairingOneBMO.norm_pairingOne_le hT (by positivity) hχc hχ
-    (tsupport_convolution_dilate_subset hΦs hg ht (by linarith))
-    (integral_convolution_eq_zero _ hg0) (hC ht)).trans ?_
+    ((tsupport_convolution_abs_smul_dilate_subset hΦs hg ht).trans
+      (closedBall_subset_ball (by linarith)))
+    ((integral_convolution_lsmul _ g).trans (by rw [hg0, smul_zero])) (hC ht)).trans ?_
   calc _ = |A| * √(volume.real (ball (0 : V) 1)) *
         (((ρ + 1 + 2 * t⁻¹) * t) ^ finrank ℝ V * C) * t := by rw [mul_pow]; ring
     _ ≤ _ := by gcongr
@@ -308,11 +266,13 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
   have h1 : ((2 : ℝ) ^ (J : ℤ))⁻¹ ≤ 1 :=
     inv_le_one_of_one_le₀ (one_le_zpow₀ one_le_two (by omega))
   have h2 : (0 : ℝ) < 2 ^ (J : ℤ) := by positivity
-  have hs := tsupport_convolution_dilate_subset hΦs hgρ h2 (s := ρ + 2) (by linarith)
+  have hs := (tsupport_convolution_abs_smul_dilate_subset hΦs hgρ h2).trans
+    (closedBall_subset_ball (ε₂ := ρ + 2) (by linarith))
   rw [hsub J, Function.comp_apply, hu _ hs]
   exact congrArg (· - _) (hBK.pairingOne_eq_pairingOne hK
     volume.addHaar_closedBall_le_mul_ofReal_rpow hχ₁c hχ₁ hs (hχc J) (hχ J)
-    (tsupport_convolution_dilate_subset hΦs hgρ h2 (by linarith))
-    (integral_convolution_eq_zero _ hg0))
+    ((tsupport_convolution_abs_smul_dilate_subset hΦs hgρ h2).trans
+      (closedBall_subset_ball (by linarith)))
+    ((integral_convolution_lsmul _ g).trans (by rw [hg0, smul_zero])))
 
 end TauCeti
