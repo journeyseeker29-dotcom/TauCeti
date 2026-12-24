@@ -43,9 +43,12 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   inversion and resolvent statements hold more generally for any scalar shift `z : 𝕜` whose form
   `q + ⟪z • j ·, j ·⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`) has invertible Fréchet--Riesz
   operator, placing `-z` in the resolvent set of `A`;
-* when `q` is Hermitian (`∀ u v, q u v = star (q v u)`), `A` is symmetric and `A + α I` is
-  surjective, so the real-shift self-adjointness criterion
-  (`LinearPMap.IsFormalAdjoint.isSelfAdjoint_of_surjective_add_smul`) makes `A` self-adjoint, and
+* under the same invertibility of a shifted form and when `H` is complete, the vectors `u : V` with
+  `j u` in the domain of `A` are dense in `V` (`ContinuousLinearMap.dense_preimage_closedFormDomain`)
+  and the adjoint form `(u, v) ↦ star (q v u)` represents the adjoint of `A`
+  (`ContinuousLinearMap.adjoint_closedFormOperator`);
+* when `q` is Hermitian (`∀ u v, q u v = star (q v u)`), `q` is its own adjoint form, so `A` is
+  self-adjoint, and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form` packages existence and uniqueness
   under shifted coercivity.
 
@@ -57,6 +60,8 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   `ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff`,
   `ContinuousLinearMap.closedFormOperator_apply_eq`, and
   `ContinuousLinearMap.inner_closedFormOperator`.
+* `ContinuousLinearMap.isFormalAdjoint_closedFormOperator_of_eq_star`: the operators of a form and
+  of its adjoint form are formally adjoint.
 * `ContinuousLinearMap.isFormalAdjoint_closedFormOperator`,
   `ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint`,
   `ContinuousLinearMap.neg_mul_norm_sq_le_re_inner_closedFormOperator`,
@@ -106,6 +111,12 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   normal forms (the real cases of the scalar-shift lemmas), resolvent, closedness, density, and
   compact resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
   Hermitian.
+* `ContinuousLinearMap.dense_preimage_closedFormDomain` and
+  `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `H` and an invertible
+  scalar shift, the operator domain is a form core and the adjoint of `closedFormOperator` is the
+  operator of the adjoint form.
+* `InnerProductSpace.adjoint_continuousLinearMapOfBilin_of_eq_star`: the adjoint of the
+  Fréchet--Riesz operator of a form is that of the adjoint form.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
@@ -114,7 +125,7 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, 2nd ed., AMS (2014), §2.3, Theorem 2.13.
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter VI, §2.1,
-  Theorem 2.1.
+  Theorems 2.1 and 2.5.
 * J. K. Hunter, *Notes on Partial Differential Equations*, Chapter 4, §4.8 and §4.10
   (Theorem 4.25).
 -/
@@ -124,6 +135,21 @@ public section
 noncomputable section
 
 open scoped InnerProductSpace
+
+namespace InnerProductSpace
+
+/-- **The Fréchet--Riesz operator of the adjoint form.** If `B' u v = star (B v u)` for all `u v`,
+the adjoint of the Fréchet--Riesz operator of `B` is that of `B'`. For `𝕜 = ℝ` and `B' = B.flip`
+this is `InnerProductSpace.adjoint_continuousLinearMapOfBilin`. -/
+theorem adjoint_continuousLinearMapOfBilin_of_eq_star {𝕜 F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    {B B' : F →L⋆[𝕜] F →L[𝕜] 𝕜} (h : ∀ u v, B' u v = star (B v u)) :
+    (continuousLinearMapOfBilin B).adjoint = continuousLinearMapOfBilin B' := by
+  refine ((ContinuousLinearMap.eq_adjoint_iff _ _).2 fun u v => ?_).symm
+  rw [continuousLinearMapOfBilin_apply, ← inner_conj_symm u, continuousLinearMapOfBilin_apply, h,
+    RCLike.star_def]
+
+end InnerProductSpace
 
 namespace ContinuousLinearMap
 
@@ -260,24 +286,24 @@ theorem eq_closedFormOperator_of_mem_graph_iff (j : V →L[𝕜] H) (hj : Functi
   ext ⟨x, h⟩
   rw [hA x h, mem_graph_closedFormOperator_iff]
 
+/-- **Adjoint forms represent formally adjoint operators.** If `q' u v = star (q v u)` for all
+`u v`, the operator represented by `q'` is a formal adjoint of the operator represented by `q`. -/
+theorem isFormalAdjoint_closedFormOperator_of_eq_star (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q q' : V →L⋆[𝕜] V →L[𝕜] 𝕜) (hq : ∀ u v, q' u v = star (q v u)) :
+    (closedFormOperator j hj hdense q).IsFormalAdjoint (closedFormOperator j hj hdense q') := by
+  intro x y
+  obtain ⟨u, hx, _⟩ := x.property
+  obtain ⟨w, hy, _⟩ := y.property
+  rw [← hx, ← hy, ← inner_conj_symm (j u), inner_closedFormOperator j hj hdense q hx w,
+    inner_closedFormOperator j hj hdense q' hy u, hq w u, RCLike.star_def, RCLike.conj_conj]
+
 /-- **Symmetry of `closedFormOperator`.** If `q` is Hermitian, `closedFormOperator` is formally
 self-adjoint. -/
 theorem isFormalAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
     (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hHermitian : ∀ u v, q u v = star (q v u)) :
-    (closedFormOperator j hj hdense q).IsFormalAdjoint (closedFormOperator j hj hdense q) := by
-  intro x y
-  obtain ⟨u, hx, _⟩ := x.property
-  obtain ⟨w, hy, _⟩ := y.property
-  calc
-    ⟪closedFormOperator j hj hdense q x, (y : H)⟫_𝕜
-        = ⟪closedFormOperator j hj hdense q x, j w⟫_𝕜 := by rw [hy]
-    _ = q u w := inner_closedFormOperator j hj hdense q hx w
-    _ = star (q w u) := hHermitian u w
-    _ = star ⟪closedFormOperator j hj hdense q y, j u⟫_𝕜 := by
-          rw [inner_closedFormOperator j hj hdense q hy u]
-    _ = ⟪j u, closedFormOperator j hj hdense q y⟫_𝕜 := inner_conj_symm _ _
-    _ = ⟪(x : H), closedFormOperator j hj hdense q y⟫_𝕜 := by rw [hx]
+    (closedFormOperator j hj hdense q).IsFormalAdjoint (closedFormOperator j hj hdense q) :=
+  isFormalAdjoint_closedFormOperator_of_eq_star j hj hdense q q hHermitian
 
 /-- **Maximality uniqueness of `closedFormOperator`.** Any self-adjoint partial linear operator `T`
 on a Hilbert space `H` whose domain vectors come from `V` via `j` and satisfy
@@ -820,6 +846,20 @@ section CompleteTarget
 
 variable [CompleteSpace H]
 
+/-- **The operator domain is a form core.** On a Hilbert space `H`, if `j` is injective and some
+scalar shift `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator, the vectors `u : V`
+with `j u` in `closedFormDomain j q` are dense in the form domain `V` (without assuming that `q` is
+Hermitian or that `j` has dense range). -/
+theorem dense_preimage_closedFormDomain (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    Dense (j ⁻¹' (closedFormDomain j q : Set H)) :=
+  (InnerProductSpace.denseRange_formSolutionMap (scalarShiftedForm j q z) hunit hj).mono <|
+    Set.range_subset_iff.2 fun h => by
+      rw [Set.mem_preimage, ← InnerProductSpace.formSolutionOperator_apply, SetLike.mem_coe,
+        ← range_formSolutionOperator_scalarShiftedForm j q hunit]
+      exact LinearMap.mem_range_self _ h
+
 /-- **Dense domain of `closedFormOperator`.** On a Hilbert space `H`, whenever some real shift
 `shiftedForm j q α` has invertible Fréchet--Riesz operator, `closedFormOperator` is densely defined
 (without assuming Hermiticity or coercivity of `q`). -/
@@ -831,6 +871,26 @@ theorem dense_domain_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Inje
     hj hdense).mono
     (Set.range_subset_iff.mpr (formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit))
 
+/-- **The adjoint of `closedFormOperator` is the operator of the adjoint form.** On a Hilbert space
+`H`, if some scalar shift `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator and
+`q' u v = star (q v u)` for all `u v`, the adjoint of the operator represented by `q` is the
+operator represented by `q'`. -/
+theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) (q q' : V →L⋆[𝕜] V →L[𝕜] 𝕜) (hq : ∀ u v, q' u v = star (q v u))
+    {z : 𝕜}
+    (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z))) :
+    (closedFormOperator j hj hdense q).adjoint = closedFormOperator j hj hdense q' := by
+  -- The shift of `q'` by `conj z` is the adjoint form of the shift of `q` by `z`.
+  have hstar := InnerProductSpace.adjoint_continuousLinearMapOfBilin_of_eq_star
+    (B := scalarShiftedForm j q z) (B' := scalarShiftedForm j q' (starRingEnd 𝕜 z))
+    fun u v => by simp [hq, inner_smul_left]
+  refine (isFormalAdjoint_closedFormOperator_of_eq_star j hj hdense q q'
+    hq).adjoint_eq_of_smul_sub_surjective (c := -z)
+    (isResolventAt_closedFormOperator_neg j hj hdense q hunit).smul_sub_surjective ?_
+  rw [map_neg]
+  exact (isResolventAt_closedFormOperator_neg j hj hdense q'
+    (by rw [← hstar, ← star_eq_adjoint]; exact hunit.star)).smul_sub_surjective
+
 /-- **First representation theorem: self-adjointness.** For a Hermitian bounded sesquilinear form
 `q` with an invertible real shift `shiftedForm j q α`, `closedFormOperator` is self-adjoint. -/
 theorem isSelfAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
@@ -838,9 +898,8 @@ theorem isSelfAdjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Inj
     (hHermitian : ∀ u v, q u v = star (q v u)) {α : ℝ}
     (hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin (shiftedForm j q α))) :
     IsSelfAdjoint (closedFormOperator j hj hdense q) :=
-  (isFormalAdjoint_closedFormOperator j hj hdense q
-    hHermitian).isSelfAdjoint_of_surjective_add_smul (RCLike.ofReal_im α) fun h =>
-    ⟨⟨_, formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit h⟩, by simp⟩
+  LinearPMap.isSelfAdjoint_def.2 <| adjoint_closedFormOperator j hj hdense q q hHermitian (z := α)
+    (by rwa [scalarShiftedForm_ofReal])
 
 end CompleteTarget
 
