@@ -27,6 +27,9 @@ lies in `L^p`.
   the area functional is monotone in `‖F ·‖ₑ`, and it depends on `‖F ·‖ₑ` only up to null sets.
 * `MeasureTheory.Measure.measurable_areaFunctional`: the area functional of every `F` is measurable,
   if `μ` is s-finite and the distance is measurable.
+* `MeasureTheory.Measure.areaFunctional_add_le`, `MeasureTheory.Measure.areaFunctional_const_smul`:
+  the area functional is subadditive on functions with a.e. measurable `‖·‖ₑ`, and homogeneous. So
+  `‖A(F)‖_p` is a seminorm on such functions for `1 ≤ p`.
 * `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: if every ball
   `B(y, α * t)` with `(y, t) ∈ S` has measure at most `c` times that of its part in `T`, then the
   integral of `‖F ·‖ₑ²` over `S` is at most `c` times the integral of `A_α(F)²` over `T`. For
@@ -104,6 +107,55 @@ theorem measurable_areaFunctional [SFinite μ] (hd : Measurable fun q : X × X =
     (hg.aemeasurable (μ := μ.upperHalfSpaceMeasure))).pow_const (1 / 2 : ℝ)
   simp only [ofPred_mem_eq, ← hint] at h
   exact h
+
+/-- **Subadditivity of the area functional.** Let `μ` be s-finite and let the distance be a
+measurable function on `X × X`, as it is when `X` is second countable and its open sets are
+measurable. If `‖F ·‖ₑ` and `‖G ·‖ₑ` are `μ.upperHalfSpaceMeasure`-a.e. measurable, then
+`A_α(F + G)(x) ≤ A_α(F)(x) + A_α(G)(x)` for every `x`. -/
+theorem areaFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
+    [SFinite μ] (hd : Measurable fun q : X × X => dist q.1 q.2) {F G : X × ℝ → E'}
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (α : ℝ) (x : X) :
+    μ.areaFunctional α (F + G) x ≤ μ.areaFunctional α F x + μ.areaFunctional α G x := by
+  have hball : Measurable fun p : X × ℝ => μ (ball p.1 (α * p.2)) := by
+    have hS : MeasurableSet {q : (X × ℝ) × X | dist q.2 q.1.1 < α * q.1.2} :=
+      measurableSet_lt (hd.comp (measurable_snd.prodMk measurable_fst.fst))
+        (measurable_fst.snd.const_mul α)
+    simpa only [preimage_ofPred_eq, ball] using measurable_measure_prodMk_left (ν := μ) hS
+  let w : X × ℝ → ℝ≥0∞ := fun p => (μ (ball p.1 (α * p.2)))⁻¹ ^ (1 / 2 : ℝ)
+  have hw : Measurable w := hball.inv.pow_const _
+  -- `A_α(H)(x)` is the `L²` norm of `‖H‖ₑ * w` on the cone, so Minkowski's inequality applies.
+  have h (H : X × ℝ → E') : μ.areaFunctional α H x =
+      (∫⁻ p in coneAt α x, (‖H p‖ₑ * w p) ^ (2 : ℝ) ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) := by
+    have hp (p : X × ℝ) :
+        ‖H p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) = (‖H p‖ₑ * w p) ^ (2 : ℝ) := by
+      change _ = (‖H p‖ₑ * (μ (ball p.1 (α * p.2)))⁻¹ ^ (1 / 2 : ℝ)) ^ (2 : ℝ)
+      rw [ENNReal.mul_rpow_of_nonneg _ _ zero_le_two, ← ENNReal.rpow_mul, one_div,
+        inv_mul_cancel₀ two_ne_zero, ENNReal.rpow_one, ENNReal.rpow_two, div_eq_mul_inv]
+    simp only [areaFunctional, hp]
+  rw [h (F + G), h F, h G]
+  refine le_trans ?_ (ENNReal.lintegral_Lp_add_le (hF.mul hw.aemeasurable).restrict
+    (hG.mul hw.aemeasurable).restrict one_le_two)
+  refine ENNReal.rpow_le_rpow (lintegral_mono fun p => ENNReal.rpow_le_rpow ?_ zero_le_two)
+    (by norm_num)
+  simp only [Pi.add_apply, Pi.mul_apply, ← add_mul]
+  gcongr
+  exact eNorm_add_le _ _
+
+/-- **Homogeneity of the area functional.** `A_α(c • F)(x) = ‖c‖ₑ * A_α(F)(x)` for every scalar `c`
+with `‖c‖ₑ ≠ ∞` and every `F`, measurable or not. -/
+theorem areaFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
+    (μ : Measure X) (α : ℝ) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) (x : X) :
+    μ.areaFunctional α (c • F) x = ‖c‖ₑ * μ.areaFunctional α F x := by
+  have hp (p : X × ℝ) : ‖(c • F) p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) =
+      ‖c‖ₑ ^ 2 * (‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2))) := by
+    rw [Pi.smul_apply, eNorm_smul, mul_pow, mul_div_assoc]
+  have hsq : (‖c‖ₑ ^ 2) ^ (1 / 2 : ℝ) = ‖c‖ₑ := by
+    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+    norm_num
+  simp only [areaFunctional, hp]
+  rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top hc),
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hsq]
 
 /-- **Localized bound for the area functional.** Let `X` be second countable with measurable open
 sets, let `μ` be finite on balls, and let `0 < α`. Let `S ⊆ X × ℝ` be measurable and let `T ⊆ X` be
