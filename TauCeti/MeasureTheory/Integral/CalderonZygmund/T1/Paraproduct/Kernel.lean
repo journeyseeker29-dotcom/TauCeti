@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.Analysis.SpecificLimits.DyadicSum.TwoSided
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -314,10 +314,8 @@ private theorem hasSum_integral_kernel_mul_mul [Nontrivial V] {k : ℤ → V →
     by_cases hg' : p.1 ∈ tsupport g
     · by_cases hf' : p.2 ∈ tsupport f
       · refine mul_le_mul_of_nonneg_right ((hk j _ _).trans ?_) (norm_nonneg _)
-        have hdp := hd' _ hg' _ hf'
-        rw [edist_dist, ← ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_lt_ofReal_iff_of_nonneg d.coe_nonneg] at hdp
-        have hdp' := hdp.le
+        have hdp := (hd' _ hg' _ hf').le
+        rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff dist_nonneg] at hdp
         rw [hm]
         gcongr
       · simp [image_eq_zero_of_notMem_tsupport hf']
