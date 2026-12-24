@@ -97,6 +97,6 @@ theorem use_ultrametric {X κ : Type*} [PseudoMetricSpace X] [IsUltrametricDist 
     μ (⋃ i, ball (c i) (r i)) ≤ ν (⋃ i, ball (c i) (r i)) :=
   measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint
     (fun _ ↦ measurableSet_ball.nullMeasurableSet)
-    (fun _ _ _ ↦ nestedOrDisjoint_def.2 IsUltrametricDist.ball_subset_trichotomy) h
+    (fun _ _ _ ↦ nestedOrDisjoint_def.2 (IsUltrametricDist.ball_subset_trichotomy _ _ _ _)) h
 
 end TauCeti
