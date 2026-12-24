@@ -100,7 +100,7 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ := h1
     _ ≤ 2 * (((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k)) := by gcongr
     _ = 8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k) := by
-      rw [zpow_add_one₀ (a := (2 : ℝ≥0∞)) (by norm_num) k, mul_pow]; ring
+      rw [ENNReal.zpow_add (by norm_num) (by norm_num) k 1, zpow_one, mul_pow]; ring
 
 /-- **A stopping-time layer of the duality pairing.** Under the hypotheses of
   `setLIntegral_enorm_sq_tent_diff_le`, if also `‖G ·‖ₑ` is a.e. measurable for `dμ dt / t`,
@@ -136,8 +136,6 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     _ ≤ (8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (Ω k)) ^ (1 / 2 : ℝ) *
           ((D : ℝ≥0∞) ^ 2 * νG.carlesonNorm μ * μ (Ω k)) ^ (1 / 2 : ℝ) := by
         gcongr
-        · exact setLIntegral_enorm_sq_tent_diff_le hD hF k
-        · exact hG_R
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
