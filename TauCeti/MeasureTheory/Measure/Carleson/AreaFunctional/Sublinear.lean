@@ -50,10 +50,12 @@ private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X
     μ.areaFunctional F x =
       eLpNorm' (fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) 2
       ((μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) := by
-  rw [areaFunctional, eLpNorm'_eq_lintegral_eNorm]
+  rw [← ENNReal.rpow_natCast (μ.areaFunctional F x) 2, areaFunctional_sq, ← ENNReal.rpow_mul,
+    eLpNorm'_eq_lintegral_eNorm]
+  norm_num
   congr 1
   refine lintegral_congr fun p => ?_
-  rw [enorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
+  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
     ← ENNReal.rpow_neg_one]
   norm_num [ENNReal.rpow_two, div_eq_mul_inv]
 
@@ -67,7 +69,7 @@ theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology 
     μ.areaFunctional (F + G) x ≤ μ.areaFunctional F x + μ.areaFunctional G x := by
   have hw : Measurable fun p : X × ℝ => (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ) :=
     (measurable_measure_ball_fst_snd.inv).pow_const _
-  simp only [areaFunctional_eq_eLpNorm', eLpNorm'_eq_lintegral_eNorm, enorm_eq_self]
+  simp only [areaFunctional_eq_eLpNorm', eLpNorm'_eq_lintegral_eNorm, eNorm_eq_self]
   calc (∫⁻ p, (‖(F + G) p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) ^ (2 : ℝ)
         ∂(μ.upperHalfSpaceMeasure).restrict (coneAt 1 x)) ^ (1 / 2 : ℝ)
       ≤ (∫⁻ p, ((fun p => ‖F p‖ₑ * (μ (ball p.1 p.2))⁻¹ ^ (1 / 2 : ℝ)) +
@@ -76,17 +78,20 @@ theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology 
         gcongr with p
         simp only [Pi.add_apply, ← add_mul]
         gcongr
-        exact enorm_add_le _ _
-    _ ≤ _ := ENNReal.lintegral_Lp_add_le (ae_restrict_of_ae (hF.mul hw.aemeasurable))
-        (ae_restrict_of_ae (hG.mul hw.aemeasurable)) one_le_two
+        exact eNorm_add_le _ _
+    _ ≤ _ := ENNReal.lintegral_Lp_add_le (hF.mul hw.aemeasurable).restrict
+        (hG.mul hw.aemeasurable).restrict one_le_two
 
 /-- **Homogeneity of the area functional.** `A(c • F)(x) = ‖c‖ₑ * A(F)(x)`. -/
 theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [ENorm 𝕜] [SMul 𝕜 E]
     [ENormSMulClass 𝕜 E] (c : 𝕜) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional (c • F) x = ‖c‖ₑ * μ.areaFunctional F x := by
-  simp only [areaFunctional, Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
-  rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top),
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  rw [← ENNReal.rpow_natCast (μ.areaFunctional (c • F) x) 2, areaFunctional_sq,
+    ← ENNReal.rpow_natCast (μ.areaFunctional F x) 2, areaFunctional_sq, ← ENNReal.rpow_mul,
+    ← ENNReal.rpow_mul]
   norm_num
+  congr 1
+  simp only [Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
+  exact lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)
 
 end MeasureTheory.Measure
