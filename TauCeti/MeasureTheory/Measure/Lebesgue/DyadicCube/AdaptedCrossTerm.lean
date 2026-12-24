@@ -111,13 +111,8 @@ theorem tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
       a q * (⨍⁻ x in dyadicCube q.1 q.2, ‖b x * f x‖ₑ ∂volume) ^ 2 ≤
       4 * ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖b x * f x‖ₑ ^ 2 := by
     have h := tsum_mul_setLAverage_enorm_rpow_le (a := a) (A := ENNReal.ofReal M ^ 2)
-      (fun k m ↦ by
-        rw [tsum_subtype]
-        refine le_trans (le_of_eq (tsum_congr fun q ↦ ?_))
-          (sum_subset_dyadicCube_le_of_carleson hb_loc.aestronglyMeasurable hb_norm k m)
-        by_cases hq : q ∈ {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube k m}
-        · rw [indicator_of_mem hq]
-        · rw [indicator_of_notMem hq])
+      (fun k m ↦
+        sum_subset_dyadicCube_le_of_carleson hb_loc.aestronglyMeasurable hb_norm k m)
       (fun x ↦ b x * f x) one_lt_two
     have hc : ENNReal.ofReal ((2 : ℝ) / (2 - 1)) ^ (2 : ℝ) = 4 := by
       rw [ENNReal.rpow_two]; norm_num
