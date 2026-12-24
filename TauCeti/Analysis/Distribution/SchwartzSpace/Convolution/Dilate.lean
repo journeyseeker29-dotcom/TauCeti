@@ -103,34 +103,26 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
     rw [hz, convolution_apply]
     simp
 
-/-- If `‖ψ ⋆ f‖` is the convolution of Schwartz functions for the scalar product and `‖f‖ ≤ M`,
-then `‖ψ ⋆ f‖ ≤ (∫ ‖ψ‖) * M`. -/
-private theorem norm_convolution_lsmul_le_of_forall_norm_le (ψ : 𝓢(E, ℂ)) {f : 𝓢(E, F)} {M : ℝ}
-    (hf : ∀ y, ‖f y‖ ≤ M) (x : E) :
-    ‖convolution (lsmul ℂ ℂ) ψ f x‖ ≤ (∫ y, ‖ψ y‖) * M := by
-  rw [convolution_lsmul_apply, MeasureTheory.convolution_def, ← integral_mul_const]
-  refine norm_integral_le_of_norm_le (ψ.integrable.norm.mul_const M) (.of_forall fun y ↦ ?_)
-  rw [lsmul_apply, norm_smul]
-  gcongr
-  exact hf _
-
 /-- If `‖f‖ ≤ M`, the convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, are
 at most `(∫ ‖φ‖) * M`. -/
 theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 0 < c)
     {f : 𝓢(E, F)} {M : ℝ} (hf : ∀ y, ‖f y‖ ≤ M) (x : E) :
     ‖convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc.ne') f x‖ ≤ (∫ y, ‖φ y‖) * M := by
-  have h := norm_convolution_lsmul_le_of_forall_norm_le
-    (|c ^ finrank ℝ E| • φ.dilate hc.ne') hf x
-  refine h.trans_eq ?_
-  congr 1
-  simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
-  rw [integral_const_mul, ← smul_eq_mul]
-  have h' := TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
-    (fun y ↦ φ y) (inv_ne_zero hc.ne')
-  simp only [inv_pow, inv_inv] at h'
-  rw [← integral_smul]
-  simp only [norm_smul, Real.norm_eq_abs] at h'
-  exact h'
+  have h : ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc.ne') y‖ = ∫ y, ‖φ y‖ := by
+    simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
+    rw [integral_const_mul, ← smul_eq_mul]
+    have h' := TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
+      (fun y ↦ φ y) (inv_ne_zero hc.ne')
+    simp only [inv_pow, inv_inv] at h'
+    rw [← integral_smul]
+    simp only [norm_smul, Real.norm_eq_abs] at h'
+    exact h'
+  rw [convolution_lsmul_apply, MeasureTheory.convolution_def, ← h, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le
+    ((|c ^ finrank ℝ E| • φ.dilate hc.ne').integrable.norm.mul_const M) (.of_forall fun y ↦ ?_)
+  rw [lsmul_apply, norm_smul]
+  gcongr
+  exact hf _
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `∫ g = 0`. Then the
 convolutions of `g` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, are at most
@@ -147,7 +139,7 @@ theorem exists_norm_convolution_abs_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {
   refine ⟨Λ * ∫ t, ‖t‖ ^ 1 * ‖g t‖, by positivity, fun {c} hc x ↦ ?_⟩
   have hle (t : E) : ‖(|c ^ finrank ℝ E| • φ.dilate hc.ne') (x - t) -
       (|c ^ finrank ℝ E| • φ.dilate hc.ne') x‖ ≤ Λ * c ^ (finrank ℝ E + 1) * ‖t‖ := by
-    simp only [smul_apply, dilate_apply, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_abs,
+    simp only [smul_apply, dilate_apply, ← smul_sub, norm_smul, Real.norm_eq_abs,
       abs_of_pos (pow_pos hc (finrank ℝ E))]
     calc
       c ^ finrank ℝ E * ‖φ (c • (x - t)) - φ (c • x)‖
