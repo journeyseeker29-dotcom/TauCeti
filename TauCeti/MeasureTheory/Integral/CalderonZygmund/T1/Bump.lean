@@ -18,6 +18,8 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
 * `TauCeti.IsNormalizedBump.inv_smul_of_norm_iteratedFDeriv_le`: if a Schwartz function has
   topological support in `ball x₀ R`, `R > 0`, and derivatives of order `k ≤ N` at most
   `C * R ^ (-k)` on this support, it is `C` times a normalized bump of order `N`.
+* `TauCeti.IsNormalizedBump.inv_smul_of_le`: a normalized bump of order `N` of scale `R` is
+  `(R' / R) ^ N` times a normalized bump of order `N` of any scale `R' ≥ R`.
 * `TauCeti.IsNormalizedBump.inv_smul_of_eq_mul`: if `ψ` is a normalized bump of order `N` at `y` of
   scale `R`, and the derivatives of `g` of order `i ≤ N` are at most `B * R ^ (-i)` on `ball y R`,
   then a Schwartz function equal to `g * ψ` is `2 ^ N * B` times a normalized bump.
@@ -29,6 +31,10 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
   finite-dimensional space, an order `N` and `l > φ.rOut`, the cutoffs `φ (s⁻¹ • (· - y))`, `s > 0`,
   are normalized bumps of order `N` at `y` of scale `l * s`, up to a constant that does not depend
   on `y` and `s`.
+
+In the proof of the `T(1)` theorem the form is applied to `(f - f y) * χ`, where `f` is a normalized
+bump and `χ` is a cutoff at `y` of a smaller scale. By these lemmas such a function is a normalized
+bump up to an explicit constant, so the weak boundedness property bounds the form on it.
 
 ## References
 
@@ -64,6 +70,18 @@ theorem inv_smul_of_norm_iteratedFDeriv_le {C : ℝ} (hR : 0 < R) (hφ : tsuppor
   · rw [Function.notMem_support.1 fun h ↦ hx (support_iteratedFDeriv_subset k h), norm_zero,
       mul_zero]
     positivity
+
+/-- A normalized bump of order `N` of scale `R` is, up to the constant `(R' / R) ^ N`, a normalized
+bump at the same point of any larger scale `R'`. -/
+theorem inv_smul_of_le {R' : ℝ} (h : IsNormalizedBump φ N x₀ R) (hR : R ≤ R') :
+    IsNormalizedBump (((R' / R) ^ N)⁻¹ • φ) N x₀ R' := by
+  have hR0 := h.radius_pos
+  have hR0' : 0 < R' := hR0.trans_le hR
+  refine .inv_smul_of_norm_iteratedFDeriv_le hR0' (h.tsupport_subset.trans (ball_subset_ball hR))
+    fun k hk x _ ↦ (h.norm_iteratedFDeriv_le k hk x).trans ?_
+  calc R ^ (-(k : ℤ)) = (R' / R) ^ k * R' ^ (-(k : ℤ)) := by
+        simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
+    _ ≤ _ := by gcongr; exact (one_le_div hR0).2 hR
 
 /-- Let `ψ` be a normalized bump of order `N` at `y` of scale `R`, and let the derivatives of `g` of
 order `i ≤ N` be at most `B * R ^ (-i)` on `ball y R`. If the Schwartz function `θ` is `g * ψ`, then

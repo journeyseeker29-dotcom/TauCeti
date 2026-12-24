@@ -265,6 +265,20 @@ theorem of_norm_le_mul_eLpNorm_two [MeasurableSpace V] [BorelSpace V]
         simp [mul_assoc, hM, M, measureReal_def, ENNReal.toReal_mul,
           ENNReal.toReal_ofReal (pow_nonneg hφ.radius_pos.le _)]
 
+/-- **Weak boundedness for multiples of normalized bumps.** If `a⁻¹ • φ` and `b⁻¹ • ψ` are
+normalized bumps of order `N` at the same point of the same scale `R`, with `a, b > 0`, then
+`‖B φ ψ‖ ≤ a * b * (C * R ^ (Module.finrank ℝ V))`. -/
+theorem norm_le_of_inv_smul (h : HasWeakBoundedness B N C) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    {x₀ : V} {R : ℝ} {φ ψ : 𝓢(V, ℂ)} (hφ : IsNormalizedBump (a⁻¹ • φ) N x₀ R)
+    (hψ : IsNormalizedBump (b⁻¹ • ψ) N x₀ R) :
+    ‖B φ ψ‖ ≤ a * b * (C * R ^ Module.finrank ℝ V) := by
+  have hB : B φ ψ = a • b • B (a⁻¹ • φ) (b⁻¹ • ψ) := by
+    simp only [LinearMap.map_smul_of_tower, LinearMap.smul_apply]
+    rw [smul_comm b, smul_inv_smul₀ hb.ne', smul_inv_smul₀ ha.ne']
+  rw [hB, norm_smul, norm_smul, Real.norm_of_nonneg ha.le, Real.norm_of_nonneg hb.le, mul_assoc]
+  gcongr
+  exact h.norm_le x₀ R _ _ hφ hψ
+
 end HasWeakBoundedness
 
 /-- A bilinear form `B` **has off-diagonal kernel** `K` with respect to `μ` if
