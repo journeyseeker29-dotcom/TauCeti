@@ -20,10 +20,19 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem`,
+  `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem_left`: the wired voltage is `0` at every vertex
+  `x ∉ S`, and at every vertex if `a ∉ S`.
+* `TauCeti.ElectricalNetwork.wiredVoltage_self`: the wired voltage at `a` is the wired resistance.
+* `TauCeti.ElectricalNetwork.wiredVoltage_nonneg`,
+  `TauCeti.ElectricalNetwork.wiredVoltage_le_wiredResistance`: the wired voltage lies between `0`
+  and the wired resistance.
 * `TauCeti.ElectricalNetwork.finsum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
-  preconnected, the wired voltage drives in `N` a current that leaves `a` with total `1` and has no
-  net outflow at the other vertices of `S`, at each vertex whose conductance row has finite support.
-* `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase with the finite set.
+  preconnected, then at each vertex `x ∈ S` whose conductance row has finite support, the current
+  that the wired voltage drives in `N` has net outflow `1` if `x = a`, and `0` otherwise.
+* `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase from `S` to
+  `T ⊇ S`, if the vertices of `S` have conductance rows of finite support and the graph of
+  `N.wired T` is preconnected.
 * `TauCeti.ElectricalNetwork.tendsto_wiredVoltage`: on a locally finite preconnected network with
   infinitely many vertices and finite resistance from `a` to infinity, the wired voltages converge
   along every increasing exhaustion, to a limit that does not depend on the exhaustion.
@@ -62,6 +71,49 @@ theorem wiredVoltage_def [DecidableEq V] (S : Finset V) (a x : V) :
   -- `wiredVoltage` uses `Classical.decEq V`; `congr!` matches the caller's instance.
   congr!
 
+/-- For `a ∈ S` and `x ∈ S`, the wired voltage is the voltage at `x` of the unit current from `a`
+to the merged vertex `none` in `N.wired S`. -/
+theorem wiredVoltage_of_mem [DecidableEq V] {S : Finset V} {a x : V} (ha : a ∈ S) (hx : x ∈ S) :
+    N.wiredVoltage S a x = (N.wired S).voltage (some ⟨a, ha⟩) none (some ⟨x, hx⟩) := by
+  rw [wiredVoltage_def, dite_eq_left ha, dite_eq_left hx]
+
+/-- The wired voltage of `S` is `0` at every vertex outside `S`. -/
+@[simp]
+theorem wiredVoltage_of_notMem {S : Finset V} {a x : V} (hx : x ∉ S) :
+    N.wiredVoltage S a x = 0 := by
+  classical
+  simp [wiredVoltage_def, hx]
+
+/-- The wired voltage of `S` is `0` at every vertex if the source `a` is outside `S`. -/
+@[simp]
+theorem wiredVoltage_of_notMem_left {S : Finset V} {a x : V} (ha : a ∉ S) :
+    N.wiredVoltage S a x = 0 := by
+  classical
+  simp [wiredVoltage_def, ha]
+
+/-- The wired voltage at the source `a` is the wired resistance. -/
+theorem wiredVoltage_self (S : Finset V) (a : V) :
+    N.wiredVoltage S a a = N.wiredResistance S a := by
+  classical
+  by_cases ha : a ∈ S
+  · rw [wiredVoltage_of_mem _ ha ha, wiredResistance_of_mem _ ha, effResistance_def]
+  · simp [ha]
+
+/-- The wired voltage is nonnegative. -/
+theorem wiredVoltage_nonneg (S : Finset V) (a x : V) : 0 ≤ N.wiredVoltage S a x := by
+  classical
+  rw [wiredVoltage_def]
+  exact voltage_nonneg _ _ _ _
+
+/-- The wired voltage is at most the wired resistance, its value at the source `a`. -/
+theorem wiredVoltage_le_wiredResistance (S : Finset V) (a x : V) :
+    N.wiredVoltage S a x ≤ N.wiredResistance S a := by
+  classical
+  by_cases ha : a ∈ S
+  · rw [wiredVoltage_def, dite_eq_left ha, wiredResistance_of_mem _ ha]
+    exact voltage_le_effResistance _ _ _ _
+  · simp [ha]
+
 variable {N} in
 /-- **The node law of the wired voltage.** If the graph of `N.wired S` is preconnected, then at
 every vertex `x ∈ S` whose conductance row has finite support the current driven by the wired
@@ -72,20 +124,11 @@ theorem finsum_cond_mul_wiredVoltage_sub [DecidableEq V] {S : Finset V}
     ∑ᶠ y, N.cond x y * (N.wiredVoltage S a x - N.wiredVoltage S a y) = if x = a then 1 else 0 := by
   rw [← N.laplacian_wired_mulVec_some (f := N.wiredVoltage S a) (g := (N.wired S).voltage
     (if h : a ∈ S then some ⟨a, h⟩ else none) none) (fun y => by simp [wiredVoltage_def])
-    (fun y hy => by simp [wiredVoltage_def, hy]) ⟨x, hx⟩ hf,
+    (fun y hy => by simp [hy]) ⟨x, hx⟩ hf,
     laplacian_mulVec_voltage_apply _ hS (Option.some_ne_none _)]
   by_cases ha : a ∈ S
   · simp [ha]
   · simp [ha, ne_of_mem_of_not_mem hx ha]
-
-/-- The wired voltage lies between `0` and the wired resistance. -/
-theorem wiredVoltage_mem_Icc (S : Finset V) (a x : V) :
-    N.wiredVoltage S a x ∈ Set.Icc 0 (N.wiredResistance S a) := by
-  classical
-  by_cases ha : a ∈ S
-  · rw [wiredVoltage_def, dite_eq_left ha, wiredResistance_of_mem _ ha]
-    exact ⟨voltage_nonneg _ _ _ _, voltage_le_effResistance _ _ _ _⟩
-  · simp [wiredVoltage_def, ha]
 
 variable {N}
 
@@ -97,7 +140,7 @@ theorem potentialEnergy_wiredVoltage {S : Finset V} (hf : ∀ x : S, (support (N
   classical
   rw [potentialEnergy_eq_wired hf
     (g := (N.wired S).voltage (if h : a ∈ S then some ⟨a, h⟩ else none) none)
-    (fun x hx => by_contra fun h => hx (by simp [wiredVoltage_def, mt Finset.mem_coe.2 h]))
+    (fun x hx => by_contra fun h => hx (N.wiredVoltage_of_notMem (mt Finset.mem_coe.2 h)))
     (fun x => by simp [wiredVoltage_def]) (voltage_apply_right _ _ _), dirichletEnergy_voltage]
   by_cases ha : a ∈ S
   · rw [dite_eq_left ha, wiredResistance_of_mem _ ha]
@@ -112,11 +155,12 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T) (hf : ∀ x ∈ S, (s
   classical
   by_cases hx : x ∈ S
   swap
-  · simpa [wiredVoltage_def _ S, hx] using (N.wiredVoltage_mem_Icc T a x).1
+  · rw [N.wiredVoltage_of_notMem hx]
+    exact N.wiredVoltage_nonneg T a x
   by_cases hS : (N.wired S).graph.Connected
   swap
   · simpa [wiredVoltage_def _ S, voltage_eq_zero_of_not_connected _ hS] using
-      (N.wiredVoltage_mem_Icc T a x).1
+      N.wiredVoltage_nonneg T a x
   -- The difference of the voltages is a potential on `N.wired T`, harmonic at the vertices of `S`.
   let u (y : V) : ℝ := N.wiredVoltage S a y - N.wiredVoltage T a y
   let g (o : Option T) : ℝ := o.elim 0 fun y => u y
@@ -127,7 +171,7 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T) (hf : ∀ x ∈ S, (s
         N.cond y z * (N.wiredVoltage S a y - N.wiredVoltage S a z) -
           N.cond y z * (N.wiredVoltage T a y - N.wiredVoltage T a z) := by ring
     rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, N.laplacian_wired_mulVec_some (f := u)
-      (fun _ => rfl) (fun z hz => by simp [g, u, wiredVoltage_def, hz, mt (@hST z) hz]) y (hf y hy)]
+      (fun _ => rfl) (fun z hz => by simp [g, u, hz, mt (@hST z) hz]) y (hf y hy)]
     simp_rw [hu]
     rw [finsum_sub_distrib ((hf y hy).subset fun z hz => left_ne_zero_of_mul hz)
       ((hf y hy).subset fun z hz => left_ne_zero_of_mul hz),
@@ -140,7 +184,7 @@ theorem wiredVoltage_mono {S T : Finset V} (hST : S ⊆ T) (hf : ∀ x ∈ S, (s
   rcases o with _ | y
   · exact le_rfl
   · have hy : (y : V) ∉ S := ho y rfl
-    simpa [g, u, wiredVoltage_def _ S, hy] using (N.wiredVoltage_mem_Icc T a y).1
+    simpa [g, u, hy] using N.wiredVoltage_nonneg T a y
 
 /-- **Convergence of the wired voltages.** On a locally finite preconnected network with infinitely
 many vertices and finite resistance from `a` to infinity, the wired voltages converge at every
@@ -157,7 +201,7 @@ theorem tendsto_wiredVoltage [Infinite V] (hlf : N.IsLocallyFiniteNetwork)
     (tendsto_atTop_finset_of_monotone hS hcover)
   refine ⟨(N.resistanceToInfty a).toReal, ?_⟩
   rintro _ ⟨T, rfl⟩
-  exact (N.wiredVoltage_mem_Icc T a x).2.trans ((ENNReal.ofReal_le_iff_le_toReal hR).1
+  exact (N.wiredVoltage_le_wiredResistance T a x).trans ((ENNReal.ofReal_le_iff_le_toReal hR).1
     (N.ofReal_wiredResistance_le_resistanceToInfty T a))
 
 end TauCeti.ElectricalNetwork
