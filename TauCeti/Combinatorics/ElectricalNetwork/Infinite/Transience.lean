@@ -89,7 +89,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
   have hrow := N.isLocallyFiniteNetwork_def.1 hlf
   symm
   exact
-    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
+    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv
       (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
       (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected
 
