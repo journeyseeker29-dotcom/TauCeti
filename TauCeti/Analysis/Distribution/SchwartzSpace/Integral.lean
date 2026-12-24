@@ -35,7 +35,7 @@ theorem Integrable.exists_clm_apply_eq_integral_smul {E F 𝕜 : Type*} [NormedA
   · simp only [add_apply, smul_add]
     exact integral_add (hi f) (hi g)
   · simp only [RingHom.id_apply, smul_apply]
-    rw [← integral_smul]
+    rw [← (hi g).integral_smul]
     exact integral_congr_ae (.of_forall fun x ↦ smul_comm (h x) a (g x))
   · simp only [Finset.sup_singleton, schwartzSeminormFamily_apply_zero, ← integral_mul_const]
     refine norm_integral_le_of_norm_le (hh.norm.mul_const _) (.of_forall fun x ↦ ?_)
