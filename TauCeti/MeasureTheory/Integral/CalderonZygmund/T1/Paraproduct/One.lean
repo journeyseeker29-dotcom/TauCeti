@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.PairingLimit
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -20,10 +22,10 @@ import TauCeti.Topology.Algebra.Support
 # The paraproduct with `Π1 = T1` and `Π*1 = 0`
 
 Write `h_j x = |2 ^ (j n)| h (2 ^ j x)` for a function `h` on a real inner product space of
-dimension `n`. Let `Φ`, `ψ`, `θ` be Schwartz functions with support in the unit ball, `∫ Φ = 1`, `∫ θ = 0` and
-`Φ_{j+1} ⋆ f - Φ_j ⋆ f = θ_j ⋆ (ψ_j ⋆ f)`, and let `b_j x = ⟨T1, ψ_j (· - x)⟩`. The paraproduct of
-`T1` is the bilinear form `Π f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`. This file proves the two
-identities by which subtracting `Π` reduces the `T(1)` theorem to the case `T1 = T*1 = 0`:
+dimension `n`. Let `Φ`, `ψ`, `θ` be Schwartz functions with support in the unit ball, `∫ Φ = 1`,
+`∫ θ = 0` and `Φ_{j+1} ⋆ f - Φ_j ⋆ f = θ_j ⋆ (ψ_j ⋆ f)`, and let `b_j x = ⟨T1, ψ_j (· - x)⟩`. The
+paraproduct of `T1` is the bilinear form `Π f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`. This file proves
+the two identities by which subtracting `Π` reduces the `T(1)` theorem to the case `T1 = T*1 = 0`:
 
 * `TauCeti.HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum`: `⟨Π*1, g⟩ = 0`.
 * `TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum`: `⟨Π1, g⟩ = ⟨T1, g⟩`.
@@ -47,14 +49,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {C_K C_L : ℝ≥0} {δ δ' A A' r : ℝ} {Φ ψ θ η g : 𝓢(V, ℂ)} {b : ℤ → V → ℂ} {x₀ : V}
 
 /-- **The adjoint of a paraproduct annihilates `1`.** Let `Φ` and `θ` have topological support in
-`ball 0 1`, let `∫ θ = 0`, let `‖b j x‖ ≤ A'` for all `j` and `x`, and write
+`ball 0 1`, let `∫ θ = 0`, let `‖b j‖ ≤ A'` almost everywhere for all `j`, and write
 `h_j x = |(2 ^ j) ^ dim V| h (2 ^ j x)`. Let the bilinear form `P` be
 `P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with convergent sums, and let it have the off-diagonal
 kernel `L`, a standard kernel. Let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`, and let `η` have compact
 support and be `1` on `ball x₀ (2 * r)`. Then the pairing of `P* 1` with `g` is zero. -/
 theorem HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum (hPL : HasOffDiagKernel P L volume)
     (hL : IsStandardKernel L (finrank ℝ V) C_L δ') (hΦs : tsupport Φ ⊆ ball 0 1)
-    (hθs : tsupport θ ⊆ ball 0 1) (hθ : ∫ x, θ x = 0) (hb : ∀ j x, ‖b j x‖ ≤ A')
+    (hθs : tsupport θ ⊆ ball 0 1) (hθ : ∫ x, θ x = 0) (hb : ∀ j, ∀ᵐ x, ‖b j x‖ ≤ A')
     (hP : ∀ f g, HasSum (fun j : ℤ ↦ ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f x *
         convolution (lsmul ℂ ℂ)
@@ -85,8 +87,8 @@ private theorem integral_convolution_eq_zero (φ : 𝓢(V, ℂ)) (hg0 : ∫ x, g
   simp only [convolution_apply]
   rw [MeasureTheory.integral_convolution _ φ.integrable g.integrable, hg0, map_zero]
 
-/-- On the Schwartz functions with support in a given ball, the pairing with `T1` for one large cutoff is a
-continuous functional. -/
+/-- On the Schwartz functions with support in a given ball, the pairing with `T1` for one large
+cutoff is a continuous functional. -/
 private theorem exists_clm_apply_eq_pairingOne_zero (hBc : ∀ f, Continuous (B f))
     (hK : IsStandardKernel K (finrank ℝ V) C_K δ) {R : ℝ} (hR : 0 < R) :
     ∃ (χ : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport χ ∧
@@ -110,7 +112,8 @@ private theorem integral_mul_eq_apply_convolution (u : 𝓢(V, ℂ) →L[ℂ] �
       (toPointwiseConvergenceCLM _ _ _ _ u) φ h).symm
   by_cases hx : h x = 0
   · simp [hx]
-  · simp [ha x hx, mul_comm]
+  · simp only [ha x hx, toPointwiseConvergenceCLM_apply, smul_eq_mul]
+    exact mul_comm _ _
 
 /-- The partial sums of `⟨Π1, g⟩` telescope. -/
 private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continuous (B f))
@@ -176,6 +179,36 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
     huS le_rfl]
   simpa only [neg_sub_neg] using Finset.sum_Ico_int_sub J fun j ↦ -u (S j)
 
+/-- The `BMO` condition on `T1` bounds its pairing with a bounded function. -/
+private theorem norm_pairingOne_le_of_norm_le
+    (hT : ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η →
+      (∀ y ∈ ball x (2 * r), η y = 1) → tsupport g ⊆ ball x r → ∫ y, g y = 0 →
+      ‖pairingOne B K volume x η g‖ ≤ A * √r ^ finrank ℝ V * (eLpNorm g 2).toReal)
+    {R M : ℝ} (hR : 0 < R) (hM0 : 0 ≤ M) {χ h : 𝓢(V, ℂ)} (hχc : HasCompactSupport χ)
+    (hχ : ∀ y ∈ ball (0 : V) (2 * R), χ y = 1) (hh : tsupport h ⊆ ball 0 R) (h0 : ∫ x, h x = 0)
+    (hM : ∀ x, ‖h x‖ ≤ M) :
+    ‖pairingOne B K volume 0 χ h‖ ≤
+      |A| * √(volume.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
+  have hsq : (√R ^ finrank ℝ V) * √R ^ finrank ℝ V = R ^ finrank ℝ V := by
+    rw [← mul_pow, Real.mul_self_sqrt hR.le]
+  have hRn : √(R ^ finrank ℝ V) = √R ^ finrank ℝ V := by
+    rw [← hsq, Real.sqrt_mul_self (by positivity)]
+  have hfin : volume (ball (0 : V) R) ≠ ⊤ := measure_ball_lt_top.ne
+  have hL2 : (eLpNorm h 2).toReal ≤
+      √R ^ finrank ℝ V * √(volume.real (ball (0 : V) 1)) * M := by
+    have h2 := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume) (s := ball 0 R)
+      h.continuous.aestronglyMeasurable
+      (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h' ↦ hx (hh h')) (.of_forall hM)
+    refine (ENNReal.toReal_mono (by finiteness) h2).trans_eq ?_
+    rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0, ← measureReal_def,
+      volume.addHaar_real_ball_of_pos 0 hR, ← hRn, ← Real.sqrt_mul (by positivity),
+      Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
+  calc _ ≤ A * √R ^ finrank ℝ V * (eLpNorm h 2).toReal := hT hχc hχ hh h0
+    _ ≤ |A| * √R ^ finrank ℝ V * (√R ^ finrank ℝ V * √(volume.real (ball (0 : V) 1)) * M) := by
+        gcongr
+        exact le_abs_self A
+    _ = _ := by rw [← hsq]; ring
+
 /-- The low frequencies `Φ_t ⋆ g`, `t → 0`, do not contribute to `⟨T1, g⟩`, by the `BMO` condition
 on `T1`. -/
 private theorem exists_norm_pairingOne_convolution_le
@@ -188,52 +221,30 @@ private theorem exists_norm_pairingOne_convolution_le
       (∀ y ∈ ball (0 : V) (2 * (ρ + 1 + 2 * t⁻¹)), χ y = 1) →
       ‖pairingOne B K volume 0 χ (convolution (lsmul ℂ ℂ)
         (|t ^ finrank ℝ V| • Φ.dilate ht.ne') g)‖ ≤ D * t := by
-  set n := finrank ℝ V
   obtain ⟨C, hC0, hC⟩ :=
     Φ.exists_norm_convolution_abs_smul_dilate_le_mul_pow (.of_tsupport_subset_ball hg) hg0
-  set β := volume.real (ball (0 : V) 1)
-  refine ⟨|A| * C * √β * (ρ + 3) ^ n, fun {t} ht ht1 {χ} hχc hχ ↦ ?_⟩
-  have hC := hC ht
-  have hint := integral_convolution_eq_zero (|t ^ n| • Φ.dilate ht.ne') hg0
-  set h := convolution (lsmul ℂ ℂ) (|t ^ n| • Φ.dilate ht.ne') g
+  refine ⟨|A| * √(volume.real (ball (0 : V) 1)) * ((ρ + 3) ^ finrank ℝ V * C),
+    fun {t} ht ht1 {χ} hχc hχ ↦ ?_⟩
   have ht' : 0 < t⁻¹ := by positivity
-  set R := ρ + 1 + 2 * t⁻¹ with hR
-  have hR0 : 0 < R := by positivity
-  have hsR : tsupport h ⊆ ball 0 R :=
-    tsupport_convolution_dilate_subset hΦs hg ht (by linarith)
-  have hRn : √(R ^ n) = √R ^ n := by
-    rw [← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg R) n), ← pow_mul, mul_comm n, pow_mul,
-      Real.sq_sqrt hR0.le]
-  have hL2 : (eLpNorm h 2).toReal ≤ √R ^ n * √β * (C * t ^ (n + 1)) := by
-    refine (ENNReal.toReal_mono (by finiteness [(measure_ball_lt_top (μ := volume) (x := (0 : V))
-      (r := R)).ne]) (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (s := ball 0 R)
-        h.continuous.aestronglyMeasurable (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport
-          fun h' ↦ hx (hsR h')) (.of_forall hC))).trans_eq ?_
-    rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity),
-      ← measureReal_def, volume.addHaar_real_ball_of_pos 0 hR0, ← hRn,
-      ← Real.sqrt_mul (by positivity), Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
-  have hRt : R * t ≤ ρ + 3 := by
-    have : R * t = (ρ + 1) * t + 2 := by rw [hR]; field_simp
-    nlinarith
-  calc _ ≤ A * √R ^ n * (eLpNorm h 2).toReal := hT hχc hχ hsR hint
-    _ ≤ |A| * √R ^ n * (√R ^ n * √β * (C * t ^ (n + 1))) := by
-        gcongr
-        exact le_abs_self A
-    _ = |A| * C * √β * ((R * t) ^ n * t) := by
-        rw [mul_pow, ← Real.sq_sqrt hR0.le]
-        simp only [Real.sqrt_sq (Real.sqrt_nonneg R)]
-        ring
-    _ ≤ |A| * C * √β * ((ρ + 3) ^ n * t) := by gcongr
-    _ = _ := by ring
+  have hRt : (ρ + 1 + 2 * t⁻¹) * t ≤ ρ + 3 := by
+    rw [add_mul, mul_assoc, inv_mul_cancel₀ ht.ne']
+    linarith [mul_le_of_le_one_right (by positivity : 0 ≤ ρ + 1) ht1]
+  refine (norm_pairingOne_le_of_norm_le hT (by positivity) (by positivity) hχc hχ
+    (tsupport_convolution_dilate_subset hΦs hg ht (by linarith))
+    (integral_convolution_eq_zero _ hg0) (hC ht)).trans ?_
+  calc _ = |A| * √(volume.real (ball (0 : V) 1)) *
+        (((ρ + 1 + 2 * t⁻¹) * t) ^ finrank ℝ V * C) * t := by rw [mul_pow]; ring
+    _ ≤ _ := by gcongr
 
 /-- **The paraproduct of `T1` has the same `T1`.** Write `h_j x = |(2 ^ j) ^ dim V| h (2 ^ j x)`.
 Let `Φ`, `ψ`, `θ` have topological support in `ball 0 1`, let `∫ Φ = 1`, and let
 `Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)` for `c ≠ 0`, where `h_c x = |c ^ dim V| h (c x)`. Let the
 bilinear form `B` be continuous in the second variable and have the off-diagonal kernel `K`, a
 standard kernel, and let `‖⟨T1, g⟩‖ ≤ A r ^ (dim V / 2) ‖g‖₂` for all `g` of integral zero with
-topological support in a ball of radius `r`. Let `b_j x`, bounded by `A'`, be the pairing of `T1`
-with `ψ_j (· - x)`. Let the bilinear form `P` be `P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with
-convergent sums, and let it have the off-diagonal kernel `L`, a standard kernel.
+topological support in a ball of radius `r`. Let `b_j x`, at most `A'` in norm for almost all `x`,
+be the pairing of `T1` with `ψ_j (· - x)`. Let the bilinear form `P` be
+`P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with convergent sums, and let it have the off-diagonal
+kernel `L`, a standard kernel.
 
 Let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`, and let `η` have compact support and be `1` on
 `ball x₀ (2 * r)`. Then the pairings of `P 1` and of `T1` with `g` are equal. -/
@@ -251,7 +262,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
         convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • Φ.dilate hc) f =
       convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • θ.dilate hc)
         (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • ψ.dilate hc) f))
-    (hb : ∀ j x, ‖b j x‖ ≤ A')
+    (hb : ∀ j, ∀ᵐ x, ‖b j x‖ ≤ A')
     (hbT : ∀ (j : ℤ) (x x₀ : V) (r : ℝ) (η : 𝓢(V, ℂ)), HasCompactSupport η →
       (∀ y ∈ ball x₀ (2 * r), η y = 1) →
       tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
@@ -293,7 +304,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
     refine squeeze_zero_norm (fun J ↦ hD (t := 2 ^ (-J : ℤ)) (by positivity)
       (zpow_le_one_of_nonpos₀ one_le_two (by omega)) (hχc J)
       (by simpa only [zpow_neg, inv_inv] using hχ J)) ?_
-    simpa only [zpow_neg, mul_zero] using hpow.inv_tendsto_atTop.const_mul D
+    simpa only [zpow_neg, mul_zero, Pi.inv_apply] using hpow.inv_tendsto_atTop.const_mul D
   refine tendsto_nhds_unique hlim (((hhigh.sub hlow).congr fun J ↦ ?_).trans_eq
     (by rw [sub_zero]))
   have h1 : ((2 : ℝ) ^ (J : ℤ))⁻¹ ≤ 1 :=
@@ -302,6 +313,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
   have hs := tsupport_convolution_dilate_subset hΦs hgρ h2 (s := ρ + 2) (by linarith)
   rw [hsub J, Function.comp_apply, hu _ hs]
   exact congrArg (· - _) (hBK.pairingOne_eq_pairingOne hK volume_closedBall_le hχ₁c hχ₁ hs
-    (hχc J) (hχ J) (tsupport_convolution_dilate_subset hΦs hgρ h2 (by linarith)) (integral_convolution_eq_zero _ hg0))
+    (hχc J) (hχ J) (tsupport_convolution_dilate_subset hΦs hgρ h2 (by linarith))
+    (integral_convolution_eq_zero _ hg0))
 
 end TauCeti

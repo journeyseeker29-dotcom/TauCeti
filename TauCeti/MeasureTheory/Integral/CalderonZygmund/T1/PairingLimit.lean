@@ -105,7 +105,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : 𝓢(V, ℂ))
     {κ g : 𝓢(V, ℂ)} (hκ : tsupport κ ⊆ ball 0 1) (hg : HasCompactSupport g) (hg0 : ∫ x, g x = 0)
     (A : ℝ) : ∃ D : ℝ, ∀ {b : V → ℂ} {f : 𝓢(V, ℂ)} {t : ℝ} (ht : 0 < t), t ≤ 1 →
-      (∀ x, ‖b x‖ ≤ A) → (∀ y, ‖f y‖ ≤ 1) →
+      (∀ᵐ x, ‖b x‖ ≤ A) → (∀ y, ‖f y‖ ≤ 1) →
       ‖∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • φ.dilate ht.ne') f x *
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x‖ ≤ D * t := by
   set n := finrank ℝ V
@@ -114,17 +114,19 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
   set Φ₁ := ∫ y, ‖φ y‖
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
-  have hA : 0 ≤ A := (norm_nonneg _).trans (hb 0)
+  obtain ⟨x₁, hx₁⟩ := hb.exists
+  have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
   have hsupp := support_convolution_abs_smul_dilate_subset hκ hgρ ht
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball 0 (t⁻¹ * 1 + ρ)) fun x hx ↦ by
     rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero]]
-  have hle (x : V) : ‖b x * convolution (lsmul ℂ ℂ) (|t ^ n| • φ.dilate ht.ne') f x *
+  have hle (x : V) (hx : ‖b x‖ ≤ A) :
+      ‖b x * convolution (lsmul ℂ ℂ) (|t ^ n| • φ.dilate ht.ne') f x *
       convolution (lsmul ℂ ℂ) (|t ^ n| • κ.dilate ht.ne') g x‖ ≤
         A * (Φ₁ * 1) * (C * t ^ (n + 1)) := by
     rw [norm_mul, norm_mul]
     gcongr
-    exacts [hb x, φ.norm_convolution_abs_smul_dilate_le ht.ne' hf x, hC ht x]
+    exacts [hx, φ.norm_convolution_abs_smul_dilate_le ht.ne' hf x, hC ht x]
   have key : t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n ≤ t * (ρ + 1) ^ n := by
     calc t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n = t * (t * (t⁻¹ * 1 + ρ)) ^ n := by
           rw [mul_pow, pow_succ']; ring
@@ -133,7 +135,8 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
           gcongr
           exact mul_le_of_le_one_left hρ.le ht1
   calc _ ≤ A * (Φ₁ * 1) * (C * t ^ (n + 1)) * volume.real (ball (0 : V) (t⁻¹ * 1 + ρ)) :=
-        norm_setIntegral_le_of_norm_le_const measure_ball_lt_top fun x _ ↦ hle x
+        norm_setIntegral_le_of_norm_le_const_ae' measure_ball_lt_top
+          (hb.mono fun x hx _ ↦ hle x hx)
     _ = A * Φ₁ * C * β * (t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n) := by
         rw [volume.addHaar_real_ball_of_pos 0 (by positivity)]; ring
     _ ≤ A * Φ₁ * C * β * (t * (ρ + 1) ^ n) := by gcongr
@@ -186,7 +189,7 @@ private theorem summable_and_tendsto_tsum_of_le_two_zpow {T : ℕ → ℤ → �
     tendsto_tsum_of_dominated_convergence hbd hTa hle⟩
 
 /-- **The pairing with `T1` for a sum over scales.** Let `φ` and `κ` have topological support in
-`ball 0 1`, let `‖b j x‖ ≤ A` for all `j` and `x`, and write
+`ball 0 1`, let `‖b j‖ ≤ A` almost everywhere for all `j`, and write
 `h_j x = |(2 ^ j) ^ dim V| h (2 ^ j x)`. Let the bilinear form `B` be
 `B f g = ∑' j, ∫ b_j (φ_j ⋆ f) (κ_j ⋆ g)`, with convergent sums, and let it have the off-diagonal
 kernel `K`, a standard kernel. Let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`, and let `η` have compact
@@ -195,7 +198,7 @@ support and be `1` on `ball x₀ (2 * r)`. Then `pairingOne B K volume x₀ η g
 theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
     {C : ℝ≥0} {δ A r : ℝ} {φ κ η g : 𝓢(V, ℂ)} {b : ℤ → V → ℂ} {x₀ : V}
     (hB : HasOffDiagKernel B K volume) (hK : IsStandardKernel K (finrank ℝ V) C δ)
-    (hφ : tsupport φ ⊆ ball 0 1) (hκ : tsupport κ ⊆ ball 0 1) (hb : ∀ j x, ‖b j x‖ ≤ A)
+    (hφ : tsupport φ ⊆ ball 0 1) (hκ : tsupport κ ⊆ ball 0 1) (hb : ∀ j, ∀ᵐ x, ‖b j x‖ ≤ A)
     (hsum : ∀ f g, HasSum (fun j : ℤ ↦ ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • φ.dilate (zpow_ne_zero j two_ne_zero)) f x *
         convolution (lsmul ℂ ℂ)
