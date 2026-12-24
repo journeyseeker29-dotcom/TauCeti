@@ -24,8 +24,7 @@ applies to this product because the cofactor row is solenoidal and as integrable
 
 ## Main results
 
-* `ContDiffOn.isSolenoidalOn_fderivCofactorRow`: the cofactor rows of a map that is `C²` on an open
-  set are solenoidal there.
+* `ContDiffOn.isSolenoidalOn_fderivCofactorRow`: where `u` is `C²`, its cofactor rows are solenoidal.
 * `TauCeti.eLpNorm_fderivCofactorRow_le`:
   `‖fderivCofactorRow u i‖_{q/(n-1)} ≤ ‖fderiv ℝ u‖_q ^ (n - 1)`, for every map `u`.
 
@@ -78,11 +77,9 @@ private theorem norm_fderivCofactorRow_le
     · have h : Matrix.of (derivMatrix u x) k = 0 := by
         ext j; simp [derivMatrix_apply, fderiv_zero_of_not_differentiableAt hx]
       simp [h]
-  have hcol : fderivCofactorRow u i x = (Matrix.of (derivMatrix u x)).adjugate.designCol i := by
-    ext j; simp
-  rw [hcol]
-  calc ‖(Matrix.of (derivMatrix u x)).adjugate.designCol i‖
-      ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (Matrix.of (derivMatrix u x) k)‖ :=
+  calc ‖fderivCofactorRow u i x‖
+      = ‖(Matrix.of (derivMatrix u x)).adjugate.designCol i‖ := by congr 1; ext j; simp
+    _ ≤ ∏ k ∈ Finset.univ.erase i, ‖WithLp.toLp 2 (Matrix.of (derivMatrix u x) k)‖ :=
         Matrix.norm_designCol_adjugate_le _ i
     _ ≤ ∏ _k ∈ Finset.univ.erase i, ‖fderiv ℝ u x‖ :=
         Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ hrow k
@@ -108,16 +105,16 @@ theorem eLpNorm_fderivCofactorRow_le (u : EuclideanSpace ℝ (Fin n) → Euclide
     refine (hcont.comp_aestronglyMeasurable hdu).congr (.of_forall fun x ↦ ?_)
     ext j
     rw [fderivCofactorRow_apply, hmat]
-  have hle := norm_fderivCofactorRow_le u i
   rcases Nat.eq_zero_or_pos (n - 1) with h | h
   · rcases eq_or_ne q 0 with rfl | hq
     · simp [eLpNorm_exponent_zero hσ]
     · rw [h, Nat.cast_zero, ENNReal.div_zero hq, eLpNorm_exponent_top hσ, pow_zero]
       simpa using eLpNormEssSup_le_of_ae_bound (μ := μ) (C := 1)
-        (.of_forall fun x ↦ by simpa [h] using hle x)
+        (.of_forall fun x ↦ by simpa [h] using norm_fderivCofactorRow_le u i x)
   · calc eLpNorm (fderivCofactorRow u i) (q / (n - 1 : ℕ)) μ
         ≤ eLpNorm (fun x ↦ ‖fderiv ℝ u x‖ ^ ((n - 1 : ℕ) : ℝ)) (q / (n - 1 : ℕ)) μ :=
-          eLpNorm_mono_real hσ fun x ↦ by simpa only [Real.rpow_natCast] using hle x
+          eLpNorm_mono_real hσ fun x ↦ by
+            simpa only [Real.rpow_natCast] using norm_fderivCofactorRow_le u i x
       _ = eLpNorm (fderiv ℝ u) q μ ^ (n - 1) := by
           rw [eLpNorm_norm_rpow _ hdu (by exact_mod_cast h), ENNReal.ofReal_natCast,
             ENNReal.div_mul_cancel (by exact_mod_cast h.ne') (ENNReal.natCast_ne_top _),
