@@ -58,7 +58,8 @@ real normed space. Then for every `0 < q` and every ball `B`,
 theorem setLAverage_enorm_sub_setAverage_rpow_le (hD : IsDoubling μ D)
     (hf : AEStronglyMeasurable f μ) (hq : 0 < q) (x₀ : X) (r₀ : ℝ) :
     ⨍⁻ x in ball x₀ r₀, ‖f x - ⨍ y in ball x₀ r₀, f y ∂μ‖ₑ ^ q ∂μ ≤
-      ENNReal.ofReal (2 * (6 * D ^ 3 * (1 + D ^ 2) * q / Real.log 2) ^ q) * bmoSeminorm f μ ^ q := by
+      ENNReal.ofReal (2 * (6 * D ^ 3 * (1 + D ^ 2) * q / Real.log 2) ^ q) *
+        bmoSeminorm f μ ^ q := by
   set B := ball x₀ r₀
   rcases eq_or_ne (μ B) 0 with h0 | h0
   · simp [Measure.restrict_eq_zero.2 h0]
