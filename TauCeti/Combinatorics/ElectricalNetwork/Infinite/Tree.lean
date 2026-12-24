@@ -6,31 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Current
-public import TauCeti.Combinatorics.Tree.BranchingNumber
+public import TauCeti.Combinatorics.Tree.MaxFlowMinCut
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
-# Biased networks on trees and flows of finite energy
+# Tree flows as unit flows to infinity
 
-The `λ`-biased network of a locally finite plane tree `T` puts conductance `λ ^ (-|x|)` on the edge
-between a non-root vertex `x` and its parent. A flow on `T` of positive strength, divided by its
-strength, is a unit flow from the root to infinity in this network. For `0 < λ < br T` this gives a
-unit flow of finite energy, the flow in the transience half of Lyons's theorem.
-
-## Main definitions
-
-* `TauCeti.LocallyFiniteTree.biasedNetwork`: the `λ`-biased network of a locally finite tree.
+Let a network on the vertices of a locally finite plane tree `T` have conductance `c y` on the edge
+from the parent of `y` to `y`. A flow on `T` of positive strength that vanishes where `c` does,
+divided by its strength, is a unit flow from the root to infinity in the network. Its energy is the
+tree energy `∑ θ(x)² / c(x)` divided by the square of the strength, so a bound on the tree energy
+gives a unit flow to infinity of finite energy.
 
 ## Main results
 
 * `TauCeti.LocallyFiniteTree.IsFlow.exists_isUnitFlowToInfty`: the unit flow to infinity of a tree
   flow, with its energy.
-* `TauCeti.LocallyFiniteTree.exists_flowEnergyToInfty_lt_top`: a unit flow to infinity of finite
-  energy below the branching number.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Theorem 3.5.
+  Sections 2.5 and 3.2.
 -/
 
 public section
@@ -39,169 +35,119 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.LocallyFiniteTree
 
-variable (T : LocallyFiniteTree)
+variable {T : LocallyFiniteTree}
 
-/-- The `λ`-biased network on the vertices of `T`: the edge between a vertex `x ≠ []` and its
-parent has conductance `λ ^ (-|x|)`, and other pairs have conductance `0`. For `λ = 0` all
-conductances are `0`, since `0⁻¹ = 0`. -/
-noncomputable def biasedNetwork (lam : ℝ≥0) : ElectricalNetwork {u : List ℕ // T.IsVertex u} where
-  cond x y :=
-    if (y.val ≠ [] ∧ y.val.dropLast = x.val) ∨ (x.val ≠ [] ∧ x.val.dropLast = y.val) then
-      ((lam : ℝ) ^ max x.val.length y.val.length)⁻¹
-    else 0
-  symm x y := by simp only [or_comm, max_comm]
-  nonneg x y := by split_ifs <;> positivity
-
-/-- The conductance between two vertices of `T` in the `λ`-biased network. -/
-theorem biasedNetwork_cond (lam : ℝ≥0) (x y : {u : List ℕ // T.IsVertex u}) :
-    (T.biasedNetwork lam).cond x y =
-      if (y.val ≠ [] ∧ y.val.dropLast = x.val) ∨ (x.val ≠ [] ∧ x.val.dropLast = y.val) then
-        ((lam : ℝ) ^ max x.val.length y.val.length)⁻¹
-      else 0 := (rfl)
-
-/-- The `λ`-biased network of a locally finite tree is locally finite, for every `λ`. -/
-theorem isLocallyFiniteNetwork_biasedNetwork (lam : ℝ≥0) :
-    (T.biasedNetwork lam).IsLocallyFiniteNetwork := by
-  refine (ElectricalNetwork.isLocallyFiniteNetwork_def _).2 fun x ↦
-    ((T.finite_setOf_isVertex_length_le (x.val.length + 1)).preimage
-      Subtype.val_injective.injOn).subset fun y hy ↦ ⟨y.property, ?_⟩
-  by_contra h
-  refine hy ?_
-  rw [biasedNetwork_cond, ite_eq_right]
-  rintro (⟨-, h1⟩ | ⟨-, h1⟩) <;>
-  · have := congrArg List.length h1
-    rw [List.length_dropLast] at this
-    omega
-
-variable {T} {lam : ℝ≥0} {θ : List ℕ → ℝ≥0}
-
-/-- The sum of `f` over the children of a vertex `x` is the sum of `f (x ++ [j])` over
-`1 ≤ j ≤ T.val x`. -/
-private theorem finsum_child (f : List ℕ → ℝ) (x : {u : List ℕ // T.IsVertex u}) :
-    ∑ᶠ y : {u : List ℕ // T.IsVertex u},
-      (if y.val ≠ [] ∧ y.val.dropLast = x.val then f y.val else 0) =
+open scoped Classical in
+/-- The sum of `f` over the children of a vertex `x` has finitely many terms, and is the sum of
+`f (x ++ [j])` over `1 ≤ j ≤ T.val x`. -/
+private theorem finsum_child (f : List ℕ → ℝ) (x : {u // T.IsVertex u}) :
+    (Function.HasFiniteSupport fun y : {u // T.IsVertex u} ↦
+      if ∃ j, y.val = x.val ++ [j] then f y.val else 0) ∧
+    ∑ᶠ y : {u // T.IsVertex u}, (if ∃ j, y.val = x.val ++ [j] then f y.val else 0) =
       ∑ j ∈ Finset.Icc 1 (T.val x.val), f (x.val ++ [j]) := by
-  let s : Set {u : List ℕ // T.IsVertex u} := {y | y.val ≠ [] ∧ y.val.dropLast = x.val}
-  have key : ∀ y ∈ s, y.val = x.val ++ [y.val.getLastD 0] := by
-    rintro ⟨y, _⟩ ⟨h0, h1⟩
-    obtain ⟨l, b, rfl⟩ := (List.eq_nil_or_concat y).resolve_left h0
-    simpa using h1
-  rw [← finsum_mem_coe_finset]
-  refine Eq.trans ?_ (finsum_mem_eq_of_bijOn (s := s) (f := fun y ↦ f y.val)
-    (fun y ↦ y.val.getLastD 0) ⟨fun y hy ↦ ?_, fun y hy z hz h ↦ Subtype.ext ?_, fun j hj ↦ ?_⟩
-    fun y hy ↦ congrArg f (key y hy))
-  · rw [finsum_mem_def]
-    exact finsum_congr fun y ↦ by simp [s, Set.indicator_apply]
-  · have hv := y.property
-    rw [key y hy] at hv
-    simpa using (isVertex_append_singleton.1 hv).2
-  · rw [key y hy, key z hz]
-    exact congrArg (x.val ++ [·]) h
-  · exact ⟨⟨x.val ++ [j], isVertex_append_singleton.2 ⟨x.property, by simpa using hj⟩⟩,
-      by simp [s], by simp⟩
+  let g (j : Finset.Icc 1 (T.val x.val)) : {u // T.IsVertex u} :=
+    ⟨x.val ++ [j.val], isVertex_append_singleton.2 ⟨x.property, Finset.mem_Icc.1 j.property⟩⟩
+  have hg : Function.Injective g := fun i j h ↦ Subtype.ext (by simpa [g] using h)
+  have hr (y) (hy : y ∉ Set.range g) : ¬∃ j, y.val = x.val ++ [j] := by
+    rintro ⟨j, hj⟩
+    have hv := y.property
+    rw [hj, isVertex_append_singleton] at hv
+    exact hy ⟨⟨j, Finset.mem_Icc.2 hv.2⟩, Subtype.ext hj.symm⟩
+  refine ⟨(Set.finite_range g).subset fun y hy ↦ by_contra fun h ↦ hy (ite_eq_right (hr y h)), ?_⟩
+  rw [← finsum_comp_eq_of_injective hg _ fun y hy ↦ ite_eq_right (hr y hy),
+    finsum_eq_sum_of_fintype, ← Finset.sum_coe_sort]
+  exact Finset.sum_congr rfl fun j _ ↦ by simp [g]
 
+/-- A non-root vertex has exactly one parent. -/
+private theorem exists_parent {y : {u // T.IsVertex u}} (hy : y.val ≠ []) :
+    ∃ p : {u // T.IsVertex u}, ∀ x : {u // T.IsVertex u}, (∃ j, y.val = x.val ++ [j]) ↔ x = p := by
+  obtain ⟨u, i, h⟩ := (List.eq_nil_or_concat y.val).resolve_left hy
+  have hv := y.property
+  rw [h] at hv
+  refine ⟨⟨u, hv.of_append⟩, fun x ↦ ?_⟩
+  simp [h, Subtype.ext_iff, eq_comm]
+
+open scoped Classical in
 /-- Summing `k y` over the pairs of a vertex `x` and a child `y` of `x` is summing `k` over the
 non-root vertices. -/
 private theorem tsum_tsum_child (k : List ℕ → ℝ≥0∞) :
-    ∑' (x : {u : List ℕ // T.IsVertex u}) (y : {u : List ℕ // T.IsVertex u}),
-      (if y.val ≠ [] ∧ y.val.dropLast = x.val then k y.val else 0) =
-      ∑' y : {u : List ℕ // T.IsVertex u ∧ u ≠ []}, k y.val := by
-  let e (y : {u : List ℕ // T.IsVertex u ∧ u ≠ []}) : {u : List ℕ // T.IsVertex u} :=
-    ⟨y.val, y.property.1⟩
-  have he : Function.Injective e := fun a b h ↦ Subtype.ext (congrArg (·.val) h)
-  have h (y : {u : List ℕ // T.IsVertex u}) : ∑' x : {u : List ℕ // T.IsVertex u},
-      (if y.val ≠ [] ∧ y.val.dropLast = x.val then k y.val else 0) =
-      if y.val ≠ [] then k y.val else 0 := by
-    rw [tsum_eq_single ⟨y.val.dropLast, y.property.of_prefix y.val.dropLast_prefix⟩]
-    · simp
-    · exact fun x hx ↦ ite_eq_right fun h ↦ hx (Subtype.ext h.2.symm)
-  rw [tsum_comm, tsum_congr h, ← he.tsum_eq]
-  · exact tsum_congr fun y ↦ ite_eq_left y.property.2
-  · exact fun y hy ↦ ⟨⟨y.val, y.property, fun h ↦ hy (by simp [h])⟩, rfl⟩
+    ∑' (x : {u // T.IsVertex u}) (y : {u // T.IsVertex u}),
+      (if ∃ j, y.val = x.val ++ [j] then k y.val else 0) =
+      ∑' y : {u // T.IsVertex u ∧ u ≠ []}, k y.val := by
+  let e (y : {u // T.IsVertex u ∧ u ≠ []}) : {u // T.IsVertex u} := ⟨y.val, y.property.1⟩
+  have he : Function.Injective e := fun a b h ↦ Subtype.ext (by simpa [e] using h)
+  rw [tsum_comm, ← he.tsum_eq]
+  · refine tsum_congr fun y ↦ ?_
+    obtain ⟨p, hp⟩ := exists_parent (y := e y) y.property.2
+    simp [hp, e]
+  · refine fun y hy ↦ ⟨⟨y.val, y.property, fun h ↦ hy ?_⟩, rfl⟩
+    simp [h]
 
-/-- **A tree flow is a unit flow to infinity**: if `λ > 0`, a flow `θ` on `T` of positive strength,
-divided by its strength, defines a unit flow from the root to infinity in the `λ`-biased network.
-Its energy is `∑ θ(x)² λ ^ |x|` over the non-root vertices `x`, divided by the square of the
-strength. -/
-theorem IsFlow.exists_isUnitFlowToInfty (hθ : T.IsFlow θ) (hs : 0 < T.strength θ)
-    (hlam : 0 < lam) :
-    ∃ Θ, (T.biasedNetwork lam).IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧
-      (T.biasedNetwork lam).flowEnergyToInfty Θ =
-        ENNReal.ofReal ((T.strength θ : ℝ)⁻¹ ^ 2) *
-          ∑' x : {u : List ℕ // T.IsVertex u ∧ u ≠ []},
-            (θ x.val : ℝ≥0∞) ^ 2 * (lam : ℝ≥0∞) ^ x.val.length := by
-  -- `a y x` is `θ y` if `y` is a child of `x`
-  let a (y x : {u : List ℕ // T.IsVertex u}) : ℝ :=
-    if y.val ≠ [] ∧ y.val.dropLast = x.val then (θ y.val : ℝ) else 0
-  have hzero (x y) (hc : (T.biasedNetwork lam).cond x y = 0) : a y x = 0 ∧ a x y = 0 := by
-    rw [biasedNetwork_cond] at hc
-    simpa [a, hlam.ne', not_or, -not_and] using hc
-  have hsum (x) : ∑ᶠ y, (a y x - a x y) =
-      ∑ j ∈ Finset.Icc 1 (T.val x.val), (θ (x.val ++ [j]) : ℝ) -
-        if x.val ≠ [] then (θ x.val : ℝ) else 0 := by
-    have hf := ElectricalNetwork.isLocallyFiniteNetwork_def _ |>.1
-      (T.isLocallyFiniteNetwork_biasedNetwork lam) x
-    rw [finsum_sub_distrib (hf.subset fun y hy hc ↦ hy (hzero x y hc).1)
-      (hf.subset fun y hy hc ↦ hy (hzero x y hc).2), finsum_child (fun u ↦ (θ u : ℝ)),
-      finsum_eq_single _ ⟨x.val.dropLast, x.property.of_prefix x.val.dropLast_prefix⟩]
-    · simp [a]
-    · exact fun y hy ↦ ite_eq_right fun h ↦ hy (Subtype.ext h.2.symm)
-  refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y hc ↦ ?_,
+/-- **A tree flow is a unit flow to infinity.** Let `N` be a network on the vertices of `T` with
+conductance `c y` between each non-root vertex `y` and its parent, and let `θ` be a flow on `T` of
+positive strength that vanishes at the non-root vertices where `c` does. Then `N` has a unit flow
+from the root to infinity whose energy is `∑ θ(x)² / c(x)` over the non-root vertices `x`, divided
+by the square of the strength of `θ`. -/
+theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.IsFlow θ)
+    (hs : 0 < T.strength θ) {N : ElectricalNetwork {u // T.IsVertex u}}
+    (hN : ∀ x j (h : T.IsVertex (x ++ [j])),
+      N.cond ⟨x, h.of_append⟩ ⟨x ++ [j], h⟩ = c (x ++ [j]))
+    (hc : ∀ x, T.IsVertex x → x ≠ [] → c x = 0 → θ x = 0) :
+    ∃ Θ, N.IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧ N.flowEnergyToInfty Θ =
+      (∑' x : {u // T.IsVertex u ∧ u ≠ []}, (θ x.val : ℝ≥0∞) ^ 2 / c x.val) /
+        (T.strength θ : ℝ≥0∞) ^ 2 := by
+  classical
+  -- `a y x` is `θ y` if `y` is a child of `x`; the unit flow is `(a y x - a x y) / strength θ`
+  let a (y x : {u // T.IsVertex u}) : ℝ := if ∃ j, y.val = x.val ++ [j] then (θ y.val : ℝ) else 0
+  have hcond (x y : {u // T.IsVertex u}) (j) (h : y.val = x.val ++ [j]) :
+      N.cond x y = c y.val := by
+    obtain ⟨y, hy⟩ := y
+    obtain rfl : y = _ := h
+    exact hN _ _ _
+  have hsq (x y) : (N.cond x y = 0 → a y x = 0) ∧ ENNReal.ofReal (a y x ^ 2 / N.cond x y) =
+      if ∃ j, y.val = x.val ++ [j] then (θ y.val : ℝ≥0∞) ^ 2 / c y.val else 0 := by
+    by_cases h : ∃ j, y.val = x.val ++ [j]
+    · obtain ⟨j, hj⟩ := id h
+      have h0 := hc y.val y.property (by simp [hj])
+      simp only [a, ite_eq_left h, hcond x y j hj, NNReal.coe_eq_zero]
+      refine ⟨h0, ?_⟩
+      obtain hcy | hcy := eq_zero_or_pos (c y.val)
+      · simp [hcy, h0 hcy]
+      · simp [ENNReal.ofReal_div_of_pos (NNReal.coe_pos.2 hcy), ENNReal.ofReal_pow]
+    · simp [a, h]
+  have hmul (x y) : a y x * a x y = 0 := by
+    by_contra h
+    obtain ⟨⟨⟨i, hi⟩, -⟩, ⟨j, hj⟩, -⟩ := by simpa [a] using h
+    simpa [hi] using congrArg List.length hj
+  have hrow (x) := finsum_child (fun u ↦ (θ u : ℝ)) x
+  have hs' : (T.strength θ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hs.ne'
+  refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
     fun x hx ↦ ?_, ?_⟩, ?_⟩
   · simp only [Pi.smul_apply, smul_eq_mul]
     ring
-  · simp [hzero x y hc]
+  · simp [(hsq x y).1 h, (hsq y x).1 (N.symm x y ▸ h)]
   · have hx0 : x.val ≠ [] := fun h ↦ hx (Subtype.ext h)
-    simp only [Pi.smul_apply, ← smul_finsum, hsum, hx0, hθ.apply_eq_sum x.property hx0]
-    simp
-  · simp only [Pi.smul_apply, ← smul_finsum, hsum]
-    have hs' : (T.strength θ : ℝ) ≠ 0 := by exact_mod_cast hs.ne'
-    simp [← rootDegree_eq, ← NNReal.coe_sum, ← strength_eq, hs']
-  rw [ElectricalNetwork.flowEnergyToInfty_smul, ElectricalNetwork.flowEnergyToInfty_def]
-  congr 1
-  let k (u : List ℕ) : ℝ≥0∞ := (θ u : ℝ≥0∞) ^ 2 * (lam : ℝ≥0∞) ^ u.length
-  let K (x y : {u : List ℕ // T.IsVertex u}) : ℝ≥0∞ :=
-    if y.val ≠ [] ∧ y.val.dropLast = x.val then k y.val else 0
-  have hchild (x y) (h : y.val ≠ [] ∧ y.val.dropLast = x.val) :
-      a x y = 0 ∧ ENNReal.ofReal (a y x ^ 2 / (T.biasedNetwork lam).cond x y) = k y.val := by
-    have hl := congrArg List.length h.2
-    have h0 := List.length_pos_iff.2 h.1
-    rw [List.length_dropLast] at hl
-    refine ⟨ite_eq_right fun h' ↦ ?_, ?_⟩
-    · have := congrArg List.length h'.2
-      rw [List.length_dropLast] at this
-      omega
-    · rw [biasedNetwork_cond, ite_eq_left (Or.inl h), max_eq_right (by omega), div_inv_eq_mul,
-        ENNReal.ofReal_mul (by positivity)]
-      simp [a, k, h, ENNReal.ofReal_pow]
-  have hterm (x y) : ENNReal.ofReal ((a y x - a x y) ^ 2 / (T.biasedNetwork lam).cond x y) =
-      K x y + K y x := by
-    by_cases h1 : y.val ≠ [] ∧ y.val.dropLast = x.val
-    · sorry
-    · sorry
-  simp only [hterm, tsum_add]
-  rw [tsum_comm (f := fun x y ↦ K y x), tsum_tsum_child k, ENNReal.add_div, ENNReal.add_halves]
-
-/-- **Finite energy below the branching number** (Lyons–Peres, proof of Theorem 3.5): for
-`0 < λ < br T` the `λ`-biased network of `T` has a unit flow of finite energy from the root to
-infinity. -/
-theorem exists_flowEnergyToInfty_lt_top (hlam : 0 < lam) (hbr : lam < T.branchingNumber) :
-    ∃ Θ, (T.biasedNetwork lam).IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧
-      (T.biasedNetwork lam).flowEnergyToInfty Θ < ⊤ := by
-  obtain ⟨t, hlt, ht⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hbr
-  rw [ENNReal.coe_lt_coe] at hlt
-  obtain ⟨θ, hθ, hs, hle⟩ := exists_isFlow_of_lt_branchingNumber (hlam.trans hlt) ht
-  obtain ⟨Θ, hΘ, hE⟩ := hθ.exists_isUnitFlowToInfty hs hlam
-  refine ⟨Θ, hΘ, hE ▸ ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_⟩
-  have hw := hθ.tsum_sq_div_le_tsum_mul_strength (w := fun n ↦ (lam / t) ^ n)
-    (c := fun x ↦ (lam ^ x.length)⁻¹) fun x hx hx0 ↦ (hle x hx hx0).trans_eq (by
-      have := hlam.ne'
-      rw [div_pow]
-      field_simp)
-  have hg : (∑' n, (((lam / t) ^ n : ℝ≥0) : ℝ≥0∞)) ≠ ⊤ := ENNReal.tsum_coe_ne_top_iff_summable.2
-    (NNReal.summable_geometric ((div_lt_one (hlam.trans hlt)).2 hlt))
-  refine lt_of_eq_of_lt (tsum_congr fun x ↦ ?_)
-    (hw.trans_lt (ENNReal.mul_lt_top hg.lt_top ENNReal.coe_lt_top))
-  rw [ENNReal.coe_inv (pow_ne_zero _ hlam.ne'), div_eq_mul_inv, inv_inv, ENNReal.coe_pow]
+    obtain ⟨p, hp⟩ := exists_parent hx0
+    simp only [Pi.smul_apply, ← smul_finsum]
+    rw [finsum_sub_distrib (hrow x).1 ((Set.finite_singleton p).subset (by simp [a, hp])),
+      (hrow x).2, finsum_eq_single _ p (by simp +contextual [a, hp]),
+      ← NNReal.coe_sum, ← hθ.apply_eq_sum x.property hx0]
+    simp [a, hp]
+  · have h0 (y) : a ⟨[], isVertex_nil⟩ y = 0 := by simp [a]
+    simp only [Pi.smul_apply, ← smul_finsum, h0, sub_zero]
+    rw [(hrow _).2, ← NNReal.coe_sum, ← rootDegree_eq]
+    simp [← strength_eq, hs']
+  · have hE (x y) : ENNReal.ofReal ((a y x - a x y) ^ 2 / N.cond x y) =
+        ENNReal.ofReal (a y x ^ 2 / N.cond x y) + ENNReal.ofReal (a x y ^ 2 / N.cond y x) := by
+      rw [N.symm y x, ← ENNReal.ofReal_add (div_nonneg (sq_nonneg _) (N.nonneg _ _))
+        (div_nonneg (sq_nonneg _) (N.nonneg _ _)), ← add_div]
+      congr 2
+      linear_combination (-2) * hmul x y
+    rw [ElectricalNetwork.flowEnergyToInfty_smul, ElectricalNetwork.flowEnergyToInfty_def]
+    simp only [hE, (hsq _ _).2, tsum_add]
+    rw [tsum_comm (f := fun x y : {u // T.IsVertex u} ↦ ite (∃ j, x.val = y.val ++ [j]) _ _),
+      tsum_tsum_child fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u, ENNReal.add_div, ENNReal.add_halves,
+      ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hs),
+      ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow, mul_comm, ← div_eq_mul_inv]
 
 end TauCeti.LocallyFiniteTree
