@@ -145,13 +145,13 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
   have hx (a b : X) : @LT.lt _ iX.toLT a b ↔ WellOrderingRel a b := Iff.rfl
   let key : Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X)) →
       Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X)) → Prop :=
-    Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun _ ↦ @LT.lt _ iX.toLT))
+    Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun (_ : ℕ) (a b : X) ↦ @LT.lt X iX.toLT a b))
   have hleft : T.treeKey k x < T.treeKey k y ↔
       key (T.treeKey k x) (T.treeKey k y) := by
     dsimp only [treeKeyOrder, key]
     rfl
   refine hleft.trans ?_
-  change Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun _ ↦ @LT.lt _ iX.toLT))
+  change Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun (_ : ℕ) (a b : X) ↦ @LT.lt X iX.toLT a b))
       (T.treeGerm k x, toColex fun n : ℕ ↦ ancestor T (k - n) n x)
       (T.treeGerm k y, toColex fun n : ℕ ↦ ancestor T (k - n) n y) ↔ _
   rw [Prod.lex_iff]
