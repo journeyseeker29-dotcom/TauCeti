@@ -48,7 +48,8 @@ def SameTree (T : NetTree X) (p q : ℤ × X) : Prop :=
   ∃ m : ℤ, m ≤ p.1 ∧ m ≤ q.1 ∧ ancestor T m (p.1 - m).toNat p.2 = ancestor T m (q.1 - m).toNat q.2
 
 theorem ancestor_lower (T : NetTree X) {m₁ m₂ k : ℤ} (h12 : m₁ ≤ m₂) (h2k : m₂ ≤ k) (x : X) :
-    ancestor T m₁ (k - m₁).toNat x = ancestor T m₁ (m₂ - m₁).toNat (ancestor T m₂ (k - m₂).toNat x) := by
+    ancestor T m₁ (k - m₁).toNat x =
+      ancestor T m₁ (m₂ - m₁).toNat (ancestor T m₂ (k - m₂).toNat x) := by
   rw [show (k - m₁).toNat = (m₂ - m₁).toNat + (k - m₂).toNat by omega, ancestor_add,
     show m₁ + ((m₂ - m₁).toNat : ℤ) = m₂ by omega]
 
@@ -154,7 +155,8 @@ theorem treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z
   refine lex (some n) ?_ ?_
   · rintro (_ | m) hj
     · exact hq
-    · exact congrArg Sum.inr (ancestor_eq_of_le T k (by have : n < m := hj; omega) (Nat.find_spec hex))
+    · exact congrArg Sum.inr
+        (ancestor_eq_of_le T k (by have : n < m := hj; omega) (Nat.find_spec hex))
   · intro heq
     exact Nat.find_min hex (m := n) (by omega) (Sum.inr.inj heq)
 
@@ -182,7 +184,8 @@ noncomputable def cube (T : NetTree X) (k : ℤ) (z : X) : Set X :=
   closedCube T k z \ ⋃ z' ∈ {z' ∈ centers T k | T.treeLT k z' z}, closedCube T k z'
 
 theorem mem_cube_iff (T : NetTree X) (k : ℤ) (z x : X) :
-    x ∈ T.cube k z ↔ x ∈ closedCube T k z ∧ ∀ z' ∈ centers T k, T.treeLT k z' z → x ∉ closedCube T k z' := by
+    x ∈ T.cube k z ↔
+      x ∈ closedCube T k z ∧ ∀ z' ∈ centers T k, T.treeLT k z' z → x ∉ closedCube T k z' := by
   simp only [cube, Set.mem_sdiff, mem_iUnion, mem_ofPred_eq, exists_prop, not_exists, not_and]
   tauto
 
@@ -228,7 +231,8 @@ theorem cube_subset_ball (T : NetTree X) (k : ℤ) (z : X) : T.cube k z ⊆ ball
 theorem cube_subset_parent (T : NetTree X) {k : ℤ} {w : X} (hw : w ∈ centers T (k + 1)) :
     T.cube (k + 1) w ⊆ T.cube k (parentPt T k w) := fun x hx ↦ by
   rw [T.mem_cube_iff] at hx ⊢
-  refine ⟨(closedCube_eq_biUnion_children T k (parentPt T k w)).symm ▸ mem_biUnion ⟨hw, rfl⟩ hx.1, ?_⟩
+  refine ⟨(closedCube_eq_biUnion_children T k (parentPt T k w)).symm ▸
+    mem_biUnion ⟨hw, rfl⟩ hx.1, ?_⟩
   intro z' hz'Z hlt hxq'
   obtain ⟨w', ⟨hw'Z, hpw'⟩, hxw'⟩ := mem_iUnion₂.1 ((closedCube_eq_biUnion_children T k z') ▸ hxq')
   exact hx.2 w' hw'Z (T.treeLT_of_parent (hpw'.symm ▸ hlt)) hxw'

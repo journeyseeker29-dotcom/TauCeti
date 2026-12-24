@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.NNReal.Defs
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import TauCeti.Topology.MetricSpace.Cover
 
