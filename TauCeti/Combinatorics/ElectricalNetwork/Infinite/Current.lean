@@ -168,10 +168,10 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
 
 /-- In the energy of a unit flow to infinity the pairs with one entry in a finite set `S` count
 twice, and at each `x ∈ S` the edges that leave `S` have at least the energy of a single edge with
-their total flow and total conductance (Bergström's inequality). -/
+their total flow and total conductance (Bergström's inequality). If infinitely many edges leave `S`
+at `x`, their total conductance is the junk value `0`, and so is the energy of the single edge. -/
 private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ)
-    (S : Finset V) :
+    {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) (S : Finset V) :
     ∑ x : S, (∑ y : S, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) + 2 * ENNReal.ofReal
       ((∑ᶠ y ∈ (↑S : Set V)ᶜ, θ x y) ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y)) ≤
       ∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) := by
@@ -180,11 +180,12 @@ private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNe
   simp only [← tsum_fintype (L := .unconditional _), nsmul_eq_mul, Nat.cast_ofNat]
   refine le_add_right (tsum_le_tsum fun x => add_le_add le_rfl ?_)
   gcongr
-  have hfin : (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).Finite :=
-    (N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn
+  simp only [← finsum_set_coe_eq_finsum_mem]
+  obtain hfin | hfin := (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).finite_or_infinite
+  swap
+  · simp [finsum_of_infinite_support hfin]
   have hfs : Function.HasFiniteSupport fun y : ↥((S : Set V)ᶜ) => θ x y ^ 2 / N.cond x y :=
     hfin.subset (by simp +contextual)
-  simp only [← finsum_set_coe_eq_finsum_mem]
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((S : Set V)ᶜ) =>
     div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)) (summable_of_hasFiniteSupport hfs),
     tsum_eq_finsum hfs]
@@ -235,7 +236,7 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
     div_nonneg (sq_nonneg _) (finsum_nonneg fun _ => finsum_nonneg fun _ => N.nonneg _ _)
   rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
     ENNReal.ofReal_ofNat]
-  refine ENNReal.div_le_div_right (le_trans ?_ (hθ.sum_add_two_mul_le_tsum_tsum hlf S)) 2
+  refine ENNReal.div_le_div_right (le_trans ?_ (hθ.sum_add_two_mul_le_tsum_tsum S)) 2
   rw [hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
     (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
   refine Finset.sum_le_sum fun x _ => ENNReal.ofReal_add_le.trans_eq ?_
