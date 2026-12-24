@@ -10,14 +10,23 @@ public import TauCeti.MeasureTheory.Measure.Carleson.AreaIntegral
 /-!
 # The area functional of a tent space
 
-The area functional `A(F)` of a tent space, and its measurability.
+The **area functional** of `F : X × ℝ → E` is the square root of the integral of
+`‖F p‖ₑ² / μ (B(p.1, p.2))` over the cone `Γ(x)` of aperture one
+(`TauCeti.Carleson.coneAt`), with respect to `μ.upperHalfSpaceMeasure`.
+
+## Main results
+
+In the namespace `MeasureTheory.Measure`:
+
+* `areaFunctional`: the area functional `A(F)`.
+* `measurable_areaFunctional`: `A(F)` is measurable when `‖F ·‖ₑ` is a.e. measurable for
+  `dμ dt / t`, if `X` is second countable with measurable open sets and `μ` is s-finite.
 -/
 
 public section
 
 open MeasureTheory Metric Set TauCeti.Carleson
 open scoped ENNReal
-
 
 namespace MeasureTheory.Measure
 
@@ -81,7 +90,7 @@ theorem measurable_areaFunctional [SFinite μ] {F : X × ℝ → E}
           (1 / 2 : ℝ) := by
     ext x
     simp only [areaFunctional]
-    rw [← areaFunctional_sq_eq_lintegral_indicator hg hFg x, areaFunctional_sq]
+    rw [← areaFunctional_sq_eq_lintegral_indicator hFg x, areaFunctional_sq]
   rw [hEq]
   exact hK.lintegral_prod_right'.pow_const _
 end MeasureTheory.Measure

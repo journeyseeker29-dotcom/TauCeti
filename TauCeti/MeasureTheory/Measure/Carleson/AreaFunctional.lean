@@ -11,7 +11,17 @@ import Mathlib.MeasureTheory.Measure.Support
 /-!
 # The area functional of a tent space
 
-The area functional `A(F)` of a tent space.
+A localized bound for the area functional `A(F)`
+(`MeasureTheory.Measure.areaFunctional`).
+
+## Main results
+
+In the namespace `MeasureTheory.Measure`:
+
+* `setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: if `μ` is finite on balls and
+  `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
+  `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`, for measurable `S` and `‖F ·‖ₑ`
+  a.e. measurable for `dμ dt / t`, when `X` is second countable with measurable open sets.
 -/
 
 public section
@@ -25,8 +35,9 @@ variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm E] {μ :
 
 variable [OpensMeasurableSpace X] [SecondCountableTopology X]
 
-/-- **Localized bound for the area functional.** If `μ` is finite on balls, `‖F ·‖ₑ` is a.e.
-measurable for `dμ dt / t`, `S` is measurable, and
+/-- **Localized bound for the area functional.** Let `X` be second countable with measurable open
+sets and let `μ` be finite on balls. If `‖F ·‖ₑ` is a.e. measurable for `dμ dt / t`, `S` is
+measurable, and
 `μ (B(p.1, p.2)) ≤ c * μ (B(p.1, p.2) ∩ E)` for every `p ∈ S` with `0 < p.2`, then
 `∫⁻ p ∈ S, ‖F p‖ₑ² dμ dt / t ≤ c * ∫⁻ x ∈ E, A(F)(x)² ∂μ`. -/
 theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
@@ -97,6 +108,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
           · exact le_of_eq ((ENNReal.div_eq_zero_iff.1 h).resolve_right (hfin _ _))
           · exact absurd h hI
         · rw [indicator_of_notMem hpS]
+          exact zero_le
       · rw [ENNReal.mul_top hz]
         exact le_top
     · exact (lintegral_const_mul' c _ hc).le
