@@ -56,7 +56,7 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     le_norm_dyadicExpectation_of_accretive (hint k) (ae_restrict_of_ae hb_re)
   have h2 : δ ≤ ‖dyadicExpectation (k + 1) b x‖ :=
     le_norm_dyadicExpectation_of_accretive (hint (k + 1)) (ae_restrict_of_ae hb_re)
-  rw [adaptedDyadicDifference_eq_sub (norm_pos_iff.1 (hδ.trans_le h1))
+  rw [adaptedDyadicDifference_eq_dyadicDifference_div_sub (norm_pos_iff.1 (hδ.trans_le h1))
     (norm_pos_iff.1 (hδ.trans_le h2)) f]
   set u := dyadicDifference k (fun y ↦ b y * f y) x
   set v := dyadicExpectation (k + 1) (fun y ↦ b y * f y) x * dyadicDifference k b x

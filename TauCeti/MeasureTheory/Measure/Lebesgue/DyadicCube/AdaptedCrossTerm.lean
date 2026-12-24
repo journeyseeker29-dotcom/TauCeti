@@ -80,31 +80,24 @@ private theorem tsum_subset_dyadicCube_setLIntegral_enorm_dyadicDifference_sq_le
       q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} ↦ F q.val).symm.trans (tsum_subtype _ _)
   refine le_trans (le_of_eq ?_) (carleson_lintegral_enorm_dyadicDifference_sq hb hb_norm K m₀)
   rw [hset, hsub]
-  refine tsum_congr fun q ↦ ?_
-  by_cases hq : dyadicCube q.1 q.2 ⊆ dyadicCube K m₀
-  · have hmem : q ∈ {q : ℤ × (ι → ℤ) | dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} := hq
-    by_cases hle : q.1 ≤ K
-    · rw [indicator_of_mem (show q ∈ {q : ℤ × (ι → ℤ) |
-          q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from ⟨hle, hq⟩),
-        indicator_of_mem hmem]
-    · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
-          q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hle h.1),
-        indicator_of_mem hmem]
-      have hι : IsEmpty ι := by
-        by_contra hι
-        have hne : Nonempty ι := not_isEmpty_iff.1 hι
-        have hvol := measure_mono (μ := volume) hq
-        rw [volume_dyadicCube, volume_dyadicCube] at hvol
-        have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two (not_le.1 hle)
-        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
-        exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
-      have hdiff : dyadicDifference (q.1 - 1) b = 0 :=
-        dyadicDifference_eq_zero_of_isEmpty hι (q.1 - 1) b
-      simp [F, hdiff]
-  · rw [indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
-        q.1 ≤ K ∧ dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from fun h ↦ hq h.2),
-      indicator_of_notMem (show q ∉ {q : ℤ × (ι → ℤ) |
-        dyadicCube q.1 q.2 ⊆ dyadicCube K m₀} from hq)]
+  by_cases hι : IsEmpty ι
+  · -- In dimension zero every difference vanishes, so both sums are zero.
+    have hF : ∀ q, F q = 0 := fun q ↦ by
+      simp [F, dyadicDifference_eq_zero_of_isEmpty hι (q.1 - 1) b]
+    simp [hF]
+  · -- In positive dimension a cube contained in a cube of level `K` has level at most `K`,
+    -- so the two index sets agree.
+    have hne : Nonempty ι := not_isEmpty_iff.1 hι
+    congr 1
+    ext q
+    simp only [Set.mem_setOf_eq]
+    refine ⟨fun hq ↦ ⟨?_, hq⟩, And.right⟩
+    by_contra hle
+    have hvol := measure_mono (μ := volume) hq
+    rw [volume_dyadicCube, volume_dyadicCube] at hvol
+    have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two (not_le.1 hle)
+    have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) (@Fintype.card_ne_zero ι _ hne)
+    exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
 
 /-- On each cube of level `k + 1`, `E_{k+1}(b f)` is the average of `b f` over that cube, so
 the integral of `‖E_{k+1}(b f)‖ₑ ^ 2 ‖D_k b‖ₑ ^ 2` over the cube is that squared norm times
