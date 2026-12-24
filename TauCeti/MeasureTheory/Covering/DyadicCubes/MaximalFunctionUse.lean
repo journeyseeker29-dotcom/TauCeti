@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Covering.DyadicCubes.MaximalFunction
 public import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.Topology.MetricSpace.Ultra.Basic
+public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Superlevel
 import TauCeti.MeasureTheory.Measure.DisjointUnion
 
@@ -82,7 +82,8 @@ theorem use_standard {ι F : Type*} [Fintype ι] [ENorm F] (f : (ι → ℝ) →
   have hnest : Pairwise (NestedOrDisjoint on s) := fun p q _ ↦ by
     rcases le_total p.val.1 q.val.1 with h | h
     · exact (dyadicCube_subset_or_disjoint h _ _).elim .of_le .of_disjoint
-    · exact ((dyadicCube_subset_or_disjoint h _ _).elim .of_le .of_disjoint).symm
+    · exact NestedOrDisjoint.symm
+        ((dyadicCube_subset_or_disjoint h _ _).elim .of_le .of_disjoint)
   rw [hU, ← withDensity_apply _ (MeasurableSet.iUnion hs), ← smul_eq_mul, ← smul_apply]
   refine measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint
     (fun p ↦ (hs p).nullMeasurableSet) hnest fun p ↦ ?_
