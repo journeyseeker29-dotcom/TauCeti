@@ -58,6 +58,7 @@ example {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
     (hφs : ∀ᵐ v ∂μ, v ∉ closedBall y s → φ v = 0) (h0 : ∫ v, φ v ∂μ = 0) :
     ‖∫ v, K v u (φ v) ∂μ‖ ≤
       (5 / 3 : ℝ) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ) * ∫ v, ‖φ v‖ ∂μ := by
+  have : IsBoundedSMul (F →L[ℝ] F) F := .of_norm_smul_le fun f v ↦ f.le_opNorm v
   simpa only [ContinuousLinearMap.smul_def] using
     h.norm_integral_smul_left_le_of_dist_le hn hxy hsr hfar hux hφ hφs h0
 
