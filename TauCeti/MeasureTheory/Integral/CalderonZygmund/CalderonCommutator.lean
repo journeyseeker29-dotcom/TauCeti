@@ -69,8 +69,8 @@ theorem _root_.LipschitzWith.hasSum_integral_cauchyCurveKernel_ofReal_add_mul {E
     {lam : ℂ} (hlam : ‖lam‖ * L < 1) {μ : Measure ℝ} {f : ℝ → E} {x : ℝ}
     (hf : Integrable (fun y ↦ ((x : ℂ) - y)⁻¹ • f y) μ) :
     HasSum
-      (fun k : ℕ ↦ (-lam) ^ k • ∫ y, (((h x - h y) / (x - y)) ^ k * ((x : ℂ) - y)⁻¹) • f y ∂μ)
-      (∫ y, cauchyCurveKernel (fun s ↦ s + lam * h s) x y • f y ∂μ) := by
+      (fun k : ℕ ↦ (-lam) ^ k • ∫ y : ℝ, (((h x - h y) / (x - y)) ^ k * ((x : ℂ) - y)⁻¹) • f y ∂μ)
+      (∫ y : ℝ, cauchyCurveKernel (fun s ↦ s + lam * h s) x y • f y ∂μ) := by
   have hle (y : ℝ) : ‖lam * ((h x - h y) / (x - y))‖ ≤ ‖lam‖ * L := by
     rw [norm_mul, norm_div, ← ofReal_sub, norm_real, ← dist_eq_norm, ← dist_eq_norm]
     gcongr
