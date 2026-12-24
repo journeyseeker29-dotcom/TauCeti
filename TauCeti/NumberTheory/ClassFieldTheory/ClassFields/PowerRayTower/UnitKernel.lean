@@ -27,8 +27,9 @@ the real places of `𝔣`; it is the case `𝔮 = (pⁿ)`, `𝔪 = 𝔣` of
 totally positive, and generate an ideal prime to `pⁿ 𝔣`
 (`exists_rayTowerModulus_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`).
 These maps commute with the transition maps of the tower (`classMap_rayTowerUnitsRayClass`),
-providing the level-wise compatibility input for describing the kernel of restriction `Gal(K(p^∞
-𝔣)/K) → Gal(K(𝔣)/K)` in the inverse limit (the limit sequence itself is not proved here).
+providing the level-wise compatibility input for describing the kernel of restriction
+`Gal(K(p^∞ 𝔣)/K) → Gal(K(𝔣)/K)` in the inverse limit (the limit sequence itself is not proved
+here).
 
 ## Main definitions
 
