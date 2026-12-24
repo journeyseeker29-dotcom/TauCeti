@@ -86,7 +86,7 @@ theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [ENorm 𝕜] [SMul �
     μ.areaFunctional (c • F) x = ‖c‖ₑ * μ.areaFunctional F x := by
   simp only [areaFunctional, Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
   rw [lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top),
-    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast_mul]
+    ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
 
 end MeasureTheory.Measure
