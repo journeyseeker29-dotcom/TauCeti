@@ -33,7 +33,7 @@ theorem use_never_return_le {S : Finset V} {a : V} (ha : a ∈ S) (hlf : N.IsLoc
 
 /-- The edge `true — false` with conductance `c`, and `S = {true}`: the walk from `true` steps out
 of `S` at once, and the formula gives `1`. -/
-theorem use_edge (N : ElectricalNetwork Bool) (h0 : N.cond true true = 0)
+theorem use_edge (N : ElectricalNetwork Bool)
     (hc : 0 < N.cond true false) :
     markovChainLaw (Measure.dirac true) N.walk
       {ω | Function.hittingAfter ω ((({true} : Finset Bool) : Set Bool)ᶜ) 0 <
