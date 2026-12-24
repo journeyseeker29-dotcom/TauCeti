@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.Convolution
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Average
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.MaximalFunction.ApproximateIdentity
 
 /-!
-# Approximate identities of Schwartz functions
+# Schwartz kernels at Lebesgue points
 
 A Schwartz function `ψ` on a finite-dimensional real normed space is dominated by the radially
 nonincreasing integrable profile `y ↦ K (1 + ‖y‖) ^ (-(n + 1))`, where `n` is the dimension
@@ -26,12 +27,6 @@ form of a vanishing weighted oscillation:
 compact support. This controls Fourier packets `η ↦ ψ η • g (x + ε • η)` concentrating at a
 Lebesgue point `x` of a frequency symbol `g`, uniformly in the physical variable.
 
-On Schwartz functions the convergence holds in the topology of Schwartz space
-(`SchwartzMap.tendsto_convolution_dilate`): if `φ` is a complex-valued Schwartz function with
-`∫ φ = 1` on an `n`-dimensional real inner product space, then for every Schwartz function `f` with
-values in a complex Banach space, the convolutions of `x ↦ |c ^ n| φ (c • x)` with `f` converge to
-`f` as `|c| → ∞`.
-
 ## References
 
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter III,
@@ -44,8 +39,6 @@ open MeasureTheory Metric Set Filter Topology Module
 open scoped ENNReal SchwartzMap
 
 namespace SchwartzMap
-
-section LebesguePoint
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -102,39 +95,5 @@ theorem tendsto_integral_norm_mul_norm_comp_add_smul_sub (μ : Measure E) [μ.Is
   rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm]
   gcongr
   simpa only [norm_neg] using hψ (-y)
-
-end LebesguePoint
-
-section Convolution
-
-open FourierTransform ContinuousLinearMap
-
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- **Approximate identities in Schwartz space.** Let `φ` be a complex-valued Schwartz function with
-`∫ φ = 1`, and let the scales `c a ≠ 0` tend to infinity in absolute value along `l`. For every
-Schwartz function `f` with values in a complex Banach space, the convolutions of
-`x ↦ |c a ^ dim E| φ (c a • x)` with `f` converge to `f` along `l`, in the topology of Schwartz
-space. -/
-theorem tendsto_convolution_dilate [CompleteSpace F] {φ : 𝓢(E, ℂ)} (hφ : ∫ x, φ x = 1)
-    (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α → ℝ} (hc : ∀ a, c a ≠ 0)
-    (hcl : Tendsto c l (Bornology.cobounded ℝ)) :
-    Tendsto (fun a ↦ convolution (lsmul ℂ ℂ)
-      (|c a ^ Module.finrank ℝ E| • φ.dilate (hc a)) f) l (𝓝 f) := by
-  have h0 : 𝓕 φ 0 = 1 := by simpa [fourier_coe, Real.fourier_eq] using hφ
-  -- On the Fourier side this is multiplication by `𝓕 φ (c⁻¹ •)`, a cutoff equal to `1` at `0`.
-  have h := ((fourierInvCLM ℂ 𝓢(E, F)).continuous.tendsto _).comp
-    ((tendsto_smulLeftCLM_comp_smul (𝓕 f) h0).comp (tendsto_inv₀_cobounded.comp hcl))
-  rw [fourierInvCLM_apply, fourierInv_fourier_eq] at h
-  refine h.congr fun a ↦ ?_
-  rw [← fourierInv_fourier_eq (F := 𝓢(E, F)) (convolution _ _ f), fourier_convolution]
-  simp only [Function.comp_apply, fourierInvCLM_apply]
-  congr 1
-  ext ξ
-  rw [smulLeftCLM_apply_apply (by fun_prop), pairing_apply_apply, lsmul_apply, fourier_smul,
-    smul_apply, fourier_dilate_apply, smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ (hc a)))]
-
-end Convolution
 
 end SchwartzMap

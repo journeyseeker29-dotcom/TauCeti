@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
-import TauCeti.Analysis.Distribution.SchwartzSpace.ApproximateIdentity
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.LargeScale
@@ -20,7 +20,7 @@ Let `B` be a separately continuous bilinear form on Schwartz functions with the 
 property and with an off-diagonal kernel that is a standard kernel, and let `T1 = T*1 = 0`. This
 file proves that `B` is bounded on `L²` (`TauCeti.exists_norm_apply_le_mul_eLpNorm_two`).
 
-The reproducing formula `SchwartzMap.exists_convolution_dilate_two_mul_sub_eq` writes
+The reproducing formula `TauCeti.exists_convolution_dilate_two_mul_sub_eq` writes
 `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum over the scales, on which
 `TauCeti.exists_norm_apply_sum_sum_convolution_le` bounds `B` uniformly in `J`. As `J → ∞` the first
 term tends to `f` in the Schwartz space, and the contribution of the second to `B` tends to `0`.
@@ -65,7 +65,7 @@ private theorem exists_sum_convolution_eq_sub (N : ℕ) :
         convolution (lsmul ℂ ℂ) (|((2 : ℝ) ^ (-J : ℤ)) ^ finrank ℝ V| •
           Φ.dilate (zpow_ne_zero (-J : ℤ) two_ne_zero)) h := by
   obtain ⟨Φ, ψ, θ, hΦs, -, hθs, hΦ, hψ, hθ, h⟩ :=
-    exists_convolution_dilate_two_mul_sub_eq (E := V) (F := ℂ) one_pos
+    exists_convolution_dilate_two_mul_sub_eq.{_, 0} (E := V) one_pos
   obtain ⟨a, ha, hθa⟩ := θ.exists_isNormalizedBump_inv_smul N one_pos hθs
   refine ⟨Φ, a • ψ, a⁻¹ • θ, (isCompact_closedBall 0 1).of_isClosed_subset (isClosed_tsupport _)
     (hΦs.trans ball_subset_closedBall), hΦ, by simp [integral_const_mul, hψ],
