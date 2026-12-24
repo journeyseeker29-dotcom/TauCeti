@@ -12,14 +12,14 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 /-!
 # Christ's small-boundary estimate for the constructed cubes
 
-For a net tree `T` and a doubling measure `μ`, the constructed cubes `cube T k z` satisfy
-Christ's small-boundary estimate: the part of a cube within distance `t * scale ^ k` of its
-complement has measure at most `Cbd * t ^ κ` times the measure of the cube.
+For a net tree `T`, the boundary layer `bdryLayer T k z j` is the part of the cube `cube T k z`
+within distance `(1 / 6) * scale ^ (k + j)` of its complement. For a doubling measure, the measure
+of the layer at depth `j + 2` is at most `1 - (max D 2)⁻⁴` times the measure at depth `j`.
 
 ## Main results
 
-* `TauCeti.DyadicSystem.Construction.NetTree.small_boundary`: Christ's small-boundary estimate
-  for the constructed cubes.
+* `TauCeti.DyadicSystem.Construction.NetTree.measure_bdryLayer_step`: the two-step contraction
+  `μ (bdryLayer T k z (j + 2)) ≤ (1 - (max D 2)⁻⁴) * μ (bdryLayer T k z j)`.
 -/
 
 public section
