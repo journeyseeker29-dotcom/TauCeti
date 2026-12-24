@@ -402,9 +402,8 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
 `tsupport g ⊆ ball xᵢ rᵢ` and let `ηᵢ` have compact support and be `1` on `ball xᵢ (2 * rᵢ)`. Then
 the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
 `η₂`. -/
-theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V]
-    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
-    {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
+theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
     (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
     (hc₁ : HasCompactSupport η₁) (hη₁ : ∀ y ∈ ball x₁ (2 * r₁), η₁ y = 1)
@@ -412,6 +411,14 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V]
     (hη₂ : ∀ y ∈ ball x₂ (2 * r₂), η₂ y = 1) (hg₂ : tsupport g ⊆ ball x₂ r₂)
     (hg0 : ∫ x, g x ∂μ = 0) :
     pairingOne B K μ x₁ η₁ g = pairingOne B K μ x₂ η₂ g := by
+  -- In infinite dimension `η₁ = 0`, so `g = 0`.
+  obtain h0 | hV := hc₁.eq_zero_or_finiteDimensional ℝ η₁.continuous
+  · obtain rfl : g = 0 := by
+      ext x
+      by_contra hx
+      have h := hg₁ (subset_tsupport g hx)
+      simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
+    simp [pairingOne_def]
   have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
