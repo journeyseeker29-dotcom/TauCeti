@@ -17,6 +17,7 @@ import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Complex.PowerSeries.Approximation
 import TauCeti.Logic.Function.Extend
@@ -59,6 +60,8 @@ With the supremum norm inherited from `C(closedBall c R, ℂ)`, `discAlgebra c R
 * `TauCeti.DiscAlgebra.norm_eq_sSup_extend`, `TauCeti.DiscAlgebra.norm_aeval_coord_eq_sSup`,
   `TauCeti.DiscAlgebra.denseRange_aeval_coord`: the supremum-norm identity and density of complex
   polynomials in `discAlgebra c R`.
+* `TauCeti.DiscAlgebra.exists_norm_le_mul_aeval_coord_eq`: bounded rational functions lie in the
+  algebra.
 
 ## References
 
@@ -649,6 +652,15 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra ℂ A] [TopologicalSpace A]
     (h : φ (coord c R) = ψ (coord c R)) : φ = ψ := by
   refine AlgHom.coe_fn_injective ((denseRange_aeval_coord c R).equalizer hφ hψ ?_)
   rw [← AlgHom.coe_comp, ← AlgHom.coe_comp, ← Polynomial.aeval_algHom, ← Polynomial.aeval_algHom, h]
+
+/-- A bounded rational function belongs to the disc algebra: if `0 < R`, `q ≠ 0` and
+`‖p.eval z / q.eval z‖ ≤ C` on `ball c R`, then `f * q = p` on the closed disc for some
+`f : discAlgebra c R` with `‖f‖ ≤ C`. At a zero of `q` the bound says nothing. -/
+theorem exists_norm_le_mul_aeval_coord_eq (hR : 0 < R) {p q : ℂ[X]} (hq : q ≠ 0) {C : ℝ}
+    (hC : ∀ z ∈ ball c R, ‖p.eval z / q.eval z‖ ≤ C) :
+    ∃ f : discAlgebra c R, ‖f‖ ≤ C ∧
+      f * Polynomial.aeval (coord c R) q = Polynomial.aeval (coord c R) p := by
+  sorry
 
 end Polynomial
 
