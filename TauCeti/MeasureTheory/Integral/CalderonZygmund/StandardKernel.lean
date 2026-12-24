@@ -405,6 +405,73 @@ theorem continuousOn_of_notMem (h : IsStandardKernel K n C δ) {x : X} {s : Set 
   h.continuousOn_uncurry.comp (Continuous.prodMk_right x).continuousOn
     fun y hy ↦ show x ≠ y from fun hxy ↦ hx (hxy ▸ hy)
 
+/-- **The tail in the pairing with `T1` converges.** Let `K` be a standard kernel with values in a
+normed ring, and let `μ (closedBall x₀ r) ≤ A rⁿ` for all `r > 0`, with `A` finite. If, almost
+everywhere, `‖w‖ ≤ M` and `w` vanishes on `ball x₀ (2 * r)`, and if `g` is integrable and vanishes
+almost everywhere outside `ball x₀ r`, then `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable
+for the product measure. -/
+theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCountableTopology X]
+    [MeasurableSpace X] [BorelSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C : ℝ≥0}
+    {μ ν : Measure X} [SFinite μ] {A : ℝ≥0∞} {x₀ : X} {w g : X → 𝕜}
+    (h : IsStandardKernel K n C δ) (hA : A ≠ ∞)
+    (hμ : ∀ r, 0 < r → μ (closedBall x₀ r) ≤ A * ENNReal.ofReal (r ^ n))
+    (hw : AEStronglyMeasurable w μ) (hM : ∀ᵐ y ∂μ, ‖w y‖ ≤ M)
+    (hw0 : ∀ᵐ y ∂μ, y ∈ ball x₀ (2 * r) → w y = 0) (hg : Integrable g ν)
+    (hg0 : ∀ᵐ x ∂ν, x ∉ ball x₀ r → g x = 0) :
+    Integrable (fun p : X × X ↦ (K p.1 p.2 - K x₀ p.2) * w p.2 * g p.1) (ν.prod μ) := by
+  constructor
+  · -- `K` is continuous on `ball x₀ r ×ˢ (ball x₀ (2 * r))ᶜ`, outside which the product vanishes.
+    set S : Set (X × X) := ball x₀ r ×ˢ (ball x₀ (2 * r))ᶜ
+    have hS : MeasurableSet S := measurableSet_ball.prod measurableSet_ball.compl
+    have hK : ContinuousOn (fun p : X × X ↦ K p.1 p.2 - K x₀ p.2) S := by
+      refine (h.continuousOn_uncurry.mono ?_).sub
+        (h.continuousOn_uncurry.comp (f := fun p : X × X ↦ (x₀, p.2)) (by fun_prop) ?_)
+      · rintro ⟨x, y⟩ ⟨hx, hy⟩ (rfl : x = y)
+        exact hy (ball_subset_ball (by linarith [pos_of_mem_ball hx]) hx)
+      · rintro ⟨x, y⟩ ⟨hx, hy⟩ (hxy : x₀ = y)
+        exact hy (hxy ▸ mem_ball_self (by linarith [pos_of_mem_ball hx]))
+    refine ((((aestronglyMeasurable_indicator_iff hS).2 (hK.aestronglyMeasurable hS)).mul
+      hw.comp_snd).mul hg.1.comp_fst).congr ?_
+    filter_upwards [Measure.quasiMeasurePreserving_snd.ae hw0,
+      Measure.quasiMeasurePreserving_fst.ae hg0] with p hp₂ hp₁
+    by_cases hp : p ∈ S
+    · simp [hp]
+    · obtain hx | hy := not_and_or.1 hp
+      · simp [hp₁ hx]
+      · simp [hp₂ (not_not.1 hy)]
+  · set D : ℝ≥0∞ := C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1))
+    calc _ ≤ ∫⁻ x, ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ ∂ν := lintegral_prod_le _
+      _ ≤ ∫⁻ x, D * ENNReal.ofReal M * ‖g x‖ₑ ∂ν := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hg0] with x hx
+        by_cases hxr : x ∈ ball x₀ r
+        · -- Off `ball x₀ (2 * r)` this is Hörmander's condition in the first variable.
+          set T : Set X := {y | 2 * dist x x₀ < dist y x₀}
+          have hT : MeasurableSet T := measurableSet_lt (by fun_prop) (by fun_prop)
+          calc _ ≤ ∫⁻ y, T.indicator (fun y ↦ ‖K x y - K x₀ y‖ₑ) y *
+                (ENNReal.ofReal M * ‖g x‖ₑ) ∂μ := by
+                refine lintegral_mono_ae ?_
+                filter_upwards [hM, hw0] with y hyM hy0
+                by_cases hy : y ∈ ball x₀ (2 * r)
+                · simp [hy0 hy]
+                have hyT : y ∈ T := by
+                  simp only [mem_ball, not_lt] at hxr hy
+                  exact (by linarith : 2 * dist x x₀ < 2 * r).trans_le hy
+                rw [indicator_of_mem hyT, mul_assoc]
+                refine eNorm_smul_le.trans (mul_le_mul_right (eNorm_smul_le.trans ?_) _)
+                gcongr
+                exact (ofReal_norm (w y)).symm.trans_le (ENNReal.ofReal_le_ofReal hyM)
+            _ = (∫⁻ y in T, ‖K x y - K x₀ y‖ₑ ∂μ) * (ENNReal.ofReal M * ‖g x‖ₑ) := by
+                rw [lintegral_mul_const' _ _ (by finiteness), lintegral_indicator hT]
+            _ ≤ _ := by
+                rw [mul_assoc]
+                gcongr
+                exact h.setLIntegral_enorm_sub_left_le hμ
+        · simp [hx hxr]
+      _ < ∞ := by
+        rw [lintegral_const_mul' _ _ (by finiteness)]
+        exact ENNReal.mul_lt_top (by finiteness) hg.2
+
 /-- **The kernel integral converges on an open set where `f` vanishes.** If `f ∈ L²` vanishes almost
 everywhere on an open set `U` and `x ∈ U`, then `y ↦ K x y • f y` is integrable. -/
 theorem integrable_smul_of_isOpen
