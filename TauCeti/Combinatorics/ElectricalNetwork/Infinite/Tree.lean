@@ -58,24 +58,19 @@ theorem IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq {θ c : List �
     · have ⟨j, hj⟩ := h
       have h0 := hc y.val y.property (by simp [hj])
       simp only [a, ite_eq_left h, hN x y j hj, NNReal.coe_eq_zero]
-      refine ⟨h0, ?_⟩
-      obtain hcy | hcy := eq_zero_or_pos (c y.val)
+      refine ⟨h0, (eq_zero_or_pos (c y.val)).elim (fun hcy ↦ ?_) fun hcy ↦ ?_⟩
       · simp [hcy, h0 hcy]
       · simp [ENNReal.ofReal_div_of_pos (NNReal.coe_pos.2 hcy), ENNReal.ofReal_pow]
     · simp [a, h]
   have hmul (x y) : a y x * a x y = 0 := by
-    by_cases h : ∃ j, y.val = x.val ++ [j]
-    · obtain ⟨j, hj⟩ := h
-      simp [a, hj]
+    obtain ⟨j, hj⟩ | h := Classical.em (∃ j, y.val = x.val ++ [j])
+    · simp [a, hj]
     · simp [a, h]
-  have hfin (x : {u // T.IsVertex u}) :=
-    hasFiniteSupport_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x
-  have hrow (x : {u // T.IsVertex u}) :=
-    finsum_ite_exists_eq_append_singleton (fun u ↦ (θ u : ℝ)) x
+  have hfin (x) := hasFiniteSupport_ite_exists_eq_append_singleton (T := T) (fun u ↦ (θ u : ℝ)) x
+  have hrow (x) := finsum_ite_exists_eq_append_singleton (T := T) (fun u ↦ (θ u : ℝ)) x
   refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
     fun x hx ↦ ?_, ?_⟩, ?_⟩
-  · simp only [Pi.smul_apply, smul_eq_mul]
-    ring
+  · simp only [Pi.smul_apply, smul_eq_mul, ← mul_neg, neg_sub]
   · simp [(hsq x y).1 h, (hsq y x).1 (N.symm x y ▸ h)]
   · have hx0 : x.val ≠ [] := fun h ↦ hx (Subtype.ext h)
     obtain ⟨p, hp⟩ : ∃ p : {u // T.IsVertex u}, ∀ y : {u // T.IsVertex u},
