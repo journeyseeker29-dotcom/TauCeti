@@ -53,21 +53,6 @@ open Carleson
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E]
   {μ : Measure X} {D : ℝ≥0}
 
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
-/-- The nontangential maximal function `x ↦ ⨆ p ∈ Γ(x), ‖F p‖ₑ` is lower semicontinuous: the set
-where it exceeds `s` is the union of the balls `B(p.1, p.2)` over the points `p` with
-`s < ‖F p‖ₑ`. -/
-private theorem lowerSemicontinuous_iSup_coneAt_enorm (F : X × ℝ → E) :
-    LowerSemicontinuous fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ := by
-  rw [lowerSemicontinuous_iff_isOpen_preimage]
-  intro s
-  have hEq : (fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ⁻¹' Ioi s =
-      ⋃ (p : X × ℝ) (_ : s < ‖F p‖ₑ), ball p.1 (1 * p.2) := by
-    ext x
-    simp only [mem_preimage, mem_Ioi, lt_iSup_iff, mem_iUnion, exists_prop,
-      mem_coneAt_iff_mem_ball, and_comm]
-  rw [hEq]
-  exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
 
 /-- **Carleson's embedding theorem.** Let open subsets of `X` be measurable, and let `μ` be a
 locally finite doubling measure with constant `D` that is positive on nonempty open sets. Let `ν`
@@ -80,7 +65,7 @@ theorem lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt [IsLocallyFini
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) ν) :
     ∫⁻ p, ‖F p‖ₑ ∂ν ≤ D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ ∂μ := by
   have hN : Measurable fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ :=
-    (lowerSemicontinuous_iSup_coneAt_enorm F).measurable
+    (Carleson.lowerSemicontinuous_biSup_coneAt_enorm 1 F).measurable
   rw [lintegral_eq_lintegral_measure_ofReal_le ν hF,
     lintegral_eq_lintegral_measure_ofReal_le μ hN.aemeasurable]
   calc ∫⁻ s in Ioi (0 : ℝ), ν {p : X × ℝ | ENNReal.ofReal s ≤ ‖F p‖ₑ}
