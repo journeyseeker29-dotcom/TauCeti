@@ -78,7 +78,8 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
   simp_rw [hA]
   rw [hswap]
   rw [← lintegral_indicator hS]
-  refine le_trans (lintegral_mono_ae ?_) ?_
+  refine le_trans (g := ∫⁻ p, c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E'))
+    ∂μ.upperHalfSpaceMeasure) (lintegral_mono_ae ?_) ?_
   · filter_upwards [hsupp, hpos] with p hp hpt
     by_cases hpS : p ∈ S
     · rw [indicator_of_mem hpS]
