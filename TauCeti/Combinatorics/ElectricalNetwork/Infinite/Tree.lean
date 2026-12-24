@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Current
 public import TauCeti.Combinatorics.Tree.MaxFlowMinCut
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -15,13 +16,12 @@ import TauCeti.Algebra.BigOperators.Finprod
 Let a network on the vertices of a locally finite plane tree `T` have conductance `c y` on the edge
 from the parent of `y` to `y`. A flow on `T` of positive strength that vanishes where `c` does,
 divided by its strength, is a unit flow from the root to infinity in the network. Its energy is the
-tree energy `∑ θ(x)² / c(x)` over the non-root vertices, divided by the square of the strength, so
-a finite tree energy gives a unit flow to infinity of finite energy.
+tree energy `∑ θ(x)² / c(x)` over the non-root vertices, divided by the square of the strength.
 
 ## Main results
 
-* `TauCeti.LocallyFiniteTree.IsFlow.exists_isUnitFlowToInfty`: the unit flow to infinity of a tree
-  flow, with its energy.
+* `TauCeti.LocallyFiniteTree.IsFlow.exists_isUnitFlowToInfty`: a flow of positive strength that
+  vanishes where the conductance does gives a unit flow from the root to infinity, with its energy.
 
 ## References
 
@@ -134,13 +134,17 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
     simp [← strength_eq, hs.ne']
   · have hE (x y) : ENNReal.ofReal ((a y x - a x y) ^ 2 / N.cond x y) =
         ENNReal.ofReal (a y x ^ 2 / N.cond x y) + ENNReal.ofReal (a x y ^ 2 / N.cond y x) := by
-      rw [sub_sq, mul_assoc, hmul, mul_zero, sub_zero, N.symm y x, add_div, ENNReal.ofReal_add
+      have h : (a y x - a x y) ^ 2 = a y x ^ 2 + a x y ^ 2 := by linear_combination -2 * hmul x y
+      rw [h, N.symm y x, add_div, ENNReal.ofReal_add
         (div_nonneg (sq_nonneg _) (N.nonneg _ _)) (div_nonneg (sq_nonneg _) (N.nonneg _ _))]
+    -- each non-root vertex is counted once as a child and once as the first vertex of the pair
+    have hchild := tsum_tsum_child (T := T) fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u
+    have hscale : ENNReal.ofReal ((T.strength θ : ℝ)⁻¹ ^ 2) = ((T.strength θ : ℝ≥0∞) ^ 2)⁻¹ := by
+      rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hs),
+        ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow]
     rw [ElectricalNetwork.flowEnergyToInfty_smul, ElectricalNetwork.flowEnergyToInfty_def]
     simp only [hE, (hsq _ _).2, tsum_add]
-    rw [tsum_comm (f := fun x y : {u // T.IsVertex u} ↦ ite (∃ j, x.val = y.val ++ [j]) _ _),
-      tsum_tsum_child fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u, ENNReal.add_div, ENNReal.add_halves,
-      ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hs),
-      ENNReal.ofReal_coe_nnreal, ← ENNReal.inv_pow, mul_comm, ← div_eq_mul_inv]
+    rw [hchild, tsum_comm.trans hchild, hscale]
+    rw [ENNReal.add_div, ENNReal.add_halves, mul_comm, ← div_eq_mul_inv]
 
 end TauCeti.LocallyFiniteTree

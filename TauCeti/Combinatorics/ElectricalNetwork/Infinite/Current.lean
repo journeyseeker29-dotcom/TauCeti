@@ -9,7 +9,9 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Order.BigOperators.Ring.Finprod
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
+import TauCeti.Topology.Algebra.InfiniteSum.Indicator
 
 /-!
 # Unit flows to infinity and their energy
@@ -164,36 +166,31 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
 
 /-! ### Thomson's bound at infinity -/
 
-/-- **Bergström's inequality** for a family of weights `g ≥ 0`, where `f` vanishes wherever `g`
-does. If `g` has infinite support, the left side is `0`, since `∑ᶠ i, g i = 0`. -/
-private theorem ofReal_sq_finsum_div_le {ι : Type*} {f g : ι → ℝ} (hg0 : ∀ i, 0 ≤ g i)
-    (h : ∀ i, g i = 0 → f i = 0) :
-    ENNReal.ofReal ((∑ᶠ i, f i) ^ 2 / ∑ᶠ i, g i) ≤ ∑' i, ENNReal.ofReal (f i ^ 2 / g i) := by
-  obtain hg | hg := (Function.support g).finite_or_infinite
+/-- In the energy of a unit flow to infinity the pairs with one entry in a finite set `S` count
+twice, and at each `x ∈ S` the edges that leave `S` have at least the energy of a single edge with
+their total flow and total conductance (Bergström's inequality). If infinitely many edges leave `S`
+at `x`, their total conductance is the junk value `0`, and so is the energy of the single edge. -/
+private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNetwork V}
+    {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) (S : Finset V) :
+    ∑ x : S, (∑ y : S, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) + 2 * ENNReal.ofReal
+      ((∑ᶠ y ∈ (↑S : Set V)ᶜ, θ x y) ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y)) ≤
+      ∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) := by
+  rw [tsum_tsum_eq_add_of_symm (s := (S : Set V)) fun x _ y _ => by
+    simp only [hθ.antisymm x y, neg_sq, N.symm x y]]
+  simp only [← tsum_fintype (L := .unconditional _), nsmul_eq_mul, Nat.cast_ofNat]
+  refine le_add_right (tsum_le_tsum fun x => add_le_add le_rfl ?_)
+  gcongr
+  simp only [← finsum_set_coe_eq_finsum_mem]
+  obtain hfin | hfin := (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).finite_or_infinite
   swap
-  · simp [finsum_of_infinite_support hg]
-  have hf : Function.support f ⊆ hg.toFinset := fun i hi => by simpa using mt (h i) hi
-  rw [finsum_eq_sum_of_support_subset f hf, finsum_eq_sum_of_support_subset g hg.coe_toFinset.ge]
-  refine (ENNReal.ofReal_le_ofReal (Finset.sq_sum_div_le_sum_sq_div _ f fun i hi =>
-    (hg0 i).lt_of_ne' (by simpa using hi))).trans ?_
-  rw [ENNReal.ofReal_sum_of_nonneg fun i _ => div_nonneg (sq_nonneg _) (hg0 i)]
-  exact sum_le_tsum _
-
-/-- The pairs with exactly one entry in `S` count twice in a symmetric double sum. -/
-private theorem sum_add_two_mul_tsum_le {S : Finset V} {E : V → V → ℝ≥0∞}
-    (hE : ∀ x y, E x y = E y x) :
-    ∑ x : S, (∑ y : S, E x y + 2 * ∑' y : ↥((S : Set V)ᶜ), E x y) ≤ ∑' x, ∑' y, E x y := by
-  have h : ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y ≤ ∑' x : ↥((S : Set V)ᶜ), ∑' y, E x y := by
-    rw [← tsum_fintype (L := .unconditional _), tsum_comm]
-    refine tsum_le_tsum fun y => ?_
-    rw [tsum_fintype, Finset.sum_congr rfl fun (x : S) _ => hE x y, Finset.sum_coe_sort S (E y)]
-    exact sum_le_tsum S
-  calc _ = ∑ x : S, ∑' y, E x y + ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        rw [← sum_add_tsum_compl S (E x), ← Finset.sum_coe_sort S, two_mul, add_assoc]
-    _ ≤ ∑ x : S, ∑' y, E x y + ∑' x : ↥((S : Set V)ᶜ), ∑' y, E x y := by gcongr
-    _ = _ := by rw [Finset.sum_coe_sort S fun x => ∑' y, E x y, sum_add_tsum_compl]
+  · simp [finsum_of_infinite_support hfin]
+  have hfs : Function.HasFiniteSupport fun y : ↥((S : Set V)ᶜ) => θ x y ^ 2 / N.cond x y :=
+    hfin.subset (by simp +contextual)
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((S : Set V)ᶜ) =>
+    div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)) (summable_of_hasFiniteSupport hfs),
+    tsum_eq_finsum hfs]
+  exact ENNReal.ofReal_le_ofReal
+    (sq_finsum_div_le_finsum_sq_div (fun y => N.nonneg x y) fun y => hθ.support x y)
 
 /-- Wiring the complement of a finite set `S` that contains `a` turns a unit flow from `a` to
 infinity in a locally finite network into a unit flow from `a` to `none` of no greater energy. -/
@@ -238,16 +235,13 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   have hB (x : S) : 0 ≤ b x ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y :=
     div_nonneg (sq_nonneg _) (finsum_nonneg fun _ => finsum_nonneg fun _ => N.nonneg _ _)
   rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
-    ENNReal.ofReal_ofNat, hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
-      (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
-  refine ENNReal.div_le_div_right (le_trans (Finset.sum_le_sum fun x _ =>
-    ENNReal.ofReal_add_le.trans ?_)
-    (sum_add_two_mul_tsum_le (S := S) fun x y => by rw [hθ.antisymm x y, neg_sq, N.symm x y])) 2
+    ENNReal.ofReal_ofNat]
+  refine ENNReal.div_le_div_right (le_trans ?_ (hθ.sum_add_two_mul_le_tsum_tsum S)) 2
+  rw [hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
+    (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
+  refine Finset.sum_le_sum fun x _ => ENNReal.ofReal_add_le.trans_eq ?_
   rw [ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
-  gcongr
-  simp only [b, ← finsum_set_coe_eq_finsum_mem]
-  exact ofReal_sq_finsum_div_le (fun y => N.nonneg x y) fun y => hθ.support x y
 
 /-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a locally finite
 network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
