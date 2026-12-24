@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree
 public import TauCeti.Combinatorics.Tree.BranchingNumber
 import TauCeti.Combinatorics.ElectricalNetwork.Infinite.NashWilliams
+import TauCeti.Data.List.Infix
 
 /-!
 # Biased networks on trees
@@ -25,10 +26,15 @@ not treated here.
 
 ## Main results
 
+* `TauCeti.LocallyFiniteTree.biasedNetwork_cond_dropLast`: the edge between a vertex `x ≠ []` and
+  its parent has conductance `λ ^ (-|x|)`.
+* `TauCeti.LocallyFiniteTree.graph_biasedNetwork_adj`: for `0 < λ`, two vertices are adjacent if
+  and only if one is the parent of the other.
 * `TauCeti.LocallyFiniteTree.isLocallyFiniteNetwork_biasedNetwork`: the `λ`-biased network is
   locally finite, for every `λ ≥ 0`.
-* `TauCeti.LocallyFiniteTree.exists_flowEnergyToInfty_biasedNetwork_lt_top`: for `0 < λ < br T`,
-  the `λ`-biased network has a unit flow of finite energy from the root to infinity.
+* `TauCeti.LocallyFiniteTree.exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top`:
+  for `0 < λ < br T`, the `λ`-biased network has a unit flow of finite energy from the root to
+  infinity.
 * `TauCeti.LocallyFiniteTree.resistanceToInfty_biasedNetwork_lt_top`: for `0 < λ < br T`, the
   resistance of the `λ`-biased network from the root to infinity is finite.
 * `TauCeti.LocallyFiniteTree.connected_graph_biasedNetwork`: for `0 < λ`, the graph of the
@@ -64,11 +70,33 @@ noncomputable def biasedNetwork (lam : ℝ≥0) : ElectricalNetwork {u : List �
   nonneg x y := by split_ifs <;> positivity
 
 /-- The conductance between two vertices of `T` in the `λ`-biased network. -/
+@[simp]
 theorem biasedNetwork_cond (lam : ℝ≥0) (x y : {u : List ℕ // T.IsVertex u}) :
     (T.biasedNetwork lam).cond x y =
       if (y.val ≠ [] ∧ y.val.dropLast = x.val) ∨ (x.val ≠ [] ∧ x.val.dropLast = y.val) then
         ((lam : ℝ) ^ max x.val.length y.val.length)⁻¹
       else 0 := (rfl)
+
+/-- In the `λ`-biased network, the conductance between the parent of a vertex `x ≠ []` and `x` is
+`λ ^ (-|x|)`. For `λ = 0` this is `0`, since `0⁻¹ = 0`. -/
+theorem biasedNetwork_cond_dropLast (lam : ℝ≥0) {x : {u : List ℕ // T.IsVertex u}}
+    (hx : x.val ≠ []) :
+    (T.biasedNetwork lam).cond ⟨x.val.dropLast, x.property.dropLast⟩ x =
+      ((lam : ℝ) ^ x.val.length)⁻¹ := by
+  simp [hx]
+
+/-- For `0 < λ`, two vertices are adjacent in the graph of the `λ`-biased network if and only if
+one of them is the parent of the other. -/
+theorem graph_biasedNetwork_adj (hlam : 0 < lam) {x y : {u : List ℕ // T.IsVertex u}} :
+    (T.biasedNetwork lam).graph.Adj x y ↔
+      (y.val ≠ [] ∧ y.val.dropLast = x.val) ∨ (x.val ≠ [] ∧ x.val.dropLast = y.val) := by
+  rw [ElectricalNetwork.graph_adj, biasedNetwork_cond]
+  refine ⟨fun h ↦ of_not_not fun h' ↦ h.2.ne' (ite_eq_right h'), fun h ↦ ⟨?_, ?_⟩⟩
+  · rintro rfl
+    obtain ⟨h0, h1⟩ := or_self_iff.1 h
+    exact List.dropLast_ne_self h0 h1
+  · rw [ite_eq_left h]
+    exact inv_pos.2 (pow_pos (NNReal.coe_pos.2 hlam) _)
 
 /-- The `λ`-biased network of a locally finite tree is locally finite, for every `λ ≥ 0`. -/
 theorem isLocallyFiniteNetwork_biasedNetwork (lam : ℝ≥0) :
@@ -88,7 +116,7 @@ variable {T}
 
 /-- **Finite energy below the branching number**: for `0 < λ < br T`, the `λ`-biased network of a
 locally finite tree `T` has a unit flow of finite energy from the root to infinity. -/
-theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
+theorem exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top (hlam : 0 < lam)
     (hbr : (lam : ℝ≥0∞) < T.branchingNumber) :
     ∃ Θ, (T.biasedNetwork lam).IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧
       (T.biasedNetwork lam).flowEnergyToInfty Θ < ⊤ := by
@@ -99,7 +127,7 @@ theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
   let c (x : List ℕ) : ℝ≥0 := (lam ^ x.length)⁻¹
   have hc (x : List ℕ) : c x ≠ 0 := inv_ne_zero (pow_ne_zero _ hlam.ne')
   obtain ⟨Θ, hΘ, hE⟩ := hθ.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq (c := c) hs
-    (N := T.biasedNetwork lam) (fun x y j h ↦ by simp [c, biasedNetwork_cond, h])
+    (N := T.biasedNetwork lam) (fun x y j h ↦ by simp [c, h])
     fun x _ _ h ↦ absurd h (hc x)
   -- `θ x ≤ (λ / t) ^ |x| * c x`, and `∑ (λ / t) ^ n` converges.
   have hw (n : ℕ) : (t ^ n)⁻¹ = (lam / t) ^ n * (lam ^ n)⁻¹ := by
@@ -120,7 +148,8 @@ theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
 theorem resistanceToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
     (hbr : (lam : ℝ≥0∞) < T.branchingNumber) :
     (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ < ⊤ := by
-  obtain ⟨Θ, hΘ, hE⟩ := exists_flowEnergyToInfty_biasedNetwork_lt_top hlam hbr
+  obtain ⟨Θ, hΘ, hE⟩ :=
+    exists_isUnitFlowToInfty_biasedNetwork_and_flowEnergyToInfty_lt_top hlam hbr
   exact (ElectricalNetwork.resistanceToInfty_le_flowEnergyToInfty
     (T.isLocallyFiniteNetwork_biasedNetwork lam) hΘ).trans_lt hE
 
@@ -133,31 +162,29 @@ theorem connected_graph_biasedNetwork (hlam : 0 < lam) :
   | nil => exact .rfl
   | append_singleton u j ih =>
     exact (ih hu.of_append).trans
-      (ElectricalNetwork.reachable_of_cond_pos _ (by simp [biasedNetwork_cond, hlam]))
+      (ElectricalNetwork.reachable_of_cond_pos _ (by simp [hlam]))
 
-/-- Of two adjacent vertices of the `λ`-biased network, one is a child of the other. -/
-private theorem exists_eq_append_singleton_of_adj {x y : {u // T.IsVertex u}}
+/-- For `0 < λ`, of two adjacent vertices of the `λ`-biased network, one is a child of the other. -/
+private theorem exists_eq_append_singleton_of_adj (hlam : 0 < lam) {x y : {u // T.IsVertex u}}
     (h : (T.biasedNetwork lam).graph.Adj x y) :
     (∃ j, y.val = x.val ++ [j]) ∨ ∃ j, x.val = y.val ++ [j] := by
-  have hpos := ElectricalNetwork.cond_pos_of_adj _ h
-  rw [biasedNetwork_cond] at hpos
-  obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ := of_not_not fun h' ↦ hpos.ne' (ite_eq_right h')
+  obtain ⟨h0, h1⟩ | ⟨h0, h1⟩ := (T.graph_biasedNetwork_adj hlam).1 h
   · exact .inl ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
   · exact .inr ((exists_eq_append_singleton_iff h0).2 (Subtype.ext h1.symm))
 
-/-- An injective path from the root in the `λ`-biased network is a ray of the tree. -/
-private theorem isRay_of_injective {p : ℕ → {u // T.IsVertex u}} (hp0 : (p 0).val = [])
-    (hinj : Function.Injective p)
+/-- For `0 < λ`, an injective path from the root in the `λ`-biased network is a ray of the tree. -/
+private theorem isRay_of_injective (hlam : 0 < lam) {p : ℕ → {u // T.IsVertex u}}
+    (hp0 : (p 0).val = []) (hinj : Function.Injective p)
     (hadj : ∀ n, (T.biasedNetwork lam).graph.Adj (p n) (p (n + 1))) :
     T.IsRay fun n ↦ (p n).val := by
   refine isRay_iff.2 ⟨hp0, fun n ↦ ⟨(p (n + 1)).property, ?_⟩⟩
   induction n with
   | zero =>
-    exact (exists_eq_append_singleton_of_adj (hadj 0)).resolve_right fun ⟨j, hj⟩ ↦ by
+    exact (exists_eq_append_singleton_of_adj hlam (hadj 0)).resolve_right fun ⟨j, hj⟩ ↦ by
       simp [hp0] at hj
   | succ n ih =>
     obtain ⟨i, hi⟩ := ih
-    refine (exists_eq_append_singleton_of_adj (hadj (n + 1))).resolve_right fun ⟨j, hj⟩ ↦ ?_
+    refine (exists_eq_append_singleton_of_adj hlam (hadj (n + 1))).resolve_right fun ⟨j, hj⟩ ↦ ?_
     have := hinj (Subtype.ext (List.append_inj_left' (hi.symm.trans hj) rfl))
     omega
 
@@ -184,7 +211,7 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
     (T.isLocallyFiniteNetwork_biasedNetwork lam) (connected_graph_biasedNetwork hlam).preconnected
     (a := ⟨[], isVertex_nil⟩) (fun _ : Unit ↦ hfin.toFinset.image e)
     (fun _ _ h ↦ (h rfl).elim) fun _ p hp0 hinj hadj ↦ by
-      have hray := isRay_of_injective (congrArg Subtype.val hp0) hinj hadj
+      have hray := isRay_of_injective hlam (congrArg Subtype.val hp0) hinj hadj
       obtain ⟨n, hn0, hn⟩ := hD.exists_pos_apply_mem hray
       obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn0
       exact ⟨n, Finset.mem_image.2 ⟨p (n + 1), hfin.mem_toFinset.2 hn, congrArg (s(·, p (n + 1)))
@@ -200,10 +227,10 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
     _ = ∑ y ∈ hfin.toFinset, G y.val := Finset.sum_congr rfl fun y hy ↦ by
         have hy : y.val ∈ D := hfin.mem_toFinset.1 hy
         have hc : (T.biasedNetwork lam).edgeCond (e y) = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
-          simp [e, biasedNetwork_cond, hD.ne_nil hy]
+          simp [e, hD.ne_nil hy]
         rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
         simp [G, hDC hy, ENNReal.inv_pow]
-    _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := ENNReal.sum_le_tsum _
+    _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := sum_le_tsum _
     _ ≤ ∑' u, G u := tsum_comp_le_tsum_of_injective Subtype.val_injective G
     _ = _ := (tsum_subtype _ _).symm
 
