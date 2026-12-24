@@ -53,12 +53,11 @@ private theorem areaFunctional_eq_eLpNorm' {F : X × ℝ → E} [ENorm E] (x : X
   rw [← ENNReal.rpow_one (μ.areaFunctional F x),
     show (1 : ℝ) = ((2 : ℕ) : ℝ) * (1 / 2) by norm_num, ENNReal.rpow_mul, ENNReal.rpow_natCast,
     areaFunctional_sq, eLpNorm'_eq_lintegral_eNorm]
-  norm_num
   congr 1
   refine lintegral_congr fun p => ?_
-  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_mul,
-    ← ENNReal.rpow_neg_one]
-  norm_num [ENNReal.rpow_two, div_eq_mul_inv]
+  rw [eNorm_eq_self, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2),
+    ENNReal.rpow_two, ← ENNReal.rpow_mul, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
+    ENNReal.rpow_one, div_eq_mul_inv]
 
 /-- **Subadditivity of the area functional.** If `‖F ·‖ₑ` and `‖G ·‖ₑ` are a.e. measurable
 for `dμ dt / t`, then
@@ -84,16 +83,17 @@ theorem areaFunctional_add_le [OpensMeasurableSpace X] [SecondCountableTopology 
         (hG.mul hw.aemeasurable).restrict one_le_two
 
 /-- **Homogeneity of the area functional.** `A(c • F)(x) = ‖c‖ₑ * A(F)(x)`. -/
-theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [ENorm 𝕜] [SMul 𝕜 E]
+theorem areaFunctional_const_smul {𝕜 : Type*} [ENorm E] [NNNorm 𝕜] [SMul 𝕜 E]
     [ENormSMulClass 𝕜 E] (c : 𝕜) (F : X × ℝ → E) (x : X) :
     μ.areaFunctional (c • F) x = ‖c‖ₑ * μ.areaFunctional F x := by
+  have hsq : μ.areaFunctional (c • F) x ^ 2 = (‖c‖ₑ * μ.areaFunctional F x) ^ 2 := by
+    rw [areaFunctional_sq, mul_pow, areaFunctional_sq,
+      ← lintegral_const_mul' (‖c‖ₑ ^ 2) _ (ENNReal.pow_ne_top eNorm_ne_top)]
+    refine lintegral_congr fun p => ?_
+    rw [Pi.smul_apply, eNorm_smul, mul_pow, div_eq_mul_inv, div_eq_mul_inv, mul_assoc]
   rw [← ENNReal.rpow_one (μ.areaFunctional (c • F) x),
-    ← ENNReal.rpow_one (μ.areaFunctional F x),
+    ← ENNReal.rpow_one (‖c‖ₑ * μ.areaFunctional F x),
     show (1 : ℝ) = ((2 : ℕ) : ℝ) * (1 / 2) by norm_num, ENNReal.rpow_mul, ENNReal.rpow_mul,
-    ENNReal.rpow_natCast, ENNReal.rpow_natCast, areaFunctional_sq, areaFunctional_sq]
-  norm_num
-  congr 1
-  simp only [Pi.smul_apply, eNorm_smul, mul_pow, ← mul_div_assoc]
-  exact lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)
+    ENNReal.rpow_natCast, ENNReal.rpow_natCast, hsq]
 
 end MeasureTheory.Measure

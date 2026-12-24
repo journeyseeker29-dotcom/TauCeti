@@ -93,7 +93,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
         _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
     · rw [indicator_of_notMem hpS]
       exact zero_le
-    have hEq (p : X × ℝ) :
+  · have hEq (p : X × ℝ) :
         μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
       rw [inter_comm, inter_comm _ (toMeasurable μ E'),
         measure_toMeasurable_inter_of_sfinite measurableSet_ball]
@@ -103,8 +103,18 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
           ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
         hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
       have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-        simpa only [preimage_ofPred_eq, ball, inter_comm _ (toMeasurable μ E'),
-          Set.ofPred_and] using measurable_measure_prodMk_left (ν := μ) hS''
-      simpa only [hEq] using hgm.mul hm
+        have hfun : (fun p : X × ℝ => μ (Prod.mk p ⁻¹'
+            ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩
+              Prod.snd ⁻¹' toMeasurable μ E'))) =
+            fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+          ext p
+          congr 1
+          ext y
+          simp only [mem_preimage, mem_inter_iff, mem_setOf_eq, mem_ball]
+        rw [← hfun]
+        exact measurable_measure_prodMk_left (ν := μ) hS''
+      simp_rw [hEq]
+      exact hgm.mul hm
     exact (lintegral_const_mul'' c hmeas.aemeasurable).le
+
 end MeasureTheory.Measure
