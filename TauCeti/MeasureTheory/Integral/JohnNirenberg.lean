@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Integral.LayerCake.ExponentialTail
 
 /-!
 # The John–Nirenberg inequality
@@ -294,43 +295,15 @@ private theorem volume_lt_norm_sub_setAverage_le [CompleteSpace E]
     volume {x ∈ dyadicCube q₀.1 q₀.2 | s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
       ENNReal.ofReal (2 * Real.exp (-(Real.log 2 * s / (2 ^ (Fintype.card ι + 1) * M)))) *
         volume (dyadicCube q₀.1 q₀.2) := by
-  rcases eq_or_ne M 0 with rfl | hM0
-  · simp only [NNReal.coe_zero, mul_zero, div_zero, neg_zero, Real.exp_zero, mul_one,
-      ENNReal.ofReal_ofNat]
-    exact (measure_mono (sep_subset _ _)).trans (le_mul_of_one_le_left' one_le_two)
-  set a : ℝ := 2 ^ (Fintype.card ι + 1) * M
-  have ha : 0 < a := mul_pos (by positivity) (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hM0))
-  set N := ⌊s / a⌋₊
-  -- The set lies in the superlevel set at `N 2ⁿ⁺¹ M ≤ s`, of measure at most `2⁻ᴺ |Q₀|`.
-  have hN : volume {x ∈ dyadicCube q₀.1 q₀.2 |
-      s < ‖f x - ⨍ y in dyadicCube q₀.1 q₀.2, f y ∂volume‖} ≤
-        2⁻¹ ^ N * volume (dyadicCube q₀.1 q₀.2) := by
-    rcases lt_or_ge s 0 with hs | hs
-    · have hN0 : N = 0 := Nat.floor_eq_zero.2 ((div_neg_of_neg_of_pos hs ha).trans one_pos)
-      rw [hN0, pow_zero, one_mul]
-      exact measure_mono (sep_subset _ _)
-    refine le_trans (measure_mono ?_) (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N)
-    intro x hx
-    refine ⟨hx.1, ?_⟩
-    have hNa : N * a ≤ s := (le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg hs ha.le))
-    rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm,
-      ENNReal.ofReal_lt_ofReal_iff ((hNa.trans_lt hx.2).trans_le' (by positivity))]
-    exact hNa.trans_lt hx.2
-  refine hN.trans (mul_le_mul_left ?_ _)
-  -- Since `s / a < N + 1`, `2⁻ᴺ ≤ 2 exp (-(log 2) s / a)`.
-  have hlt : s / a < N + 1 := Nat.lt_floor_add_one _
-  have hlog : 0 < Real.log 2 := Real.log_pos one_lt_two
-  rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
-    ← ENNReal.ofReal_pow (by norm_num)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  calc (2 : ℝ)⁻¹ ^ N = Real.exp (-(N * Real.log 2)) := by
-        rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos, inv_pow]
-    _ ≤ Real.exp (Real.log 2 + -(Real.log 2 * s / a)) := by
-        refine Real.exp_le_exp.2 ?_
-        have := mul_lt_mul_of_pos_left hlt hlog
-        rw [mul_div_assoc]
-        nlinarith
-    _ = 2 * Real.exp (-(Real.log 2 * s / a)) := by rw [Real.exp_add, Real.exp_log two_pos]
+  have hcast : (2 ^ (Fintype.card ι + 1) * M : ℝ) = (2 ^ (Fintype.card ι + 1) * M : ℝ≥0) := by
+    simp
+  rw [hcast]
+  refine measure_lt_le_two_mul_exp_of_forall_measure_lt_le (fun N => ?_) s
+  refine (volume_lt_enorm_sub_setAverage_le_inv_two_pow hf hM N).trans'
+    (measure_mono fun x hx => ⟨hx.1, ?_⟩)
+  rw [two_pow_mul_natCast_mul_coe_eq_ofReal, ← ofReal_norm,
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity), hcast]
+  exact hx.2
 
 omit [NormedSpace ℝ E] in
 /-- Pointwise, `exp (σ ‖v‖) ≤ 1 + ∑_N ρ^(N + 1)`, the sum running over the `N` with
