@@ -48,8 +48,8 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.ofReal_weight_mul_walk_apply_singleton`: on a
-  locally finite network, `c x * P(x, y) = c x y`.
+* `TauCeti.ElectricalNetwork.ofReal_weight_mul_walk_apply_singleton`: at a vertex `x` with finitely
+  many nonzero conductances, `c x * P(x, y) = c x y`.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
   the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
 * `TauCeti.ElectricalNetwork.isClosedSet_walk_setOf_reachable`: the walk never leaves a connected
@@ -259,13 +259,14 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
-/-- **Detailed balance** for the weights: on a locally finite network the flow `c x * P(x, y)` from
-`x` to `y` is the conductance `c x y`. -/
-theorem IsLocallyFiniteNetwork.ofReal_weight_mul_walk_apply_singleton {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) (x y : V) :
+/-- **Detailed balance** for the weights: at a vertex `x` with finitely many nonzero conductances
+(automatic on a finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance
+`c x y`. -/
+theorem ofReal_weight_mul_walk_apply_singleton (x y : V)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
     ENNReal.ofReal (N.weight x) * N.walk x {y} = ENNReal.ofReal (N.cond x y) := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [← hx, (N.weight_eq_zero_iff (N.isLocallyFiniteNetwork_def.1 hlf x)).1 hx.symm y]
+  · simp [← hx, (N.weight_eq_zero_iff hfin).1 hx.symm y]
   · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
 
 /-- On a locally finite network with countably many vertices, the random walk is reversible with
@@ -273,9 +274,12 @@ respect to the measure that gives each vertex `x` its weight `c x`. -/
 theorem IsLocallyFiniteNetwork.isReversible_walk [Countable V] {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) :
     N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) := by
+  -- The flow from `x` to `y` is the conductance `c x y`.
+  have hflow (x y : V) :=
+    N.ofReal_weight_mul_walk_apply_singleton x y (N.isLocallyFiniteNetwork_def.1 hlf x)
   refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
   simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
-    Measure.count_singleton, mul_one, hlf.ofReal_weight_mul_walk_apply_singleton, N.symm x y]
+    Measure.count_singleton, mul_one, hflow, N.symm x y]
 
 variable [Fintype V]
 
@@ -314,12 +318,10 @@ theorem isProbabilityMeasure_stationaryMeasure (h : 0 < N.totalWeight) :
 is `c x y / c_G`. -/
 theorem stationaryMeasure_singleton_mul_walk_apply_singleton (x y : V) :
     N.stationaryMeasure {x} * N.walk x {y} = ENNReal.ofReal (N.cond x y / N.totalWeight) := by
-  rcases (N.weight_nonneg x).lt_or_eq with hx | hx
-  · rw [stationaryMeasure_singleton, N.walk_apply_singleton hx,
-      ← ENNReal.ofReal_mul (div_nonneg (N.weight_nonneg x) N.totalWeight_nonneg)]
-    congr 1
-    field_simp
-  · simp [← hx, N.weight_eq_zero_iff.1 hx.symm]
+  rw [stationaryMeasure_singleton, div_eq_mul_inv (N.weight x),
+    ENNReal.ofReal_mul (N.weight_nonneg x), mul_right_comm,
+    N.ofReal_weight_mul_walk_apply_singleton x y, ← ENNReal.ofReal_mul (N.nonneg x y),
+    ← div_eq_mul_inv]
 
 /-- **Reversibility of the walk**: the walk of a network is reversible with respect to its
 stationary measure `π {x} = c x / c_G`. -/
