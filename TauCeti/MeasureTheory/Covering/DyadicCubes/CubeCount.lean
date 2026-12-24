@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.NNReal.Defs
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
 
@@ -60,7 +61,7 @@ private theorem subset_closedBall_and_pairwise {x : X} {r : ℝ} {k : ℤ}
   rintro z ⟨y, hyQ, hyB⟩
   have hyz : y ∈ ball z.val (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k z hyQ
   rw [mem_ball] at hyz hyB
-  rw [mem_closedBall]
+  simp only [mem_ofPred_eq, mem_closedBall]
   linarith [dist_triangle z.val y x, dist_comm y z.val,
     mul_le_mul_of_nonneg_left hr 𝒟.C₀_pos.le]
 
@@ -90,7 +91,7 @@ theorem encard_setOf_cube_inter_ball_nonempty_le [OpensMeasurableSpace X]
     (R := (1 + 𝒟.C₀) * 𝒟.δ ^ k) (mul_pos 𝒟.c₀_pos hδk) hsep fun z hz ↦ hsub hz
   have hratio : 4 * ((1 + 𝒟.C₀) * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) =
       4 * (1 + 𝒟.C₀) / 𝒟.c₀ := by
-    rw [mul_div_mul_right _ _ hδk.ne', mul_div_assoc]
+    rw [← mul_assoc, mul_div_mul_right _ _ hδk.ne', mul_div_assoc]
   rwa [hratio] at hle
 
 end TauCeti.DyadicSystem
