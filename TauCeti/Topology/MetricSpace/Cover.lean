@@ -52,6 +52,7 @@ theorem exists_isSeparated_isCover (ε : ℝ≥0) (s : Set X) :
 /-- For `r > 0`, every subset `s` of a pseudometric space contains an `r`-separated subset
 `N ⊆ s` (pairwise distances `≥ r`) such that every point of `s` lies at distance `< r` from some
 point of `N`. -/
+omit [PseudoEMetricSpace X] in
 theorem exists_separated_forall_exists_dist_lt [PseudoMetricSpace X] {r : ℝ}
     (hr : 0 < r) (s : Set X) :
     ∃ N ⊆ s, (N.Pairwise fun a b ↦ r ≤ dist a b) ∧ ∀ x ∈ s, ∃ z ∈ N, dist x z < r := by
