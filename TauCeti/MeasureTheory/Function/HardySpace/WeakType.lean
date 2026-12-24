@@ -112,11 +112,11 @@ private theorem eLpNorm_one_le_of_representation
   have hTIM := tendstoInMeasure_of_weakType_of_tendsto_lintegral
     (g := fun N ↦ ∑ n ∈ Finset.range N, u n)
     hC₁ hadd hsmul hweak (fun N ↦ integrable_finsetSum' _ fun n _ ↦ hu n) hf hL1
+  have hTint : ∀ n, Integrable (T (u n)) μ := fun n ↦
+    memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
+      (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top)
   have hTmeas : ∀ N, AEStronglyMeasurable (T (∑ n ∈ Finset.range N, u n)) μ := fun N ↦
-    (Finset.aestronglyMeasurable_sum _ fun n _ ↦
-        memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
-          (hTu n).trans_lt (ENNReal.mul_lt_top hCat.lt_top eNorm_lt_top))
-          |>.aestronglyMeasurable).congr
+    (Finset.aestronglyMeasurable_sum _ fun n _ ↦ (hTint n).aestronglyMeasurable).congr
       (apply_finsetSum_ae_eq_sum hadd hsmul hu _).symm
   exact eLpNorm_le_of_tendstoInMeasure (.of_forall hbound) hTIM hTmeas
 
