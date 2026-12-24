@@ -11,9 +11,9 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 /-!
 # The adapted dyadic square function bound
 
-Let `b : (ι → ℝ) → ℂ` be locally integrable with `δ ≤ (b x).re` and `‖b x‖ ≤ M`
-almost everywhere, for `0 < δ`. The adapted dyadic differences `D_k^b f` of an almost
-everywhere strongly measurable `f`
+Let `b : (ι → ℝ) → ℂ` be almost everywhere strongly measurable with
+`δ ≤ (b x).re` and `‖b x‖ ≤ M` almost everywhere, for `0 < δ`. The adapted dyadic
+differences `D_k^b f` of an almost everywhere strongly measurable `f`
 satisfy a square function bound with a constant depending only on `M / δ`.
 
 ## Main results
@@ -38,13 +38,14 @@ variable {ι : Type*} [Fintype ι]
 
 /-- **Adapted dyadic square function bound** (McIntosh–Meyer, 1985).
 Let `b : (ι → ℝ) → ℂ`
-be locally integrable with `δ ≤ (b x).re` and `‖b x‖ ≤ M` almost everywhere, for `0 < δ`.
+be almost everywhere strongly measurable with `δ ≤ (b x).re` and `‖b x‖ ≤ M` almost
+everywhere, for `0 < δ`.
 Then for
 every almost everywhere strongly measurable `f : (ι → ℝ) → ℂ`,
 `∑' k, ∫⁻ x, ‖D_k^b f x‖ₑ ^ 2` is at most
 `(2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
 theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
-    (hb_loc : LocallyIntegrable b volume) {δ M : ℝ} (hδ : 0 < δ)
+    (hb : AEStronglyMeasurable b volume) {δ M : ℝ} (hδ : 0 < δ)
     (hb_re : ∀ᵐ x, δ ≤ (b x).re) (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
     {f : (ι → ℝ) → ℂ} (hf : AEStronglyMeasurable f volume) :
     ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
@@ -52,8 +53,11 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
   have hM : 0 ≤ M := by
     obtain ⟨x, hx1, hx2⟩ := (hb_re.and hb_norm).exists
     exact hδ.le.trans ((hx1.trans (Complex.re_le_norm _)).trans hx2)
-  have hbf : AEStronglyMeasurable (fun y ↦ b y * f y) volume :=
-    hb_loc.aestronglyMeasurable.mul hf
+  -- A bounded, almost everywhere strongly measurable function is integrable on compact sets.
+  have hb_loc : LocallyIntegrable b volume :=
+    locallyIntegrable_iff.2 fun K hK ↦
+      IntegrableOn.of_bound hK.measure_lt_top hb.restrict M (ae_restrict_of_ae hb_norm)
+  have hbf : AEStronglyMeasurable (fun y ↦ b y * f y) volume := hb.mul hf
   -- The `L²` orthogonality of the dyadic differences, written with lower integrals.
   have hterm1 : ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 ≤
       ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
@@ -66,8 +70,7 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
       _ = ∫⁻ x, ‖b x * f x‖ₑ ^ 2 := eLpNorm_two_sq_eq_lintegral hbf
       _ ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_eNorm_mul_sq_le hb_norm
   have hterm2 :=
-    tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le
-      hb_loc.aestronglyMeasurable hb_norm (f := f)
+    tsum_lintegral_enorm_dyadicExpectation_mul_dyadicDifference_sq_le hb hb_norm (f := f)
   have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
       (2 * ENNReal.ofReal δ⁻¹ ^ 2 *
           ∫⁻ x, ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2) +
