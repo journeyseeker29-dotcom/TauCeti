@@ -231,7 +231,7 @@ private theorem HasWeakBoundedness.norm_apply_le_of_eq_sub_mul {C C₀ : ℝ} {�
           simp only [zpow_neg, zpow_natCast, mul_pow]; field_simp
       _ ≤ _ := by gcongr; norm_num
   have hθ' := hχ.inv_smul_of_eq_sub_mul (θ := C₀⁻¹ • θ) (r := 4 * r) (by linarith)
-    (f.smooth _).contDiffOn hA fun u ↦ by
+    f.differentiable.differentiableOn hA fun u ↦ by
       simp only [smul_apply, hθ, Complex.real_smul]; ring
   rw [smul_smul, ← mul_inv] at hθ'
   have hg' := hg.inv_smul_of_le (R' := 4 * s) (by linarith)
