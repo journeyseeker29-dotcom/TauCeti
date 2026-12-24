@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
+import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 
@@ -88,8 +89,12 @@ private theorem norm_resolvent_neg_le_of_mem (hA : A.IsMaximalAccretive) {z : �
     (hz : 0 < RCLike.re z) (hmem : -z ∈ A.continuousResolventSet) :
     ‖A.resolvent (-z)‖ ≤ (RCLike.re z)⁻¹ :=
   (isResolventAt_resolvent hmem).norm_le_inv hz fun x => by
-    simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0)
-      (by simpa only [zero_mul] using hA.re_inner_nonneg x) (-z)
+    -- Accretivity gives `re z * ‖x‖ ^ 2 ≤ re ⟪A x + z • x, x⟫`.
+    rw [← norm_neg (-z • (x : H) - A x), neg_sub, _root_.neg_smul, sub_neg_eq_add]
+    refine TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := 𝕜) ?_
+    simp only [inner_add_left, _root_.map_add, inner_smul_left, RCLike.mul_re, RCLike.conj_re,
+      inner_self_eq_norm_sq, inner_self_im, mul_zero, sub_zero]
+    linarith [hA.re_inner_nonneg x]
 
 /-- The Neumann series at `-w` reaches every `-z` with `‖z - w‖ < re w`. -/
 private theorem neg_mem_continuousResolventSet_of_norm_sub_lt [CompleteSpace H]
