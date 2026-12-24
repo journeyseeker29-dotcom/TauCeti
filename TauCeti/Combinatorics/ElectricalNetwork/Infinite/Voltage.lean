@@ -23,7 +23,9 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
 * `TauCeti.ElectricalNetwork.finsum_cond_mul_wiredVoltage_sub`: if the graph of `N.wired S` is
   preconnected, the wired voltage drives in `N` a current that leaves `a` with total `1` and has no
   net outflow at the other vertices of `S`, at each vertex whose conductance row has finite support.
-* `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase with the finite set.
+* `TauCeti.ElectricalNetwork.wiredVoltage_mono`: wired voltages increase from `S` to
+  `T ⊇ S`, if the vertices of `S` have conductance rows of finite support and the graph of
+  `N.wired T` is preconnected.
 * `TauCeti.ElectricalNetwork.tendsto_wiredVoltage`: on a locally finite preconnected network with
   infinitely many vertices and finite resistance from `a` to infinity, the wired voltages converge
   along every increasing exhaustion, to a limit that does not depend on the exhaustion.
