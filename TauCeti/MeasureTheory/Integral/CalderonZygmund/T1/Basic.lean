@@ -422,6 +422,16 @@ section Algebra
 variable {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K K₁ K₂ : V → V → ℂ} {μ : Measure V} {x₀ : V}
   {η g g₁ g₂ : 𝓢(V, ℂ)}
 
+/-- `TauCeti.pairingOne` of the zero form with the zero kernel is zero. -/
+@[simp]
+theorem pairingOne_zero : pairingOne 0 0 μ x₀ η g = 0 := by
+  simp [pairingOne_def]
+
+/-- `TauCeti.pairingOne` of `g = 0` is zero. -/
+@[simp]
+theorem pairingOne_zero_right : pairingOne B K μ x₀ η 0 = 0 := by
+  simp [pairingOne_def]
+
 /-- `TauCeti.pairingOne` is additive in the form with its kernel, if both tails are integrable on
 the product. For standard kernels `TauCeti.IsStandardKernel.integrable_pairingOne_tail` gives
 this. -/
@@ -481,6 +491,7 @@ theorem pairingOne_sub_right [SFinite μ]
   ring
 
 /-- Scaling the form and its kernel scales `TauCeti.pairingOne`. -/
+@[simp]
 theorem pairingOne_smul (c : ℂ) :
     pairingOne (c • B) (c • K) μ x₀ η g = c * pairingOne B K μ x₀ η g := by
   rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, LinearMap.smul_apply,
@@ -494,11 +505,13 @@ theorem pairingOne_smul (c : ℂ) :
   ring
 
 /-- Negating the form and its kernel negates `TauCeti.pairingOne`. -/
+@[simp]
 theorem pairingOne_neg : pairingOne (-B) (-K) μ x₀ η g = -pairingOne B K μ x₀ η g := by
   simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K, neg_one_mul] using
     pairingOne_smul (B := B) (K := K) (μ := μ) (x₀ := x₀) (η := η) (g := g) (-1)
 
 /-- `TauCeti.pairingOne` is homogeneous in `g`, for a fixed centre and cutoff. -/
+@[simp]
 theorem pairingOne_smul_right (c : ℂ) :
     pairingOne B K μ x₀ η (c • g) = c * pairingOne B K μ x₀ η g := by
   rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, map_smul, smul_eq_mul]
@@ -511,6 +524,7 @@ theorem pairingOne_smul_right (c : ℂ) :
   ring
 
 /-- `TauCeti.pairingOne` of `-g` is the negative, for a fixed centre and cutoff. -/
+@[simp]
 theorem pairingOne_neg_right : pairingOne B K μ x₀ η (-g) = -pairingOne B K μ x₀ η g := by
   simpa only [neg_one_smul ℂ g, neg_one_mul] using
     pairingOne_smul_right (B := B) (K := K) (μ := μ) (x₀ := x₀) (η := η) (g := g) (-1)
@@ -537,7 +551,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
   · obtain rfl : g = 0 := SchwartzMap.ext fun x ↦ by_contra fun hx ↦ by
       have h := hg₁ (subset_tsupport g hx)
       simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
-    simp [pairingOne_def]
+    rw [pairingOne_zero_right, pairingOne_zero_right]
   have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
