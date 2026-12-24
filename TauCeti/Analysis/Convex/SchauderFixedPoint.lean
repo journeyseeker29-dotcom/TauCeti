@@ -100,13 +100,12 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   -- `P` maps `K` to the simplex `D` of `t → ℝ` with coordinates `ρ i`, and `L` maps `D` to `C`.
   -- `D` is written as a convex hull, because the set `stdSimplex ℝ t` is deprecated in Mathlib.
   let D : Set (t → ℝ) := convexHull ℝ (range fun i ↦ Pi.single i 1)
-  let P (y : K) : D := ⟨∑ᶠ i, ρ i y • Pi.single i 1, ρ.finsum_smul_mem_convex (mem_univ y)
-    (g := fun i _ ↦ Pi.single i 1) (fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i))
-    (convex_convexHull ℝ _)⟩
-  let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
-  have hPc : Continuous P := (ρ.continuous_finsum_smul fun _ _ _ ↦ continuousAt_const).subtype_mk _
-  have hL : MapsTo L D C := convexHull_min (range_subset_iff.2 (by simp [L])) (hC.linear_preimage L)
   have hsum y : ∑ i, ρ i y = 1 := by rw [← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ y)]
+  let P (y : K) : D := ⟨∑ i, ρ i y • Pi.single i 1, (convex_convexHull ℝ _).sum_mem
+    (fun i _ ↦ ρ.nonneg i y) (hsum y) fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i)⟩
+  let L : (t → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ fun i : t ↦ ((i : C) : E)
+  have hPc : Continuous P := Continuous.subtype_mk (by fun_prop) _
+  have hL : MapsTo L D C := convexHull_min (range_subset_iff.2 (by simp [L])) (hC.linear_preimage L)
   have h y : ∑ᶠ i, ρ i y • ((y : E) - (i : C)) = y - L (P y) := by
     simp [P, L, finsum_eq_sum_of_fintype, smul_sub, ← Finset.sum_smul, hsum, -Finset.univ_eq_attach]
   -- Brouwer's theorem on `D` gives a fixed point `w` of `P ∘ f ∘ L`.
