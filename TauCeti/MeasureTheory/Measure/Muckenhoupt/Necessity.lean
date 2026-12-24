@@ -55,7 +55,7 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} 
 `(⨍_B g dμ)^p ∫_B w dμ ≤ C ∫_B g^p w dμ` for every simple function `g : X → ℝ≥0` and every open
 ball `B` of finite measure, then `[w]_{A_p} ≤ C`. Neither `w` nor the balls need be measurable. -/
 theorem muckenhouptApConst_le_of_setLAverage_rpow_mul_le (hp : 1 < p)
-    (hball : ∀ (g : X →ₛ ℝ≥0) (x : X) (r : ℝ), μ (ball x r) ≠ ∞ →
+    (hball : ∀ (g : SimpleFunc X ℝ≥0) (x : X) (r : ℝ), μ (ball x r) ≠ ∞ →
       (⨍⁻ z in ball x r, g z ∂μ) ^ p * ∫⁻ z in ball x r, w z ∂μ ≤
         C * ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
@@ -94,8 +94,8 @@ theorem muckenhouptApConst_le_of_setLAverage_rpow_mul_le (hp : 1 < p)
 simple function `f`, the restriction of `g` to a measurable hull of `B`, with `⨍_B g ≤ M_u f` on
 `B` and `∫ f^p w = ∫_B g^p w`. Neither `B` nor `w` need be measurable. -/
 private theorem exists_setLAverage_le_uncenteredMaximalFunction (hp : 0 < p) (w : X → ℝ≥0∞)
-    (g : X →ₛ ℝ≥0) {x : X} {r : ℝ} (hB : μ (ball x r) ≠ ∞) :
-    ∃ f : X →ₛ ℝ≥0,
+    (g : SimpleFunc X ℝ≥0) {x : X} {r : ℝ} (hB : μ (ball x r) ≠ ∞) :
+    ∃ f : SimpleFunc X ℝ≥0,
       (∀ y ∈ ball x r, ⨍⁻ z in ball x r, g z ∂μ ≤ uncenteredMaximalFunction μ f y) ∧
       ∫⁻ z, ‖f z‖ₑ ^ p * w z ∂μ = ∫⁻ z in ball x r, (g z : ℝ≥0∞) ^ p * w z ∂μ := by
   have hT := measurableSet_toMeasurable μ (ball x r)
@@ -113,7 +113,7 @@ private theorem exists_setLAverage_le_uncenteredMaximalFunction (hp : 0 < p) (w 
 `t^p w({M_u f > t}) ≤ C ∫ f^p w dμ` for every simple function `f : X → ℝ≥0` and every `t`, then
 `[w]_{A_p} ≤ C`. Neither `w` nor the open balls need be measurable. -/
 theorem muckenhouptApConst_le_of_weakType (hp : 1 < p)
-    (hweak : ∀ (f : X →ₛ ℝ≥0) (t : ℝ≥0∞),
+    (hweak : ∀ (f : SimpleFunc X ℝ≥0) (t : ℝ≥0∞),
       t ^ p * (μ.withDensity w) {x | t < uncenteredMaximalFunction μ f x} ≤
         C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
@@ -129,7 +129,7 @@ theorem muckenhouptApConst_le_of_weakType (hp : 1 < p)
 measurable. If `∫ (M_u f)^p w dμ ≤ C ∫ f^p w dμ` for every simple function `f : X → ℝ≥0`, then
 `[w]_{A_p} ≤ C`. The weight `w` need not be measurable. -/
 theorem muckenhouptApConst_le_of_strongType [OpensMeasurableSpace X] (hp : 1 < p)
-    (hstrong : ∀ f : X →ₛ ℝ≥0,
+    (hstrong : ∀ f : SimpleFunc X ℝ≥0,
       ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ) :
     μ.muckenhouptApConst p w ≤ C := by
   have hp0 : 0 < p := one_pos.trans hp
