@@ -80,7 +80,7 @@ variable {T}
 /-- **Finite energy below the branching number**: for `0 < λ < br T`, the `λ`-biased network of a
 locally finite tree `T` has a unit flow of finite energy from the root to infinity. -/
 theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
-    (hbr : lam < T.branchingNumber) :
+    (hbr : (lam : ℝ≥0∞) < T.branchingNumber) :
     ∃ Θ, (T.biasedNetwork lam).IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧
       (T.biasedNetwork lam).flowEnergyToInfty Θ < ⊤ := by
   obtain ⟨t, hlt, ht⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hbr
@@ -106,7 +106,8 @@ theorem exists_flowEnergyToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
 
 /-- **Finite resistance below the branching number**: for `0 < λ < br T`, the resistance of the
 `λ`-biased network of a locally finite tree `T` from the root to infinity is finite. -/
-theorem resistanceToInfty_biasedNetwork_lt_top (hlam : 0 < lam) (hbr : lam < T.branchingNumber) :
+theorem resistanceToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
+    (hbr : (lam : ℝ≥0∞) < T.branchingNumber) :
     (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ < ⊤ := by
   obtain ⟨Θ, hΘ, hE⟩ := exists_flowEnergyToInfty_biasedNetwork_lt_top hlam hbr
   exact (ElectricalNetwork.resistanceToInfty_le_flowEnergyToInfty
