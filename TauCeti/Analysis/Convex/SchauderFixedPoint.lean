@@ -31,8 +31,8 @@ The proof is Schauder's. For a convex neighbourhood `V` of `0`, finitely many tr
 gives a continuous map `P` from `K` to the simplex spanned by the unit vectors of `ι → ℝ`, and the
 linear map `L` with `L (Pi.single i 1) = x i` maps the simplex into `C`. Brouwer's theorem
 (`TauCeti.brouwerFixedPoint_compactConvex`) gives a fixed point `w` of `P ∘ f ∘ L`, and `x = L w`
-satisfies `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). By compactness of `K`, such
-approximate fixed points have a limit as `V` shrinks, and this limit is a fixed point.
+satisfies `f x - x ∈ V` (`TauCeti.exists_sub_mem_of_isCompact`). In a Hausdorff locally
+convex space, as `V` shrinks to `0`, a cluster point in `K` of the points `f x` is a fixed point.
 
 The **Leray–Schauder** form replaces the invariance of a set by a condition on the boundary of a
 ball: if `T` is continuous on the closed ball of radius `R > 0` with relatively compact image,
@@ -49,7 +49,7 @@ the solutions of `u = θ • T u` with `θ` in a compact set of parameters form 
 
 * `TauCeti.exists_sub_mem_of_isCompact`: approximate fixed points in a topological vector space.
 * `TauCeti.schauder_tychonoff`: the Schauder–Tychonoff theorem in a Hausdorff locally convex space.
-* `TauCeti.exists_dist_le_of_isCompact_closure_image`: approximate fixed points in a normed space.
+* `TauCeti.exists_dist_le_of_isCompact_closure_image`: approximate fixed points.
 * `TauCeti.schauderFixedPoint_closedConvex_continuousOn`: Schauder's theorem for a function of
   the ambient space.
 * `TauCeti.schauderFixedPoint_closedConvex`: Schauder's theorem for a bundled self-map.
@@ -94,7 +94,7 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   let U (c : C) : Set K := (fun y ↦ (y : E) - c) ⁻¹' interior V
   have hU (c : C) : IsOpen (U c) := isOpen_interior.preimage (by fun_prop)
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun y _ ↦ by
-    obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC y.property) ((fun c ↦ (y : E) - c) ⁻¹' interior V)
+    obtain ⟨c, hcV, hcC⟩ := mem_closure_iff.1 (hKC y.2) ((fun c ↦ (y : E) - c) ⁻¹' interior V)
       (isOpen_interior.preimage (by fun_prop)) (by simpa using mem_interior_iff_mem_nhds.2 hV₀)
     exact mem_iUnion.2 ⟨⟨c, hcC⟩, hcV⟩
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun i : t ↦ U i)
@@ -122,7 +122,7 @@ theorem exists_sub_mem_of_isCompact {E : Type*} [AddCommGroup E] [Module ℝ E] 
   refine ⟨L w, hL hwD, ?_⟩
   simpa only [finsum_eq_sum_of_fintype, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum,
     one_smul, ← hLP, hw] using ρ.finsum_smul_mem_convex (g := fun i y ↦ (y : E) - (i : C))
-      (mem_univ ⟨f (L w), hfK (hL hwD)⟩) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV
+      (mem_univ ⟨_, hfK (hL hwD)⟩) (fun i hi ↦ interior_subset (hρ i (subset_tsupport _ hi))) hV
 
 /-- **The Schauder–Tychonoff fixed-point theorem**: let `C` be a nonempty convex subset of a
 Hausdorff locally convex real topological vector space, and let `K ⊆ C` be compact. Then every
@@ -142,7 +142,7 @@ theorem schauder_tychonoff {E : Type*} [AddCommGroup E] [Module ℝ E] [Topologi
   have huC : C ∈ u := hu (mem_inf_of_right (mem_principal_self C))
   -- By compactness of `K`, `f` converges along `u` to some `z ∈ K`; hence so does the identity.
   obtain ⟨z, hz, hfz : Tendsto f u (𝓝 z)⟩ := hK.ultrafilter_le_nhds' (u.map f)
-    (mem_of_superset huC hfK)
+    (Ultrafilter.mem_map.2 (mem_of_superset huC hfK.subset_preimage))
   have huz : Tendsto id u (𝓝 z) := by simpa [Function.id_def] using hfz.sub hu₀
   exact ⟨z, hKC hz, tendsto_nhds_unique
     ((hf z (hKC hz)).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨huz, huC⟩)) hfz⟩
