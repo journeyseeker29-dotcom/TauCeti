@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -88,7 +87,8 @@ theorem enorm_setAverage_ball_two_pow_mul_sub_le (hD : IsDoubling μ D) (f : X �
     ‖(⨍ z in ball c (2 ^ k * r), f z ∂μ) - ⨍ z in ball c r, f z ∂μ‖ₑ ≤
       k * D * vmoModulus f μ (2 ^ k * r) := by
   rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr, ball_eq_empty.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) hr)]
+  · have hr' : 2 ^ k * r ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hr
+    simp [ball_eq_empty.2 hr, ball_eq_empty.2 hr']
   induction k with
   | zero => simp
   | succ k ih =>
