@@ -42,7 +42,7 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
 public section
 noncomputable section
 
-open MeasureTheory Filter
+open Metric MeasureTheory Filter
 open scoped ENNReal
 
 namespace TauCeti
@@ -240,9 +240,8 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
   have hint : Integrable f μ := by
     have : IsFiniteMeasure (μ.restrict B) := ⟨by rwa [Measure.restrict_apply_univ]⟩
     have hres : Integrable f (μ.restrict B) := (hf.restrict B).integrable hq
-    rw [← integrableOn_univ, ← integrableOn_iff_integrable_of_ae_notMem_eq_zero
-      (s := B) (by filter_upwards [hsupp] with y hy hyB using hy hyB)]
-    exact hres
+    exact hres.integrable_of_ae_notMem_eq_zero
+      (by filter_upwards [hsupp] with y hy hyB using hy hyB)
   -- If `f = 0` almost everywhere, both sides vanish or the left side does.
   by_cases hf0 : f =ᵐ[μ] 0
   · rw [eAtomicNorm_congr_ae hf0, eAtomicNorm_zero hq]
@@ -281,7 +280,8 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     · rw [integral_smul, hmean, smul_zero]
   calc eAtomicNorm f q μ
       = eAtomicNorm ((C.toReal : 𝕜) • ((C.toReal⁻¹ : 𝕜) • f)) q μ := by
-        rw [smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
+        rw [smul_smul, ← RCLike.ofReal_inv, ← RCLike.ofReal_mul, mul_inv_cancel₀ hc.ne',
+        RCLike.ofReal_one, one_smul]
     _ ≤ ‖(C.toReal : 𝕜)‖ₑ := eAtomicNorm_const_smul_le_of_isHardyAtom hq _ hatom
     _ = C := by
         rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos hc, ENNReal.ofReal_toReal hCtop]
