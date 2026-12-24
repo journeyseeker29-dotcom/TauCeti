@@ -124,7 +124,7 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
         simpa [hi] using congrArg List.length hj
       simp [a, h']
     · simp [a, h]
-  have hrow (x) := finsum_child (fun u ↦ (θ u : ℝ)) x
+  have hrow (x : {u // T.IsVertex u}) := finsum_child (fun u ↦ (θ u : ℝ)) x
   have hs' : (T.strength θ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hs.ne'
   refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
     fun x hx ↦ ?_, ?_⟩, ?_⟩
