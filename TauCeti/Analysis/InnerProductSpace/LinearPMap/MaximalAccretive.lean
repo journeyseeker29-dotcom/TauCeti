@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -23,6 +22,8 @@ domain onto `H`. The corresponding notion on real Banach spaces, with the opposi
 
 * `LinearPMap.IsMaximalAccretive.eq_of_le` justifies the name: such an operator has no proper
   accretive extension.
+* `LinearPMap.IsMaximalAccretive.neg_one_mem_continuousResolventSet`: `-1` is in the resolvent
+  set of a maximal accretive operator.
 * `LinearPMap.IsMaximalAccretive.isClosed`: a maximal accretive operator is closed.
 * `LinearPMap.IsMaximalAccretive.dense_domain`: a maximal accretive operator in a Hilbert space is
   densely defined.
@@ -70,7 +71,9 @@ theorem eq_of_le (hA : A.IsMaximalAccretive)
     rw [RCLike.ofReal_neg, RCLike.ofReal_one, hzero, norm_zero] at hle
     exact sub_eq_zero.1 (Submodule.coe_eq_zero.1 (norm_le_zero_iff.1 (by linarith)))
 
-private theorem neg_one_mem_continuousResolventSet (hA : A.IsMaximalAccretive) :
+/-- The number `-1` is in the resolvent set of a maximal accretive operator `A`: `A + 1` has a
+bounded inverse on the whole space. The space need not be complete. -/
+theorem neg_one_mem_continuousResolventSet (hA : A.IsMaximalAccretive) :
     -(1 : 𝕜) ∈ A.continuousResolventSet := by
   -- `A + 1` is onto, and it is bounded below by `1`.
   refine mem_continuousResolventSet_of_surjective_of_norm_le ?_ one_pos fun x => ?_
