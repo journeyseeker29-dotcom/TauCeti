@@ -38,7 +38,7 @@ For the Poisson integral in the complex upper half-plane see
 
 public section
 
-open MeasureTheory Metric Set Module TauCeti.Carleson
+open MeasureTheory Metric Set TauCeti.Carleson
 open scoped ENNReal
 
 namespace TauCeti
