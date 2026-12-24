@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Defs
-public import Mathlib.LinearAlgebra.LinearPMap
+public import Mathlib.Topology.Algebra.Module.LinearPMap
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
@@ -18,8 +19,17 @@ import TauCeti.LinearAlgebra.LinearPMap.Basic
 domain onto `H`. The corresponding notion on real Banach spaces, with the opposite sign, is
 `TauCeti.Semigroups.IsMDissipative`.
 
-`LinearPMap.IsMaximalAccretive.eq_of_le` justifies the name: such an operator has no proper
-accretive extension.
+## Main results
+
+* `LinearPMap.IsMaximalAccretive.eq_of_le` justifies the name: such an operator has no proper
+  accretive extension.
+* `LinearPMap.IsMaximalAccretive.isClosed`: a maximal accretive operator is closed.
+* `LinearPMap.IsMaximalAccretive.dense_domain`: a maximal accretive operator in a Hilbert space is
+  densely defined.
+
+## References
+
+* T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapter V, §3.10.
 -/
 
 public section
@@ -59,5 +69,36 @@ theorem eq_of_le (hA : A.IsMaximalAccretive)
       exact sub_eq_zero.2 hxy
     rw [RCLike.ofReal_neg, RCLike.ofReal_one, hzero, norm_zero] at hle
     exact sub_eq_zero.1 (Submodule.coe_eq_zero.1 (norm_le_zero_iff.1 (by linarith)))
+
+private theorem neg_one_mem_continuousResolventSet (hA : A.IsMaximalAccretive) :
+    -(1 : 𝕜) ∈ A.continuousResolventSet := by
+  -- `A + 1` is onto, and it is bounded below by `1`.
+  refine mem_continuousResolventSet_of_surjective_of_norm_le ?_ one_pos fun x => ?_
+  · rw [surjective_neg_smul_sub_iff_surjective_add_smul]
+    simpa only [one_smul] using hA.surjective_add_self
+  · simpa using sub_mul_norm_le_norm_smul_sub (γ := 0)
+      (by simpa only [zero_mul] using hA.re_inner_nonneg) (-1) x
+
+/-- A maximal accretive operator in an inner-product space is closed. -/
+protected theorem isClosed (hA : A.IsMaximalAccretive) : A.IsClosed :=
+  isClosed_of_mem_continuousResolventSet hA.neg_one_mem_continuousResolventSet
+
+/-- A maximal accretive operator in a Hilbert space is densely defined. -/
+theorem dense_domain [CompleteSpace H] (hA : A.IsMaximalAccretive) :
+    Dense (A.domain : Set H) := by
+  rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+    Submodule.eq_bot_iff]
+  intro y hy
+  -- Write `y = A x + x`; then `0 = re ⟪y, x⟫ ≥ ‖x‖ ^ 2`.
+  obtain ⟨x, rfl⟩ := hA.surjective_add_self y
+  have h0 : ⟪A x + (x : H), (x : H)⟫_𝕜 = 0 :=
+    Submodule.inner_left_of_mem_orthogonal x.property hy
+  have hsum : RCLike.re ⟪A x, (x : H)⟫_𝕜 + ‖(x : H)‖ ^ 2 = 0 := by
+    simpa only [inner_add_left, _root_.map_add, inner_self_eq_norm_sq, _root_.map_zero] using
+      congrArg RCLike.re h0
+  have hx : x = 0 := by
+    rw [← Submodule.coe_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff]
+    exact le_antisymm (by linarith [hA.re_inner_nonneg x]) (sq_nonneg _)
+  simp [hx]
 
 end LinearPMap.IsMaximalAccretive
