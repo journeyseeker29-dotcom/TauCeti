@@ -170,24 +170,22 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
       (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)
     simpa [n, finrank_pos.ne', Function.comp_def] using h
   refine squeeze_zero_norm' ((hcl.eventually_le_const one_pos).mono fun a ha ↦ ?_) hlim
-  generalize hs : c a = s at ha
-  have hs0 : 0 < s := hs ▸ hc a
-  have hle (x : V) : ‖B ((|s ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x) g‖ ≤
-      √s ^ n * (b * C * √ρ ^ n) := by
-    have he : (|s ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x =
-        (s ^ n * b) • ((b⁻¹ • Φ).dilate hs0.ne').compSubConstCLM ℂ x := by
+  have hs0 := hc a
+  have hle (x : V) : ‖B ((|c a ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x) g‖ ≤
+      √(c a) ^ n * (b * C * √ρ ^ n) := by
+    have he : (|c a ^ n| • Φ.dilate hs0.ne').compSubConstCLM ℂ x =
+        (c a ^ n * b) • ((b⁻¹ • Φ).dilate hs0.ne').compSubConstCLM ℂ x := by
       rw [abs_of_pos (by positivity)]
       ext u; simp [hb.ne', mul_assoc]
     rw [he, LinearMap.map_smul_of_tower, LinearMap.smul_apply, norm_smul,
       Real.norm_of_nonneg (by positivity)]
-    calc _ ≤ s ^ n * b * (C * √(s⁻¹ * ρ) ^ n) := by
+    calc _ ≤ c a ^ n * b * (C * √((c a)⁻¹ * ρ) ^ n) := by
           gcongr
           exact hC (one_le_mul_of_one_le_of_one_le ((one_le_inv₀ hs0).2 ha) hρ.le)
             (hbΦ.compSubConstCLM_dilate hs0 x)
-      _ = (s / √s) ^ n * (b * C * √ρ ^ n) := by
+      _ = (c a / √(c a)) ^ n * (b * C * √ρ ^ n) := by
           rw [Real.sqrt_mul (by positivity), Real.sqrt_inv]; ring
       _ = _ := by rw [Real.div_sqrt]
-  subst hs
   rw [show B (convolution (.lsmul ℂ ℂ) (|c a ^ n| • Φ.dilate (hc a).ne') f) g = _ from
     TemperedDistribution.apply_convolution_eq_integral_smul
       (ContinuousLinearMap.toPointwiseConvergenceCLM _ _ _ _ ⟨B.flip g, hBc⟩) _ f,

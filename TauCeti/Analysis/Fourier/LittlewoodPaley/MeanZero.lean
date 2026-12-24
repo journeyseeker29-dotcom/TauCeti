@@ -19,19 +19,17 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of dimension `
 
 `∑ j, ‖ψ_j ⋆ f‖₂² ≤ C ‖f‖₂²` for all `f ∈ L²`
 
-(`SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`). The kernel is arbitrary: it
-need not come from a partition of unity in frequency, unlike the Littlewood–Paley blocks of
-`TauCeti.Analysis.Fourier.LittlewoodPaley.L2SquareFunction`, and may have compact support.
+(`SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`). Unlike the blocks of
+`TauCeti.Analysis.Fourier.LittlewoodPaley.L2SquareFunction`, `ψ` may have compact support.
 
-By Plancherel's theorem the claim is a bound for `∑ j, ‖𝓕 ψ (2 ^ (-j) ξ)‖ ^ 2`. It holds for every
-Schwartz function that vanishes at `0` in place of `𝓕 ψ`
-(`SchwartzMap.exists_forall_tsum_norm_two_zpow_smul_sq_le`), since such a function is
+By Plancherel's theorem (`SchwartzMap.tsum_eLpNorm_convolution_sq_le`) the claim is a bound for
+`∑ j, ‖𝓕 ψ (2 ^ (-j) ξ)‖ ^ 2`. It holds for every Schwartz function that vanishes at `0` in place of
+`𝓕 ψ` (`SchwartzMap.exists_forall_tsum_norm_two_zpow_smul_sq_le`), since such a function is
 `O(min ‖ξ‖ ‖ξ‖⁻¹)`.
 
 ## References
 
 * E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. I, §6.3 and Ch. VII, §3.
-* L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Section 6.1.
 -/
 
 public section
@@ -103,8 +101,7 @@ private theorem eLpNorm_convolution_eq_enorm_fourierMultiplierCLM (k : 𝓢(E, �
 /-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
 countably many Schwartz functions `k i` satisfy `∑ i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ`, then
 `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
-theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} [Countable ι] {k : ι → 𝓢(E, ℂ)}
-    {C : ℝ}
+theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} [Countable ι] {k : ι → 𝓢(E, ℂ)} {C : ℝ}
     (hk : ∀ ξ, Summable (fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2) ∧ ∑' i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) {f : E → F}
     (hf : MemLp f 2) :
     ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
@@ -114,8 +111,7 @@ theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} [Countable ι] {k : ι → �
     ⟨_, fun _ ↦ rfl⟩
   simp only [← hm]
   have hm' (i : ι) : m i =ᵐ[volume] fun ξ ↦ 𝓕 (k i) ξ := by
-    rw [hm]
-    exact coeFn_toLp _ ENNReal.top_ne_zero _
+    rw [hm]; exact coeFn_toLp _ ENNReal.top_ne_zero _
   have hS : ∀ᵐ ξ : E, HasSum (fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2) (∑' i, ‖𝓕 (k i) ξ‖ ^ 2) :=
     .of_forall fun ξ ↦ (hk ξ).1.hasSum
   have hC : ∀ᵐ ξ : E, ∑' i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C := .of_forall fun ξ ↦ (hk ξ).2

@@ -23,8 +23,7 @@ dimension (`TauCeti.exists_norm_apply_sum_sum_convolution_le`):
 
 `‖B (∑ j ∈ s, θ_j ⋆ (ψ_j ⋆ f)) (∑ k ∈ t, θ_k ⋆ (ψ_k ⋆ g))‖ ≤ D (C_K + C_W) ‖f‖₂ ‖g‖₂`.
 
-By a reproducing formula such sums approximate `f` and `g`. By continuity, `B (θ_j ⋆ F) (θ_k ⋆ G)`
-is the integral of `F x * G y * B (θ_j (· - x)) (θ_k (· - y))`. So the bound follows from almost
+By a reproducing formula such sums approximate `f` and `g`. The bound follows from almost
 orthogonality at all pairs of scales and the square function bound for `ψ`.
 
 ## References
@@ -40,19 +39,20 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
-
 /-- If `‖B (a j) (b k)‖ ≤ I j k` for all `j` and `k`, the value of `B` at two finite sums of the
 `a j` and the `b k` is at most `∑' j, ∑' k, I j k`. -/
-private theorem enorm_apply_sum_sum_le {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
+private theorem enorm_apply_sum_sum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
     (h : ∀ j k, ‖B (a j) (b k)‖ₑ ≤ I j k) (s t : Finset ℤ) :
     ‖B (∑ j ∈ s, a j) (∑ k ∈ t, b k)‖ₑ ≤ ∑' j, ∑' k, I j k := by
   rw [map_sum B, LinearMap.sum_apply]
-  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans (ENNReal.sum_le_tsum s))
+  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans (sum_le_tsum s))
   rw [map_sum]
   exact (eNorm_sum_le _ _).trans
-    ((Finset.sum_le_sum fun k _ ↦ h j k).trans (ENNReal.sum_le_tsum t))
+    ((Finset.sum_le_sum fun k _ ↦ h j k).trans (sum_le_tsum t))
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
 
 /-- If `∫ ψ = 0`, the `ℓ²(L²)` norm of the `ψ_j ⋆ h`, `ψ_j x = |(2 ^ j) ^ dim V| ψ (2 ^ j x)`, is at
 most a constant times `‖h‖₂`. -/
@@ -65,8 +65,13 @@ private theorem exists_eLpNorm_eLpNorm_convolution_le {ψ : 𝓢(V, ℂ)} (hψ :
   rw [mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero
     ENNReal.ofNat_ne_top (measurable_of_countable _).aestronglyMeasurable, lintegral_count,
     ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  have hk (k : 𝓢(V, ℂ)) : eLpNorm (fun x ↦ ‖convolution (lsmul ℂ ℂ) k h x‖ₑ) 2 volume =
+      eLpNorm (MeasureTheory.convolution k h (lsmul ℂ ℂ) volume) 2 volume := by
+    rw [eLpNorm_eNorm _ (SchwartzMap.convolution (lsmul ℂ ℂ) k h).continuous.aestronglyMeasurable,
+      funext (convolution_apply _ k h)]
   refine le_of_eq_of_le ?_ (hC (h.memLp 2 two_ne_zero))
-  simp [eLpNorm_eNorm _ (SchwartzMap.continuous _).aestronglyMeasurable, ← convolution_apply]
+  simp only [hk]
+  simp
 
 /-- **The truncated `T(1)` theorem.** Let `V` be a real inner product space of dimension `n`, and
 let `ψ` be a Schwartz function with `∫ ψ = 0`. There is `D`, depending on `V`, `δ`, `N` and `ψ`,
@@ -98,7 +103,7 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
   obtain ⟨D, hD, hsum⟩ :=
     exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le δ (volume : Measure V) N
   obtain ⟨C, hC⟩ := exists_eLpNorm_eLpNorm_convolution_le hψ
-  refine ⟨⟨D, hD.le⟩ * C * C, fun {B K C_K C_W θ} hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g ↦ ?_⟩
+  refine ⟨D.toNNReal * C * C, fun {B K C_K C_W θ} hc₁ hc₂ hB hK hW hT hT' hθ hθ0 s t f g ↦ ?_⟩
   set n := finrank ℝ V
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
   -- The bumps `τ j x` of scale `2 ^ (-j)` at `x` and the cutoffs `η j x`.
@@ -135,13 +140,12 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
       (fun j x ↦ hT (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x))
       (fun j x ↦ hT' (hηc j x) (hη j x) (hτ j x).tsupport_subset (hτ0 j x)) _ _).trans
     (mul_le_mul' (mul_le_mul' le_rfl (hC f)) (hC g))
-  have hf := (f.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
-  have hg := (g.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
+  have hL (h : 𝓢(V, ℂ)) := (h.memLp 2 two_ne_zero (μ := volume)).eLpNorm_ne_top
   have hW0 := hW.nonneg
-  have hres := ENNReal.toReal_mono (by finiteness) hle
-  rw [toReal_eNorm] at hres
-  refine hres.trans_eq ?_
-  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_mk]
+  have hres := ENNReal.toReal_mono (by finiteness [hL f, hL g]) hle
+  refine ((toReal_eNorm _).symm.trans_le hres).trans_eq ?_
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, NNReal.coe_mul,
+    Real.coe_toNNReal D hD.le]
   rw [ENNReal.toReal_ofReal (by positivity)]
   ring
 
