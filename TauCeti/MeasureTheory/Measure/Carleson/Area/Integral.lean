@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Cone
+public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -43,19 +44,6 @@ open scoped ENNReal
 namespace TauCeti.Carleson
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
-
-/-- If the distance is a measurable function on `X × X`, then the cone relation
-`{(x, p) | p ∈ Γ_α(x)}` is a measurable subset of `X × (X × ℝ)`. -/
-theorem measurableSet_setOf_snd_mem_coneAt (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) :
-    MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
-  simp only [mem_coneAt]
-  exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
-    (measurable_snd.snd.const_mul α)
-
-/-- A measure that is finite on every ball is locally finite. -/
-theorem isLocallyFiniteMeasure_of_forall_measure_ball_ne_top
-    (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ :=
-  ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
 
 /-- **Integration over cones.** Let `μ` and `ν` be s-finite measures on `X` and `X × ℝ`, let the
 distance be a measurable function on `X × X`, as it is when `X` is second countable and its open
