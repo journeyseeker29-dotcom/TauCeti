@@ -7,9 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
-import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
 # Singular integral operators map Hardy atoms to `L¹` with a uniform bound
@@ -80,23 +79,16 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
     refine (lintegral_union_le _ _ _).trans (add_le_add
       (T.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le hnorm
         (hD.measure_ball_two_mul_le x₀ r)) ?_)
-    -- Off the doubled ball `K x x₀` can be subtracted from the kernel, since `f` has integral zero.
-    have hKd := hK.sub (hK.comp_measurable (measurable_fst.prodMk (measurable_const (a := x₀))))
-    have hTf := hrep f x₀ r <| hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')
-    calc ∫⁻ x in (ball x₀ (2 * r))ᶜ, ‖T f x‖ₑ ∂μ
-        ≤ ∫⁻ x in (ball x₀ (2 * r))ᶜ, ‖∫ y, K x y (f y) ∂μ‖ₑ ∂μ :=
-          setLIntegral_mono_ae (aestronglyMeasurable_integral_apply hK.aestronglyMeasurable
-            hf.aestronglyMeasurable).restrict.eNorm <| hTf.mono fun x hx h ↦ by
-              rw [hx fun h' ↦ h (closedBall_subset_ball (by linarith) h')]
-      _ ≤ B * ∫⁻ y, ‖f y‖ₑ ∂μ := by
-          refine hf.integrable.lintegral_enorm_integral_le_mul_of_integral_eq_zero hmean
-            (L := (K · x₀)) hKd.aestronglyMeasurable (hsupp.mono fun y hy hfy ↦
-              (lintegral_mono_set fun x hx ↦ ?_).trans (hB y x₀))
-          rw [mem_compl_iff, mem_ball, not_lt] at hx
-          exact (mul_lt_mul_of_pos_left (mem_ball.1 (of_not_not (mt hy hfy))) two_pos).trans_le hx
-      _ ≤ B := mul_le_of_le_one_right' <| by
-          simpa only [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable] using
-            hf.eLpNorm_one_le_one
+    refine (setLIntegral_enorm_le_of_hormander hK hB hf.integrable (y₀ := x₀) (s := ball x₀ r)
+      (t := (ball x₀ (2 * r))ᶜ) (fun y hy x hx ↦ ?_) hsupp hmean ?_).trans
+      (mul_le_of_le_one_right' ?_)
+    · rw [mem_compl_iff, mem_ball, not_lt] at hx
+      exact (mul_lt_mul_of_pos_left (mem_ball.1 hy) two_pos).trans_le hx
+    · exact (hrep f x₀ r <| hsupp.mono fun y hy h ↦ hy fun h' ↦
+        h (ball_subset_closedBall h')).mono fun x hx h ↦ hx fun h' ↦
+          h (closedBall_subset_ball (by linarith) h')
+    · rw [← eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
+      exact hf.eLpNorm_one_le_one
   · rcases eq_or_ne μ 0 with rfl | h0
     · simp
     have : IsFiniteMeasure μ := ⟨hμ⟩
