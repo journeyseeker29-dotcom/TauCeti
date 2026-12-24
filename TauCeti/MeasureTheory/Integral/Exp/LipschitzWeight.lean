@@ -36,8 +36,7 @@ open Filter MeasureTheory Metric Set
 open scoped ContDiff Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {a b : E → ℝ} {s t : Set E}
-  {c d : ℝ}
+  {s t : Set E} {c d : ℝ}
 
 /-- A smooth `1`-Lipschitz approximation of `min d (dist(·, t))`, for `s` at distance at least `d`
 from the nonempty set `t`: it is at least `d - ε` on `s` and at most `ε` on `t`. -/
@@ -58,6 +57,8 @@ private theorem exists_contDiff_lipschitzWith_sub_le_of_le_dist (ht : t.Nonempty
   · have := (abs_lt.1 (hφε x (mem_univ x))).2
     rw [infDist_zero_of_mem hx, min_eq_right (le_max_right d 0)] at this
     linarith
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} {a b : E → ℝ}
 
 /-- **Off-diagonal decay from exponential weights.** Let `a, b` be nonnegative almost everywhere,
 with `a` integrable and `b` zero almost everywhere off `t`, let `0 ≤ c`, and suppose that
