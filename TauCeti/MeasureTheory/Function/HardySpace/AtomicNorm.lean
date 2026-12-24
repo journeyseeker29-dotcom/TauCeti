@@ -277,7 +277,8 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     · have hinv : ‖(C.toReal⁻¹ : 𝕜)‖ₑ = C⁻¹ := by
         rw [← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
           ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop]
-      have hprod : μ B ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
+      have hprod :
+          μ (ball x r) ^ (1 / q.toReal - 1) * μ B ^ (1 - 1 / q.toReal) = 1 := by
         by_cases hBtop : μ B = ∞
         · have hexp0 : 1 - 1 / q.toReal = 0 := by
             by_contra hne
