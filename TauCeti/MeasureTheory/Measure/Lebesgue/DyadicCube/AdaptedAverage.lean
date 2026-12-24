@@ -248,16 +248,26 @@ theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
           exact add_sq_le
       _ = _ := by ring
   -- Transfer the real bound to `ℝ≥0∞`.
-  rw [← ofReal_norm, ← ofReal_norm u,
-    show ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
-      ‖dyadicDifference k b x‖ₑ ^ 2 = ENNReal.ofReal ‖v‖ ^ 2 by
-        rw [← mul_pow, ← eNorm_mul, ← ofReal_norm],
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
-    ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ← ENNReal.ofReal_ofNat (n := 2),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  exact ENNReal.ofReal_le_ofReal hreal
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
+  have hδ' : 0 ≤ δ⁻¹ := inv_nonneg.2 hδ.le
+  have hvn : ‖v‖ₑ = ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ *
+      ‖dyadicDifference k b x‖ₑ := by
+    rw [v]
+    exact eNorm_mul _ _
+  have step (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+      ENNReal.ofReal (a * b * c) =
+        ENNReal.ofReal a * ENNReal.ofReal b * ENNReal.ofReal c := by
+    rw [ENNReal.ofReal_mul (mul_nonneg ha hb), ENNReal.ofReal_mul ha]
+  have hu2 : ENNReal.ofReal (‖u‖ ^ 2) = ‖u‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  have hv2 : ENNReal.ofReal (‖v‖ ^ 2) = ‖v‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [ENNReal.ofReal_add (by positivity) (by positivity),
+    step 2 (δ⁻¹ ^ 2) (‖u‖ ^ 2) (by norm_num) (by positivity),
+    step 2 (δ⁻¹ ^ 4) (‖v‖ ^ 2) (by norm_num) (by positivity),
+    hu2, hv2, hvn, ENNReal.ofReal_pow hδ', ENNReal.ofReal_pow hδ', ENNReal.ofReal_ofNat,
+    mul_pow]
+  ring
 
 end TauCeti
