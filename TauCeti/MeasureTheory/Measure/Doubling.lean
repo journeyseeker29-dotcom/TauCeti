@@ -24,6 +24,10 @@ open sets, this is the defining property of a space of homogeneous type.
 ## Main results
 
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
+* `TauCeti.IsDoubling.isOpenPosMeasure`: a nonzero doubling measure is positive on nonempty open
+  sets.
+* `TauCeti.IsDoubling.isLocallyFiniteMeasure_of_measure_ball_ne_top`: a doubling measure that is
+  finite on one ball of positive radius is locally finite.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
@@ -92,6 +96,23 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * μ (ball x (2 ^ k * r)) := hD x _
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
+
+/-- A nonzero doubling measure is positive on every nonempty open set. -/
+theorem isOpenPosMeasure (hD : IsDoubling μ D) (hμ : μ ≠ 0) : μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ hμ (Measure.measure_univ_eq_zero.1 ?_)⟩
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x hx
+  refine measure_mono_null (fun y _ ↦ ?_) (measure_iUnion_null fun k : ℕ ↦ le_zero_iff.1 <|
+    (hD.measure_ball_two_pow_mul_le x ε k).trans (by simp [measure_mono_null hεU h0]))
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / ε) one_lt_two
+  exact mem_iUnion.2 ⟨k, (div_lt_iff₀ hε).1 hk⟩
+
+/-- A doubling measure that is finite on one ball of positive radius is locally finite. -/
+theorem isLocallyFiniteMeasure_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ}
+    (hr : 0 < r) (h : μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (dist y x / r) one_lt_two
+  exact ⟨ball x (2 ^ k * r), isOpen_ball.mem_nhds ((div_lt_iff₀ hr).1 hk),
+    (hD.measure_ball_two_pow_mul_le x r k).trans_lt (ENNReal.mul_lt_top (by simp) h.lt_top)⟩
 
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)

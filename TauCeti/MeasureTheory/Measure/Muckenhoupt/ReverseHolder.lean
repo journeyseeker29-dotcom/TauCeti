@@ -7,6 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.Data.Real.Supremum
+import TauCeti.MeasureTheory.Covering.DensityTheorem
+import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
@@ -32,6 +35,11 @@ set `B` with no restriction on `α, β`.
   `μ.withDensity w` (`Dw`), under the `(α, β)` `A_∞` condition on `B = B(y, ρ)` with `β < 1`
   and `⨍⁻_B w > t ≥ ⨍⁻_{2B} w`, bounds `(μ.withDensity w) (4B)` by
   `Dw * D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})` (including `α = 0`, where `0⁻¹ = ∞`).
+* `TauCeti.IsDoubling.withDensity_ball_inter_lt_le_of_aInfty`: the level-set estimate. For `r < s ≤ R`
+  and `t` at least `D * (4 * R / (s - r)) ^ (log₂ D)` times the average of `w` over `B(x₀, R)`, the
+  `(α, β)` `A_∞` condition with `β < 1` on the balls inside `B(x₀, s)` bounds
+  `(μ.withDensity w) (B(x₀, r) ∩ {t < w})` by
+  `Dw * D * α⁻¹ * t * μ (B(x₀, s) ∩ {((1 - β) / 2) * t < w})`.
 
 ## References
 
@@ -151,5 +159,93 @@ theorem withDensity_ball_four_mul_le_of_stopping_ball
           μ (ball y ρ ∩ {z | ((1 - β) / 2) * t < w z}) := by ring
 
 end Doubling
+
+section LevelSet
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
+
+/-- **Level-set estimate.** Let `μ` be `D`-doubling and finite on `B(x₀, R)`, let `w` be an a.e.
+measurable weight for which `ν = μ.withDensity w` is `Dw`-doubling, and let `r < s ≤ R`. Suppose
+that the `(α, β)` `A_∞` condition with `β < 1` holds on every ball inside `B(x₀, s)`, and that
+`D * (4 * R / (s - r)) ^ (log₂ D) * ⨍⁻_{B(x₀, R)} w ≤ t`. Then
+`ν (B(x₀, r) ∩ {t < w}) ≤ Dw * D * α⁻¹ * t * μ (B(x₀, s) ∩ {((1 - β) / 2) * t < w})`
+(including `α = 0`, where `0⁻¹ = ∞`). -/
+theorem IsDoubling.withDensity_ball_inter_lt_le_of_aInfty (hD : IsDoubling μ D)
+    (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ) {α β t : ℝ≥0∞} (hβ1 : β < 1)
+    {x₀ : X} {r s R : ℝ} (hrs : r < s) (hsR : s ≤ R) (hR : μ (ball x₀ R) ≠ ∞)
+    (hαβ : ∀ (y : X) (ρ : ℝ), ball y ρ ⊆ ball x₀ s → ∀ E : Set X, MeasurableSet E →
+      E ⊆ ball y ρ → μ E ≤ α * μ (ball y ρ) →
+        (μ.withDensity w) E ≤ β * (μ.withDensity w) (ball y ρ))
+    (ht : ENNReal.ofReal (D * (4 * R / (s - r)) ^ Real.logb 2 D) * ⨍⁻ z in ball x₀ R, w z ∂μ ≤ t) :
+    (μ.withDensity w) (ball x₀ r ∩ {z | t < w z}) ≤
+      (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t * μ (ball x₀ s ∩ {z | ((1 - β) / 2) * t < w z}) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  rcases eq_or_ne t ∞ with rfl | htop
+  · simp
+  have hR0 : 0 < R := by linarith
+  have := hD.isOpenPosMeasure hμ
+  have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hR0 hR
+  have hD0 : 0 < D := pos_iff_ne_zero.2 fun h ↦ (measure_ball_pos μ x₀ (by positivity)).ne' <|
+    le_zero_iff.1 <| (hD.measure_ball_two_mul_le x₀ R).trans (by simp [h])
+  set K : ℝ≥0∞ := ENNReal.ofReal (D * (4 * R / (s - r)) ^ Real.logb 2 D)
+  have hK : K ≠ 0 := (ENNReal.ofReal_pos.2 <| mul_pos (NNReal.coe_pos.2 hD0) <|
+    Real.rpow_pos_of_pos (div_pos (by linarith) (by linarith)) _).ne'
+  -- The average of `w` over `B(x₀, R)` is finite, so `μ.withDensity w` is locally finite.
+  have hν : (μ.withDensity w) (ball x₀ R) ≠ ∞ := by
+    rw [withDensity_apply _ measurableSet_ball, ← measure_mul_setLAverage _ hR]
+    exact ENNReal.mul_ne_top hR (ENNReal.lt_top_of_mul_ne_top_right
+      (ne_top_of_le_ne_top htop ht) hK).ne
+  have := hDw.isLocallyFiniteMeasure_of_measure_ball_ne_top hR0 hν
+  have := isUnifLocDoublingMeasure_of_isDoubling hD
+  have := secondCountableTopology_of_isDoubling hD
+  have hsub : ∀ y ∈ ball x₀ r, ∀ ρ ≤ s - r, ball y ρ ⊆ ball x₀ s := fun y hy ρ hρ ↦
+    ball_subset_ball' (by linarith [mem_ball.1 hy])
+  -- Averages over balls of radius between `(s - r) / 2` and `s - r` are at most `t`.
+  have hlarge : ∀ y ∈ ball x₀ r, ∀ ρ, (s - r) / 2 < ρ → ρ ≤ s - r →
+      ⨍⁻ z in ball y ρ, w z ∂μ ≤ t := fun y hy ρ h1 h2 ↦ by
+    refine (setLAverage_le_div_mul_setLAverage_of_subset
+      ((hsub y hy ρ h2).trans (ball_subset_ball hsR)) hR).trans (le_trans ?_ ht)
+    gcongr
+    refine ENNReal.div_le_of_le_mul ?_
+    calc μ (ball x₀ R) ≤ μ (ball y (2 * R)) :=
+          measure_mono (ball_subset_ball' (by linarith [mem_ball'.1 hy]))
+      _ ≤ K * μ (ball y ((s - r) / 2)) := by
+          have h := hD.measure_ball_le_mul_div_rpow_logb_mul y (half_pos (sub_pos.2 hrs))
+            (by linarith : (s - r) / 2 ≤ 2 * R)
+          rwa [show 2 * R / ((s - r) / 2) = 4 * R / (s - r) by field_simp; ring] at h
+      _ ≤ K * μ (ball y ρ) := by gcongr
+  -- Choose stopping radii at the points of `S`, which contains almost all of the level set.
+  set S := {y | y ∈ ball x₀ r ∧ ∃ ρ, 0 < ρ ∧ ρ ≤ (s - r) / 2 ∧ t < ⨍⁻ z in ball y ρ, w z ∂μ}
+  have hstop : ∀ y ∈ S, ∃ ρ, (0 < ρ ∧ ρ ≤ (s - r) / 2 ∧ t < ⨍⁻ z in ball y ρ, w z ∂μ) ∧
+      ∀ ρ', 2 * ρ ≤ ρ' → ρ' ≤ s - r → ⨍⁻ z in ball y ρ', w z ∂μ ≤ t := fun y hy ↦
+    Real.exists_lt_and_forall_mul_le one_lt_two hy.2 (hlarge y hy.1)
+  choose! ρ hρ hρle using hstop
+  set A := {z | ((1 - β) / 2) * t < w z}
+  set c := (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t
+  have hF (B : Set X) (hB : MeasurableSet B) :
+      ∫⁻ z in B, A.indicator (fun _ ↦ c) z ∂μ = c * μ (B ∩ A) := by
+    rw [lintegral_indicator_const₀ (nullMeasurableSet_lt aemeasurable_const hw.restrict),
+      Measure.restrict_apply' hB, inter_comm]
+  obtain ⟨U, hU, hSU, hle⟩ := exists_superset_setLIntegral_le (μ := μ) (X := S) (S := ball x₀ s)
+    (r := ρ) (rm := (s - r) / 2) (G := w) (F := A.indicator fun _ ↦ c)
+    (fun y hy ↦ ⟨(hρ y hy).1, (hρ y hy).2.1⟩)
+    (fun y hy ↦ hsub y hy.1 _ (by linarith [(hρ y hy).2.1])) fun y hy ↦ by
+      rw [hF _ measurableSet_ball, ← withDensity_apply _ measurableSet_ball]
+      exact withDensity_ball_four_mul_le_of_stopping_ball hD hβ1 hDw
+        (hαβ y _ (hsub y hy.1 _ (by linarith [(hρ y hy).2.1]))) (hρ y hy).2.2
+        (hρle y hy _ le_rfl (by linarith [(hρ y hy).2.1]))
+  rw [hF _ measurableSet_ball, ← withDensity_apply _ hU] at hle
+  refine (measure_mono_ae ?_).trans hle
+  filter_upwards [withDensity_absolutelyContinuous μ w
+    (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ hw)] with y hy ⟨hyr, hyt⟩
+  obtain ⟨ρ, h1, h2, h3⟩ := ((hy.eventually (Ioi_mem_nhds hyt)).and
+    ((nhdsWithin_le_nhds (Iio_mem_nhds (half_pos (sub_pos.2 hrs)))).and self_mem_nhdsWithin)).exists
+  exact hSU ⟨hyr, ρ, h3, le_of_lt h2, h1⟩
+
+end LevelSet
 
 end TauCeti
