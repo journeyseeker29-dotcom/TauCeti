@@ -273,7 +273,7 @@ theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1
     refine .of_ball (x := x) hq hr ?_ ?_ ?_
     · filter_upwards [hsupp] with y hy hyB
       simp [hy hyB]
-    · rw [eLpNorm_const_smul, ← ofReal_norm, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hc),
+    · rw [eLpNorm_const_smul, ← ofReal_norm, norm_inv, RCLike.norm_ofReal, abs_of_pos hc,
         ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop, ← ENNReal.div_eq_inv_mul,
         ENNReal.div_le_iff hC0 hCtop, hC, mul_comm (μ B ^ (1 / q.toReal - 1)), mul_assoc,
         ← ENNReal.rpow_add _ _ hB0 hB]
