@@ -20,7 +20,8 @@ coefficients see `TauCeti.PDE.energyFormH1L`.
 
 * `TauCeti.PDE.energyFormComplexW12L`: the form, as a continuous sesquilinear map. It is the inner
   product `⟪A ∇u, ∇v⟫` of `L²(Ω; ℂ^ι)` (`TauCeti.PDE.energyFormComplexW12L_apply_eq_inner`), which
-  is the integral above (`TauCeti.PDE.energyFormComplexW12L_apply`).
+  is the integral above (`TauCeti.PDE.energyFormComplexW12L_apply`), with an integrable integrand
+  (`TauCeti.PDE.integrable_inner_toEuclideanCLM_gradient`).
 * `TauCeti.PDE.norm_energyFormComplexW12L_apply_le`: `‖J(u, v)‖ ≤ ‖A‖_∞ ‖∇u‖ ‖∇v‖`, where `‖A‖_∞`
   is the norm of `A` in `L^∞(Ω)`.
 * `TauCeti.PDE.mul_norm_gradient_sq_le_re_energyFormComplexW12L_self`: if
@@ -64,6 +65,24 @@ theorem energyFormComplexW12L_apply_eq_inner
   rw [energyFormComplexW12L, ContinuousLinearMap.bilinearComp_apply,
     ContinuousLinearMap.comp_apply, innerSL_apply_apply]
 
+private theorem inner_operatorMultiplication_gradient_ae_eq
+    (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) (u v : ComplexW12 μ Ω) :
+    (fun x => ⟪(Lp.operatorMultiplication 2 (hA.toLp _) (ComplexW12.gradient u)) x,
+      ComplexW12.gradient v x⟫_ℂ) =ᵐ[μ.restrict Ω]
+      fun x => ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
+        ComplexW12.gradient v x⟫_ℂ := by
+  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
+    hA.coeFn_toLp] with x hx hT
+  rw [hx, hT]
+
+/-- For `A` essentially bounded on `Ω` and `u, v ∈ W^{1,2}(Ω; ℂ)`, the integrand
+`⟪A(x) ∇u(x), ∇v(x)⟫` of `J(u, v)` is integrable on `Ω`. -/
+theorem integrable_inner_toEuclideanCLM_gradient
+    (hA : MemLp (fun x => toEuclideanCLM (𝕜 := ℂ) (A x)) ∞ (μ.restrict Ω)) (u v : ComplexW12 μ Ω) :
+    Integrable (fun x => ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
+      ComplexW12.gradient v x⟫_ℂ) (μ.restrict Ω) :=
+  (L2.integrable_inner _ _).congr (inner_operatorMultiplication_gradient_ae_eq hA u v)
+
 /-- The integral formula `J(u, v) = ∫_Ω ⟪A(x) ∇u(x), ∇v(x)⟫ dμ(x)`, for `A` essentially bounded on
 `Ω`. -/
 @[simp]
@@ -73,10 +92,7 @@ theorem energyFormComplexW12L_apply
       ∫ x in Ω, ⟪toEuclideanCLM (𝕜 := ℂ) (A x) (ComplexW12.gradient u x),
         ComplexW12.gradient v x⟫_ℂ ∂μ := by
   rw [energyFormComplexW12L_apply_eq_inner, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.operatorMultiplication_ae (hA.toLp _) (ComplexW12.gradient u),
-    hA.coeFn_toLp] with x hx hT
-  rw [hx, hT]
+  exact integral_congr_ae (inner_operatorMultiplication_gradient_ae_eq hA u v)
 
 /-- For `A` essentially bounded on `Ω`, `‖J(u, v)‖ ≤ ‖A‖_∞ ‖∇u‖ ‖∇v‖`, where `‖A‖_∞` is the norm of
 `A` in `L^∞(Ω)`, for the operator norm of the matrices. -/
