@@ -25,7 +25,7 @@ example {p q : ℝ} (hpq : p.HolderConjugate q) {w : X → ℝ≥0∞} (hw : AEM
         (ENNReal.rpow_le_rpow (hfg x) zero_le_two) _) hfin
 
 /-- The conclusion as a bound of weighted seminorms, for functions with values in normed groups. -/
-example {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {p C : ℝ} {N : ℝ≥0∞}
+example {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {p : ℝ} {N : ℝ≥0∞}
     (hp : 0 < p) {w : X → ℝ≥0∞} (hw : AEMeasurable w μ) {f : X → E} {g : X → F}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
     (h : ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ ≤ (4 * N) ^ p * ∫⁻ x, ‖g x‖ₑ ^ p * w x ∂μ) :
