@@ -14,8 +14,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 Let `S` be a finite set of vertices of a possibly infinite network `N` on a discrete measurable
 vertex type, each with finitely many nonzero conductances. Until it leaves `S`, the random walk of
 `N` moves like the walk of the finite wired network `N.wired S`, in which the vertices outside `S`
-are merged into one vertex `none`. So `TauCeti.ElectricalNetwork.escapeProb_eq` for finite networks
-gives the probability of leaving `S` before returning to a vertex of `S`.
+are merged into one vertex `none`, and `TauCeti.ElectricalNetwork.escapeProb_eq` applies.
 
 ## Main results
 
@@ -25,8 +24,8 @@ gives the probability of leaving `S` before returning to a vertex of `S`.
 * `TauCeti.ElectricalNetwork.hitBefore_wired`: from `x ∈ S` joined in `N.wired S` to `none` or to
   `A ⊆ S`, the walk leaves `S` before it enters `A` with the hitting probability of the wired walk.
 * `TauCeti.ElectricalNetwork.markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance`
-  is the probability `1 / (c a * R)` of leaving `S` before returning to `a ∈ S` if `N.wired S` is
-  preconnected, where `c a` is the weight of `a` and `R` its wired resistance.
+  is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
+  to `a ∈ S`, with `c a` the weight and `R` the wired resistance of `a`.
 
 ## References
 
@@ -51,7 +50,7 @@ theorem wired_walk_some_some (x y : S) (hfin : (support (N.cond x)).Finite) :
   rcases (N.weight_nonneg x).eq_or_lt with h0 | hpos
   · rw [N.walk_apply_of_weight_eq_zero h0.symm hfin,
       (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm)]
-    simp [Set.indicator_apply]
+    classical simp [Set.indicator_apply]
   · rw [(N.wired S).walk_apply_singleton (hw ▸ hpos), N.walk_apply_singleton hpos, hw,
       wired_cond_some_some]
 
@@ -67,8 +66,7 @@ theorem wired_walk_some_none (x : S) (hfin : (support (N.cond x)).Finite) :
   have h2 : N.walk x (S : Set V)ᶜ + ∑ y : S, N.walk x {(y : V)} = 1 := by
     rw [Finset.sum_coe_sort S fun y => N.walk x {y}, sum_measure_singleton, add_comm,
       measure_add_measure_compl .of_discrete, measure_univ]
-  exact (ENNReal.add_left_inj (ENNReal.sum_ne_top.2 fun _ _ => measure_ne_top _ _)).1
-    (h1.trans h2.symm)
+  exact (ENNReal.add_left_inj (by finiteness)).1 (h1.trans h2.symm)
 
 /-- The mean after one step of the walk of `N` from `x ∈ S` of a function that is `1` off `S` is
 the mean after one step of the wired walk. -/
@@ -78,15 +76,14 @@ private theorem lintegral_wired_walk (x : S) (hfin : (support (N.cond x)).Finite
   rw [lintegral_fintype, Fintype.sum_option, wired_walk_some_none _ _ hfin, add_comm,
     ← lintegral_add_compl h (.of_discrete : MeasurableSet (S : Set V)), lintegral_finset,
     setLIntegral_congr_fun (g := 1) .of_discrete fun y hy => h1 y hy]
-  simp_rw [Pi.one_apply, setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none, Option.elim_some,
-    N.wired_walk_some_some x _ hfin]
+  simp_rw [Pi.one_apply, setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none,
+    Option.elim_some, N.wired_walk_some_some x _ hfin]
 
 /-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
 finitely many nonzero conductances, and let `x ∈ S` be joined to `none` or to a vertex of `A` in
 the wired network `N.wired S`. The wired walk from `x` reaches `none` before `A` with the
 probability that the walk of `N` from `x` leaves `S` before it enters `A`. -/
-theorem hitBefore_wired {A : Set S}
-    (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S)
+theorem hitBefore_wired {A : Set S} (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S)
     (hx : ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b) :
     (N.wired S).hitBefore {none} (some '' A) (some x) =
       (markovChainLaw (Measure.dirac (x : V)) N.walk).real
@@ -99,8 +96,7 @@ theorem hitBefore_wired {A : Set S}
     (fun v _ hv => harmonicAt_hitBefore_of_notMem_union hv) fun v _ hv => ?_
   · rintro _ ⟨rfl | ⟨y, hy, rfl⟩, -⟩
     · simp [f]
-    · rw [hitBefore_eq_zero_of_mem (Set.mem_image_of_mem _ hy)]
-      simp [f, h, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem
+    · simp [f, h, hy, markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem
         (κ := N.walk) (Set.mem_image_of_mem Subtype.val hy)]
   · obtain _ | y := v
     · simp at hv
@@ -114,13 +110,12 @@ theorem hitBefore_wired {A : Set S}
     · rintro (_ | z) <;> simp [h]
 
 omit [MeasurableSpace (Option S)] [MeasurableSingletonClass (Option S)] in
-/-- **The probability of leaving `S` before returning to `a`.** Let every vertex of the finite set
-`S` have finitely many nonzero conductances, let the wired network `N.wired S` be preconnected and
-let `a ∈ S`. The walk of `N` started at `a` leaves `S` before it returns to `a` with probability
-`1 / (c a * R)`, where `c a` is the weight of `a` and `R` is the wired resistance of `a`. -/
+/-- **Leaving `S` before returning to `a`.** Let the vertices of the finite set `S` have finitely
+many nonzero conductances and let `N.wired S` be preconnected. From `a ∈ S`, the walk of `N` leaves
+`S` before it returns to `a` with probability `1 / (c a * R)`, where `c a` is the weight and `R` the
+wired resistance of `a`. -/
 theorem markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance {a : V} (ha : a ∈ S)
-    (hf : ∀ x ∈ S, (support (N.cond x)).Finite)
-    (hconn : (N.wired S).graph.Preconnected) :
+    (hf : ∀ x ∈ S, (support (N.cond x)).Finite) (hconn : (N.wired S).graph.Preconnected) :
     markovChainLaw (Measure.dirac a) N.walk
         {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω {a} 1} =
       (ENNReal.ofReal (N.weight a) * ENNReal.ofReal (N.wiredResistance S a))⁻¹ := by
@@ -142,8 +137,7 @@ theorem markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance {
       markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simpa),
       ← N.lintegral_wired_walk ⟨a, ha⟩ (hf a ha) fun y hy =>
         markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simpa) (by grind)]
-    refine congrArg _ (lintegral_congr fun o => ?_)
-    obtain _ | y := o
+    refine congrArg _ (lintegral_congr fun | none => ?_ | some y => ?_)
     · exact markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simp) (by simp)
     have hy := N.hitBefore_wired (A := {⟨a, ha⟩}) (fun z _ => hf z z.property) y
       ⟨none, by simp, hconn _ _⟩
