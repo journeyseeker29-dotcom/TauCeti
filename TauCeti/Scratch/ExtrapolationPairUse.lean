@@ -1,6 +1,8 @@
 import TauCeti.MeasureTheory.Integral.Extrapolation.RubioDeFrancia
 import TauCeti.MeasureTheory.Function.LpSeminorm.WithDensity
 
+/-! # Use test (scratch, not filed) -/
+
 open MeasureTheory TauCeti
 open scoped ENNReal
 
