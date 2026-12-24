@@ -11,10 +11,9 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 /-!
 # Escaping from a finite set of vertices
 
-Let `S` be a finite set of vertices of a possibly infinite network `N` on a discrete measurable
-vertex type, each with finitely many nonzero conductances. Until it leaves `S`, the random walk of
-`N` moves like the walk of the finite wired network `N.wired S`, in which the vertices outside `S`
-are merged into one vertex `none`, and `TauCeti.ElectricalNetwork.escapeProb_eq` applies.
+Let `S` be a finite set of vertices of a possibly infinite network `N`, each with finitely many
+nonzero conductances. Until it leaves `S`, the walk of `N` moves like that of the finite network
+`N.wired S`, in which the vertices outside `S` are merged into `none`, so `escapeProb_eq` applies.
 
 ## Main results, in the namespace `TauCeti.ElectricalNetwork`
 
