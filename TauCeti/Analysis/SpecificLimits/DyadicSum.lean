@@ -90,6 +90,8 @@ dyadic series.
 ## Main declarations
 
 * `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales.
+* `TauCeti.summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow`: if `‖f j‖ ≤ B (2^j)^s` for `j ∈ ℤ`,
+  `s > 0`, and `f j = 0` for `2^j d ≥ ρ`, then `∑ⱼ f j` is at most a constant times `B (ρ / d)^s`.
 * `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
   `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`.
 * `TauCeti.exists_tsum_le_mul_rpow_of_rpow_mul_le`: for `0 < α < 1`, a nonnegative sequence with
@@ -188,6 +190,42 @@ theorem sum_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u
     _ = ∑ i ∈ s.map (addRightEmbedding m), f i := by simp
     _ ≤ (1 - q)⁻¹ + (1 - b⁻¹)⁻¹ := sum_le_hasSum _ (fun i _ ↦ by positivity) hf
     _ = (1 - b⁻¹)⁻¹ + (1 - q)⁻¹ := add_comm _ _
+
+/-- **Sums over the large scales.** Let `s > 0`, `d > 0`, `ρ ≥ 0` and `B ≥ 0`, and let the family `f`,
+indexed by `j ∈ ℤ`, with values in a Banach space, satisfy `‖f j‖ ≤ B * (2 ^ j) ^ s` and `f j = 0`
+whenever `ρ ≤ 2 ^ j * d`. Then `f` is summable, with sum of norm at most
+`2 * (1 - 2 ^ (-s))⁻¹ * B * (ρ / d) ^ s`. -/
+theorem summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow {G : Type*} [NormedAddCommGroup G]
+    [CompleteSpace G] {f : ℤ → G} {s d ρ B : ℝ} (hs : 0 < s) (hd : 0 < d) (hρ : 0 ≤ ρ) (hB : 0 ≤ B)
+    (hf0 : ∀ j, ρ ≤ (2 : ℝ) ^ j * d → f j = 0) (hf : ∀ j, ‖f j‖ ≤ B * ((2 : ℝ) ^ j) ^ s) :
+    Summable f ∧ ‖∑' j, f j‖ ≤ 2 * (1 - (2 : ℝ) ^ (-s))⁻¹ * B * (ρ / d) ^ s := by
+  -- The `j`-th term is `B (ρ / d) ^ s min x x⁻¹` at most, where `x = (2 ^ j d / ρ) ^ s`.
+  have hle (j : ℤ) : ‖f j‖ ≤ B * (ρ / d) ^ s *
+      min (((2 : ℝ) ^ s) ^ j * (d / ρ) ^ s) ((((2 : ℝ) ^ s) ^ j * (d / ρ) ^ s) ^ (-1 : ℝ)) := by
+    obtain h | h := le_or_gt ρ ((2 : ℝ) ^ j * d)
+    · rw [hf0 j h, norm_zero]
+      positivity
+    have hρ0 : 0 < ρ := lt_trans (by positivity) h
+    have hx : ((2 : ℝ) ^ s) ^ j * (d / ρ) ^ s = (2 ^ j * d / ρ) ^ s := by
+      rw [Real.rpow_zpow_comm zero_le_two, ← Real.mul_rpow (by positivity) (by positivity),
+        mul_div_assoc]
+    have hx1 : (2 ^ j * d / ρ) ^ s ≤ 1 :=
+      Real.rpow_le_one (by positivity) ((div_le_one hρ0).2 h.le) hs.le
+    rw [hx, Real.rpow_neg_one, min_eq_left (hx1.trans ((one_le_inv₀ (by positivity)).2 hx1)),
+      mul_assoc, ← Real.mul_rpow (by positivity) (by positivity)]
+    refine (hf j).trans_eq ?_
+    congr 2
+    field_simp
+  have hsum (t : Finset ℤ) : ∑ j ∈ t, ‖f j‖ ≤ 2 * (1 - (2 : ℝ) ^ (-s))⁻¹ * B * (ρ / d) ^ s := by
+    refine (sum_le_sum fun j _ ↦ hle j).trans ?_
+    rw [← mul_sum]
+    refine (mul_le_mul_of_nonneg_left (sum_min_zpow_mul_rpow_neg_le
+      (Real.one_lt_rpow one_lt_two hs) one_pos _ t) (by positivity)).trans_eq ?_
+    rw [Real.rpow_neg_one, Real.rpow_neg zero_le_two]
+    ring
+  have hsummable := summable_of_sum_le (fun _ ↦ norm_nonneg _) hsum
+  exact ⟨hsummable.of_norm, (norm_tsum_le_tsum_norm hsummable).trans
+    (Real.tsum_le_of_sum_le (fun _ ↦ norm_nonneg _) hsum)⟩
 
 /-- With `u = 2^j r`, the term `(2^j)^s (1 + 2^j r)^(-t)` is `r^(-s)` times
 `u^s (1 + u)^(-t) ≤ min (u^s) ((u^s)^(-δ))`, where `u^s = b^j r^s` for `b = 2^s` and
