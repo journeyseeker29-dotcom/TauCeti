@@ -8,7 +8,9 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.NormRpow.ScaleKernel
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -52,17 +54,23 @@ real normed space with an additive Haar measure:
 * `TauCeti.exists_norm_apply_le_of_pairingOne_eq_zero`: if moreover `⟨T1, g⟩ = 0` and `f` is a bump
   at `x`, then `‖B f g‖` is at most a constant times
   `s ^ n * (s / r) ^ α * (r / (r + dist x y)) ^ (n + α)`.
+* `TauCeti.exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le`: let `B` be as above, let
+  `φ j x` and `ψ j x` be bumps at `x` of scale `2 ^ (-j)` and integral zero with `⟨T1, ψ j x⟩ = 0`
+  and `⟨T*1, φ j x⟩ = 0`, and let `p` and `q` be Hölder conjugate. Then the kernels
+  `2 ^ (j * n) * 2 ^ (k * n) * ‖B (φ j x) (ψ k y)‖`, summed over all `j` and `k`, define a bounded
+  form on `ℓᵖ(Lᵖ) × ℓ^q(L^q)`.
 
 ## References
 
 * G. David, J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund operators*,
   Ann. of Math. 120 (1984), 371–397.
+* E. M. Stein, *Harmonic Analysis*, Princeton University Press, 1993, Ch. VII, §3.
 -/
 
 public section
 
 open MeasureTheory Metric
-open scoped NNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.IsStandardKernel
 
@@ -401,6 +409,97 @@ theorem exists_norm_apply_le_of_pairingOne_eq_zero {α δ : ℝ} (hα₀ : 0 ≤
           gcongr
           exact le_add_of_nonneg_right (by positivity)
       _ = _ := by ring
+
+/-- The powers of `2` in the scale sum: for `j ≤ k`, the normalizations `2 ^ (j n)` and `2 ^ (k n)`
+turn the bound for scales `2 ^ (-k) ≤ 2 ^ (-j)` into a geometric factor times the kernel of scale
+`2 ^ (-j)`. -/
+private theorem zpow_mul_rpow_div_eq {j k : ℤ} (hjk : j ≤ k) {n : ℕ} {α t : ℝ} (ht : 0 ≤ t) :
+    ((2 : ℝ) ^ j) ^ n * (2 ^ k) ^ n * ((2 ^ (-k)) ^ n * (2 ^ (-k) / 2 ^ (-j)) ^ α *
+      (2 ^ (-j) / (2 ^ (-j) + t)) ^ (n + α)) =
+      ((2 : ℝ) ^ (-α)) ^ (j - k).natAbs * ((2 ^ (-j)) ^ α / (2 ^ (-j) + t) ^ (n + α)) := by
+  obtain ⟨m, rfl⟩ := Int.le.dest hjk
+  have hR : (0 : ℝ) < 2 ^ (-j) := by positivity
+  have h₁ : ((2 : ℝ) ^ (-(j + m)) / 2 ^ (-j)) ^ α = ((2 : ℝ) ^ (-α)) ^ m := by
+    rw [← zpow_sub₀ two_ne_zero, show -(j + m) - -j = -(m : ℤ) by ring, ← Real.rpow_intCast,
+      ← Real.rpow_mul zero_le_two, ← Real.rpow_mul_natCast zero_le_two]
+    push_cast; ring_nf
+  have h₂ : ((2 : ℝ) ^ (j + m)) ^ n * (2 ^ (-(j + m))) ^ n = 1 := by
+    rw [← mul_pow, ← zpow_add₀ two_ne_zero, add_neg_cancel, zpow_zero, one_pow]
+  have h₃ : ((2 : ℝ) ^ j) ^ n * (2 ^ (-j)) ^ n = 1 := by
+    rw [← mul_pow, ← zpow_add₀ two_ne_zero, add_neg_cancel, zpow_zero, one_pow]
+  rw [h₁, show (j - (j + m)).natAbs = m by lia, Real.div_rpow hR.le (by positivity),
+    Real.rpow_add hR, Real.rpow_natCast]
+  linear_combination ((2 : ℝ) ^ (-α)) ^ m * ((2 ^ (-j)) ^ α / (2 ^ (-j) + t) ^ (n + α)) *
+    (((2 : ℝ) ^ j) ^ n * (2 ^ (-j)) ^ n * h₂ + h₃)
+
+/-- **The scale sum in the `T(1)` theorem.** Let `μ` be an additive Haar measure. Let `B` have the
+off-diagonal kernel `K`, a standard kernel with constant `C_K` and exponent `δ`, and let `B` be
+weakly bounded of order `N` with constant `C_W`. For `j : ℤ` let `φ j x` and `ψ j x` be normalized
+bumps of order `max N 1` at `x` of scale `2 ^ (-j)`, of integral zero. Suppose that
+`⟨T1, ψ j x⟩ = 0` and `⟨T*1, φ j x⟩ = 0` for all `j` and `x`, computed with compactly supported
+cutoffs `η j x` that are `1` on `ball x (2 * 2 ^ (-j))`. Then, for Hölder conjugate `p` and `q` and
+all functions `F j` and `G k` with values in `[0, ∞]`, the sum over `j` and `k` of
+`∫∫ F j x * (2 ^ (j * n) * 2 ^ (k * n) * ‖B (φ j x) (ψ k y)‖) * G k y` is at most `D * (C_K + C_W)`
+times the `ℓᵖ` norm of `j ↦ ‖F j‖_p` and the `ℓ^q` norm of `k ↦ ‖G k‖_q`, where `n` is the dimension
+and `D` depends only on `V`, `μ`, `N` and `δ`. -/
+theorem exists_tsum_tsum_lintegral_lintegral_mul_norm_apply_mul_le (δ : ℝ) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (N : ℕ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ}
+      {φ ψ η : ℤ → V → 𝓢(V, ℂ)}, HasOffDiagKernel B K μ →
+      IsStandardKernel K (Module.finrank ℝ V) C_K δ → HasWeakBoundedness B N C_W →
+      (∀ j x, IsNormalizedBump (φ j x) (max N 1) x (2 ^ (-j))) →
+      (∀ j x, IsNormalizedBump (ψ j x) (max N 1) x (2 ^ (-j))) →
+      (∀ j x, ∫ u, φ j x u ∂μ = 0) → (∀ j x, ∫ u, ψ j x u ∂μ = 0) →
+      (∀ j x, HasCompactSupport (η j x)) →
+      (∀ j x, ∀ u ∈ ball x (2 * 2 ^ (-j)), η j x u = 1) →
+      (∀ j x, pairingOne B K μ x (η j x) (ψ j x) = 0) →
+      (∀ j x, pairingOne B.flip (fun u v ↦ K v u) μ x (η j x) (φ j x) = 0) →
+      ∀ {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] (F G : ℤ → V → ℝ≥0∞),
+      ∑' j, ∑' k, ∫⁻ x, ∫⁻ y, F j x * (ENNReal.ofReal ((2 ^ j) ^ Module.finrank ℝ V *
+        (2 ^ k) ^ Module.finrank ℝ V * ‖B (φ j x) (ψ k y)‖) * G k y) ∂μ ∂μ ≤
+        ENNReal.ofReal (D * (C_K + C_W)) * eLpNorm (fun j ↦ eLpNorm (F j) p μ) p Measure.count *
+          eLpNorm (fun k ↦ eLpNorm (G k) q μ) q Measure.count := by
+  obtain hδ | hδ := le_or_gt δ 0
+  · exact ⟨1, one_pos, fun _ hK ↦ absurd hK.exponent_pos hδ.not_gt⟩
+  obtain ⟨α, hα₀, hα'⟩ := exists_between (lt_min one_pos hδ)
+  obtain ⟨hα₁, hα⟩ := lt_min_iff.1 hα'
+  obtain ⟨D, hD, h⟩ := exists_norm_apply_le_of_pairingOne_eq_zero hα₀.le hα₁.le hα μ N
+  have hb₀ : (0 : ℝ) < 2 ^ (-α) := by positivity
+  have hb₁ : (2 : ℝ) ^ (-α) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hα₀)
+  obtain ⟨S, hS_def⟩ : ∃ S : ℝ, S = (1 + 2 ^ (-α)) * (1 - 2 ^ (-α))⁻¹ *
+      (μ.real (ball (0 : V) 1) * (1 + (Module.finrank ℝ V : ℝ) / α)) := ⟨_, rfl⟩
+  have hS : 0 < S := by
+    have : (0 : ℝ) < 1 - 2 ^ (-α) := sub_pos.2 hb₁
+    have : 0 < μ.real (ball (0 : V) 1) := Metric.measureReal_ball_pos μ _ one_pos
+    rw [hS_def]
+    positivity
+  refine ⟨D * S, by positivity, fun {B K C_K C_W φ ψ η} hB hK hW hφ hψ hφ0 hψ0 hηc hη hT hT'
+    p q _ F G ↦ ?_⟩
+  have key (j k : ℤ) (x y : V) : (2 ^ j) ^ Module.finrank ℝ V * (2 ^ k) ^ Module.finrank ℝ V *
+      ‖B (φ j x) (ψ k y)‖ ≤ D * (C_K + C_W) * (2 ^ (-α)) ^ (j - k).natAbs *
+        ((2 ^ (-min j k)) ^ α / (2 ^ (-min j k) + ‖x - y‖) ^ (Module.finrank ℝ V + α)) := by
+    obtain hjk | hjk := le_total j k
+    · refine (mul_le_mul_of_nonneg_left (h hB hK hW (hφ j x) ((hψ k y).mono_order (le_max_left _ _))
+        (zpow_le_zpow_right₀ one_le_two (by lia)) (hψ0 k y) (hηc k y) (hη k y) (hT k y))
+        (by positivity)).trans_eq ?_
+      rw [min_eq_left hjk, dist_eq_norm]
+      linear_combination D * (C_K + C_W) *
+        zpow_mul_rpow_div_eq (n := Module.finrank ℝ V) (α := α) hjk (norm_nonneg (x - y))
+    · refine (mul_le_mul_of_nonneg_left (h (hB.flip hK.continuousOn_uncurry) hK.swap hW.flip
+        (hψ k y) ((hφ j x).mono_order (le_max_left _ _)) (zpow_le_zpow_right₀ one_le_two (by lia))
+        (hφ0 j x) (hηc j x) (hη j x) (hT' j x)) (by positivity)).trans_eq ?_
+      rw [min_eq_right hjk, dist_comm, dist_eq_norm, ← Int.natAbs_neg, neg_sub]
+      linear_combination D * (C_K + C_W) *
+        zpow_mul_rpow_div_eq (n := Module.finrank ℝ V) (α := α) hjk (norm_nonneg (x - y))
+  have hcoef : D * (C_K + C_W) * ((1 + 2 ^ (-α)) * (1 - 2 ^ (-α))⁻¹) *
+      (μ.real (ball (0 : V) 1) * (1 + (Module.finrank ℝ V : ℝ) / α)) = D * S * (C_K + C_W) := by
+    rw [hS_def]
+    ring
+  refine (tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs hα₀
+    (p := p) (q := q) (r := fun j k ↦ 2 ^ (-min j k)) (fun j k ↦ by positivity) hb₀.le hb₁
+    (fun j k ↦ .of_forall fun x ↦ .of_forall fun y ↦ ENNReal.ofReal_le_ofReal (key j k x y))
+    F G).trans_eq ?_
+  rw [hcoef]
 
 end NearPairs
 
