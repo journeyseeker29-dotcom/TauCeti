@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
