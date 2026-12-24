@@ -74,9 +74,9 @@ private theorem exists_integral_eq_one_of_pos {r : ℝ} (hr : 0 < r) :
       fourier_coe, Real.fourier_apply_zero, TauCeti.integral_normalizedRadialBump]
   · have h1 : 1 < ‖r⁻¹ • x‖ := by
       rwa [norm_smul, Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, one_lt_div hr]
-    rw [smul_apply, dilate_apply, Function.notMem_support.1, smul_zero]
-    rw [TauCeti.support_normalizedRadialBump, mem_ball_zero_iff]
-    exact h1.not_gt
+    have h2 : r⁻¹ • x ∉ Function.support (TauCeti.normalizedRadialBump E) := by
+      rw [TauCeti.support_normalizedRadialBump, mem_ball_zero_iff]; linarith
+    simp [Function.notMem_support.1 h2]
 
 /-- **A discrete reproducing formula.** For every `r > 0` there are Schwartz functions `Φ`, `ψ`,
 `θ` with topological support in `ball 0 r`, `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such that
