@@ -82,8 +82,8 @@ theorem lintegral_enorm_integral_euclideanPoissonKernel_mul_rpow_le
   set F : EuclideanSpace ℝ (Fin n) × ℝ → ℝ :=
     fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) * f z
   have hFm : AEMeasurable (fun q => ‖F q‖ₑ) ν :=
-    ((aestronglyMeasurable_integral_euclideanPoissonKernel_mul hf.aestronglyMeasurable).eNorm
-      |>.mono_measure le_top).aemeasurable
+    (aestronglyMeasurable_integral_euclideanPoissonKernel_mul
+      hf.aestronglyMeasurable).aemeasurable.enorm
   have hcar := IsDoubling.lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
     (E := ℝ) isDoubling_volume_euclideanSpace hν hFm hp0.le
   have hN : ∫⁻ x, (⨆ q ∈ coneAt 1 x, ‖F q‖ₑ) ^ p ≤
@@ -139,7 +139,7 @@ theorem isCarlesonMeasure_iff_forall_memLp_lintegral_euclideanPoissonKernel_le
     · rw [isCarlesonMeasure_iff] at hcar
       refine ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by finiteness)
         (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by norm_num)))
-        (ENNReal.rpow_ne_top_of_nonneg hp0.le (maximalFunctionConst_ne_top n p))) hcar.ne
+        (maximalFunctionConst_ne_top n p)) hcar.ne
     · exact lintegral_enorm_integral_euclideanPoissonKernel_mul_rpow_le hν hp hf
   · rintro ⟨C, hC, h⟩
     exact isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
