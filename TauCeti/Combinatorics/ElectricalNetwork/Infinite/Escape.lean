@@ -66,7 +66,7 @@ theorem wired_walk_some_none (x : S) (hfin : (support (N.cond x)).Finite) :
   have h2 : N.walk x (S : Set V)ᶜ + ∑ y : S, N.walk x {(y : V)} = 1 := by
     rw [Finset.sum_coe_sort S fun y => N.walk x {y}, sum_measure_singleton, add_comm,
       measure_add_measure_compl .of_discrete, measure_univ]
-  exact (ENNReal.add_left_inj (by finiteness)).1 (h1.trans h2.symm)
+  exact (ENNReal.add_left_inj (ENNReal.sum_ne_top.2 (by simp))).1 (h1.trans h2.symm)
 
 /-- The mean after one step of the walk of `N` from `x ∈ S` of a function that is `1` off `S` is
 the mean after one step of the wired walk. -/
