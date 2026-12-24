@@ -4,6 +4,8 @@ public import TauCeti.Analysis.Real.DiniDeriv.Typical
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Analysis.Calculus.Deriv.Basic
 
+/-! # Use test for the typical continuous function -/
+
 public section
 open Set Filter TauCeti.Real
 
