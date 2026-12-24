@@ -25,6 +25,9 @@ those for the ordinary differences `D_k(b f)` and `D_k b`.
 * `TauCeti.adaptedDyadicDifference_eq_dyadicDifference_div_sub`: whenever `E_k b x ≠ 0` and
   `E_{k+1} b x ≠ 0`, the splitting
   `D_k^b f = D_k(b f) / E_k b - E_{k+1}(b f) * D_k b / (E_k b * E_{k+1} b)`.
+* `TauCeti.eNorm_adaptedDyadicDifference_sq_le`: the pointwise bound
+  `‖D_k^b f x‖ₑ ^ 2` is at most
+  `2 δ⁻² ‖D_k(b f) x‖ₑ ^ 2 + 2 δ⁻⁴ ‖E_{k+1}(b f) x‖ₑ ^ 2 ‖D_k b x‖ₑ ^ 2`.
 
 ## References
 
@@ -37,6 +40,7 @@ those for the ordinary differences `D_k(b f)` and `D_k b`.
 public section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -196,6 +200,74 @@ theorem adaptedDyadicDifference_eq_dyadicDifference_div_sub {b : (ι → ℝ) �
           (dyadicExpectation k b x * dyadicExpectation (k + 1) b x) := by
   simp only [adaptedDyadicDifference_def, adaptedDyadicExpectation_def, dyadicDifference_def]
   field_simp [h1, h2]
+  ring
+
+
+/-- **Pointwise bound for `‖D_k^b f‖ₑ²`.** If `b` is locally integrable and `δ ≤ (b x).re`
+almost everywhere, for `0 < δ`, then
+`‖D_k^b f x‖ₑ ^ 2` is at most
+`2 δ⁻² ‖D_k(b f) x‖ₑ ^ 2 +
+2 δ⁻⁴ ‖E_{k+1}(b f) x‖ₑ ^ 2 ‖D_k b x‖ₑ ^ 2`. -/
+theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
+    (hb_loc : LocallyIntegrable b volume) {δ : ℝ} (hδ : 0 < δ)
+    (hb_re : ∀ᵐ x, δ ≤ (b x).re)
+    (f : (ι → ℝ) → ℂ) (k : ℤ) (x : ι → ℝ) :
+    ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
+      2 * ENNReal.ofReal δ⁻¹ ^ 2 * ‖dyadicDifference k (fun y ↦ b y * f y) x‖ₑ ^ 2 +
+        2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+          (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+            ‖dyadicDifference k b x‖ₑ ^ 2) := by
+  have hint (j : ℤ) : IntegrableOn b (dyadicCube j (dyadicIndex j x)) volume :=
+    (hb_loc.integrableOn_isCompact (isCompact_closedBall _ _)).mono_set
+      (dyadicCube_subset_closedBall _ _)
+  have h1 : δ ≤ ‖dyadicExpectation k b x‖ :=
+    le_norm_dyadicExpectation_of_accretive (hint k) (ae_restrict_of_ae hb_re)
+  have h2 : δ ≤ ‖dyadicExpectation (k + 1) b x‖ :=
+    le_norm_dyadicExpectation_of_accretive (hint (k + 1)) (ae_restrict_of_ae hb_re)
+  rw [adaptedDyadicDifference_eq_dyadicDifference_div_sub (norm_pos_iff.1 (hδ.trans_le h1))
+    (norm_pos_iff.1 (hδ.trans_le h2)) f]
+  set u := dyadicDifference k (fun y ↦ b y * f y) x
+  set v := dyadicExpectation (k + 1) (fun y ↦ b y * f y) x * dyadicDifference k b x
+  have hu : ‖u / dyadicExpectation k b x‖ ≤ δ⁻¹ * ‖u‖ := by
+    rw [norm_div, div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hδ h1) (norm_nonneg _)
+  have hv : ‖v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ≤
+      δ⁻¹ ^ 2 * ‖v‖ := by
+    rw [norm_div, norm_mul (dyadicExpectation k b x), div_eq_inv_mul]
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    rw [sq, ← mul_inv]
+    exact inv_anti₀ (mul_pos hδ hδ) (mul_le_mul h1 h2 hδ.le (norm_nonneg _))
+  have hreal : ‖u / dyadicExpectation k b x -
+        v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ^ 2 ≤
+      2 * δ⁻¹ ^ 2 * ‖u‖ ^ 2 + 2 * δ⁻¹ ^ 4 * ‖v‖ ^ 2 := by
+    have htri := (norm_sub_le _ _).trans (add_le_add hu hv)
+    calc _ ≤ (δ⁻¹ * ‖u‖ + δ⁻¹ ^ 2 * ‖v‖) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _) htri 2
+      _ ≤ 2 * (δ⁻¹ * ‖u‖) ^ 2 + 2 * (δ⁻¹ ^ 2 * ‖v‖) ^ 2 := by
+          rw [← mul_add]
+          exact add_sq_le
+      _ = _ := by ring
+  -- Transfer the real bound to `ℝ≥0∞`.
+  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
+  refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
+  have hδ' : 0 ≤ δ⁻¹ := inv_nonneg.2 hδ.le
+  have hvn : ‖v‖ₑ = ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ *
+      ‖dyadicDifference k b x‖ₑ := by
+    rw [v]
+    exact eNorm_mul _ _
+  have step (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+      ENNReal.ofReal (a * b * c) =
+        ENNReal.ofReal a * ENNReal.ofReal b * ENNReal.ofReal c := by
+    rw [ENNReal.ofReal_mul (mul_nonneg ha hb), ENNReal.ofReal_mul ha]
+  have hu2 : ENNReal.ofReal (‖u‖ ^ 2) = ‖u‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  have hv2 : ENNReal.ofReal (‖v‖ ^ 2) = ‖v‖ₑ ^ 2 := by
+    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [ENNReal.ofReal_add (by positivity) (by positivity),
+    step 2 (δ⁻¹ ^ 2) (‖u‖ ^ 2) (by norm_num) (by positivity),
+    step 2 (δ⁻¹ ^ 4) (‖v‖ ^ 2) (by norm_num) (by positivity),
+    hu2, hv2, hvn, ENNReal.ofReal_pow hδ', ENNReal.ofReal_pow hδ', ENNReal.ofReal_ofNat,
+    mul_pow]
   ring
 
 end TauCeti
