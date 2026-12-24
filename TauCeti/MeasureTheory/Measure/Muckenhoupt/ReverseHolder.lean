@@ -36,8 +36,8 @@ set `B` with no restriction on `α, β`.
   and `⨍⁻_B w > t ≥ ⨍⁻_{2B} w`, bounds `(μ.withDensity w) (4B)` by
   `Dw * D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})` (including `α = 0`, where `0⁻¹ = ∞`).
 * `TauCeti.IsDoubling.withDensity_ball_inter_lt_le_of_aInfty`: the level-set estimate. For
-  `r < s ≤ R` and `t` at least `D² * (2 * R / (s - r)) ^ (log₂ D)` times the average of `w` over `B(x₀, R)`, the
-  `(α, β)` `A_∞` condition with `β < 1` on the balls inside `B(x₀, s)` bounds
+  `r < s ≤ R` and `t` at least `D² * (2 * R / (s - r)) ^ (log₂ D)` times the average of `w` over
+  `B(x₀, R)`, the `(α, β)` `A_∞` condition with `β < 1` on the balls inside `B(x₀, s)` bounds
   `(μ.withDensity w) (B(x₀, r) ∩ {t < w})` by
   `Dw * D * α⁻¹ * t * μ (B(x₀, s) ∩ {((1 - β) / 2) * t < w})`.
 
@@ -165,8 +165,8 @@ section LevelSet
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
 variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
 
-/-- The Vitali step of the level-set estimate. Let every centre `y ∈ S` have a ball of radius at most
-`a` on which the average of `w` exceeds `t`, while the averages over the balls of radius in
+/-- The Vitali step of the level-set estimate. Let every centre `y ∈ S` have a ball of radius at
+most `a` on which the average of `w` exceeds `t`, while the averages over the balls of radius in
 `(a, 2 * a]` are at most `t`. Then `S` lies in a measurable set whose `μ.withDensity w`-measure is
 controlled on any measurable `T` that contains the balls `B(y, 2 * a)`. -/
 private theorem exists_superset_withDensity_le_of_aInfty [SeparableSpace X] (hD : IsDoubling μ D)

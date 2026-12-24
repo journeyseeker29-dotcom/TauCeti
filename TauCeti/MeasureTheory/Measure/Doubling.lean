@@ -165,8 +165,7 @@ theorem measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_ball (hD : IsDoubling μ
     _ ≤ D * (ENNReal.ofReal (D * (R / r) ^ Real.logb 2 D) * μ (ball y r)) :=
         (hD y R).trans (by gcongr; exact hD.measure_ball_le_mul_div_rpow_logb_mul y hr hR)
     _ = ENNReal.ofReal (D ^ 2 * (R / r) ^ Real.logb 2 D) * μ (ball y r) := by
-        rw [sq, mul_assoc (D : ℝ), ENNReal.ofReal_mul D.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-          mul_assoc]
+        simp only [sq, mul_assoc, ENNReal.ofReal_mul D.coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
 /-- A locally finite doubling measure is finite on every ball. -/
 theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (x : X) (r : ℝ) :
