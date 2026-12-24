@@ -25,7 +25,7 @@ any `α` in `𝓞 K` that is `1` modulo the finite part of `𝔣`, is `u` modulo
 the real places of `𝔣`; it is the case `𝔮 = (pⁿ)`, `𝔪 = 𝔣` of
 `TauCeti.GlobalNumberFields.coprimeResidueRayClass`. Such `α` exist, even
 totally positive, and generate an ideal prime to `pⁿ 𝔣`
-(`exists_rayTower_coe_eq_span_singleton_and_mk_eq`). These maps commute with the transition maps of
+(`exists_rayTowerModulus_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`). These maps commute with the transition maps of
 the tower (`classMap_rayTowerUnitsRayClass`), providing the level-wise compatibility input for
 describing the kernel of restriction `Gal(K(p^∞ 𝔣)/K) → Gal(K(𝔣)/K)` in the inverse limit (the
 limit sequence itself is not proved here).
@@ -138,7 +138,7 @@ theorem idealClass_eq_rayTowerUnitsRayClass
 /-- **Generators with a prescribed residue exist at each level.** For `𝔣` prime to `p`, every unit
 `u` modulo `pⁿ` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo the
 finite part of `𝔣` and generating a nonzero ideal prime to `pⁿ 𝔣`. -/
-theorem exists_rayTower_coe_eq_span_singleton_and_mk_eq
+theorem exists_rayTowerModulus_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
     (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) {n : ℕ}
     (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
     ∃ (J : integralIdealsPrimeTo (rayTowerModulus p 𝔣 n)) (α : 𝓞 K),
