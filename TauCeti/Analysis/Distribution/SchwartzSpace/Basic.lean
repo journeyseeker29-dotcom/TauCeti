@@ -112,15 +112,6 @@ theorem norm_le_add_seminorm_mul_inv_one_add_norm_pow (k : ℕ) (f : 𝓢(E, F))
   rw [le_mul_inv_iff₀ (by positivity), mul_add, mul_one, mul_comm ‖f x‖]
   exact add_le_add (f.norm_le_seminorm 𝕜 x) (f.norm_pow_mul_le_seminorm 𝕜 k x)
 
-/-- **Pointwise Schwartz decay.** `‖f x‖ ≤ 2 ^ k * (SchwartzMap.seminorm 𝕜 0 0 f +
-SchwartzMap.seminorm 𝕜 k 0 f) * (1 + ‖x‖) ^ (-k)`. -/
-theorem norm_le_mul_one_add_norm_rpow_neg (𝕜 : Type*) [NormedField 𝕜] [NormedSpace ℝ 𝕜]
-    [SMulCommClass ℝ 𝕜 F] (f : 𝓢(E, F)) (k : ℕ) (x : E) :
-    ‖f x‖ ≤ 2 ^ k * (SchwartzMap.seminorm 𝕜 0 0 f + SchwartzMap.seminorm 𝕜 k 0 f) *
-      (1 + ‖x‖) ^ (-(k : ℝ)) := by
-  simpa using pow_mul_le_of_le_of_pow_mul_le (k := 0) (l := k) (norm_nonneg x) (norm_nonneg _)
-    (f.norm_le_seminorm 𝕜 x) (by simpa using f.norm_pow_mul_le_seminorm 𝕜 k x)
-
 /-- A Schwartz function absorbs the polynomial weight `⟨c x⟩ ^ m = (1 + ‖c x‖²) ^ (m / 2)` and
 still decays like `(1 + ‖x‖) ^ (-k)`, with a constant given by a finite supremum of Schwartz
 seminorms. -/

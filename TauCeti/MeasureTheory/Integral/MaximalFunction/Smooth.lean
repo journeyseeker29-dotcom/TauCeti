@@ -29,6 +29,9 @@ the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(
   `M^*_{α, φ} f` of aperture `α`.
 * `TauCeti.smoothMaximalFunction_le_nontangentialSmoothMaximalFunction`: comparison bound
   `M_φ f ≤ M^*_{α, φ} f` for `0 < α`.
+* `TauCeti.nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction`: radial
+  majorant bound for `M^*_{α, φ} f` by the centred Hardy–Littlewood maximal function, with
+  constant `∫⁻ z, ρ (max (‖z‖ - α) 0)`.
 
 ## References
 
@@ -132,23 +135,6 @@ theorem smoothMaximalFunction_le_lintegral_mul_maximalFunction {φ : E → 𝕜}
     smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * maximalFunction μ f x :=
   iSup₂_le fun _ ht =>
     eNorm_convolution_dilation_le_lintegral_mul_maximalFunction hρ hφ hf x ht
-
-/-- **Nontangential radial majorant bound:** if `ρ` is antitone on `[0, ∞)` and
-`‖φ y‖ₑ ≤ ρ ‖y‖` almost everywhere, then `nontangentialSmoothMaximalFunction μ α φ f x ≤
-(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x` for `‖f ·‖ₑ` almost everywhere
-measurable, by
-`TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le`. -/
-theorem nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction {α : ℝ} {φ : E → 𝕜}
-    {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hφ : ∀ᵐ y ∂μ, ‖φ y‖ₑ ≤ ρ ‖y‖) {f : E → F}
-    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
-    nontangentialSmoothMaximalFunction μ α φ f x ≤
-      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x := by
-  refine nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy ↦ ?_
-  rw [convolution_def]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  simp_rw [ContinuousLinearMap.lsmul_apply]
-  refine le_of_eq_of_le (lintegral_congr fun a ↦ eNorm_smul _ _) ?_
-  exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le hρ hφ hf ht hy.le
 
 /-- **`L¹`-dilation equivariance:** `M_φ (f_s) x = (s ^ n)⁻¹ * M_φ f (s⁻¹ • x)` for `s > 0`. -/
 theorem smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (φ : E → 𝕜) (f : E → F) {s : ℝ}
@@ -287,5 +273,30 @@ theorem smoothMaximalFunction_le_nontangentialSmoothMaximalFunction (μ : Measur
       (by simpa using mul_pos hα ht)
 
 end NontangentialComparison
+
+section NontangentialMajorant
+
+variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedSpace ℝ F]
+
+/-- **Nontangential radial majorant bound:** if `ρ` is antitone on `[0, ∞)` and
+`‖φ y‖ₑ ≤ ρ ‖y‖` almost everywhere, then `nontangentialSmoothMaximalFunction μ α φ f x ≤
+(∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x` for `‖f ·‖ₑ` almost everywhere
+measurable. -/
+theorem nontangentialSmoothMaximalFunction_le_lintegral_mul_maximalFunction {α : ℝ} {φ : E → 𝕜}
+    {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hφ : ∀ᵐ y ∂μ, ‖φ y‖ₑ ≤ ρ ‖y‖) {f : E → F}
+    (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
+    nontangentialSmoothMaximalFunction μ α φ f x ≤
+      (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * maximalFunction μ f x := by
+  refine nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy ↦ ?_
+  rw [convolution_def]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
+  simp_rw [ContinuousLinearMap.lsmul_apply]
+  refine le_of_eq_of_le (lintegral_congr fun a ↦ eNorm_smul _ _) ?_
+  exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le hρ hφ hf ht hy.le
+
+end NontangentialMajorant
 
 end TauCeti
