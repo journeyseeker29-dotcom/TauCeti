@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
