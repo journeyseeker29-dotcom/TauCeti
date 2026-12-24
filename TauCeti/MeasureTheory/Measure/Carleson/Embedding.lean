@@ -123,7 +123,7 @@ theorem tsum_lintegral_mul_le_of_forall_sum_setLIntegral_ball_le (hD : IsDoublin
   -- The measure with density `a i` on the level `t i`.
   set ν : Measure (X × ℝ) := Measure.sum fun i => (μ.withDensity (a i)).map fun y => (y, t i)
   have hν (x : X) (r : ℝ) (_ : 0 < r) : ν (carlesonBox x r) ≤ C * μ (ball x r) := by
-    rw [Measure.sum_apply _ (measurableSet_carlesonBox x r), ENNReal.tsum_eq_iSup_sum]
+    rw [Measure.sum_apply _ (measurableSet_carlesonBox x r), tsum_eq_iSup_sum]
     refine iSup_le fun s => le_trans ?_
       (hC x r (s.filter fun i => t i < r) fun i hi => (Finset.mem_filter.1 hi).2)
     rw [Finset.sum_filter]
@@ -146,13 +146,15 @@ theorem tsum_lintegral_mul_le_of_forall_sum_setLIntegral_ball_le (hD : IsDoublin
     exact isOpen_iUnion fun x => isOpen_iUnion fun _ =>
       isOpen_lt (continuous_const.dist continuous_fst) continuous_snd
   calc ∑' i, ∫⁻ y, a i y * F i y ∂μ ≤ ∑' i, ∫⁻ y, a i y * K (y, t i) ∂μ :=
-        ENNReal.tsum_le_tsum fun i => lintegral_mono fun y =>
+        tsum_le_tsum fun i => lintegral_mono fun y =>
           mul_le_mul_right (le_iInf₂ fun x hx => hF i x y (mem_ball'.1 hx)) _
     _ = ∫⁻ p in univ ×ˢ Ioi 0, K p ∂ν := by
         rw [← lintegral_indicator hS, lintegral_sum_measure]
         refine tsum_congr fun i => ?_
-        rw [lintegral_map (hK.indicator hS) (hφ i), lintegral_withDensity_eq_lintegral_mul₀ (ha i)
-          ((hK.indicator hS).comp (hφ i)).aemeasurable]
+        have hKi : Measurable fun y => (univ ×ˢ Ioi 0).indicator K (y, t i) :=
+          (hK.indicator hS).comp (hφ i)
+        rw [lintegral_map (hK.indicator hS) (hφ i),
+          lintegral_withDensity_eq_lintegral_mul₀ (ha i) hKi.aemeasurable]
         exact lintegral_congr fun y => by simp [ht i]
     _ ≤ D ^ 2 * C * ∫⁻ x, ⨆ p ∈ coneAt 1 x, K p ∂μ :=
         hD.setLIntegral_le_lintegral_iSup_coneAt_of_forall_measure_carlesonBox_le hν K

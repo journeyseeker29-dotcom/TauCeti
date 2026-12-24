@@ -27,7 +27,8 @@ namespace TauCeti
 constant `2ⁿ`. -/
 theorem isDoubling_two_pow_finrank {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] : IsDoubling μ (2 ^ finrank ℝ E) := fun x r ↦ by
+    [μ.IsAddHaarMeasure] : IsDoubling μ (2 ^ finrank ℝ E) := by
+  refine isDoubling_iff.2 fun x r ↦ ?_
   rw [Measure.addHaar_ball_mul_of_pos μ x two_pos r, Measure.addHaar_ball_center μ x r,
     ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.coe_pow, ENNReal.coe_ofNat]
 
