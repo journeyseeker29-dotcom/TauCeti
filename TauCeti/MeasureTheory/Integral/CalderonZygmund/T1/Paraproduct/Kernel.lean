@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
@@ -31,8 +30,9 @@ and `g`, where `P` is a bilinear form, then `L` is the kernel of `P` off the dia
 Such a form `P` is a dyadic paraproduct. In the proof of the `T(1)` theorem of David and Journé two
 paraproducts are subtracted from the operator, with `b j = ψ_j ⋆ b` for a function `b ∈ BMO` and a
 Schwartz function `ψ` with `∫ ψ = 0`; these `b j` are bounded by a multiple of the `BMO` norm of
-`b`. This file contains only the estimates of the kernel: no bound of `P` on `L²`, and no value of
-`P` at the function `1`.
+`b`. If the `b j` satisfy a Carleson condition and `∫ θ = 0`, then `P` exists and is bounded on
+`L²`: this is `SchwartzMap.exists_linearMap_hasSum_paraproduct_and_norm_le`, in
+`TauCeti/Analysis/Fourier/LittlewoodPaley/Paraproduct.lean`.
 
 ## Main results
 
@@ -207,7 +207,7 @@ theorem _root_.SchwartzMap.exists_isStandardKernel_tsum_integral_mul_dilate (Φ 
     NNReal.coe_le_coe.2 (mul_le_mul_left (le_max_right _ _) A)
   have hj (j : ℤ) : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   rw [mul_assoc C _ A]
-  refine hC (A := max D₁ D₂ * A) (fun j z y ↦ ?_) (fun j z y y' hy ↦ ?_) fun j z y y' hy ↦ ?_
+  refine hC (A := max D₁ D₂ * A) (fun j z y _ ↦ ?_) (fun j z y y' hy ↦ ?_) fun j z y y' hy ↦ ?_
   · rw [Real.rpow_neg (by positivity), Real.rpow_natCast, Real.rpow_natCast]
     exact (h₁ (hbm j) (hb j) (hj j) z y).1.trans (by gcongr)
   · rw [Real.rpow_neg (by positivity), Real.rpow_one, ← Nat.cast_add_one, Real.rpow_natCast,
