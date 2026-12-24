@@ -2,6 +2,7 @@ module
 
 public import TauCeti.LinearAlgebra.Projectivization.Brianchon
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.SingularPoints
+public import TauCeti.LinearAlgebra.QuadraticForm.TangentHyperplane
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Iwasawa
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Primitive
