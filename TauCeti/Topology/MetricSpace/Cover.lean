@@ -65,7 +65,8 @@ theorem exists_separated_forall_exists_dist_lt [PseudoMetricSpace X] {r : ℝ}
   · have h := hN.prop.2 ha hb hab
     exact not_lt.1 (show ¬ dist a b < r from h)
   · obtain ⟨z, hz, hzx⟩ :=
-      @SetRel.IsCover.of_maximal_isSeparated X U s N hrefl hsymm hN hx
+      have := hrefl; have := hsymm
+      SetRel.IsCover.of_maximal_isSeparated (U := U) hN hx
     exact ⟨z, hz, show dist x z < r from hzx⟩
 
 end TauCeti.Metric
