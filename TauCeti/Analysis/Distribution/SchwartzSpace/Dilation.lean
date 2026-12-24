@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.Module
+import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # Dilation of Schwartz functions by a commutative group
@@ -246,5 +247,16 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
   rw [Real.dist_eq] at ha'
   rw [schwartzSeminormFamily_apply]
   exact (g.seminorm_dilate_sub_le k n (hd a) ha').trans_lt ha
+
+/-- If `φ` has topological support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, has
+topological support in `ball 0 (c⁻¹ * R)`. -/
+theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
+    {c : ℝ} (hc : 0 < c) : tsupport (|c ^ finrank ℝ E| • φ.dilate hc.ne') ⊆ ball 0 (c⁻¹ * R) := by
+  rw [FunLike.coe_smul, coe_dilate]
+  refine (tsupport_smul_subset_right (fun _ : E ↦ |c ^ finrank ℝ E|) _).trans fun x hx ↦ ?_
+  have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hc.le] at h
+  rwa [mem_ball_zero_iff, lt_inv_mul_iff₀ hc]
 
 end SchwartzMap

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Convolution
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.DilateIntegral
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -33,28 +34,8 @@ open scoped Convolution SchwartzMap
 
 namespace SchwartzMap
 
-/-- If `φ` has topological support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, has
-topological support in `ball 0 (c⁻¹ * R)`. -/
-theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
-    {c : ℝ} (hc : 0 < c) : tsupport (|c ^ finrank ℝ E| • φ.dilate hc.ne') ⊆ ball 0 (c⁻¹ * R) := by
-  rw [FunLike.coe_smul, coe_dilate]
-  refine (tsupport_smul_subset_right (fun _ : E ↦ |c ^ finrank ℝ E|) _).trans fun x hx ↦ ?_
-  have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hc.le] at h
-  rwa [mem_ball_zero_iff, lt_inv_mul_iff₀ hc]
-
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
-
-/-- `SchwartzMap.convolution_apply` for the scalar product, without completeness: if `F` is not
-complete, both sides are `0`. -/
-theorem convolution_lsmul_apply (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (x : E) :
-    convolution (lsmul ℂ ℂ) φ f x = (φ ⋆[lsmul ℂ ℂ] f) x := by
-  by_cases hF : CompleteSpace F
-  · exact convolution_apply _ φ f x
-  · simp [convolution_eq_zero_of_not_completeSpace_target _ hF, MeasureTheory.convolution_def,
-      integral_of_not_completeSpace hF]
 
 /-- If `φ` has topological support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
 `x ↦ |c ^ dim E| φ (c x)`, `c > 0`, with `g` has its support in `ball 0 (c⁻¹ * R + ρ)`. -/
@@ -109,15 +90,7 @@ at most `(∫ ‖φ‖) * M`. -/
 theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
     {f : 𝓢(E, F)} {M : ℝ} (hf : ∀ y, ‖f y‖ ≤ M) (x : E) :
     ‖convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x‖ ≤ (∫ y, ‖φ y‖) * M := by
-  have h : ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ = ∫ y, ‖φ y‖ := by
-    simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
-    rw [integral_const_mul, ← smul_eq_mul]
-    have h' := TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := volume)
-      (fun y ↦ φ y) (inv_ne_zero hc)
-    simp only [inv_pow, inv_inv] at h'
-    rw [← integral_smul]
-    simp only [norm_smul, Real.norm_eq_abs] at h'
-    exact h'
+  have h := integral_norm_abs_smul_dilate φ hc
   rw [convolution_lsmul_apply, MeasureTheory.convolution_def, ← h, ← integral_mul_const]
   refine norm_integral_le_of_norm_le
     ((|c ^ finrank ℝ E| • φ.dilate hc).integrable.norm.mul_const M) (.of_forall fun y ↦ ?_)
