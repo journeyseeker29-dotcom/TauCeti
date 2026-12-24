@@ -12,6 +12,7 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Slope
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Dini derivatives of real functions
@@ -21,6 +22,8 @@ The four one-sided Dini derivatives are the `limsup` and `liminf` of the
 The one-sided characterizations `hasDerivWithinAt_Ioi_iff_dini` and
 `hasDerivWithinAt_Iio_iff_dini` combine to give `hasDerivAt_iff_dini`:
 the ordinary derivative exists with value `d` exactly when all four Dini derivatives agree at `d`.
+An upper right one other than `⊤` and a lower right one other than `⊥` bound the slopes near `x`:
+`exists_eventually_abs_sub_le_of_upperRightDini_ne_top_of_lowerRightDini_ne_bot`.
 The theorem `measurable_dini_of_continuous` proves Borel measurability for continuous functions
 using semicontinuity of the slope bounds over fixed sets of increments.
 Dini's bounds theorem identifies the supremum and the infimum of each Dini derivative over an
@@ -158,6 +161,17 @@ theorem le_lowerLeftDini_add (f g : ℝ → ℝ) (x : ℝ) :
   simp only [lowerLeftDini_def]
   refine EReal.le_liminf_add.trans_eq (congrArg (liminf · _) (funext fun y ↦ ?_))
   rw [Pi.add_apply, slope_add, EReal.coe_add]
+
+/-- If at `x` the upper right Dini derivative of `f` is not `⊤` and the lower right one is not `⊥`,
+then `|f y - f x| ≤ C * (y - x)` for some constant `C` and all `y > x` near `x`. -/
+theorem exists_eventually_abs_sub_le_of_upperRightDini_ne_top_of_lowerRightDini_ne_bot
+    {f : ℝ → ℝ} {x : ℝ} (hu : upperRightDini f x ≠ ⊤) (hl : lowerRightDini f x ≠ ⊥) :
+    ∃ C : ℝ, ∀ᶠ y in 𝓝[>] x, |f y - f x| ≤ C * (y - x) := by
+  simp only [upperRightDini_def, lowerRightDini_def] at hu hl
+  obtain ⟨C, hC⟩ := EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot hu hl
+  refine ⟨C, ?_⟩
+  filter_upwards [eventually_map.1 hC, self_mem_nhdsWithin] with y hCy hy
+  rwa [slope_def_field, abs_div, abs_of_pos (sub_pos.2 hy), div_le_iff₀ (sub_pos.2 hy)] at hCy
 
 /-- A real function has derivative `d` from the right at `x` exactly when both right Dini
 derivatives equal `(d : EReal)`. -/
