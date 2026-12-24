@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.PairingLimit
-import TauCeti.Analysis.Distribution.SchwartzSpace.ApproximateIdentity
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization

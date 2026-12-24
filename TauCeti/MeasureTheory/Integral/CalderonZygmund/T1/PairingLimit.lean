@@ -206,7 +206,7 @@ theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V,
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • κ.dilate (zpow_ne_zero j two_ne_zero)) g x)
       (pairingOne B K volume x₀ η g) := by
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
-  obtain ⟨ρ, hρ, hgρ⟩ := hgc.isCompact.isBounded.subset_ball_lt 0 0
+  obtain ⟨ρ, -, hgρ⟩ := hgc.isCompact.isBounded.subset_ball_lt 0 0
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
   let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
   have hs (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
