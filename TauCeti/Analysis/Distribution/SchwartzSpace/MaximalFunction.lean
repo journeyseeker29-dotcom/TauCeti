@@ -120,8 +120,8 @@ theorem exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le (μ : Measure
         gcongr
         exact lintegral_rpow_maximalFunction_le μ hf hp
     _ = _ := by
-        rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hp0,
-          ENNReal.coe_toNNReal (maximalFunctionConst_ne_top _ _), ENNReal.coe_pow]
+        simp only [ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_rpow_of_nonneg _ hp0,
+          ENNReal.coe_toNNReal (maximalFunctionConst_ne_top _ _)]
         ring
 
 end SchwartzMap
