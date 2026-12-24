@@ -134,9 +134,9 @@ theorem norm_sub_le_rpow (h : IsNormalizedBump φ N x₀ R) (hN : 1 ≤ N) {α :
   have hR := h.radius_pos
   obtain ht | ht := le_total (dist u v / R) 1
   · have hle : ‖φ u - φ v‖ ≤ R⁻¹ * ‖u - v‖ :=
-      convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+      Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
         (fun z _ ↦ φ.differentiableAt) (fun z _ ↦ by simpa using h.norm_iteratedFDeriv_le 1 hN z)
-        (mem_univ v) (mem_univ u)
+        convex_univ (mem_univ v) (mem_univ u)
     have ht0 : 0 ≤ dist u v / R := by positivity
     calc ‖φ u - φ v‖ ≤ dist u v / R := hle.trans_eq (by rw [dist_eq_norm]; ring)
       _ ≤ (dist u v / R) ^ α := by
