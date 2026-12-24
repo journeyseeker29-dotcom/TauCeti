@@ -15,8 +15,8 @@ import TauCeti.Algebra.BigOperators.Finprod
 Let a network on the vertices of a locally finite plane tree `T` have conductance `c y` on the edge
 from the parent of `y` to `y`. A flow on `T` of positive strength that vanishes where `c` does,
 divided by its strength, is a unit flow from the root to infinity in the network. Its energy is the
-tree energy `∑ θ(x)² / c(x)` divided by the square of the strength, so a bound on the tree energy
-gives a unit flow to infinity of finite energy.
+tree energy `∑ θ(x)² / c(x)` over the non-root vertices, divided by the square of the strength, so
+a finite tree energy gives a unit flow to infinity of finite energy.
 
 ## Main results
 
@@ -88,11 +88,10 @@ private theorem tsum_tsum_child (k : List ℕ → ℝ≥0∞) :
 conductance `c y` between each non-root vertex `y` and its parent, and let `θ` be a flow on `T` of
 positive strength that vanishes at the non-root vertices where `c` does. Then `N` has a unit flow
 from the root to infinity whose energy is `∑ θ(x)² / c(x)` over the non-root vertices `x`, divided
-by the square of the strength of `θ`. -/
+by the square of the strength of `θ`. The energy is computed in `[0, ∞]`, where `0 / 0 = 0`. -/
 theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.IsFlow θ)
     (hs : 0 < T.strength θ) {N : ElectricalNetwork {u // T.IsVertex u}}
-    (hN : ∀ x j (h : T.IsVertex (x ++ [j])),
-      N.cond ⟨x, h.of_append⟩ ⟨x ++ [j], h⟩ = c (x ++ [j]))
+    (hN : ∀ (x y : {u // T.IsVertex u}) (j : ℕ), y.val = x.val ++ [j] → N.cond x y = c y.val)
     (hc : ∀ x, T.IsVertex x → x ≠ [] → c x = 0 → θ x = 0) :
     ∃ Θ, N.IsUnitFlowToInfty ⟨[], isVertex_nil⟩ Θ ∧ N.flowEnergyToInfty Θ =
       (∑' x : {u // T.IsVertex u ∧ u ≠ []}, (θ x.val : ℝ≥0∞) ^ 2 / c x.val) /
@@ -100,18 +99,12 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
   classical
   -- `a y x` is `θ y` if `y` is a child of `x`; the unit flow is `(a y x - a x y) / strength θ`
   let a (y x : {u // T.IsVertex u}) : ℝ := if ∃ j, y.val = x.val ++ [j] then (θ y.val : ℝ) else 0
-  have hcond (x y : {u // T.IsVertex u}) (j) (h : y.val = x.val ++ [j]) :
-      N.cond x y = c y.val := by
-    obtain ⟨y, hy⟩ := y
-    dsimp only at h
-    subst h
-    exact hN _ _ _
   have hsq (x y) : (N.cond x y = 0 → a y x = 0) ∧ ENNReal.ofReal (a y x ^ 2 / N.cond x y) =
       if ∃ j, y.val = x.val ++ [j] then (θ y.val : ℝ≥0∞) ^ 2 / c y.val else 0 := by
     by_cases h : ∃ j, y.val = x.val ++ [j]
-    · obtain ⟨j, hj⟩ := id h
+    · have ⟨j, hj⟩ := h
       have h0 := hc y.val y.property (by simp [hj])
-      simp only [a, ite_eq_left h, hcond x y j hj, NNReal.coe_eq_zero]
+      simp only [a, ite_eq_left h, hN x y j hj, NNReal.coe_eq_zero]
       refine ⟨h0, ?_⟩
       obtain hcy | hcy := eq_zero_or_pos (c y.val)
       · simp [hcy, h0 hcy]
@@ -120,12 +113,9 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
   have hmul (x y) : a y x * a x y = 0 := by
     by_cases h : ∃ j, y.val = x.val ++ [j]
     · obtain ⟨j, hj⟩ := h
-      have h' : ¬∃ i, x.val = y.val ++ [i] := fun ⟨i, hi⟩ ↦ by
-        simpa [hi] using congrArg List.length hj
-      simp [a, h']
+      simp [a, hj]
     · simp [a, h]
   have hrow (x : {u // T.IsVertex u}) := finsum_child (fun u ↦ (θ u : ℝ)) x
-  have hs' : (T.strength θ : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hs.ne'
   refine ⟨(T.strength θ : ℝ)⁻¹ • fun x y ↦ a y x - a x y, ⟨fun x y ↦ ?_, fun x y h ↦ ?_,
     fun x hx ↦ ?_, ?_⟩, ?_⟩
   · simp only [Pi.smul_apply, smul_eq_mul]
@@ -141,7 +131,7 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
   · have h0 (y) : a ⟨[], isVertex_nil⟩ y = 0 := by simp [a]
     simp only [Pi.smul_apply, ← smul_finsum, h0, sub_zero]
     rw [(hrow _).2, ← NNReal.coe_sum, ← rootDegree_eq]
-    simp [← strength_eq, hs']
+    simp [← strength_eq, hs.ne']
   · have hE (x y) : ENNReal.ofReal ((a y x - a x y) ^ 2 / N.cond x y) =
         ENNReal.ofReal (a y x ^ 2 / N.cond x y) + ENNReal.ofReal (a x y ^ 2 / N.cond y x) := by
       rw [sub_sq, mul_assoc, hmul, mul_zero, sub_zero, N.symm y x, add_div, ENNReal.ofReal_add
@@ -151,6 +141,6 @@ theorem IsFlow.exists_isUnitFlowToInfty {θ c : List ℕ → ℝ≥0} (hθ : T.I
     rw [tsum_comm (f := fun x y : {u // T.IsVertex u} ↦ ite (∃ j, x.val = y.val ++ [j]) _ _),
       tsum_tsum_child fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u, ENNReal.add_div, ENNReal.add_halves,
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hs),
-      ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow, mul_comm, ← div_eq_mul_inv]
+      ENNReal.ofReal_coe_nnreal, ← ENNReal.inv_pow, mul_comm, ← div_eq_mul_inv]
 
 end TauCeti.LocallyFiniteTree
