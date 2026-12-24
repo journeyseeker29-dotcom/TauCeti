@@ -41,10 +41,9 @@ namespace TauCeti
 
 variable {n : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- For `α, m, s ≥ 0` with `s ≤ m + α`, the value of `(1 + r²)^{-(n + 1) / 2}` at `r = m` is at most
+/-- For real `α, s ≥ 0` and `m` with `s ≤ m + α`, the value of `(1 + r²)^{-(n + 1) / 2}` at `r = m` is at most
 `(1 + α)ⁿ⁺¹` times its value at `r = s`. -/
-private theorem inv_one_add_sq_rpow_le {α m s : ℝ} (hα : 0 ≤ α) (hm : 0 ≤ m) (hs : 0 ≤ s)
-    (h : s ≤ m + α) :
+private theorem inv_one_add_sq_rpow_le {α m s : ℝ} (hα : 0 ≤ α) (hs : 0 ≤ s) (h : s ≤ m + α) :
     ((1 ^ 2 + m ^ 2) ^ (((n : ℝ) + 1) / 2))⁻¹ ≤
       (1 + α) ^ (n + 1) * ((1 ^ 2 + s ^ 2) ^ (((n : ℝ) + 1) / 2))⁻¹ := by
   have hsq : 1 ^ 2 + s ^ 2 ≤ (1 + α) ^ 2 * (1 ^ 2 + m ^ 2) := by
@@ -101,14 +100,15 @@ theorem eNorm_integral_euclideanPoissonKernel_smul_le (f : EuclideanSpace ℝ (F
     refine lintegral_mono fun z => ?_
     rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity), mul_left_comm]
     refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ hc)
-    exact inv_one_add_sq_rpow_le hα (le_max_right _ _) (norm_nonneg z)
+    exact inv_one_add_sq_rpow_le hα (norm_nonneg z)
       (sub_le_iff_le_add.1 (le_max_left _ _))
   calc ‖∫ z, euclideanPoissonKernel t (y - z) • f z‖ₑ
       = ‖∫ z, euclideanPoissonKernel t z • f (y - z)‖ₑ := by
         rw [← integral_sub_left_eq_self (fun z => euclideanPoissonKernel t z • f (y - z)) volume y]
         simp only [sub_sub_cancel]
     _ ≤ ∫⁻ z, ‖euclideanPoissonKernel t z‖ₑ * ‖f (y - z)‖ₑ := by
-        simpa only [eNorm_smul] using eNorm_integral_le_lintegral_eNorm _
+        simpa only [eNorm_smul] using
+          eNorm_integral_le_lintegral_eNorm (μ := volume) fun z => euclideanPoissonKernel t z • f (y - z)
     _ ≤ (∫⁻ z : EuclideanSpace ℝ (Fin n), ρ (max (‖z‖ - α) 0)) * maximalFunction volume f x := by
         simpa only [finrank_euclideanSpace_fin, smul_eq_mul,
           ← euclideanPoissonKernel_eq_inv_pow_mul_inv_smul ht] using
