@@ -166,7 +166,7 @@ variable {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurabl
 
 /-- **The standard smoothness estimate implies a weighted Hörmander condition.** Let the closed
 balls about `y'` satisfy the growth bound `μ (closedBall y' r) ≤ A rⁿ`, and let `K` satisfy
-the standard smoothness estimate with exponent `δ > 0`,
+the standard smoothness estimate with exponent `δ ≠ 0`,
 
 `‖K x y - K x y'‖ ≤ C dist y y' ^ δ dist x y' ^ (-(n + δ))` whenever `dist x y' > 2 dist y y'`.
 
@@ -174,7 +174,7 @@ Then, for every `α < δ`, the integral of `‖K x y - K x y'‖ * dist x y' ^ �
 `dist x y' > 2 dist y y'` is at most `C A 2ⁿ / (2^(δ - α) - 1) * dist y y' ^ α`. -/
 theorem setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow {K : X → X → G} {y y' : X}
     {A : ℝ≥0∞} {n : ℝ} (hμ : ∀ r, 0 < r → μ (closedBall y' r) ≤ A * ENNReal.ofReal (r ^ n))
-    {C : ℝ≥0} {δ α : ℝ} (hδ : 0 < δ) (hα : α < δ)
+    {C : ℝ≥0} {δ α : ℝ} (hδ : δ ≠ 0) (hα : α < δ)
     (hK : ∀ x, 2 * dist y y' < dist x y' →
       ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(n + δ)))) :
     ∫⁻ x in {x | 2 * dist y y' < dist x y'},
@@ -192,8 +192,7 @@ theorem setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow {K : X �
     calc ‖K x y - K x y'‖ * dist x y' ^ α
         ≤ C * (t ^ δ * dist x y' ^ (-(n + δ))) * dist x y' ^ α := by gcongr; exact hK x hx
       _ = C * t ^ δ * dist x y' ^ (-(n + (δ - α))) := by
-          rw [show -(n + (δ - α)) = -(n + δ) + α by ring, Real.rpow_add hx0]
-          ring
+          rw [show -(n + (δ - α)) = -(n + δ) + α by ring, Real.rpow_add hx0]; ring
   calc ∫⁻ x in {x | 2 * t < dist x y'}, ‖K x y - K x y'‖ₑ * ENNReal.ofReal (dist x y' ^ α) ∂μ
       ≤ ∫⁻ x in {x | 2 * t < dist x y'},
           ENNReal.ofReal (C * t ^ δ) * ENNReal.ofReal (dist x y' ^ (-(n + (δ - α)))) ∂μ :=
@@ -203,7 +202,7 @@ theorem setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow {K : X �
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
     _ ≤ C * A * ENNReal.ofReal (2 ^ n / (2 ^ (δ - α) - 1) * t ^ α) := by
         rcases eq_or_lt_of_le (show 0 ≤ t from dist_nonneg) with ht | ht
-        · rw [← ht, Real.zero_rpow hδ.ne', mul_zero, ENNReal.ofReal_zero, zero_mul]
+        · rw [← ht, Real.zero_rpow hδ, mul_zero, ENNReal.ofReal_zero, zero_mul]
           exact bot_le
         -- With `β = δ - α` this is `C tᵟ · 2ⁿ (2t)^(-β) / (1 - 2^(-β)) = C 2ⁿ / (2^β - 1) tᵅ`.
         have hr : (C : ℝ) * t ^ δ *
@@ -221,15 +220,12 @@ theorem setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow {K : X �
             ≤ ENNReal.ofReal (C * t ^ δ) * (A * ENNReal.ofReal
                 (2 ^ n / (1 - 2 ^ (n - (n + (δ - α)))) * (2 * t) ^ (n - (n + (δ - α))))) := by
               gcongr
-              have h2t : 0 < 2 * t := by positivity
-              exact setLIntegral_ofReal_dist_rpow_neg_le
-                (fun r hr ↦ (measure_mono ball_subset_closedBall).trans (hμ r (h2t.trans hr)))
-                (by linarith) h2t
+              exact setLIntegral_ofReal_dist_rpow_neg_le (fun r hr ↦ (measure_mono
+                ball_subset_closedBall).trans (hμ r (by linarith))) (by linarith) (by positivity)
           _ = A * ENNReal.ofReal (C * (2 ^ n / (2 ^ (δ - α) - 1) * t ^ α)) := by
               rw [mul_left_comm, ← ENNReal.ofReal_mul (by positivity), hr]
           _ = C * A * ENNReal.ofReal (2 ^ n / (2 ^ (δ - α) - 1) * t ^ α) := by
-              rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-              ring
+              rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal]; ring
 
 /-- **The standard smoothness estimate implies Hörmander's condition.** This is
 `TauCeti.setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow` with `α = 0`: under its
@@ -242,7 +238,7 @@ theorem setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow {K : X → X → G} {y
     ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤
       C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1)) := by
   simpa only [Real.rpow_zero, ENNReal.ofReal_one, mul_one, sub_zero] using
-    setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow hμ hδ hδ hK
+    setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow hμ hδ.ne' hδ hK
 
 end Metric
 
@@ -397,7 +393,7 @@ theorem setLIntegral_enorm_sub_mul_dist_rpow_le [MeasurableSpace X] [OpensMeasur
     ∫⁻ x in {x | 2 * dist y y' < dist x y'},
         ‖K x y - K x y'‖ₑ * ENNReal.ofReal (dist x y' ^ α) ∂μ ≤
       C * A * ENNReal.ofReal (2 ^ n / (2 ^ (δ - α) - 1) * dist y y' ^ α) :=
-  setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow hμ h.exponent_pos hα
+  setLIntegral_enorm_sub_mul_dist_rpow_le_of_norm_sub_le_mul_rpow hμ h.exponent_pos.ne' hα
     fun _ hx ↦ (h.norm_sub_le_mul_rpow hx).1
 
 /-- First-variable counterpart of `setLIntegral_enorm_sub_mul_dist_rpow_le`: under the same
@@ -616,7 +612,7 @@ theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpac
             ENNReal.ofReal_mul H.coe_nonneg, ofReal_norm, ofReal_norm, ENNReal.ofReal_coe_nnreal]
           ring
   rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_norm]
-  calc _ ≤ ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ := enorm_integral_le_lintegral_enorm _
+  calc _ ≤ ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ := eNorm_integral_le_lintegral_eNorm _
     _ ≤ _ := lintegral_mono_ae hpt
     _ = (∫⁻ y in T, ‖K x y - K x₀ y‖ₑ * ENNReal.ofReal (dist y x₀ ^ α) ∂μ) * (H * ‖g x‖ₑ) := by
         rw [lintegral_mul_const' _ _ (by finiteness), lintegral_indicator hT]
@@ -629,6 +625,7 @@ theorem norm_integral_integral_sub_mul_mul_le {X 𝕜 : Type*} [PseudoMetricSpac
         rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal (p := C),
           ← ENNReal.ofReal_coe_nnreal (p := A), ← ENNReal.ofReal_coe_nnreal (p := H)]
         simp only [← ENNReal.ofReal_mul, C.coe_nonneg, NNReal.coe_nonneg, mul_nonneg]
+        rw [← ENNReal.ofReal_mul (by positivity)]
         congr 1
         ring
 
