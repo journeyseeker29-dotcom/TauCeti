@@ -126,7 +126,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq [OpensMeasur
     ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
       c * ∫⁻ x in T, μ.areaFunctional α F x ^ 2 ∂μ := by
   have : IsLocallyFiniteMeasure μ :=
-      Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top hfin
+      Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top one_pos (fun x => hfin x 1)
   -- `g` is measurable, vanishes outside `S`, and has the integrals of `1_S ‖F‖² / μ(B)`.
   obtain ⟨g, hg, hgF, hint⟩ := exists_measurable_le_forall_setLIntegral_eq μ.upperHalfSpaceMeasure
     fun p => S.indicator (fun q => ‖F q‖ₑ ^ 2) p / μ (ball p.1 (α * p.2))
