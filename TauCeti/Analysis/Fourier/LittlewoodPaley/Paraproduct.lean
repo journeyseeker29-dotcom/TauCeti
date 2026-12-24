@@ -135,7 +135,7 @@ satisfy the Carleson condition
 `∑ j ∈ s, ∫_(ball x₀ r) |b j| ^ 2 ≤ A² r ^ n` for every ball of radius `r > 0` and every finite set
 `s` of integers `j` with `2 ^ (-j) ≤ r`. Then there is a bilinear form `P` on the Schwartz functions
 such that `∑ j, ∫ b j (Φ_j ⋆ f) (θ_j ⋆ g)` converges to `P f g` and `|P f g| ≤ C A ‖f‖₂ ‖g‖₂`, where
-`φ_j x = |(2 ^ j) ^ n| φ (2 ^ j x)`. -/
+`Φ_j x = |(2 ^ j) ^ n| Φ (2 ^ j x)` and `θ_j x = |(2 ^ j) ^ n| θ (2 ^ j x)`. -/
 theorem exists_linearMap_hasSum_paraproduct_and_norm_le (Φ : 𝓢(V, ℂ)) {θ : 𝓢(V, ℂ)}
     (hθ : ∫ x, θ x = 0) :
     ∃ C : ℝ≥0, ∀ {b : ℤ → V → ℂ} {A : ℝ≥0}, (∀ j, AEStronglyMeasurable (b j)) →

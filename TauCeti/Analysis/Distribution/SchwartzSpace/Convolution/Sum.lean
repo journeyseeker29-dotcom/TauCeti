@@ -64,11 +64,12 @@ theorem integral_norm_sum_convolution_sq_le {H : Type*} [NormedAddCommGroup H]
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ hi i]
   simp only [integral_norm_sq_fourier]
 
-/-- Let the `h i` have values in a complex normed space. If the `k i`, `i ∈ s`, are supported in
+/-- Let the `h i` have values in a complex Banach space. If the `k i`, `i ∈ s`, are supported in
 `closedBall 0 ρ` and the `h i`, `i ∈ s`, in `closedBall x₀ r`, then `∑ i ∈ s, k i ⋆ h i` has its
 topological support in `closedBall x₀ (ρ + r)`. -/
 theorem tsupport_sum_convolution_subset {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
-    {ι : Type*} {s : Finset ι} {k : ι → 𝓢(E, ℂ)} {h : ι → 𝓢(E, H)} {x₀ : E} {ρ r : ℝ}
+    [CompleteSpace H] {ι : Type*} {s : Finset ι} {k : ι → 𝓢(E, ℂ)} {h : ι → 𝓢(E, H)} {x₀ : E}
+    {ρ r : ℝ}
     (hk : ∀ i ∈ s, Function.support (k i) ⊆ closedBall 0 ρ)
     (hh : ∀ i ∈ s, Function.support (h i) ⊆ closedBall x₀ r) :
     tsupport (∑ i ∈ s, convolution (lsmul ℂ ℂ) (k i) (h i) : 𝓢(E, H)) ⊆

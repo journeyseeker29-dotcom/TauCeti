@@ -21,9 +21,10 @@ both times the factor `(1 + 2 ^ j * dist x y) ^ (-t)`. This file shows that the 
 kernel with growth exponent `n` and smoothness exponent `δ`
 (`TauCeti.exists_isStandardKernel_tsum_of_dyadic`).
 
-If the size estimate holds, `f` and `g` are integrable, and `dist x y ≥ d > 0` whenever `g x ≠ 0`
-and `f y ≠ 0`, then the integrals of `k j x y * f y * g x` sum to the integral with the kernel
-`∑ j, k j` (`TauCeti.hasSum_integral_prod_mul_mul_of_dyadic`).
+If the size estimate holds, `f` and `g` are integrable, `dist x y ≥ d > 0` whenever `g x ≠ 0` and
+`f y ≠ 0`, and the functions `k j x y * f y * g x` are integrable on the product, then their
+integrals sum to the integral with the kernel `∑ j, k j`
+(`TauCeti.hasSum_integral_prod_mul_mul_of_dyadic`).
 
 The paraproduct of a function of bounded mean oscillation, which David and Journé use in the proof
 of the `T(1)` theorem (see also Stein, Ch. VII, §3), is of this form: its kernel, cut at the scales
