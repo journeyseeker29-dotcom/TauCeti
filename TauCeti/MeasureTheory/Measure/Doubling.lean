@@ -27,6 +27,8 @@ open sets, this is the defining property of a space of homogeneous type.
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.IsDoubling.one_le`: a nonzero locally finite doubling measure has `1 ≤ D`.
+* `TauCeti.IsDoubling.sigmaFinite_of_measure_ball_ne_top`: a doubling measure that is finite on one
+  ball of positive radius is σ-finite.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
 * `TauCeti.secondCountableTopology_of_isDoubling`: a space of homogeneous type is second
@@ -141,6 +143,16 @@ theorem one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 
   rw [← Measure.measure_univ_eq_zero, ← iUnion_ball_nat x]
   exact measure_iUnion_null fun n ↦
     (hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x n).resolve_right (hD.measure_ball_ne_top x n)
+
+/-- A doubling measure that is finite on one ball of positive radius is σ-finite. -/
+theorem sigmaFinite_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ} (hr : 0 < r)
+    (h : μ (ball x r) ≠ ∞) : SigmaFinite μ :=
+  ⟨⟨{ set := fun n ↦ ball x (2 ^ n * r)
+      set_mem := fun _ ↦ trivial
+      finite := fun n ↦ (hD.measure_ball_two_pow_mul_le x r n).trans_lt
+        (ENNReal.mul_lt_top (by simp) h.lt_top)
+      spanning := iUnion_eq_univ_iff.2 fun y ↦
+        (pow_unbounded_of_one_lt (dist y x / r) one_lt_two).imp fun _ h ↦ (div_lt_iff₀ hr).1 h }⟩⟩
 
 end IsDoubling
 

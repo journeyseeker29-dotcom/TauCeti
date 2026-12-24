@@ -7,7 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.WeakType
 
 /-!
@@ -52,14 +53,19 @@ private theorem setLIntegral_enorm_apply_le_of_eLpNorm_two_le (T : Lp 𝕜 2 μ 
     {f : Lp 𝕜 2 μ} {s t : Set X} {D : ℝ≥0∞}
     (hf : eLpNorm f 2 μ ≤ μ s ^ (1 / (2 : ℝ≥0∞).toReal - 1)) (ht : μ t ≤ D ^ 2 * μ s) :
     ∫⁻ x in t, ‖T f x‖ₑ ∂μ ≤ D * ‖T‖ₑ := by
+  have hT : AEStronglyMeasurable (T f) (μ.restrict t) := (Lp.aestronglyMeasurable _).restrict
   rw [show 1 / (2 : ℝ≥0∞).toReal - 1 = -2⁻¹ by norm_num, ← Lp.eNorm_def] at hf
   have hD : (D ^ 2) ^ (2⁻¹ : ℝ) = D := by
     simpa using ENNReal.pow_rpow_inv_natCast two_ne_zero D
-  calc ∫⁻ x in t, ‖T f x‖ₑ ∂μ ≤ ‖T‖ₑ * ‖f‖ₑ * μ t ^ (1 - (2 : ℝ≥0∞).toReal⁻¹) :=
-        T.setLIntegral_enorm_apply_le f t
+  calc ∫⁻ x in t, ‖T f x‖ₑ ∂μ
+      ≤ eLpNorm (T f) 2 (μ.restrict t) * μ t ^ (2⁻¹ : ℝ) := by
+        rw [← eLpNorm_one_eq_lintegral_eNorm hT]
+        convert eLpNorm_restrict_le_mul_measure_rpow_of_subset one_le_two subset_rfl hT using 2
+        norm_num
     _ ≤ ‖T‖ₑ * μ s ^ (-2⁻¹ : ℝ) * (D ^ 2 * μ s) ^ (2⁻¹ : ℝ) := by
-        rw [show 1 - (2 : ℝ≥0∞).toReal⁻¹ = 2⁻¹ by norm_num]
         gcongr
+        refine (eLpNorm_mono_measure _ Measure.restrict_le_self).trans ?_
+        exact (Lp.eNorm_def _).symm.trans_le (T.le_opENorm_of_le hf)
     _ = D * ‖T‖ₑ * (μ s ^ (-2⁻¹ : ℝ) * μ s ^ (2⁻¹ : ℝ)) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), hD]
         ring
@@ -72,7 +78,7 @@ doubling measure with constant `D` and `T` a bounded linear operator on `L²(μ)
 where the strongly measurable kernel `K` satisfies Hörmander's condition
 `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B` for all `y`, `y'`. If `f ∈ L²(μ)` is a
 `(1, q)`-atom with `2 ≤ q`, then `‖T f‖₁ ≤ D ‖T‖ + B`. -/
-theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X] [CompleteSpace F]
+theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
     (T : Lp 𝕜 2 μ →L[ℝ] Lp F 2 μ) {D : ℝ≥0} (hD : IsDoubling μ D) {K : X → X → 𝕜 →L[ℝ] F}
     (hK : StronglyMeasurable (Function.uncurry K)) {B : ℝ≥0∞}
     (hB : ∀ y y', ∫⁻ x in {x | 2 * dist y y' < dist x y'}, ‖K x y - K x y'‖ₑ ∂μ ≤ B)
@@ -81,32 +87,31 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X] [Com
     {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q) (hf : IsHardyAtom f q μ) :
     eLpNorm (T f) 1 μ ≤ D * ‖T‖ₑ + B := by
   rcases hf.mono_exponent one_le_two hq with @⟨x₀, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
-  · rcases eq_or_ne (μ (ball x₀ r)) ∞ with htop | htop
-    · -- On a ball of infinite measure the size bound of an atom reads `‖f‖₂ ≤ 0`.
-      have h0 : f = 0 := by
-        rw [← eNorm_eq_zero, Lp.eNorm_def, ← nonpos_iff_eq_zero]
-        exact hnorm.trans_eq (by rw [htop]; exact ENNReal.top_rpow_of_neg (by norm_num))
-      rw [h0, map_zero, eLpNorm_congr_ae (Lp.coeFn_zero F 2 μ), eLpNorm_zero]
-      exact zero_le
-    -- One ball of finite measure and doubling make `μ` σ-finite.
-    have : SigmaFinite μ := ⟨⟨{
-      set := fun n ↦ ball x₀ (2 ^ n * r)
-      set_mem := fun _ ↦ trivial
-      finite := fun n ↦ (hD.measure_ball_two_pow_mul_le x₀ r n).trans_lt
-        (ENNReal.mul_lt_top (by simp) htop.lt_top)
-      spanning := iUnion_eq_univ_iff.2 fun x ↦
-        (pow_unbounded_of_one_lt (dist x x₀ / r) one_lt_two).imp fun _ h ↦ (div_lt_iff₀ hr).1 h }⟩⟩
-    have hsupp' : ∀ᵐ y ∂μ, y ∉ closedBall x₀ r → f y = 0 :=
+  · rcases eq_or_ne f 0 with rfl | h0
+    · simp [eLpNorm_congr_ae (Lp.coeFn_zero F 2 μ)]
+    -- On a ball of infinite measure the size bound of an atom reads `‖f‖₂ ≤ 0`.
+    have htop : μ (ball x₀ r) ≠ ∞ := fun htop ↦ h0 <| eNorm_eq_zero.1 <| le_bot_iff.1 <| by
+      rw [Lp.eNorm_def]
+      exact hnorm.trans_eq (by rw [htop]; exact ENNReal.top_rpow_of_neg (by norm_num))
+    have := hD.sigmaFinite_of_measure_ball_ne_top hr htop
+    have hrep' := hrep f x₀ r <|
       hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')
-    rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _),
-      ← lintegral_add_compl _ (measurableSet_closedBall (x := x₀) (ε := 2 * r))]
+    have hS := measurableSet_closedBall (x := x₀) (ε := 2 * r)
+    rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← lintegral_add_compl _ hS]
     refine add_le_add (T.setLIntegral_enorm_apply_le_of_eLpNorm_two_le hnorm ?_) ?_
     · exact (measure_mono (closedBall_subset_ball (by linarith))).trans
         (hD.measure_ball_two_pow_mul_le x₀ r 2)
-    · refine (setLIntegral_compl_closedBall_enorm_le_of_hormander hK hB hf.integrable hsupp' hmean
-        (hrep f x₀ r hsupp')).trans (mul_le_of_le_one_right' ?_)
+    by_cases hF : CompleteSpace F
+    · refine (setLIntegral_compl_closedBall_enorm_le_of_hormander hK hB hf.integrable
+        (hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')) hmean hrep').trans
+          (mul_le_of_le_one_right' ?_)
       rw [← eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
       exact hf.eLpNorm_one_le_one
+    · -- If `F` is not complete, the kernel integrals are `0` by convention.
+      rw [setLIntegral_congr_fun_ae (g := 0) hS.compl (hrep'.mono fun x hx h ↦ by
+        simp [hx fun h' ↦ h (closedBall_subset_closedBall (by linarith) h'),
+          integral_of_not_completeSpace hF])]
+      simp
   · have : IsFiniteMeasure μ := ⟨hμ⟩
     rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _), ← setLIntegral_univ]
     refine (T.setLIntegral_enorm_apply_le_of_eLpNorm_two_le (s := univ) ?_ ?_).trans le_self_add
