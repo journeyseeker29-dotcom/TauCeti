@@ -672,6 +672,15 @@ theorem im_I_mul_sub_div_add_nonneg {ζ z : ℂ} (hz : ‖z‖ ≤ ‖ζ‖) :
   rw [im_I_mul_sub_div_add, normSq_eq_norm_sq, normSq_eq_norm_sq]
   exact div_nonneg (sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) hz 2)) (normSq_nonneg _)
 
+/-- The map `z ↦ i (ζ - z) / (ζ + z)` sends the open disc of radius `‖ζ‖` into the open upper
+half-plane. -/
+theorem im_I_mul_sub_div_add_pos {ζ z : ℂ} (hz : ‖z‖ < ‖ζ‖) :
+    0 < (I * (ζ - z) / (ζ + z)).im := by
+  rw [im_I_mul_sub_div_add, normSq_eq_norm_sq, normSq_eq_norm_sq]
+  refine div_pos (sub_pos.2 (pow_lt_pow_left₀ hz (norm_nonneg _) two_ne_zero))
+    (normSq_pos.2 fun h => hz.ne' ?_)
+  rw [eq_neg_of_add_eq_zero_left h, norm_neg]
+
 /-- For `‖ζ‖ ≤ 1`, the map `w ↦ ζ (i - w) / (w + i)` sends the closed upper half-plane into the
 closed unit disc. -/
 theorem norm_mul_I_sub_div_add_I_le_one {ζ w : ℂ} (hζ : ‖ζ‖ ≤ 1) (hw : 0 ≤ w.im) :
