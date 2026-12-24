@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+public import TauCeti.Order.NestedOrDisjoint
 import Mathlib.MeasureTheory.Measure.Restrict
 
 /-!
@@ -16,6 +17,9 @@ import Mathlib.MeasureTheory.Measure.Restrict
 For a family `f` of null-measurable sets that are pairwise almost everywhere disjoint, the mass
 of any finite subfamily is bounded by the mass of the union. When the union has finite mass, the
 mass of the union not yet covered by the first `n` sets tends to zero.
+
+For a countable family whose members are pairwise nested or disjoint, an inequality between two
+measures on every member passes to the union.
 
 ## Main results
 
@@ -28,6 +32,9 @@ mass of the union not yet covered by the first `n` sets tends to zero.
 * `MeasureTheory.measure_biUnion_range_le_of_disjointed`: if each first-passage piece
   `disjointed A k`, `k < n`, of a sequence of measurable sets has at most `c` times the measure of
   its intersection with `C`, then `μ (⋃ k < n, A k) ≤ c μ C`.
+* `MeasureTheory.measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint`: if `μ (f i) ≤ ν (f i)` for
+  every member of a countable family of `ν`-null-measurable sets that are pairwise nested or
+  disjoint, then `μ (⋃ i, f i) ≤ ν (⋃ i, f i)`.
 -/
 
 public section
@@ -97,5 +104,42 @@ theorem measure_biUnion_range_le_of_disjointed {A : ℕ → Set α} (hA : ∀ k,
             fun k ↦ μ.restrict (disjointed A k) C]
         simp_rw [Measure.restrict_apply' (hD _), inter_comm]
     _ ≤ c * μ C := mul_le_mul_right (Measure.restrict_apply_le _ C) c
+
+/-- Let `f i` be a countable family of `ν`-null-measurable sets, any two of which are nested or
+disjoint. If `μ (f i) ≤ ν (f i)` for every `i`, then `μ (⋃ i, f i) ≤ ν (⋃ i, f i)`. No measure is
+assumed finite, and the family need not have maximal members. -/
+theorem measure_iUnion_le_measure_iUnion_of_nestedOrDisjoint [Countable ι] {ν : Measure α}
+    (hf : ∀ i, NullMeasurableSet (f i) ν) (hnest : Pairwise (TauCeti.NestedOrDisjoint on f))
+    (h : ∀ i, μ (f i) ≤ ν (f i)) : μ (⋃ i, f i) ≤ ν (⋃ i, f i) := by
+  classical
+  -- In a finite subfamily, split off a maximal member and the members contained in it.
+  have hfin (F : Finset ι) : μ (⋃ i ∈ F, f i) ≤ ν (⋃ i ∈ F, f i) := by
+    induction F using Finset.strongInduction with
+    | H F ih =>
+      rcases F.eq_empty_or_nonempty with rfl | hF
+      · simp
+      obtain ⟨i, hi, hmax⟩ := F.exists_maximalFor f hF
+      let G : Finset ι := {j ∈ F | ¬f j ⊆ f i}
+      have hdisj : Disjoint (f i) (⋃ j ∈ G, f j) := disjoint_iUnion₂_right.2 fun j hj ↦ by
+        obtain ⟨hjF, hji⟩ := Finset.mem_filter.1 hj
+        rcases TauCeti.nestedOrDisjoint_def.1
+          (hnest fun hij : i = j ↦ hji (hij ▸ subset_rfl)) with hle | hle | hd
+        · exact absurd (hmax hjF hle) hji
+        · exact absurd hle hji
+        · exact hd
+      have hunion : ⋃ j ∈ F, f j = f i ∪ ⋃ j ∈ G, f j := by
+        refine Subset.antisymm (iUnion₂_subset fun j hj ↦ ?_) (union_subset
+          (subset_biUnion_of_mem hi) (biUnion_subset_biUnion_left (Finset.filter_subset _ F)))
+        by_cases hji : f j ⊆ f i
+        · exact hji.trans subset_union_left
+        · exact (subset_biUnion_of_mem (u := f)
+            (Finset.mem_filter.2 ⟨hj, hji⟩)).trans subset_union_right
+      rw [hunion, measure_union₀' (hf i) hdisj.aedisjoint]
+      exact (measure_union_le _ _).trans
+        (add_le_add (h i) (ih G (Finset.filter_ssubset.2 ⟨i, hi, not_not.2 subset_rfl⟩)))
+  have hdir : Directed (· ⊆ ·) fun F : Finset ι ↦ ⋃ i ∈ F, f i :=
+    Monotone.directed_le fun _ _ hle ↦ biUnion_subset_biUnion_left hle
+  rw [iUnion_eq_iUnion_finset, hdir.measure_iUnion, hdir.measure_iUnion]
+  exact iSup_mono hfin
 
 end MeasureTheory
