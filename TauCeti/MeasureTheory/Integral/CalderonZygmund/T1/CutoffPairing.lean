@@ -21,6 +21,9 @@ space that is equal to `pairingOne B K μ x₀ η` on the functions that vanish 
 that vanishes outside `ball x₀ r`
 (`TauCeti.IsStandardKernel.exists_clm_apply_eq_pairingOne_smulLeftCLM`).
 
+In the proof of the `T(1)` theorem this is the step that makes `T1` a distribution on every ball, so
+that it can be compared with a function of bounded mean oscillation.
+
 ## References
 
 * G. David, J.-L. Journé, *A boundedness criterion for generalized Calderón–Zygmund operators*,

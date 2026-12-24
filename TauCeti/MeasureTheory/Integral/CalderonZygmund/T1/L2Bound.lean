@@ -60,8 +60,8 @@ private theorem continuous_of_norm_apply_le {P : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V
     (∀ g, Continuous fun f ↦ P f g) ∧ ∀ f, Continuous (P f) := by
   have key {T : 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {c : ℝ} (hT : ∀ f, ‖T f‖ ≤ c * (eLpNorm f 2).toReal) :
       Continuous T := by
-    have h0 := (continuous_const (y := c)).mul
-      (continuous_toLp (E := V) (F := ℂ) (p := 2) (μ := volume)).norm |>.tendsto 0
+    have h0 := ((continuous_toLp (E := V) (F := ℂ) (p := 2) (μ := volume)).norm.const_mul
+      c).tendsto 0
     simp only [norm_toLp] at h0
     refine continuous_of_continuousAt_zero T ?_
     rw [ContinuousAt, map_zero]
@@ -83,7 +83,6 @@ private theorem exists_norm_apply_le_of_subsingleton [Subsingleton V] :
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _)), fun f ↦ ?_⟩
     have h : ⇑f = fun _ ↦ f 0 := funext fun x ↦ congrArg f (Subsingleton.elim x 0)
     refine (congrArg (fun u : V → ℂ ↦ (eLpNorm u 2 volume).toReal) h).trans ?_
-    beta_reduce
     rw [eLpNorm_const _ two_ne_zero (NeZero.ne _), ENNReal.toReal_mul, toReal_eNorm]
   -- Every function is a multiple of the constant `1`, a normalized bump.
   obtain ⟨e, he⟩ : ∃ e : 𝓢(V, ℂ), ∀ x, e x = 1 :=
@@ -150,9 +149,9 @@ private theorem exists_paraproduct_pairingOne_eq :
   · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       (by exact_mod_cast hle (le_max_left _ _)) ENNReal.toReal_nonneg) ENNReal.toReal_nonneg
   · exact hPL.pairingOne_eq_pairingOne_of_hasSum hL hc hB hK hT hΦs hψs hθs hΦ
-      (fun hc f ↦ hrep hc f) hbA
+      (fun hc f ↦ hrep hc f) hbA'
       (fun j x x₀ r η h₁ h₂ h₃ ↦ hbη h₁ h₂ h₃) hP hη hη1 hg hg0
-  · exact hPL.pairingOne_flip_eq_zero_of_hasSum hL hΦs hθs hθ hbA hP hη hη1 hg hg0
+  · exact hPL.pairingOne_flip_eq_zero_of_hasSum hL hΦs hθs hθ hbA' hP hη hη1 hg hg0
 
 /-- If `P1 = T1` and `Q*1 = 0`, then `S1 = 0` for the form `S = B - P - Q.flip`. -/
 private theorem pairingOne_sub_sub_flip_eq_zero {B P Q : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
@@ -217,9 +216,9 @@ theorem exists_norm_apply_le_mul_eLpNorm_two_of_norm_pairingOne_le (δ : ℝ) (N
   -- The form `S = B - P - Q.flip` satisfies `S1 = S*1 = 0`.
   have hS := hD (B := B - P - Q.flip) (K := K - L - fun u v ↦ M v u)
     (fun g ↦ (((hc₁ g).sub (hPc.1 g)).sub (hQc.2 g)).congr fun f ↦ by
-      simp only [LinearMap.sub_apply, LinearMap.flip_apply])
+      simp only [LinearMap.sub_apply, LinearMap.flip_apply, Pi.sub_apply])
     (fun f ↦ (((hc₂ f).sub (hPc.2 f)).sub (hQc.1 f)).congr fun g ↦ by
-      simp only [LinearMap.sub_apply, LinearMap.flip_apply])
+      simp only [LinearMap.sub_apply, LinearMap.flip_apply, Pi.sub_apply])
     ((hB.sub hPL hK.continuousOn_uncurry hL.continuousOn_uncurry).sub
       (hQM.flip hM.continuousOn_uncurry) hKL.continuousOn_uncurry hM.swap.continuousOn_uncurry)
     (hKL.sub (hM.swap.mono_exponent h0 (min_le_right _ _)))
