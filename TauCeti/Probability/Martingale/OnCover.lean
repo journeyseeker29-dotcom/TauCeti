@@ -23,8 +23,8 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`). Strongly adapted relative conditional expectations of
-one function that is σ-integrable at every level form a martingale on a cover, for values in a
-Banach space (`TauCeti.MartingaleOnCover.of_isRelativeCondExp`). Martingales on a cover are closed under sums,
+one Banach-valued function that is σ-integrable at every level also form one
+(`TauCeti.MartingaleOnCover.of_isRelativeCondExp`). Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
 at every time, under scaling of the measure by a finite constant, under sampling along a monotone
 time map, and on a linear time order under stopping at a constant time

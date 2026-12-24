@@ -257,8 +257,7 @@ theorem measure_eq_top_of_measurableSet_iInf_shiftedDyadicFiltration [Finite ι]
   have hsub (k : ℤ) : shiftedDyadicCube a k (shiftedDyadicIndex a k x) ⊆ A := by
     have h := MeasurableSpace.measurableSet_iInf.1 hA (-k)
     rw [shiftedDyadicFiltration_eq_comap, neg_neg] at h
-    rw [← preimage_shiftedDyadicIndex_singleton]
-    exact h.preimage_singleton_subset_of_comap hx
+    simpa only [preimage_shiftedDyadicIndex_singleton] using h.preimage_singleton_subset_of_comap hx
   have hvol : volume A = ∞ := top_le_iff.1 <|
     le_of_tendsto' (tendsto_volume_dyadicCube_atTop fun _ ↦ (0 : ι → ℤ)) fun k ↦ by
       rw [volume_dyadicCube, ← volume_shiftedDyadicCube a k (shiftedDyadicIndex a k x)]
