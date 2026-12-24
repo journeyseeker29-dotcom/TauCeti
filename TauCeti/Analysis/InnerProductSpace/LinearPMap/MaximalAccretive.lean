@@ -103,22 +103,26 @@ private theorem neg_mem_continuousResolventSet_of_norm_sub_lt [CompleteSpace H]
         exact hA.norm_resolvent_neg_le_of_mem hw0 hw
     _ < 1 := by rwa [← div_eq_mul_inv, div_lt_one hw0]
 
+private theorem neg_three_halves_pow_mem_continuousResolventSet [CompleteSpace H]
+    (hA : A.IsMaximalAccretive) (n : ℕ) :
+    -(((3 / 2 : ℝ) ^ n : ℝ) : 𝕜) ∈ A.continuousResolventSet := by
+  induction n with
+  | zero => simpa using hA.neg_one_mem_continuousResolventSet
+  | succ n ih =>
+    have ht : 0 < (3 / 2 : ℝ) ^ n := by positivity
+    refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt ih ?_
+    rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, RCLike.ofReal_re, pow_succ, abs_lt]
+    constructor <;> linarith
+
 /-- If `A` is a maximal accretive operator in a Hilbert space, then `-z` is in the resolvent set of
 `A` for every `z` with `0 < re z`. -/
 theorem neg_mem_continuousResolventSet [CompleteSpace H] (hA : A.IsMaximalAccretive) {z : 𝕜}
     (hz : 0 < RCLike.re z) : -z ∈ A.continuousResolventSet := by
-  -- Go from `1` to `t = (3 / 2) ^ n` in `n` steps, and from a large `t` to `z` in one step.
-  have hpow (n : ℕ) : -(((3 / 2 : ℝ) ^ n : ℝ) : 𝕜) ∈ A.continuousResolventSet := by
-    induction n with
-    | zero => simpa using hA.neg_one_mem_continuousResolventSet
-    | succ n ih =>
-      have ht : 0 < (3 / 2 : ℝ) ^ n := by positivity
-      refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt ih ?_
-      rw [← RCLike.ofReal_sub, RCLike.norm_ofReal, RCLike.ofReal_re, pow_succ, abs_lt]
-      constructor <;> linarith
+  -- The Neumann series at `-t` reaches `-z` if `t` is large.
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (‖z‖ ^ 2 / (2 * RCLike.re z))
     (by norm_num : (1 : ℝ) < 3 / 2)
-  refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt (hpow n) ?_
+  refine hA.neg_mem_continuousResolventSet_of_norm_sub_lt
+    (hA.neg_three_halves_pow_mem_continuousResolventSet n) ?_
   rw [div_lt_iff₀ (by positivity), RCLike.norm_sq_eq_def] at hn
   rw [RCLike.ofReal_re]
   refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
