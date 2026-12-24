@@ -168,7 +168,8 @@ theorem norm_designCol_adjugate_le [Fintype ι] [DecidableEq ι] (A : Matrix ι 
   set v := A.adjugate.designCol i
   -- Replace row `i` of `A` by the conjugate of `v`: the determinant becomes `‖v‖ ^ 2`.
   have hdet : (A.updateRow i (star v.ofLp)).det = ⟪v, v⟫_𝕜 := by
-    simp [v, det_updateRow_eq_dotProduct_adjugate, dotProduct, PiLp.inner_apply]
+    rw [det_updateRow_eq_dotProduct_adjugate, EuclideanSpace.inner_eq_star_dotProduct]
+    simp [v, dotProduct]
   have hstar : ‖WithLp.toLp 2 (star v.ofLp)‖ = ‖v‖ := by simp [EuclideanSpace.norm_eq]
   have h := norm_det_le_prod_norm_toLp (A.updateRow i (star v.ofLp))
   rw [hdet, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm, sq,
