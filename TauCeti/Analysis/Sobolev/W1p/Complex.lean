@@ -53,6 +53,8 @@ open MeasureTheory TopologicalSpace
 
 namespace TauCeti
 
+section General
+
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [OpensMeasurableSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
 
@@ -122,10 +124,16 @@ theorem denseRange_value : DenseRange (value (μ := μ) (Ω := Ω)) := by
 
 end FiniteDimensional
 
+end ComplexW12
+
+end General
+
 section Euclidean
 
 variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
   {Ω : Opens (EuclideanSpace ℝ ι)}
+
+namespace ComplexW12
 
 /-- The weak gradient `∇(u + i v) = ∇u + i ∇v` in `L²(Ω; ℂ^ι)` of a complex Sobolev function on an
 open subset `Ω` of `ℝ^ι`, as a continuous `ℂ`-linear map. -/
@@ -174,8 +182,8 @@ theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : ComplexW12 μ Ω) :
     W1p.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.ofLp.im]
   ring
 
-end Euclidean
-
 end ComplexW12
+
+end Euclidean
 
 end TauCeti
