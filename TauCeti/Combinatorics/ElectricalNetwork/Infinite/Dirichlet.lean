@@ -27,8 +27,6 @@ into a zero boundary condition. Enlarging `S` relaxes the constraint.
   when the potential agrees at both ends of every edge.
 * `TauCeti.ElectricalNetwork.potentialEnergy_le_of_cond_le`: increasing conductances
   increases energy weakly.
-* `TauCeti.ElectricalNetwork.potentialEnergy_le_of_tendsto`: energy is lower semicontinuous
-  under pointwise convergence of potentials.
 * `TauCeti.ElectricalNetwork.potentialEnergy_eq_wired`: if each conductance row indexed
   by a vertex in `S` has finite support, wiring preserves the energy of potentials
   supported in `S` when the wired vertex is held at zero. No connectivity is required.
@@ -118,19 +116,6 @@ theorem potentialEnergy_eq_zero_iff {f : V → ℝ} :
     by_cases he : f x = f y
     · simp [he]
     rw [N.cond_eq_zero_of_not_adj (fun e => he (congrArg f e)) (mt (h x y) he), zero_mul]
-
-/-- **Lower semicontinuity of the energy**: if potentials `f i` converge pointwise to `g` along a
-filter, and frequently have energy at most `E`, then `g` has energy at most `E`. -/
-theorem potentialEnergy_le_of_tendsto {ι : Type*} {l : Filter ι} {f : ι → V → ℝ} {g : V → ℝ}
-    (hfg : ∀ x, Tendsto (fun i => f i x) l (𝓝 (g x))) {E : ℝ≥0∞}
-    (hE : ∃ᶠ i in l, N.potentialEnergy (f i) ≤ E) : N.potentialEnergy g ≤ E := by
-  simp only [potentialEnergy_def, ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top,
-    ← tsum_prod] at hE ⊢
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun F => le_of_tendsto_of_frequently (tendsto_finsetSum F fun p _ =>
-    (ENNReal.continuous_ofReal.tendsto _).comp
-      ((((hfg p.1).sub (hfg p.2)).pow 2).const_mul (N.cond p.1 p.2))) ?_
-  exact hE.mono fun i hi => (sum_le_tsum F).trans hi
 
 /-- On a finite network the two notions of Dirichlet energy agree. -/
 theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
