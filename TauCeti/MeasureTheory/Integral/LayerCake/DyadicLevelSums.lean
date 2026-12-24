@@ -48,9 +48,15 @@ theorem tsum_two_zpow_mul_measure_two_zpow_lt_le {f : α → ℝ≥0∞} (hf : A
   simp_rw [h1]
   have hswap : ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ =
       ∑' k : ℤ, ∫⁻ x, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ :=
-    lintegral_tsum fun k =>
-      AEMeasurable.ite (s := {x | (2 : ℝ≥0∞) ^ k < f x}) (by simpa using hmeas k)
-        aemeasurable_const aemeasurable_const
+    lintegral_tsum fun k => by
+      have heq : (fun x => if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) =
+          {x | (2 : ℝ≥0∞) ^ k < f x}.indicator fun _ => (2 : ℝ≥0∞) ^ k := by
+        funext x
+        by_cases hx : (2 : ℝ≥0∞) ^ k < f x
+        · rw [ite_eq_left hx, Set.indicator_of_mem (show x ∈ {x | (2 : ℝ≥0∞) ^ k < f x} from hx)]
+        · rw [ite_eq_right hx, Set.indicator_of_notMem (show x ∉ {x | (2 : ℝ≥0∞) ^ k < f x} from hx)]
+      rw [heq]
+      exact aemeasurable_const.indicator₀ (hmeas k)
   rw [← hswap]
   calc ∫⁻ x, ∑' k : ℤ, (if (2 : ℝ≥0∞) ^ k < f x then (2 : ℝ≥0∞) ^ k else 0) ∂μ
       ≤ ∫⁻ x, 2 * f x ∂μ := lintegral_mono fun x => ENNReal.tsum_two_zpow_mul_ite_lt_le (f x)
