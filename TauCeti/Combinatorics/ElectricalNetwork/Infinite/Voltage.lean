@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Dirichlet
 
 /-!
 # Voltages of wired networks
@@ -36,6 +36,8 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
 * `TauCeti.ElectricalNetwork.tendsto_wiredVoltage`: on a locally finite preconnected network with
   infinitely many vertices and finite resistance from `a` to infinity, the wired voltages converge
   along every increasing exhaustion, to a limit that does not depend on the exhaustion.
+* `TauCeti.ElectricalNetwork.potentialEnergy_wiredVoltage`: the energy in `N` of the wired voltage
+  is the wired resistance, if the vertices of `S` have conductance rows of finite support.
 
 ## References
 
@@ -129,6 +131,20 @@ theorem finsum_cond_mul_wiredVoltage_sub [DecidableEq V] {S : Finset V}
   · simp [ha, ne_of_mem_of_not_mem hx ha]
 
 variable {N}
+
+/-- If every vertex of `S` has a conductance row of finite support, the energy in `N` of the wired
+voltage is the wired resistance. -/
+theorem potentialEnergy_wiredVoltage {S : Finset V} (hf : ∀ x : S, (support (N.cond x)).Finite)
+    (a : V) :
+    N.potentialEnergy (N.wiredVoltage S a) = ENNReal.ofReal (N.wiredResistance S a) := by
+  classical
+  rw [potentialEnergy_eq_wired hf
+    (g := (N.wired S).voltage (if h : a ∈ S then some ⟨a, h⟩ else none) none)
+    (fun x hx => by_contra fun h => hx (N.wiredVoltage_of_notMem (mt Finset.mem_coe.2 h)))
+    (fun x => by simp [wiredVoltage_def]) (voltage_apply_right _ _ _), dirichletEnergy_voltage]
+  by_cases ha : a ∈ S
+  · rw [dite_eq_left ha, wiredResistance_of_mem _ ha]
+  · simp [ha]
 
 /-- **Wired voltages increase with the finite set**: for `S ⊆ T`, the wired voltage of `S` is at
 most that of `T` if every vertex of `S` has a conductance row of finite support and the graph of
