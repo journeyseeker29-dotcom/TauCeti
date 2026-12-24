@@ -263,27 +263,6 @@ theorem norm_apply_le_of_four_mul_two_zpow_le_norm_sub [ProperSpace V] [OpensMea
         ((5 / 3) ^ (n + δ) / (r + ‖x - y‖) ^ (n + δ)) := by gcongr
     _ = _ := by ring
 
-/-- The `L¹`-normalized dilate `f u = t ^ dim V • φ (t • (u - y))`, for `t > 0`, of a function `φ`
-with topological support in `closedBall 0 1` has topological support in `closedBall y t⁻¹`, and `f`
-and `‖f ·‖` have the same integrals as `φ` and `‖φ ·‖` for an additive Haar measure. -/
-private theorem tsupport_subset_and_integral_eq_of_eq_pow_finrank_smul [FiniteDimensional ℝ V]
-    [BorelSpace V] [μ.IsAddHaarMeasure] {φ f : V → ℂ} (hφ : tsupport φ ⊆ closedBall 0 1) {t : ℝ}
-    (ht : 0 < t) (hf : ∀ u, f u = t ^ finrank ℝ V • φ (t • (u - y))) :
-    tsupport f ⊆ closedBall y t⁻¹ ∧ ∫ u, f u ∂μ = ∫ u, φ u ∂μ ∧
-      ∫ u, ‖f u‖ ∂μ = ∫ u, ‖φ u‖ ∂μ := by
-  obtain rfl : f = fun u ↦ t ^ finrank ℝ V • φ (t • (u - y)) := funext hf
-  refine ⟨?_, ?_, ?_⟩
-  · have h := tsupport_comp_inv_smul_sub_subset_closedBall hφ (inv_pos.2 ht) y
-    rw [inv_inv, mul_one] at h
-    exact (tsupport_smul_subset_right (fun _ ↦ t ^ finrank ℝ V) _).trans h
-  · have h := μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ φ (v - y)) y ht
-    simp only [add_sub_cancel_left] at h
-    exact h.trans (integral_sub_right_eq_self φ y)
-  · have h := μ.integral_pow_finrank_smul_comp_add_smul_sub (fun v ↦ ‖φ (v - y)‖) y ht
-    simp only [add_sub_cancel_left, smul_eq_mul] at h
-    simp only [norm_smul, Real.norm_of_nonneg (pow_nonneg ht.le (finrank ℝ V))]
-    exact h.trans (integral_sub_right_eq_self (fun v ↦ ‖φ v‖) y)
-
 /-- **Far decay of the wavelet entries.** Let `B` have the off-diagonal kernel `K`, a standard
 kernel, with respect to an additive Haar measure `μ` on a space of finite dimension, and let
 `0 ≤ n + δ`. Let `φ` and `ψ` be Schwartz functions with topological support in `closedBall 0 1`, for
@@ -305,13 +284,28 @@ theorem norm_apply_dilate_le [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddH
     (φ.dilate (zpow_ne_zero k two_ne_zero)).compSubConstCLM ℝ y with hf
   set g := ((2 : ℝ) ^ j) ^ finrank ℝ V •
     (ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℝ x with hg
-  have hfu (u : V) : f u = ((2 : ℝ) ^ k) ^ finrank ℝ V • φ ((2 : ℝ) ^ k • (u - y)) := by simp [hf]
-  have hgu (u : V) : g u = ((2 : ℝ) ^ j) ^ finrank ℝ V • ψ ((2 : ℝ) ^ j • (u - x)) := by simp [hg]
-  obtain ⟨hfs, hf0, hf1⟩ := tsupport_subset_and_integral_eq_of_eq_pow_finrank_smul (μ := μ) hφ
-    (zpow_pos two_pos k) hfu
-  obtain ⟨hgs, hg0, hg1⟩ := tsupport_subset_and_integral_eq_of_eq_pow_finrank_smul (μ := μ) hψ
-    (zpow_pos two_pos j) hgu
-  rw [← zpow_neg] at hfs hgs
+  -- Support, integral and `L¹` norm of a normalized dilate, used for `φ` and for `ψ`.
+  have key {χ h : 𝓢(V, ℂ)} {m : ℤ} {z : V} (hχ : tsupport χ ⊆ closedBall 0 1)
+      (hh : ∀ u, h u =
+        ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • (u - z))) :
+      tsupport h ⊆ closedBall z (2 ^ (-m)) ∧ ∫ u, h u ∂μ = ∫ u, χ u ∂μ ∧
+        ∫ u, ‖h u‖ ∂μ = ∫ u, ‖χ u‖ ∂μ := by
+    have hε : (0 : ℝ) < 2 ^ (-m) := zpow_pos two_pos (-m)
+    refine ⟨?_, ?_, ?_⟩
+    · have hs := tsupport_comp_inv_smul_sub_subset_closedBall hχ hε z
+      rw [mul_one] at hs
+      rw [funext hh]
+      exact (tsupport_smul_subset_right (fun _ ↦ ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹) _).trans hs
+    · simp only [hh]
+      exact (integral_sub_right_eq_self (μ := μ)
+        (fun v ↦ ((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • v)) z).trans
+          (integral_inv_pow_finrank_smul_comp_inv_smul hε χ)
+    · simp only [hh]
+      exact (integral_sub_right_eq_self (μ := μ)
+        (fun v ↦ ‖((2 ^ (-m) : ℝ) ^ finrank ℝ V)⁻¹ • χ ((2 ^ (-m) : ℝ)⁻¹ • v)‖) z).trans
+          (integral_norm_inv_pow_finrank_smul_comp_inv_smul χ hε.ne')
+  obtain ⟨hfs, hf0, hf1⟩ := key (h := f) (m := k) (z := y) hφ fun u ↦ by simp [hf]
+  obtain ⟨hgs, hg0, hg1⟩ := key (h := g) (m := j) (z := x) hψ fun u ↦ by simp [hg]
   rw [← hf0, ← hg0] at hmean
   simpa only [hf1, hg1] using
     hB.norm_apply_le_of_four_mul_two_zpow_le_norm_sub hK hn hfs hgs hmean hxy
