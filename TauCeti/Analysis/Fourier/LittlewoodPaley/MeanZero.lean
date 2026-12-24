@@ -19,17 +19,13 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of finite dime
 
 `∑ j, ‖ψ_j ⋆ f‖₂² ≤ C ‖f‖₂²` for all `f ∈ L²` with values in a complex Hilbert space.
 
-This is the dyadic form of the square function bound used in section 7.2 "`BMO` and Carleson
-measures" of the roadmap `RealVariableHarmonicAnalysis` (Fefferman–Stein): for `b ∈ BMO(ℝⁿ)` and a
-Schwartz function `ψ` with `∫ ψ = 0`, the measure `|ψ_t * b(y)|² dy dt/t` is a Carleson measure, and
-that proof bounds `∫_0^∞ ‖ψ_t * g‖²₂ dt/t` by Plancherel's theorem. The dyadic bound gives this
-continuous bound: with `t = 2 ^ (-j) s`, the integral over `t > 0` is the integral over
-`s ∈ [1, 2]` of `∑ j, ‖(ψ^{(s)})_j ⋆ g‖²₂`, where `ψ^{(s)} x = s ^ (-n) ψ (s⁻¹ x)` is again a
-Schwartz function of integral zero, and the constant of the dyadic bound stays bounded for
-`s ∈ [1, 2]`.
+In `TauCeti/MeasureTheory/Integral/CalderonZygmund/T1/Truncation.lean` this bound and almost
+orthogonality of the scales give the `L²` bound of a truncated operator.
 
 * `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`: the bound for the `ψ_j`. It
   is an instance of `TauCeti.tsum_eLpNorm_convolution_sq_le`.
+* `SchwartzMap.exists_eLpNorm_eLpNorm_convolution_dilate_two_zpow_le`: the same bound for the
+  `ℓ²(L²)` norm of the family `ψ_j ⋆ f`, the form that is combined with almost orthogonality.
 
 ## References
 
@@ -67,5 +63,21 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ)
       (abs_ne_zero.2 (pow_ne_zero _ (zpow_ne_zero j two_ne_zero))), zpow_neg]
   simp only [hk]
   simpa using hC ξ (s.map (Equiv.neg ℤ).toEmbedding)
+
+/-- If `∫ ψ = 0`, the `ℓ²(L²)` norm of the family `ψ_j ⋆ f`, `j ∈ ℤ`, with
+`ψ_j x = |(2 ^ j) ^ dim E| ψ (2 ^ j x)`, is at most a constant times `‖f‖₂`, for every `f ∈ L²` with
+values in a complex Hilbert space. -/
+theorem exists_eLpNorm_eLpNorm_convolution_dilate_two_zpow_le (ψ : 𝓢(E, ℂ))
+    (hψ : ∫ x, ψ x = 0) :
+    ∃ C : ℝ≥0, ∀ {f : E → F}, MemLp f 2 → eLpNorm (fun j : ℤ ↦ eLpNorm
+      ((|((2 : ℝ) ^ j) ^ finrank ℝ E| • ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(E, ℂ))
+        ⋆[lsmul ℂ ℂ, volume] f) 2 volume) 2 Measure.count ≤ C * eLpNorm f 2 volume := by
+  obtain ⟨C, hC⟩ := ψ.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (F := F) hψ
+  refine ⟨NNReal.sqrt C, fun {f} hf ↦ (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_⟩
+  rw [mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero
+    ENNReal.ofNat_ne_top (measurable_of_countable _).aestronglyMeasurable, lintegral_count,
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  refine le_of_eq_of_le ?_ (hC hf)
+  simp
 
 end SchwartzMap
