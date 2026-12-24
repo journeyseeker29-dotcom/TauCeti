@@ -15,8 +15,8 @@ A Calderón–Zygmund operator is often built scale by scale, as a sum over `j �
 which at scale `2 ^ (-j)` look like a smooth bump: `k j x y` is of size `(2 ^ j) ^ n`, has
 differences in either variable of size `(2 ^ j) ^ (n + 1)` times the distance, and vanishes when
 `dist x y` is at least a fixed multiple of `2 ^ (-j)`. This file shows that the sum is a standard
-kernel with smoothness exponent `1` (`TauCeti.exists_isStandardKernel_tsum_of_dyadic`). The kernels of
-paraproducts are of this form.
+kernel with smoothness exponent `1` (`TauCeti.exists_isStandardKernel_tsum_of_dyadic`). The kernels
+of paraproducts are of this form.
 
 At a point off the diagonal only the scales `2 ^ (-j) ≳ dist x y` contribute, and over these the
 bounds form a geometric series (`TauCeti.summable_and_norm_tsum_le_of_norm_le_two_zpow_rpow`).
@@ -37,8 +37,8 @@ namespace TauCeti
 variable {X G : Type*} [MetricSpace X] [NormedAddCommGroup G] [CompleteSpace G]
 
 /-- **A sum of bump kernels over the dyadic scales is a standard kernel.** For `n > 0` and `ρ ≥ 0`
-there is a constant `C` with the following property. Let the kernels `k j`, `j ∈ ℤ`, with values in a
-Banach space, satisfy for some `A ≥ 0`
+there is a constant `C` with the following property. Let the kernels `k j`, `j ∈ ℤ`, with values in
+a Banach space, satisfy for some `A ≥ 0`
 
 * `k j x y = 0` if `ρ ≤ 2 ^ j * dist x y`;
 * `‖k j x y‖ ≤ A * (2 ^ j) ^ n`;
