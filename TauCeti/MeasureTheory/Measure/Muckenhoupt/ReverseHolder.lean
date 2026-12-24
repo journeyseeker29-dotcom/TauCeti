@@ -223,8 +223,8 @@ theorem IsDoubling.withDensity_ball_inter_lt_le_of_aInfty (hD : IsDoubling μ D)
   have := hD.isLocallyFiniteMeasure_of_measure_ball_ne_top hR0 hR
   -- Off-centre growth: `B(x₀, R)` against the balls of radius `(s - r) / 2` with centre in it.
   have hgrowth (y : X) (hy : y ∈ ball x₀ R) :=
-    hD.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_ball (half_pos (sub_pos.2 hrs))
-      (by linarith : (s - r) / 2 ≤ R) hy
+    hD.measure_ball_le_sq_mul_div_rpow_logb_mul_of_mem_closedBall (half_pos (sub_pos.2 hrs))
+      (by linarith : (s - r) / 2 ≤ R) (ball_subset_closedBall hy)
   simp only [show R / ((s - r) / 2) = 2 * R / (s - r) by field_simp] at hgrowth
   set K : ℝ≥0∞ := ENNReal.ofReal (D ^ 2 * (2 * R / (s - r)) ^ Real.logb 2 D)
   -- The average of `w` over `B(x₀, R)` is finite, so `μ.withDensity w` is locally finite.
