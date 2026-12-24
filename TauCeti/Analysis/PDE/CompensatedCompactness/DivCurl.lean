@@ -127,8 +127,8 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
 /-- **The pointwise div–curl estimate.** Let `V` be solenoidal and `π` of class `C¹` on a space of
 dimension `n`, let `φ` be `C¹` with support in the open unit ball and `‖∇ φ‖ ≤ M`, and let `1 < α`,
 `1 ≤ β` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`. Then the smooth maximal function of `⟪V, ∇ π⟫` is at most a
-constant times `(M(‖V‖ ^ α)) ^ α⁻¹ * (M(‖∇ π‖ ^ β)) ^ β⁻¹`, for the Hardy–Littlewood maximal
-function. -/
+constant times the `α⁻¹`-st power of the Hardy–Littlewood maximal function of `‖V‖ ^ α` times the
+`β⁻¹`-st power of that of `‖∇ π‖ ^ β`. -/
 theorem IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le [μ.IsAddHaarMeasure]
     (hV : IsSolenoidalOn μ ⊤ V) {π φ : E → ℝ} (hπ : ContDiff ℝ 1 π) (hφ : ContDiff ℝ 1 φ)
     (hsupp : tsupport φ ⊆ ball 0 1) {M : ℝ} (hM : ∀ y, ‖∇ φ y‖ ≤ M) {α β : ℝ} (hα : 1 < α)
