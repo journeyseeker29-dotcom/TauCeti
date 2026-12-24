@@ -8,8 +8,6 @@ module
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import TauCeti.MeasureTheory.Measure.Muckenhoupt.Basic
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
-import TauCeti.MeasureTheory.Measure.Muckenhoupt.Necessity
-import TauCeti.MeasureTheory.Measure.Muckenhoupt.Openness
 import TauCeti.MeasureTheory.Measure.Muckenhoupt.WeakType
 
 /-!
@@ -17,19 +15,13 @@ import TauCeti.MeasureTheory.Measure.Muckenhoupt.WeakType
 
 Let `μ` be a doubling measure with constant `D` on a pseudometric space with measurable open sets,
 and let `M_u` be the uncentred Hardy–Littlewood maximal operator of `μ`. If `w ∈ A_q` and `q < p`,
-then `M_u` is bounded on `Lᵖ(w dμ)`. If all Borel sets are measurable, then `M_u` is bounded on
-`Lᵖ(w dμ)`, `1 < p`, exactly when `w ∈ A_p`: this is Muckenhoupt's theorem.
+then `M_u` is bounded on `Lᵖ(w dμ)`.
 
 ## Main results
 
 * `MeasureTheory.Measure.IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt`: for
   `w ∈ A_q` and `q < p`, the bound
   `∫ (M_u f)^p w dμ ≤ 2^p * p / (p - q) * D^(2q) * [w]_{A_q} * ∫ ‖f‖^p w dμ` for every `f`.
-* `MeasureTheory.Measure.exists_lintegral_rpow_uncenteredMaximalFunction_le`: Muckenhoupt's
-  theorem, `∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖^p w dμ` for `w ∈ A_p`, with `C` depending only on `D`, `p`
-  and a bound for `[w]_{A_p}`.
-* `MeasureTheory.Measure.isMuckenhouptAp_iff_exists_lintegral_rpow_uncenteredMaximalFunction_le`:
-  for a weight `0 < w < ∞`, this inequality for some finite `C` is equivalent to `w ∈ A_p`.
 
 ## Proof
 
@@ -38,9 +30,7 @@ The weak type `(q, q)` inequality for `w dμ`
 bound `M_u f ≤ ‖f‖_∞` are interpolated by the Marcinkiewicz theorem
 `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_rpow_of_le_eLpNormEssSup`. A function `f` that is
 not measurable is first replaced by a measurable minorant of `‖f‖` with the same integral over
-every set. For `w ∈ A_p` this applies with some `q < p`, by the openness of `A_p`
-(`MeasureTheory.Measure.exists_isMuckenhouptAp_sub`). The converse is
-`MeasureTheory.Measure.muckenhouptApConst_le_of_strongType`.
+every set.
 
 ## References
 
@@ -56,12 +46,11 @@ namespace MeasureTheory.Measure
 open MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal
 
-universe u v
-
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X} {D : ℝ≥0}
   {p q : ℝ} {w : X → ℝ≥0∞}
 
-/-- The strong type `(p, p)` bound for a measurable function `g : X → ℝ≥0∞`, by interpolation. -/
+/-- The bound of `IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt` for a
+measurable function `g : X → ℝ≥0∞`. -/
 private theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_measurable
     [OpensMeasurableSpace X] (hw : μ.IsMuckenhouptAp q w) (hD : IsDoubling μ D) (hqp : q < p)
     {g : X → ℝ≥0∞} (hg : Measurable g) :
@@ -95,10 +84,14 @@ private theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_m
   simp only [div_self hp.ne', ENNReal.rpow_one, eNorm_eq_self, hν hM.aemeasurable,
     hν hg.aemeasurable] at key
   refine key.trans_eq ?_
+  have hpow : (1 / 2 : ℝ) ^ (-q) * (1 / (1 / 2)) ^ (p - q) = 2 ^ p := calc
+    (1 / 2 : ℝ) ^ (-q) * (1 / (1 / 2)) ^ (p - q) = (2 : ℝ) ^ q * (2 : ℝ) ^ (p - q) := by
+      simp only [one_div, inv_inv, Real.rpow_neg_eq_inv_rpow]
+    _ = (2 : ℝ) ^ (q + (p - q)) := (Real.rpow_add two_pos q (p - q)).symm
+    _ = (2 : ℝ) ^ p := by congr 1; ring
   have hc : (2 : ℝ) ^ p * (p / (p - q)) =
       p / (p - q) * (1 / 2) ^ (-q) * (1 / (1 / 2)) ^ (p - q) := by
-    rw [one_div, Real.inv_rpow zero_le_two, ← Real.rpow_neg zero_le_two, neg_neg, one_div, inv_inv,
-      mul_assoc, ← Real.rpow_add two_pos, add_sub_cancel, mul_comm]
+    rw [mul_assoc, hpow, mul_comm]
   have hpq : 0 ≤ p / (p - q) := (div_pos hp (sub_pos.2 hqp)).le
   rw [hc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hpq]
   ring
@@ -128,42 +121,5 @@ theorem IsMuckenhouptAp.lintegral_rpow_uncenteredMaximalFunction_le_of_lt [Opens
   refine (hw.lintegral_rpow_uncenteredMaximalFunction_le_of_measurable hD hqp hg).trans ?_
   gcongr with x
   exact hgf x
-
-/-- **Muckenhoupt's theorem.** For `D`, `p` and `K` there is a finite constant `C` such that for
-every doubling measure `μ` with constant `D` on a pseudometric Borel space (in a fixed universe),
-every `A_p` weight `w` with `[w]_{A_p} ≤ K` (so `1 < p`) and every `f`, measurable or
-not, `∫ (M_u f)^p w dμ ≤ C * ∫ ‖f‖ₑ^p w dμ`. -/
-theorem exists_lintegral_rpow_uncenteredMaximalFunction_le (D : ℝ≥0) (p : ℝ) (K : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ {X : Type u} {F : Type v} [PseudoMetricSpace X] [MeasurableSpace X]
-      [BorelSpace X] [ENorm F] {μ : Measure X}, IsDoubling μ D → ∀ {w : X → ℝ≥0∞},
-        μ.IsMuckenhouptAp p w → μ.muckenhouptApConst p w ≤ K → ∀ f : X → F,
-          ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ := by
-  by_cases hp : 1 < p
-  swap
-  · exact ⟨0, fun _ _ hw ↦ absurd hw.one_lt hp⟩
-  obtain ⟨δ, hδ, hδp, K', h⟩ := exists_isMuckenhouptAp_sub D hp K
-  have hq : 0 ≤ 2 * (p - δ) := by linarith
-  refine ⟨(2 ^ p * (p / (p - (p - δ)))).toNNReal * (D ^ (2 * (p - δ)) * K'),
-    fun {X F} _ _ _ _ {μ} hD {w} hw hK f ↦ ?_⟩
-  obtain ⟨hwq, hK'⟩ := h hD hw hK
-  refine (hwq.lintegral_rpow_uncenteredMaximalFunction_le_of_lt hD (sub_lt_self p hδ) f).trans ?_
-  rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hq]
-  gcongr
-  exact le_rfl
-
-/-- **Muckenhoupt's theorem as an equivalence.** Let `μ` be a doubling measure on a pseudometric
-Borel space that is finite on every ball, let `1 < p`, and let `w` be an a.e. measurable weight with
-`0 < w < ∞` almost everywhere. Then `w ∈ A_p` if and only if there is a finite constant `C` with
-`∫ (M_u f)^p w dμ ≤ C * ∫ f^p w dμ` for every `f : X → ℝ≥0`. -/
-theorem isMuckenhouptAp_iff_exists_lintegral_rpow_uncenteredMaximalFunction_le [BorelSpace X]
-    (hD : IsDoubling μ D) (hμ : ∀ (x : X) (r : ℝ), μ (ball x r) < ∞) (hp : 1 < p)
-    (hw : AEMeasurable w μ) (hw0 : ∀ᵐ x ∂μ, 0 < w x) (hwtop : ∀ᵐ x ∂μ, w x < ∞) :
-    μ.IsMuckenhouptAp p w ↔ ∃ C : ℝ≥0, ∀ f : X → ℝ≥0,
-      ∫⁻ x, uncenteredMaximalFunction μ f x ^ p * w x ∂μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ p * w x ∂μ := by
-  refine ⟨fun h ↦ ?_, fun ⟨C, hC⟩ ↦ ⟨hp, hw, hw0, hwtop, hμ,
-    (muckenhouptApConst_le_of_strongType hp fun f ↦ hC f).trans_lt ENNReal.coe_lt_top⟩⟩
-  obtain ⟨C, hC⟩ :=
-    exists_lintegral_rpow_uncenteredMaximalFunction_le D p (μ.muckenhouptApConst p w).toNNReal
-  exact ⟨C, hC hD h (ENNReal.coe_toNNReal h.const_lt_top.ne).ge⟩
 
 end MeasureTheory.Measure
