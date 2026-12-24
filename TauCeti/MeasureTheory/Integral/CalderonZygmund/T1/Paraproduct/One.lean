@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 
 /-! Foundation stub. -/
 
+set_option warningAsError false
+
 public section
 
 open ContinuousLinearMap Filter MeasureTheory Metric Module SchwartzMap

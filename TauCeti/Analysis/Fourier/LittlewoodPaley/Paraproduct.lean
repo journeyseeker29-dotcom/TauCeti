@@ -22,16 +22,16 @@ namespace SchwartzMap
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-/-- **The `L²` bound of a dyadic paraproduct.** Let `Φ` be a Schwartz function of compact support
-and `θ` a Schwartz function with `∫ θ = 0` on a real inner product space `V` of dimension `n`. There
-is a constant `C` with the following property. Let the almost everywhere strongly measurable
-functions `b j`, `j ∈ ℤ`, satisfy the Carleson condition
+/-- **The `L²` bound of a dyadic paraproduct.** Let `Φ` and `θ` be Schwartz functions with
+`∫ θ = 0` on a real inner product space `V` of finite dimension `n`. There is a constant `C` with
+the following property. Let the almost everywhere strongly measurable functions `b j`, `j ∈ ℤ`,
+satisfy the Carleson condition
 `∑ j ∈ s, ∫_(ball x₀ r) |b j| ^ 2 ≤ A² r ^ n` for every ball of radius `r > 0` and every finite set
 `s` of integers `j` with `2 ^ (-j) ≤ r`. Then there is a bilinear form `P` on the Schwartz functions
 such that `∑ j, ∫ b j (Φ_j ⋆ f) (θ_j ⋆ g)` converges to `P f g` and `|P f g| ≤ C A ‖f‖₂ ‖g‖₂`, where
 `φ_j x = |(2 ^ j) ^ n| φ (2 ^ j x)`. -/
-theorem exists_linearMap_hasSum_paraproduct_and_norm_le {Φ θ : 𝓢(V, ℂ)}
-    (hΦ : HasCompactSupport Φ) (hθ : ∫ x, θ x = 0) :
+theorem exists_linearMap_hasSum_paraproduct_and_norm_le (Φ : 𝓢(V, ℂ)) {θ : 𝓢(V, ℂ)}
+    (hθ : ∫ x, θ x = 0) :
     ∃ C : ℝ≥0, ∀ {b : ℤ → V → ℂ} {A : ℝ≥0}, (∀ j, AEStronglyMeasurable (b j)) →
       (∀ (x₀ : V) (r : ℝ), 0 < r → ∀ s : Finset ℤ, (∀ j ∈ s, (2 : ℝ) ^ (-j) ≤ r) →
         ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2 ≤ A ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V)) →

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Translation
 import TauCeti.Analysis.Fourier.LittlewoodPaley.LocalSquareFunction
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -52,10 +53,11 @@ private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ 
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) =
       fun u ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V| • (ψ ∘ fun u ↦ (2 : ℝ) ^ j • (u - x)) u := by
     ext u
-    simp only [compSubConstCLM_apply, SchwartzMap.smul_apply, dilate_apply, Function.comp_apply]
+    simp only [compSubConstCLM_apply, smul_apply, dilate_apply, Function.comp_apply]
   rw [he] at hu
   have h := hψ (tsupport_comp_subset_preimage ψ (by fun_prop)
-    (tsupport_smul_subset_right (fun _ ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V|) _ hu))
+    (tsupport_smul_subset_right (fun _ ↦ |((2 : ℝ) ^ j) ^ finrank ℝ V|)
+      (ψ ∘ fun u ↦ (2 : ℝ) ^ j • (u - x)) hu))
   rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)] at h
   rwa [mem_ball_iff_norm, zpow_neg, ← one_div, lt_div_iff₀' (by positivity)]
 
@@ -63,9 +65,9 @@ private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ 
 private theorem integral_compSubConstCLM_dilate_eq_zero {ψ : 𝓢(V, ℂ)} (hψ : ∫ x, ψ x = 0)
     (j : ℤ) (x : V) : ∫ u, (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x u = 0 := by
-  simp only [compSubConstCLM_apply, SchwartzMap.smul_apply, dilate_apply]
-  rw [integral_smul, integral_sub_right_eq_self (fun u ↦ ψ ((2 : ℝ) ^ j • u)) x,
-    Measure.integral_comp_smul, hψ, smul_zero, smul_zero]
+  simp only [compSubConstCLM_apply]
+  rw [integral_sub_right_eq_self (⇑(|((2 : ℝ) ^ j) ^ finrank ℝ V| •
+    ψ.dilate (zpow_ne_zero j two_ne_zero))) x, integral_abs_smul_dilate, hψ]
 
 /-- The `L²` norm of `ψ_j (· - x)` is `(2 ^ (-j)) ^ (-n / 2) * ‖ψ‖₂`. -/
 private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) :
@@ -79,7 +81,7 @@ private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) 
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) =
       fun u ↦ ((1 : ℝ) * r ^ (-(finrank ℝ V : ℝ))) • ψ (r⁻¹ • (u - x)) := by
     ext u
-    simp only [compSubConstCLM_apply, SchwartzMap.smul_apply, dilate_apply]
+    simp only [compSubConstCLM_apply, smul_apply, dilate_apply]
     rw [hri, abs_of_nonneg (by positivity), one_mul, Real.rpow_neg hr0.le, Real.rpow_natCast,
       inv_pow]
   rw [he, Measure.eLpNorm_smul_comp_inv_smul_sub (μ := volume) ψ zero_le_one hr0, ← hr,
@@ -115,7 +117,7 @@ theorem exists_dyadic_symbol_of_norm_pairingOne_le {ψ : 𝓢(V, ℂ)} (hψs : t
             ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x
           HasCompactSupport η → (∀ u ∈ ball x₀ (2 * r), η u = 1) → tsupport g ⊆ ball x₀ r →
             b j x = pairingOne B K volume x₀ η g := by
-  obtain ⟨C, hC⟩ := TemperedDistribution.exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le
+  obtain ⟨C, hC⟩ := ψ.exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le
     ((subset_tsupport ψ).trans (hψs.trans ball_subset_closedBall)) hψ
   refine ⟨NNReal.sqrt (C * 3 ^ finrank ℝ V) + (eLpNorm ψ 2).toNNReal,
     fun {B K C_K A δ} hc hB hK hT ↦ ?_⟩
@@ -177,13 +179,15 @@ theorem exists_dyadic_symbol_of_norm_pairingOne_le {ψ : 𝓢(V, ℂ)} (hψs : t
   have hint (j : ℤ) : IntegrableOn (fun x ↦ ‖u (q j x)‖ ^ 2) (ball x₀ r) :=
     ((u.continuous.comp (hq j)).norm.pow 2).continuousOn.integrableOn_compact
       (isCompact_closedBall x₀ r) |>.mono_set ball_subset_closedBall
-  have hsum := hC (u := toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u)
+  obtain ⟨w, hw⟩ : ∃ w : 𝓢'(V, ℂ), ∀ g, w g = u g :=
+    ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u, fun _ ↦ rfl⟩
+  have hsum := hC (u := w)
     (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
-      rw [toPointwiseConvergenceCLM_apply, hu g hg]
+      rw [hw, hu g hg]
       refine (hT (hηc x₀ _ (by positivity)) (hη x₀ (3 * r) (by positivity)) hg hg0).trans_eq ?_
       rw [Real.sqrt_mul (by positivity), mul_pow]
       ring) s hsr
-  simp only [toPointwiseConvergenceCLM_apply] at hsum
+  simp only [hw] at hsum
   calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2
     _ = ∑ j ∈ s, ENNReal.ofReal (∫ x in ball x₀ r, ‖u (q j x)‖ ^ 2) := by
       refine Finset.sum_congr rfl fun j hj ↦ ?_

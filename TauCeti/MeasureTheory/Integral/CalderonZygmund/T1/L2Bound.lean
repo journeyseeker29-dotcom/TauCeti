@@ -14,7 +14,6 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Kernel
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.One
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Symbol
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # The `T(1)` theorem
@@ -136,7 +135,8 @@ private theorem exists_norm_apply_le_of_subsingleton [Subsingleton V] :
     · simp [iteratedFDeriv_const_of_ne hk]
   have hf (f : 𝓢(V, ℂ)) : f = f 0 • e := by
     ext x
-    rw [SchwartzMap.smul_apply, he, smul_eq_mul, mul_one, Subsingleton.elim x 0]
+    rw [Subsingleton.elim x 0]
+    simp [he]
   obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ) = (s * s)⁻¹ :=
     ⟨(s * s)⁻¹.toNNReal, Real.coe_toNNReal _ (by positivity)⟩
   refine ⟨D, fun {B N C_W} hW f g ↦ ?_⟩
@@ -169,19 +169,17 @@ private theorem exists_paraproduct_pairingOne_eq :
             pairingOne P L volume x η g = pairingOne B K volume x η g ∧
               pairingOne P.flip (fun u v ↦ L v u) volume x η g = 0 := by
   obtain ⟨Φ, ψ, θ, hΦs, hψs, hθs, hΦ, hψ, hθ, hrep⟩ :=
-    exists_convolution_dilate_two_mul_sub_eq (E := V) (F := ℂ) one_pos
-  have hΦc : HasCompactSupport Φ := .of_tsupport_subset_ball hΦs
-  have hθc : HasCompactSupport θ := .of_tsupport_subset_ball hθs
+    exists_convolution_dilate_two_mul_sub_eq (E := V) one_pos
   obtain ⟨C₁, hC₁⟩ := exists_dyadic_symbol_of_norm_pairingOne_le hψs hψ
-  obtain ⟨C₂, hC₂⟩ := exists_linearMap_hasSum_paraproduct_and_norm_le hΦc hθ
-  obtain ⟨C₃, hC₃⟩ := hΦc.exists_isStandardKernel_tsum_integral_mul_dilate hθc volume
+  obtain ⟨C₂, hC₂⟩ := exists_linearMap_hasSum_paraproduct_and_norm_le Φ hθ
+  obtain ⟨C₃, hC₃⟩ := Φ.exists_isStandardKernel_tsum_integral_mul_dilate θ volume
   refine ⟨max C₂ C₃ * C₁, fun {B K C_K A δ} hc hB hK hT ↦ ?_⟩
   obtain ⟨b, hb, hbA, hbC, hbη⟩ := hC₁ hc hB hK hT
   have hbm (j : ℤ) : AEStronglyMeasurable (b j) := (hb j).aestronglyMeasurable
   have hbA' (j : ℤ) : ∀ᵐ x, ‖b j x‖ ≤ (C₁ * A : ℝ≥0) := .of_forall (hbA j)
   obtain ⟨P, hP, hPn⟩ := hC₂ hbm hbC
   have hL := hC₃ hbm hbA'
-  have hPL := hΦc.hasOffDiagKernel_of_hasSum_integral_mul_convolution hθc hbm hbA' hP
+  have hPL := hasOffDiagKernel_of_hasSum_integral_mul_convolution hbm hbA' hP
   have hle {C : ℝ≥0} (hC : C ≤ max C₂ C₃) : C * (C₁ * A) ≤ max C₂ C₃ * C₁ * A := by
     rw [mul_assoc]
     gcongr
@@ -189,7 +187,8 @@ private theorem exists_paraproduct_pairingOne_eq :
     fun hη hη1 hg hg0 ↦ ⟨?_, ?_⟩⟩
   · exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
       (by exact_mod_cast hle (le_max_left _ _)) ENNReal.toReal_nonneg) ENNReal.toReal_nonneg
-  · exact hPL.pairingOne_eq_pairingOne_of_hasSum hL hc hB hK hT hΦs hψs hθs hΦ hrep hbA
+  · exact hPL.pairingOne_eq_pairingOne_of_hasSum hL hc hB hK hT hΦs hψs hθs hΦ
+      (fun hc f ↦ hrep hc f) hbA
       (fun j x x₀ r η h₁ h₂ h₃ ↦ hbη h₁ h₂ h₃) hP hη hη1 hg hg0
   · exact hPL.pairingOne_flip_eq_zero_of_hasSum hL hΦs hθs hθ hbA hP hη hη1 hg hg0
 
@@ -204,7 +203,8 @@ private theorem pairingOne_sub_sub_flip_eq_zero {B P Q : 𝓢(V, ℂ) →ₗ[ℂ
     pairingOne (B - P - Q.flip) (K - L - fun u v ↦ M v u) volume x η g = 0 := by
   have h0 := lt_min hK.exponent_pos hL.exponent_pos
   rw [((hK.mono_exponent h0 (min_le_left _ _)).sub
-      (hL.mono_exponent h0 (min_le_right _ _))).pairingOne_sub hM.swap (volume_closedBall_le x) hη hg,
+      (hL.mono_exponent h0 (min_le_right _ _))).pairingOne_sub hM.swap (volume_closedBall_le x)
+        hη hg,
     hK.pairingOne_sub hL (volume_closedBall_le x) hη hg, hP, hQ, sub_zero,
     sub_self (pairingOne B K volume x η g)]
 

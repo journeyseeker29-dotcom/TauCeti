@@ -20,11 +20,15 @@ open scoped ComplexConjugate ContDiff FourierTransform NNReal SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-namespace SchwartzMap
+namespace TauCeti
 
-end SchwartzMap
+end TauCeti
 
 namespace TemperedDistribution
+
+end TemperedDistribution
+
+namespace SchwartzMap
 
 /-- **The local square function bound for dyadic dilates.** Let `ψ` be a Schwartz function on a
 space `E` of dimension `n`, of integral zero and supported in the closed unit ball, and let
@@ -33,7 +37,7 @@ every tempered distribution `u` with `‖u g‖ ≤ A √r ^ n ‖g‖₂` for a
 integral zero with topological support in `ball x₀ (3 r)`, `r > 0`,
 `∑ j ∈ s, ∫_{ball x₀ r} ‖u (ψ_j (· - x))‖ ^ 2 dx ≤ C A ^ 2 r ^ n` for every finite set `s` of
 integers `j` with `2 ^ (-j) ≤ r`. -/
-theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le {ψ : 𝓢(E, ℂ)}
+theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ))
     (hψs : support ψ ⊆ closedBall 0 1) (hψ : ∫ x, ψ x = 0) :
     ∃ C : ℝ≥0, ∀ {u : 𝓢'(E, ℂ)} {A : ℝ} {x₀ : E} {r : ℝ}, 0 < r →
       (∀ g : 𝓢(E, ℂ), tsupport g ⊆ ball x₀ (3 * r) → ∫ x, g x = 0 →
@@ -44,4 +48,4 @@ theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le {ψ : 𝓢(E, �
             C * A ^ 2 * r ^ finrank ℝ E := by
   sorry
 
-end TemperedDistribution
+end SchwartzMap
