@@ -26,24 +26,24 @@ open Metric Set Filter
 
 namespace TauCeti.DyadicSystem.Construction.NetTree
 
-variable {X : Type*} [PseudoMetricSpace X] (T : NetTree X)
+variable {X : Type*} [PseudoMetricSpace X]
 
 /-- Preliminary closed cube: closure of all descendants of `(k, z)`. -/
-def qbar (k : ℤ) (z : X) : Set X :=
+def qbar (T : NetTree X) (k : ℤ) (z : X) : Set X :=
   closure (⋃ n : ℕ, {w ∈ Z T (k + n) | anc T k n w = z})
 
-theorem qbar_subset_closedBall (k : ℤ) (z : X) :
+theorem qbar_subset_closedBall (T : NetTree X) (k : ℤ) (z : X) :
     qbar T k z ⊆ closedBall z ((8 / 7 : ℝ) * scale ^ k) := by
   refine closure_minimal ?_ isClosed_closedBall
   refine iUnion_subset fun n w hw ↦ ?_
   rw [mem_closedBall, ← hw.2]
   exact (dist_anc_lt T k n hw.1).le
 
-theorem qbar_subset_ball (k : ℤ) (z : X) : qbar T k z ⊆ ball z (2 * scale ^ k) :=
+theorem qbar_subset_ball (T : NetTree X) (k : ℤ) (z : X) : qbar T k z ⊆ ball z (2 * scale ^ k) :=
   (qbar_subset_closedBall T k z).trans
     (closedBall_subset_ball (by linarith [zpow_scale_pos k]))
 
-theorem disjoint_ball_qbar {k : ℤ} {z z' : X} (hz : z ∈ Z T k) (hz' : z' ∈ Z T k)
+theorem disjoint_ball_qbar (T : NetTree X) {k : ℤ} {z z' : X} (hz : z ∈ Z T k) (hz' : z' ∈ Z T k)
     (hne : z' ≠ z) : Disjoint (ball z ((1 / 3) * scale ^ k)) (qbar T k z') := by
   rw [Set.disjoint_left]; intro x hx hxbar
   obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ (isOpen_ball.mem_nhds hx)
@@ -53,11 +53,11 @@ theorem disjoint_ball_qbar {k : ℤ} {z z' : X} (hz : z ∈ Z T k) (hz' : z' ∈
     linarith [sep T k hz' hz hne, mem_ball.1 hw_ball, zpow_scale_pos k]
   · exact hne (hwanc.symm.trans (anc_eq_of_dist_lt T hn hwZ hz (mem_ball.1 hw_ball)))
 
-theorem finite_mem_qbar (k : ℤ) (x : X) : {z ∈ Z T k | x ∈ qbar T k z}.Finite :=
+theorem finite_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : {z ∈ Z T k | x ∈ qbar T k z}.Finite :=
   (finite_inter_ball T k x (2 * scale ^ k)).subset
     fun z ⟨hzZ, hxq⟩ ↦ ⟨hzZ, by simpa [mem_ball, dist_comm] using qbar_subset_ball T k z hxq⟩
 
-theorem exists_mem_qbar (k : ℤ) (x : X) : ∃ z ∈ Z T k, x ∈ qbar T k z := by
+theorem exists_mem_qbar (T : NetTree X) (k : ℤ) (x : X) : ∃ z ∈ Z T k, x ∈ qbar T k z := by
   classical
   let w : ℕ → X := fun n ↦ (cover T (k + n) x).choose
   have hwZ : ∀ n : ℕ, w n ∈ Z T (k + (n : ℤ)) := fun n ↦ (cover T (k + n) x).choose_spec.1
@@ -83,7 +83,7 @@ theorem exists_mem_qbar (k : ℤ) (x : X) : ∃ z ∈ Z T k, x ∈ qbar T k z :=
   refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_eq⟩, (hwd n).trans ?_⟩
   simpa [Real.dist_eq, abs_of_pos (zpow_scale_pos _)] using hN n hnN.le
 
-theorem ball_subset_qbar {k : ℤ} {z : X} (hz : z ∈ Z T k) :
+theorem ball_subset_qbar (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ Z T k) :
     ball z ((1 / 3) * scale ^ k) ⊆ qbar T k z := by
   intro x hx
   obtain ⟨z', hz', hxq⟩ := exists_mem_qbar T k x
@@ -92,7 +92,7 @@ theorem ball_subset_qbar {k : ℤ} {z : X} (hz : z ∈ Z T k) :
   · exact absurd hxq (Set.disjoint_left.1 (disjoint_ball_qbar T hz hz' h) hx)
 
 /-- Every `z ∈ Z k` lies in the closure of the descendants of its children at level `k + 1`. -/
-theorem mem_closure_children_descendants {k : ℤ} {z : X} (hz : z ∈ Z T k) :
+theorem mem_closure_children_descendants (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ Z T k) :
     z ∈ closure (⋃ w ∈ {w ∈ Z T (k + 1) | parent T k w = z},
       ⋃ m : ℕ, {u ∈ Z T ((k + 1) + m) | anc T (k + 1) m u = w}) := by
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
@@ -115,7 +115,7 @@ theorem mem_closure_children_descendants {k : ℤ} {z : X} (hz : z ∈ Z T k) :
     hvd.trans (hδm.trans_le (min_le_left _ _))⟩
 
 /-- Every `qbar k z` is the finite union of its children `qbar (k + 1) w`. -/
-theorem qbar_eq_biUnion_children {k : ℤ} {z : X} (hz : z ∈ Z T k) :
+theorem qbar_eq_biUnion_children (T : NetTree X) {k : ℤ} {z : X} (hz : z ∈ Z T k) :
     qbar T k z = ⋃ w ∈ {w ∈ Z T (k + 1) | parent T k w = z}, qbar T (k + 1) w := by
   set C : Set X := {w ∈ Z T (k + 1) | parent T k w = z}
   have hC_fin : C.Finite :=
