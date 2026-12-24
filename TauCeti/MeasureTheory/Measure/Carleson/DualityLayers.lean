@@ -90,8 +90,12 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
         (measurableSet_lt measurable_const (measurable_areaFunctional hF)) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ ≤
       ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) :=
-    (setLIntegral_mono measurable_const fun x hx => pow_le_pow_left (not_lt.1 (hx.2 : x \notin O (k + 1))) 2).trans <| by
-      rw [setLIntegral_const]; gcongr; exact sdiff_subset
+    calc ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ
+        ≤ ∫⁻ x in Ω k \ O (k + 1), ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 ∂μ := by
+          refine setLIntegral_mono measurable_const fun x hx => pow_le_pow_left (not_lt.1 ?_) 2
+          exact fun hlt => hx.2 hlt
+      _ ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) := by
+          rw [setLIntegral_const]; gcongr; exact sdiff_subset
   calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ := h1
     _ ≤ 2 * (((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k)) := by gcongr
@@ -139,7 +143,9 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
         have hm : μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ) = μ (Ω k) := by
           rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
-        linear_combination (8 ^ (1 / 2 : ℝ) * 2 ^ k * ↑D * νG.carlesonNorm μ ^ (1 / 2 : ℝ)) * hm
+        calc _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
+              ((2 : ℝ≥0∞) ^ k * (μ (Ω k) ^ (1 / 2 : ℝ) * μ (Ω k) ^ (1 / 2 : ℝ))) := by ring
+          _ = _ := by rw [hm]; ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
         gcongr
