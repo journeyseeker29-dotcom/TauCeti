@@ -18,6 +18,9 @@ zeros of `cos x − cos y`. The bound `|sin y| δ / π ≤ |cos x − cos y|`
 these solutions, makes this quantitative. It comes from
 `|cos x − cos y| = 2 |sin ((x + y) / 2)| |sin ((x − y) / 2)|`: each factor is at least `δ / π` by
 Jordan's inequality, and as the two angles differ by `y`, the larger one is at least `|sin y| / 2`.
+
+For every `x`, a cosine of period `η > 0` differs from its value at `x` by at least `1` somewhere on
+`(x, x + η]` (`Real.exists_mem_Ioc_one_le_abs_cos_sub_cos`).
 -/
 
 public section
@@ -61,5 +64,20 @@ theorem abs_sin_mul_div_pi_le_abs_cos_sub_cos {x y δ : ℝ}
   · nlinarith [mul_le_mul_of_nonneg_right hs hδ.le,
       mul_le_mul_of_nonneg_left hb (abs_nonneg (sin ((x + y) / 2))),
       mul_le_mul_of_nonneg_right ha (abs_nonneg (sin ((x - y) / 2)))]
+
+/-- For `η > 0`, the function `t ↦ cos (2 * π / η * t)`, which has period `η`, takes on `(x, x + η]`
+a value that differs from its value at `x` by at least `1`. -/
+theorem exists_mem_Ioc_one_le_abs_cos_sub_cos {η : ℝ} (hη : 0 < η) (x : ℝ) :
+    ∃ y ∈ Set.Ioc x (x + η), 1 ≤ |cos (2 * π / η * y) - cos (2 * π / η * x)| := by
+  have hper : Function.Periodic (fun t ↦ cos (2 * π / η * t)) η := by
+    convert cos_periodic.const_mul (2 * π / η) using 1
+    field_simp
+  rcases le_total (cos (2 * π / η * x)) 0 with h | h
+  · obtain ⟨y, hy, hcy⟩ := hper.exists_mem_Ioc hη 0 x
+    simp only [mul_zero, cos_zero] at hcy
+    exact ⟨y, hy, le_abs.2 (.inl (by linarith))⟩
+  · obtain ⟨y, hy, hcy⟩ := hper.exists_mem_Ioc hη (η / 2) x
+    simp only [show 2 * π / η * (η / 2) = π by field_simp, cos_pi] at hcy
+    exact ⟨y, hy, le_abs.2 (.inr (by linarith))⟩
 
 end Real
