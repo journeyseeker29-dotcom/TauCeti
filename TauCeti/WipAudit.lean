@@ -3,10 +3,7 @@ import TauCeti.GameTheory.Potential.ClosedPath
 import TauCeti.GameTheory.FairDivision.Allocation
 import TauCeti.GameTheory.FairDivision.EF1
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix
-import TauCeti.Algebra.HopfAlgebra.Integral.Haar
 import TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered
-import TauCeti.Analysis.Convex.Width
-import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
 
 /-! Finds hypotheses that are stronger than statement and proof use. Not a `module` file on purpose:
 only then the proofs of the imported modules are visible. Each printed line is a candidate. -/
@@ -207,7 +204,6 @@ partial def onlyTotal (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (
           else if env.isProjectionFn k then pure (isThm && (last k).startsWith "toDecidable")
           else onlyTotal ctx memo k m
         | none => pure false
-      unless ok do logInfo m!"DEBUG {c} {j}: {u.cls} at {repr u.via}"
   memo.modify (·.insert (c, j) ok)
   return ok
 
@@ -235,7 +231,9 @@ def audit (ctx : Ctx) (memo : IO.Ref (HashMap (Name × Nat) Bool)) (c : Name) : 
     else if let some C := b.cls then
       if b.bi == .instImplicit then
         if let some As := weaker env ctx C (mine.map (·.cls)).toList.eraseDups.toArray then
-          say s!"[{b.type}]: only {", ".intercalate (As.map toString).toList} is used ({← recheck ctx c i C As})"
+          let r ← recheck ctx c i C As
+          unless r.startsWith "statement fail" do
+            say s!"[{b.type}]: only {", ".intercalate (As.map toString).toList} is used ({r})"
         else if C == `LinearOrder then
           if ← onlyTotal ctx memo c i then
             say s!"[{b.type}]: only Preorder and le_total are used, also inside the lemmas applied"
@@ -271,8 +269,5 @@ run_meta WipAudit.run [
   `TauCeti.GameTheory.FairDivision.Allocation,
   `TauCeti.GameTheory.FairDivision.EF1,
   `TauCeti.Algebra.Coalgebra.Comodule.Unitary.UnitarizingMatrix,
-  `TauCeti.Algebra.HopfAlgebra.Integral.Haar,
-  `TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered,
-  `TauCeti.Analysis.Convex.Width,
-  `TauCeti.RingTheory.PowerSeries.CharacteristicSeries
+  `TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered
   ]
