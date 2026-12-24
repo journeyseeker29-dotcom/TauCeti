@@ -133,9 +133,9 @@ almost every `y`, with arbitrary scales `r j k ≥ 0`. Then, for Hölder conjuga
 `∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y` is at most
 `(∑ m, w m) * (mu.real (ball 0 1) * (1 + dim E / δ))` times the `ℓᵖ` norm of `j ↦ ‖f j‖_p` and the
 `ℓ^q` norm of `k ↦ ‖g k‖_q`. -/
-theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [AddGroup G] [Countable G]
-    [MeasurableSpace G] [MeasurableSingletonClass G] {δ : ℝ} (hδ : 0 < δ) {r : G → G → ℝ}
-    (hr : ∀ j k, 0 ≤ r j k) {w : G → ℝ≥0∞} {a : G → G → E → E → ℝ≥0∞}
+theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [AddGroup G]
+    [Countable G] [MeasurableSpace G] [MeasurableSingletonClass G] {δ : ℝ} (hδ : 0 < δ)
+    {r : G → G → ℝ} (hr : ∀ j k, 0 ≤ r j k) {w : G → ℝ≥0∞} {a : G → G → E → E → ℝ≥0∞}
     (ha : ∀ j k, ∀ᵐ x ∂mu, ∀ᵐ y ∂mu, a j k x y ≤ w (j - k) *
       ENNReal.ofReal (r j k ^ δ / (r j k + ‖x - y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)))
     {p q : ℝ≥0∞} [ENNReal.HolderConjugate p q] (f g : G → E → ℝ≥0∞) :
