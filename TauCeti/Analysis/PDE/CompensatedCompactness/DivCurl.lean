@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Smooth
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Normed.Module.Ball
@@ -113,7 +114,8 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
         ENNReal.ofReal (K / μ.real (ball (0 : E) 1) ^ (finrank ℝ E : ℝ)⁻¹) *
         (μ (ball x t) ^ α⁻¹ * μ (ball x t) ^ β⁻¹) =
       ENNReal.ofReal (M * (K * μ.real (ball (0 : E) 1))) := by
-  have hr : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
+  have hr : 0 < μ.real (ball (0 : E) 1) := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne'
+    measure_ball_lt_top.ne
   set r := μ.real (ball (0 : E) 1) with hr_def
   have hball : μ (ball x t) = ENNReal.ofReal (t ^ finrank ℝ E * r) := by
     rw [Measure.addHaar_ball_of_pos μ x ht, ENNReal.ofReal_mul (by positivity), hr_def,
@@ -128,6 +130,7 @@ private theorem ofReal_mul_ofReal_mul_measure_ball_rpow [μ.IsAddHaarMeasure] [N
   congr 1
   have : 0 < r ^ (finrank ℝ E : ℝ)⁻¹ := by positivity
   field_simp
+  ring
 
 /-- **The pointwise div–curl estimate.** Let `V` be solenoidal and `π` of class `C¹` on a space of
 dimension `n`, let `φ` be `C¹` with support in the open unit ball and `‖∇ φ‖ ≤ M`, and let `1 < α`,
