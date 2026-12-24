@@ -14,6 +14,9 @@ For a complex curve `z : ℝ → ℂ`, `cauchyCurveKernel z x y = (z x - z y)⁻
 bilipschitz (`δ * dist x y ≤ ‖z x - z y‖ ≤ M * dist x y` with `δ > 0`, e.g. an accretive
 Lipschitz curve or Lipschitz graph `z t = t + I * h t`), this kernel satisfies the standard
 Calderón–Zygmund estimates with exponent `1` and constant `4 * M / δ²` (Coifman–McIntosh–Meyer).
+
+For the curves `s ↦ a * s + b * h s`, `cauchyCurveKernel_mul_add_mul` writes the kernel as a function
+of the difference quotient `(h x - h y) / (x - y)` times `(x - y)⁻¹`.
 -/
 
 public section
@@ -42,6 +45,19 @@ theorem cauchyCurveKernel_swap (z : ℝ → ℂ) (x y : ℝ) :
 theorem cauchyCurveKernel_const_mul (c : ℂ) (z : ℝ → ℂ) (x y : ℝ) :
     cauchyCurveKernel (fun t ↦ c * z t) x y = c⁻¹ * cauchyCurveKernel z x y := by
   rw [cauchyCurveKernel, cauchyCurveKernel, ← mul_sub, mul_inv]
+
+/-- The Cauchy kernel of `s ↦ a * s + b * h s` is `(a + b * q)⁻¹ * (x - y)⁻¹`, where
+`q = (h x - h y) / (x - y)`. For `x = y` both sides are `0`. -/
+theorem cauchyCurveKernel_mul_add_mul (a b : ℂ) (h : ℝ → ℂ) (x y : ℝ) :
+    cauchyCurveKernel (fun s ↦ a * s + b * h s) x y =
+      (a + b * ((h x - h y) / (x - y)))⁻¹ * ((x : ℂ) - y)⁻¹ := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  have hxy' : (x : ℂ) - y ≠ 0 := sub_ne_zero.2 (Complex.ofReal_injective.ne hxy)
+  rw [cauchyCurveKernel, ← mul_inv]
+  congr 1
+  field_simp
+  ring
 
 /-- **Size estimate for the Cauchy kernel:** `‖cauchyCurveKernel z x y‖ ≤ δ⁻¹ / dist x y`. -/
 theorem norm_cauchyCurveKernel_le {z : ℝ → ℂ} {δ : ℝ} (hδ : 0 < δ) {x y : ℝ}
