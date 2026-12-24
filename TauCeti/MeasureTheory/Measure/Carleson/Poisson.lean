@@ -68,7 +68,7 @@ theorem ofReal_rpow_mul_carlesonNorm_le_of_forall_ball
     refine hc₀.symm.le.trans (setIntegral_mono_set
       ((integrable_euclideanPoissonKernel q.2).comp_sub_left q.1).integrableOn
       (ae_of_all _ fun z => euclideanPoissonKernel_nonneg ht.le _)
-      (ball_subset_ball' ?_).eventuallyLE)
+      (ball_subset_ball' ?_).eventuallySubset)
     linarith
   rw [← mul_div_assoc]
   refine ENNReal.div_le_of_le_mul ?_
@@ -104,8 +104,8 @@ theorem isCarlesonMeasure_of_forall_memLp_lintegral_poisson_le (hp : p ≠ 0) (h
           volume (ball x r) := by
         rw [← lintegral_indicator_one measurableSet_ball]
         refine lintegral_congr fun z => ?_
-        by_cases hz : z ∈ ball x r <;> simp [hz, hp]
-      simpa only [hmul, hvol] using h _ (memLp_indicator_const p
+        by_cases hz : z ∈ ball x r <;> simp [hz, pos_iff_ne_zero, hp]
+      simpa only [hmul, hvol] using h ((ball x r).indicator fun _ => 1) (memLp_indicator_const p
         measurableSet_ball.nullMeasurableSet 1 (Or.inr measure_ball_lt_top.ne))
   have hc₀ : 0 < ∫ w in ball (0 : EuclideanSpace ℝ (Fin n)) 1, euclideanPoissonKernel 1 w :=
     setIntegral_pos_of_ae_pos (measure_ball_pos volume 0 one_pos).ne'
