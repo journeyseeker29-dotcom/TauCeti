@@ -23,8 +23,14 @@ open sets, this is the defining property of a space of homogeneous type.
 ## Main results
 
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
+* `TauCeti.IsDoubling.exists_measure_ball_le_pow_mul`: if `0 < r`, then
+  `μ(B(y, R)) ≤ Dᵏ μ(B(x, r))` for some `k`.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
+* `TauCeti.IsDoubling.isOpenPosMeasure`: a nonzero doubling measure is positive on nonempty open
+  sets.
+* `TauCeti.IsDoubling.isLocallyFiniteMeasure_of_measure_ball_ne_top`: a doubling measure that is
+  finite on one ball of positive radius is locally finite.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
@@ -82,6 +88,30 @@ theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k 
       _ ≤ D * (D ^ k * μ (ball x r)) := by gcongr
       _ = D ^ (k + 1) * μ (ball x r) := by rw [pow_succ']; ring
 
+/-- For a doubling measure and any two balls, if `0 < r`, then `μ(B(y, R)) ≤ Dᵏ μ(B(x, r))` for
+some `k`. -/
+theorem exists_measure_ball_le_pow_mul (hD : IsDoubling μ D) (x y : X) {r : ℝ} (hr : 0 < r)
+    (R : ℝ) : ∃ k : ℕ, μ (ball y R) ≤ D ^ k * μ (ball x r) := by
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt ((R + dist y x) / r) one_lt_two
+  exact ⟨k, (measure_mono (ball_subset_ball' ((div_lt_iff₀ hr).1 hk).le)).trans
+    (hD.measure_ball_two_pow_mul_le x r k)⟩
+
+/-- A nonzero doubling measure is positive on every nonempty open set. -/
+theorem isOpenPosMeasure (hD : IsDoubling μ D) (hμ : μ ≠ 0) : μ.IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ h0 ↦ hμ (Measure.measure_univ_eq_zero.1 ?_)⟩
+  obtain ⟨ε, hε, hεU⟩ := Metric.isOpen_iff.1 hU x hx
+  rw [← iUnion_ball_nat x]
+  refine measure_iUnion_null fun n ↦ ?_
+  obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul x x hε n
+  simpa [measure_mono_null hεU h0] using hk
+
+/-- A doubling measure that is finite on one ball of positive radius is locally finite. -/
+theorem isLocallyFiniteMeasure_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ}
+    (hr : 0 < r) (h : μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ := by
+  refine ⟨fun y ↦ ⟨ball y 1, ball_mem_nhds y one_pos, ?_⟩⟩
+  obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul x y hr 1
+  exact hk.trans_lt (ENNReal.mul_lt_top (by simp) h.lt_top)
+
 /-- A doubling measure with constant `D < 1` assigns measure `0` or `∞` to every ball. -/
 theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 1) (x : X)
     (r : ℝ) : μ (ball x r) = 0 ∨ μ (ball x r) = ∞ := by
@@ -126,10 +156,8 @@ theorem measure_ball_ne_top [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (
     μ (ball x r) ≠ ∞ := by
   obtain ⟨s, hs, hμs⟩ := μ.finiteAt_nhds x
   obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.1 hs
-  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (r / ε) one_lt_two
-  have hr : r ≤ 2 ^ k * ε := by rw [div_lt_iff₀ hε] at hk; exact hk.le
-  refine ne_top_of_le_ne_top ?_ ((measure_mono (ball_subset_ball hr)).trans
-    (hD.measure_ball_two_pow_mul_le x ε k))
+  obtain ⟨k, hk⟩ := hD.exists_measure_ball_le_pow_mul x x hε r
+  refine ne_top_of_le_ne_top ?_ hk
   exact ENNReal.mul_ne_top (by simp) (measure_mono hεs |>.trans_lt hμs).ne
 
 end IsDoubling
