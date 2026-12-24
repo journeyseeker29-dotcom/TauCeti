@@ -99,9 +99,8 @@ theorem PosSemidef.sq_traceNorm_le_two_mul_trace_mul_relativeEntropy {ρ σ : Ma
   have hp {τ : Matrix n n ℂ} (hτ : τ.PosSemidef) (i : n) : 0 ≤ p τ i :=
     (Complex.nonneg_iff.1 (hτ.conjTranspose_mul_mul_same U).diag_nonneg).1
   have hdiag {τ : Matrix n n ℂ} (hτ : τ.PosSemidef) :
-      (Uᴴ * τ * U).diag = fun i ↦ (p τ i : ℂ) := by
-    ext i
-    simpa [p] using ((hτ.conjTranspose_mul_mul_same U).1.coe_re_apply_self i).symm
+      (Uᴴ * τ * U).diag = fun i ↦ (p τ i : ℂ) :=
+    (hτ.conjTranspose_mul_mul_same U).1.coe_re_diag.symm
   have hsum (τ : Matrix n n ℂ) : ∑ i, p τ i = τ.trace.re := by
     rw [← trace_mul_mul_of_mul_eq_one hU τ, conjTranspose_conjTranspose]
     simp only [p, trace, diag_apply, Complex.re_sum]
