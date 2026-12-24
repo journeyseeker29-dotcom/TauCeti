@@ -28,7 +28,7 @@ theorem zero_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ
     (K := 0) (B := 0) stronglyMeasurable_zero
     (fun y y' ↦ by simp [← ofReal_norm])
     (fun b y r _ ↦ (Lp.coeFn_zero F 2 μ).mono fun x hx _ ↦ by
-      rw [ContinuousLinearMap.zero_apply, hx]; simp) hq hf
+      refine hx.trans ?_; simp) hq hf
 
 -- The identity, with the kernel `0`.
 theorem id_op {D : ℝ≥0} (hD : IsDoubling μ D) {f : Lp 𝕜 2 μ} {q : ℝ≥0∞} (hq : 2 ≤ q)
@@ -59,7 +59,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 theorem isDoubling_volume : IsDoubling (volume : Measure V) (2 ^ Module.finrank ℝ V) := by
   refine isDoubling_iff.2 fun x r ↦ ?_
-  rcases le_or_gt r 0 with hr | hr
+  rcases le_or_gt r 0 with hr | _
   · simp [ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
   · rw [Measure.addHaar_ball_mul_of_pos _ x two_pos, Measure.addHaar_ball_center _ x r,
       ENNReal.ofReal_pow zero_le_two]
