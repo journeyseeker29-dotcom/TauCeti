@@ -139,9 +139,9 @@ theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     exact mul_le_mul_of_nonneg_right (inv_anti₀ hδ h1) (norm_nonneg _)
   have hv : ‖v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ≤
       δ⁻¹ ^ 2 * ‖v‖ := by
-    rw [norm_div, norm_mul, div_eq_inv_mul]
+    rw [norm_div, norm_mul (dyadicExpectation k b x), div_eq_inv_mul]
     refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-    rw [sq, ← mul_inv, norm_mul]
+    rw [sq, ← mul_inv]
     exact inv_anti₀ (mul_pos hδ hδ) (mul_le_mul h1 h2 hδ.le (norm_nonneg _))
   have hreal : ‖u / dyadicExpectation k b x -
         v / (dyadicExpectation k b x * dyadicExpectation (k + 1) b x)‖ ^ 2 ≤
@@ -156,7 +156,7 @@ theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
   -- Transfer the real bound to `ℝ≥0∞`.
   rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   refine (ENNReal.ofReal_le_ofReal hreal).trans_eq ?_
-  simp only [v, eNorm_mul, ← ofReal_norm, norm_mul, mul_pow,
+  simp_rw [v, eNorm_mul, ← ofReal_norm, norm_mul, mul_pow,
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
     ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_ofNat]
   ring
