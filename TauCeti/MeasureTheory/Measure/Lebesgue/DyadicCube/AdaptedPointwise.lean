@@ -79,7 +79,7 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     show ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
       ‖dyadicDifference k b x‖ₑ ^ 2 =
       ENNReal.ofReal ‖v‖ ^ 2 by
-        rw [← mul_pow, ← enorm_mul, ← ofReal_norm],
+        rw [← mul_pow, ← eNorm_mul, ← ofReal_norm],
     ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
     ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ← ENNReal.ofReal_ofNat (n := 2),
@@ -90,14 +90,14 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
 
 /-- **Pointwise `L²` multiplication bound**: if `‖b x‖ ≤ M` almost everywhere, then
 `∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
-theorem lintegral_enorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
+theorem lintegral_eNorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
     (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M) :
     ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
   calc ∫⁻ x, ‖b x * f x‖ₑ ^ 2
       ≤ ∫⁻ x, ENNReal.ofReal M ^ 2 * ‖f x‖ₑ ^ 2 := by
         refine lintegral_mono_ae ?_
         filter_upwards [hb_norm] with x hx
-        rw [enorm_mul, mul_pow]
+        rw [eNorm_mul, mul_pow]
         exact mul_le_mul' (pow_le_pow_left₀ (by positivity)
           (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2) le_rfl
     _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_const_mul' _ _ (by simp)
