@@ -126,9 +126,9 @@ theorem carleson_lintegral_enorm_dyadicDifference_sq {b : (ι → ℝ) → E}
       ‖dyadicDifference p.1.val b x‖ₑ ^ 2), tsum_sigma']
     congr 1
     ext k
-    simp only [Sigma.eta]
     rw [← lintegral_biUnion (Set.to_countable _)
       (fun _ _ ↦ measurableSet_dyadicCube (k.val + 1) _)
+      (s := {m' : ι → ℤ | dyadicCube (k.val + 1) m' ⊆ dyadicCube K m₀})
       (fun _ _ _ _ hne ↦ disjoint_dyadicCube.2 fun h ↦ hne (Subtype.ext h)),
       ← dyadicCube_eq_biUnion_level (Int.add_one_le_iff.2 k.property) m₀]
   rw [hgroup]
