@@ -152,4 +152,22 @@ theorem withDensity_ball_four_mul_le_of_stopping_ball
 
 end Doubling
 
+section LevelSet
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+  {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
+
+theorem IsDoubling.withDensity_ball_inter_lt_le_of_aInfty (hD : IsDoubling μ D)
+    (hDw : IsDoubling (μ.withDensity w) Dw) (hw : AEMeasurable w μ) {α β t : ℝ≥0∞} (hβ1 : β < 1)
+    {x₀ : X} {r s R : ℝ} (hrs : r < s) (hsR : s ≤ R) (hR : μ (ball x₀ R) ≠ ∞)
+    (hαβ : ∀ (y : X) (ρ : ℝ), ball y ρ ⊆ ball x₀ s → ∀ E : Set X, MeasurableSet E → E ⊆ ball y ρ →
+      μ E ≤ α * μ (ball y ρ) → (μ.withDensity w) E ≤ β * (μ.withDensity w) (ball y ρ))
+    (ht : ENNReal.ofReal (D ^ 2 * (2 * R / (s - r)) ^ Real.logb 2 D) *
+      ⨍⁻ z in ball x₀ R, w z ∂μ ≤ t) :
+    (μ.withDensity w) (ball x₀ r ∩ {z | t < w z}) ≤
+      (Dw : ℝ≥0∞) * (D : ℝ≥0∞) * α⁻¹ * t * μ (ball x₀ s ∩ {z | ((1 - β) / 2) * t < w z}) := by
+  sorry
+
+end LevelSet
+
 end TauCeti
