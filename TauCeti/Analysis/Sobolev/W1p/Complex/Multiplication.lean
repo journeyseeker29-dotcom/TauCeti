@@ -15,13 +15,17 @@ Let `ψ` be a smooth real function which, together with its gradient, is bounded
 subset `Ω` of a finite-dimensional real inner product space. Multiplication by `ψ` is a continuous
 complex-linear operator `TauCeti.ComplexW12.contDiffSMulL` on `W^{1,2}(Ω; ℂ)`, of norm at most
 `2 M`: the complexification of the operator `TauCeti.W1p.contDiffSMulL` on the real space. The
-value of `ψ u` is `ψ u` and, on an open subset of `ℝ^ι`, its weak gradient is `ψ ∇u + u ∇ψ`.
+value of the product is `ψ` times the value of `u` and, on an open subset of `ℝ^ι`, its weak
+gradient is `ψ ∇u + u ∇ψ`, both almost everywhere on `Ω`.
 
 ## Main declarations
 
 * `TauCeti.ComplexW12.contDiffSMulL`: multiplication by `ψ` on `W^{1,2}(Ω; ℂ)`.
+* `TauCeti.ComplexW12.ofLp_contDiffSMulL_re`, `TauCeti.ComplexW12.ofLp_contDiffSMulL_im`: it acts
+  on the real and the imaginary part of `u` by `TauCeti.W1p.contDiffSMul`.
 * `TauCeti.ComplexW12.norm_contDiffSMulL_le`: its norm is at most `2 M`.
-* `TauCeti.ComplexW12.value_contDiffSMulL_ae`: the value of `ψ u`.
+* `TauCeti.ComplexW12.value_contDiffSMulL_ae`: the value of the product is `ψ` times the value
+  of `u`.
 * `TauCeti.ComplexW12.gradient_contDiffSMulL_ae`: the Leibniz rule.
 
 ## References
@@ -51,6 +55,26 @@ def contDiffSMulL (ψ : E → ℝ) (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (hM : 0
     ComplexW12 μ Ω →L[ℂ] ComplexW12 μ Ω :=
   (W1p.contDiffSMulL ψ hψ hM hψM hgradM).complexifyL2
 
+/-- The real part of the product of `u ∈ W^{1,2}(Ω; ℂ)` with a smooth real function `ψ` with
+`|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω` is the product of `ψ` with the real part of `u`. -/
+@[simp]
+theorem ofLp_contDiffSMulL_re (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
+    (contDiffSMulL ψ hψ hM hψM hgradM u).ofLp.re =
+      W1p.contDiffSMul ψ hψ hM hψM hgradM u.ofLp.re := by
+  simp only [contDiffSMulL, ContinuousLinearMap.ofLp_complexifyL2_apply,
+    ContinuousLinearMap.complexify_apply_re, W1p.contDiffSMulL_apply]
+
+/-- The imaginary part of the product of `u ∈ W^{1,2}(Ω; ℂ)` with a smooth real function `ψ` with
+`|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω` is the product of `ψ` with the imaginary part of `u`. -/
+@[simp]
+theorem ofLp_contDiffSMulL_im (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
+    (contDiffSMulL ψ hψ hM hψM hgradM u).ofLp.im =
+      W1p.contDiffSMul ψ hψ hM hψM hgradM u.ofLp.im := by
+  simp only [contDiffSMulL, ContinuousLinearMap.ofLp_complexifyL2_apply,
+    ContinuousLinearMap.complexify_apply_im, W1p.contDiffSMulL_apply]
+
 /-- Multiplication by a smooth real function `ψ` with `|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω` has norm at
 most `2 M` on `W^{1,2}(Ω; ℂ)`. -/
 theorem norm_contDiffSMulL_le (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
@@ -59,8 +83,8 @@ theorem norm_contDiffSMulL_le (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM :
   (ContinuousLinearMap.norm_complexifyL2 _).trans_le
     (W1p.norm_contDiffSMulL_le hψ hM hψM hgradM)
 
-/-- The value of `ψ u` is `ψ u` almost everywhere, for `u ∈ W^{1,2}(Ω; ℂ)` and a smooth real
-function `ψ` with `|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω`. -/
+/-- The value of the product of `u ∈ W^{1,2}(Ω; ℂ)` with a smooth real function `ψ` with `|ψ| ≤ M`
+and `‖∇ψ‖ ≤ M` on `Ω` is `ψ` times the value of `u`, almost everywhere on `Ω`. -/
 theorem value_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
@@ -68,9 +92,8 @@ theorem value_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM 
   filter_upwards [value_apply_ae u, value_apply_ae (contDiffSMulL ψ hψ hM hψM hgradM u),
     W1p.value_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.re,
     W1p.value_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.im] with x hu hψu hre him
-  simp only [contDiffSMulL, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply, W1p.contDiffSMulL_apply, hre, him] at hψu
-  simp only [contDiffSMulL, hψu, hu, smul_eq_mul, Complex.ofReal_mul]
+  simp only [ofLp_contDiffSMulL_re, ofLp_contDiffSMulL_im, hre, him] at hψu
+  simp only [hψu, hu, smul_eq_mul, Complex.ofReal_mul]
   ring
 
 end General
@@ -82,7 +105,7 @@ variable {ι : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.Is
 
 /-- **The Leibniz rule in `W^{1,2}(Ω; ℂ)`**: for an open subset `Ω` of `ℝ^ι` and a smooth real
 function `ψ` with `|ψ| ≤ M` and `‖∇ψ‖ ≤ M` on `Ω`, the weak gradient of `ψ u` is `ψ ∇u + u ∇ψ`
-almost everywhere. -/
+almost everywhere on `Ω`. -/
 theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgradM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : ComplexW12 μ Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
@@ -98,11 +121,9 @@ theorem gradient_contDiffSMulL_ae (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
   filter_upwards [value_apply_ae u, hgrad u, hgrad (contDiffSMulL ψ hψ hM hψM hgradM u),
     W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.re,
     W1p.gradient_contDiffSMul_ae hψ hM hψM hgradM u.ofLp.im] with x hu hgu hψu hre him
-  simp only [contDiffSMulL, ContinuousLinearMap.ofLp_complexifyL2_apply,
-    ContinuousLinearMap.complexify_apply, W1p.contDiffSMulL_apply, hre, him, ← hgu.1,
-    ← hgu.2] at hψu
+  simp only [ofLp_contDiffSMulL_re, ofLp_contDiffSMulL_im, hre, him, ← hgu.1, ← hgu.2] at hψu
   rw [← EuclideanSpace.ofRealCLM_reCLM_add_I_smul (gradient (contDiffSMulL ψ _ _ _ _ u) x),
-    contDiffSMulL, hψu.1, hψu.2, hu]
+    hψu.1, hψu.2, hu]
   ext i
   apply Complex.ext <;> simp
 
