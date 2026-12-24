@@ -178,6 +178,20 @@ theorem polar_rep_mk_eq_zero_iff {v w : V} (hw : w ≠ 0) :
   rw [← ha, Units.smul_def, polar_smul_right]
   exact a.isUnit.smul_eq_zero
 
+/-- **Tangency.** Let `W` be a subspace and `p ∈ W` a singular vector of the quadratic form `Q`. If
+every singular vector of `W` is a multiple of `p`, then `W` is orthogonal to `p`. -/
+theorem polar_eq_zero_of_forall_mem_span_singleton {Q : QuadraticForm K V} {W : Submodule K V}
+    {p w : V} (hpW : p ∈ W) (hp : Q p = 0) (h : ∀ x ∈ W, Q x = 0 → x ∈ K ∙ p) (hw : w ∈ W) :
+    polar Q w p = 0 := by
+  by_contra hne
+  have hs : Q (w - (Q w / polar Q w p) • p) = 0 := by
+    rw [apply_sub_smul_of_apply_eq_zero hp, smul_eq_mul, div_mul_cancel₀ _ hne, sub_self]
+  have hwp : w ∈ K ∙ p := (Submodule.sub_mem_iff_left _
+    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self p))).1
+      (h _ (W.sub_mem hw (W.smul_mem _ hpW)) hs)
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hwp
+  exact hne (by rw [polar_smul_left, polar_self, hp, smul_zero, smul_zero])
+
 end Polar
 
 section Kernel
