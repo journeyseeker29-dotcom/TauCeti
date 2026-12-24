@@ -17,13 +17,13 @@ public import TauCeti.MeasureTheory.Measure.Doubling
 
 Let `𝒟` be a dyadic system on a pseudometric measurable space `X`. The dyadic maximal
 function of `f : X → F` for a measure `ν` is the supremum of the averages of `‖f‖ₑ`
-against `ν` over the cubes of `𝒟` containing `x`. On `ℝⁿ` with Lebesgue measure and the
-standard dyadic cubes, this is `TauCeti.dyadicMaximalFunction`.
+against `ν` over the cubes of `𝒟` containing `x`. It is the analogue, for a dyadic system,
+of `TauCeti.dyadicMaximalFunction` (the standard dyadic cubes on `ℝⁿ` with Lebesgue measure).
 
 ## Main results
 
 * `TauCeti.DyadicSystem.dyadicMaximalFunction`: the dyadic maximal function `M_𝒟 f`.
-* `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `μ` is
+* `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `ν` is
   doubling with constant `D`, then `M_𝒟 f x` is at most
   `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
 
@@ -98,34 +98,34 @@ theorem dyadicMaximalFunction_eq_iSup_centerOf (𝒟 : DyadicSystem X μ) (ν : 
   · exact 𝒟.setLAverage_le_dyadicMaximalFunction ν f (𝒟.mem_cube_centerOf k x)
 
 /-- **Comparison with the uncentred maximal function.** Let `𝒟` be a dyadic system on a
-pseudometric measurable space and `μ` a measure that is doubling with constant `D`. Then at every
+pseudometric measurable space and `ν` a measure that is doubling with constant `D`. Then at every
 `x`, the dyadic maximal function `M_𝒟 f x` is at most
 `D (C₀ / c₀) ^ (log₂ D)` times the uncentred maximal function of `f`. -/
 theorem dyadicMaximalFunction_le_mul_uncenteredMaximalFunction (𝒟 : DyadicSystem X μ)
     {D : ℝ≥0}
-    (hD : IsDoubling μ D) (f : X → F) (x : X) :
-    𝒟.dyadicMaximalFunction μ f x ≤
+    (hD : IsDoubling ν D) (f : X → F) (x : X) :
+    𝒟.dyadicMaximalFunction ν f x ≤
       ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) *
-        uncenteredMaximalFunction μ f x := by
+        uncenteredMaximalFunction ν f x := by
   set K : ℝ≥0∞ := ENNReal.ofReal ((D : ℝ) * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D)
-  refine 𝒟.dyadicMaximalFunction_le μ fun k z hx ↦ ?_
+  refine 𝒟.dyadicMaximalFunction_le ν fun k z hx ↦ ?_
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
   have hxB : x ∈ ball z.val (𝒟.C₀ * 𝒟.δ ^ k) := 𝒟.cube_subset_ball k z hx
   have hratio : (𝒟.C₀ * 𝒟.δ ^ k) / (𝒟.c₀ * 𝒟.δ ^ k) = 𝒟.C₀ / 𝒟.c₀ := by
     rw [mul_div_mul_right _ _ hδk.ne']
-  have hμ : μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≤ K * μ (𝒟.cube k z) := by
-    calc μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k))
-        ≤ K * μ (ball z.val (𝒟.c₀ * 𝒟.δ ^ k)) := by
+  have hν : ν (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≤ K * ν (𝒟.cube k z) := by
+    calc ν (ball z.val (𝒟.C₀ * 𝒟.δ ^ k))
+        ≤ K * ν (ball z.val (𝒟.c₀ * 𝒟.δ ^ k)) := by
           simpa only [K, hratio] using
             hD.measure_ball_le_mul_div_rpow_logb_mul z.val (mul_pos 𝒟.c₀_pos hδk)
               (mul_le_mul_of_nonneg_right 𝒟.c₀_le_C₀ hδk.le)
-      _ ≤ K * μ (𝒟.cube k z) := by gcongr; exact 𝒟.ball_subset_cube k z
-  refine le_trans ?_ (mul_le_mul_right (setLAverage_le_uncenteredMaximalFunction μ f hxB) K)
-  rcases eq_or_ne (μ (𝒟.cube k z)) ∞ with htop | hfin
+      _ ≤ K * ν (𝒟.cube k z) := by gcongr; exact 𝒟.ball_subset_cube k z
+  refine le_trans ?_ (mul_le_mul_right (setLAverage_le_uncenteredMaximalFunction ν f hxB) K)
+  rcases eq_or_ne (ν (𝒟.cube k z)) ∞ with htop | hfin
   · rw [setLAverage_eq, htop, ENNReal.div_top]; exact zero_le
-  have hBfin : μ (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≠ ∞ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hμ
+  have hBfin : ν (ball z.val (𝒟.C₀ * 𝒟.δ ^ k)) ≠ ∞ :=
+    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hfin) hν
   exact (setLAverage_le_div_mul_setLAverage_of_subset (𝒟.cube_subset_ball k z) hBfin).trans
-    (mul_le_mul_left (ENNReal.div_le_of_le_mul hμ) _)
+    (mul_le_mul_left (ENNReal.div_le_of_le_mul hν) _)
 
 end TauCeti.DyadicSystem
