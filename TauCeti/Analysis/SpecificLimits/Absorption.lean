@@ -165,8 +165,8 @@ theorem exists_le_mul_mul_rpow_add_of_le_mul_add {θ : ℝ} (hθ0 : 0 ≤ θ) (h
     exact mul_le_mul_of_nonneg_right (le_max_right _ _) hB
 
 /-- **The absorption lemma in `ℝ≥0∞`.** Fix `θ < 1` and an exponent `β`. There is a finite constant
-`C > 0`, depending only on `θ` and `β`, such that the following holds. Let `f` be bounded on `[r₀, r₁]`
-by a finite `M`, with `r₀ < r₁`, and suppose that
+`C > 0`, depending only on `θ` and `β`, such that the following holds. Let `f` be bounded on
+`[r₀, r₁]` by a finite `M`, with `r₀ < r₁`, and suppose that
 
 `f s ≤ θ f t + A (t - s)^{-β} + B` whenever `r₀ ≤ s < t ≤ r₁`.
 

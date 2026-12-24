@@ -57,9 +57,9 @@ which it arises for gradients of weak solutions, is
   the layer-cake formula bounds `∫_{B(x₀, r)} g ^ q min(g, k) ^ δ` by a small multiple of the
   same quantity on `B(x₀, s)`, plus terms that blow up only like a power of `(s - r)⁻¹`. The
   truncated layer-cake bounds for the three terms of the level-set estimate are proved first.
-* The absorption lemma over the radii `R / 2 ≤ r < s ≤ R`
-  (`TauCeti.exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`) removes the small multiple; the truncation
-  at `k` keeps every quantity finite, and monotone convergence lets `k → ∞`.
+* The absorption lemma in `ℝ≥0∞` over the radii `R / 2 ≤ r < s ≤ R`
+  (`TauCeti.exists_le_mul_mul_ofReal_rpow_add_of_le_mul_add`) removes the small multiple; the
+  truncation at `k` keeps the truncated integrals finite, and monotone convergence lets `k → ∞`.
 
 This is the classical scheme of Gehring and of Giaquinta–Modica: a level-set estimate integrated
 against a power of the height, followed by absorption. Stopping balls and the Vitali covering
@@ -396,11 +396,11 @@ private theorem rpow_inv_rpow_eq {d : ℕ} {q δ R u : ℝ} (hq : 0 < q) (hδ : 
       ENNReal.ofReal ((16 * R) ^ (d * δ / q)) * a ^ (δ / q) *
         ENNReal.ofReal (u ^ (-(d * δ / q))) := by
   have h : ((16 * R / u) ^ d) ^ (δ / q) = (16 * R) ^ (d * δ / q) * u ^ (-(d * δ / q)) := by
-    rw [mul_div_assoc (d : ℝ) δ q, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity),
+    rw [mul_div_assoc (d : ℝ) δ q, ← Real.rpow_natCast_mul (by positivity),
       Real.div_rpow (by positivity) hu.le, Real.rpow_neg hu.le, div_eq_mul_inv]
   rw [← ENNReal.rpow_mul, ← div_eq_inv_mul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), h,
-    ENNReal.ofReal_mul (by positivity), mul_right_comm]
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), h]
+  rw [ENNReal.ofReal_mul (by positivity), mul_right_comm]
 
 /-- Truncating at `k` bounds `∫_A g ^ q min(g, k) ^ δ` by `k ^ δ ∫_B g ^ q` for `A ⊆ B`; in
 particular the truncated integrals are finite when `∫_B g ^ q` is. -/
@@ -652,8 +652,8 @@ private theorem setLIntegral_mul_min_rpow_le {q : ℝ} (hq : 1 < q) {b ε : ℝ�
     _ ≤ _ := add_le_add hIA (mul_le_mul_right (add_le_add
         ((mul_le_mul_right hIB b).trans_eq (by ring)) hIC) _)
 
-/-- **The step inequality.** For `r < s ≤ R`, the truncated integrals
-`Φ(ρ) = ∫_{B(x₀, ρ)} g ^ q min(g, k) ^ δ` satisfy
+/-- **The step inequality.** Under the hypotheses of `setLIntegral_mul_min_rpow_le` on `g`, `h` and
+`ε`, the truncated integrals `Φ(ρ) = ∫_{B(x₀, ρ)} g ^ q min(g, k) ^ δ` satisfy, for `r < s ≤ R`,
 
 `Φ(r) ≤ θ Φ(s) + (16 R) ^ β a ^ (δ / q) (∫_{B(x₀, R)} g ^ q) (s - r) ^ (-β) + K ε⁻¹ ^ δ I`,
 
