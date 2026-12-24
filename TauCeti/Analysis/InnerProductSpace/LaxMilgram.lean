@@ -72,6 +72,8 @@ constructions.
   invertible sesquilinear form.
 * `InnerProductSpace.solutionOfFunctional`: conjugate-linear dual-forcing solution map over
   `RCLike` scalars, with norm bound `c⁻¹` under a lower norm bound `c * ‖u‖ ≤ ‖B♯ u‖`.
+* `InnerProductSpace.adjoint_continuousLinearMapOfBilin_of_eq_star`: the adjoint of the
+  Fréchet--Riesz operator of a sesquilinear form is the operator of the adjoint form.
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: canonical
   `𝕜`-linear `H`-forcing solution map and induced operator on `H`, with norm bounds, compactness
   under compact `j`, Hermitian symmetry, nonnegativity of the real part of its quadratic form
@@ -436,6 +438,15 @@ theorem norm_solutionOfFunctional_le (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     ‖solutionOfFunctional B hB‖ ≤ c⁻¹ :=
   ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hc.le)
     (norm_solutionOfFunctional_apply_le B hB hc hle)
+
+/-- **The adjoint of the Fréchet--Riesz operator of a sesquilinear form.** If
+`B' u v = star (B v u)` for all `u v`, the adjoint of the operator of `B` is that of `B'`. -/
+theorem adjoint_continuousLinearMapOfBilin_of_eq_star {B B' : V →L⋆[𝕜] V →L[𝕜] 𝕜}
+    (hB : ∀ u v, B' u v = star (B v u)) :
+    ContinuousLinearMap.adjoint (continuousLinearMapOfBilin B) = continuousLinearMapOfBilin B' :=
+  ContinuousLinearMap.ext fun u ↦ unique_continuousLinearMapOfBilin _ fun v ↦ by
+    rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm u,
+      continuousLinearMapOfBilin_apply, hB, RCLike.star_def]
 
 /-! #### `H`-forcing solution map and solution operator -/
 
