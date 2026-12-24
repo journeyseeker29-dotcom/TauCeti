@@ -28,6 +28,8 @@ temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has k
 If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
 forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
 difference of the kernels.
+`pairingOne` is the pairing `⟨T1, g⟩` for `g` with integral zero. For a standard kernel it does not
+depend on the cutoff and the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
 
 ## References
 
@@ -370,10 +372,6 @@ theorem sub (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
 
 end HasOffDiagKernel
 
-/-! ### The pairing with `T1` -/
-
-section PairingOne
-
 variable [MeasurableSpace V]
 
 /-- The pairing `⟨T1, g⟩` for a bilinear form `B f g = ⟨Tf, g⟩` with off-diagonal kernel `K`,
@@ -391,7 +389,7 @@ theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] �
   (rfl)
 
 private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
-    [BorelSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}
+    [OpensMeasurableSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}
     {η g : 𝓢(V, ℂ)} (hK : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) (hgs : tsupport g ⊆ ball x₀ r) (hg : Integrable g μ) :
@@ -406,8 +404,8 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
 `tsupport g ⊆ ball xᵢ rᵢ` and let `ηᵢ` have compact support and be `1` on `ball xᵢ (2 * rᵢ)`. Then
 the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
 `η₂`. -/
-theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V] [BorelSpace V]
-    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ}
+theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V]
+    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ}
     {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)} (hB : HasOffDiagKernel B K μ)
     (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
@@ -440,10 +438,9 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V] [Bor
     ← integral_add' hG (hF₁.sub hF₂)]
   -- The kernel at `x` cancels, and `∫ g = 0` removes the kernels at the two centres.
   calc _ = ∫ p : V × V, g p.1 * (K x₂ p.2 * (1 - η₂ p.2) - K x₁ p.2 * (1 - η₁ p.2)) ∂μ.prod μ :=
-        integral_congr_ae (.of_forall fun p ↦ by simp only [Pi.add_apply, Pi.sub_apply, sub_apply]; ring)
+        integral_congr_ae (.of_forall fun p ↦ by
+          simp only [Pi.add_apply, Pi.sub_apply, sub_apply]; ring)
     _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₂ y * (1 - η₂ y) - K x₁ y * (1 - η₁ y), hg0,
         zero_mul]
-
-end PairingOne
 
 end TauCeti

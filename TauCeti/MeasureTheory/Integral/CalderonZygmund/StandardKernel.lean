@@ -66,7 +66,8 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
   whole space for `x` in an open set where `f ∈ L²` vanishes on a finite-dimensional real normed
   space with an additive Haar measure and `n` its dimension (`integrable_smul_of_isOpen`), and
   Hörmander estimates
-  (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`).
+  (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`). The latter makes the tail
+  `(K x y - K x₀ y) * w y * g x` integrable on the product (`integrable_prod_sub_mul_mul`).
 * `TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`: a one-variable smoothness estimate for `k`
   gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
 * `TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow`: the standard smoothness estimate
@@ -411,7 +412,7 @@ strongly measurable and, almost everywhere, `‖w‖ ≤ M` and `w = 0` on `ball
 is integrable and vanishes almost everywhere outside `ball x₀ r`, then
 `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable for the product measure. -/
 theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCountableTopology X]
-    [MeasurableSpace X] [BorelSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
     {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜} (h : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hw : AEStronglyMeasurable w μ) (hM : ∀ᵐ y ∂μ, ‖w y‖ ≤ M)
@@ -439,8 +440,7 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCoun
     by_cases hp : p ∈ S
     · simp [hp]
     · obtain hx | hy := not_and_or.1 hp
-      · simp [hp₁ hx]
-      · simp [hp₂ (not_not.1 hy)]
+      exacts [by simp [hp₁ hx], by simp [hp₂ (not_not.1 hy)]]
   · set D : ℝ≥0∞ := C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1))
     calc _ ≤ ∫⁻ x, ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ ∂ν := lintegral_prod_le _
       _ ≤ ∫⁻ x, D * ENNReal.ofReal M * ‖g x‖ₑ ∂ν := by
