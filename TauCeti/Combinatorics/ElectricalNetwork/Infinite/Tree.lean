@@ -86,8 +86,7 @@ theorem IsFlow.exists_isUnitFlowToInfty_and_flowEnergyToInfty_eq {θ c : List �
     simp only [Pi.smul_apply, ← smul_finsum, h0, sub_zero]
     rw [hrow, ← NNReal.coe_sum, ← rootDegree_eq]
     simp [← strength_eq, hs.ne']
-  · -- each non-root vertex is a child of exactly one vertex
-    have hchild := tsum_tsum_ite_exists_eq_append_singleton (T := T) fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u
+  · have hchild := tsum_tsum_ite_exists_eq_append_singleton (T := T) fun u ↦ (θ u : ℝ≥0∞) ^ 2 / c u
     have hscale : ENNReal.ofReal ((T.strength θ : ℝ)⁻¹ ^ 2) = ((T.strength θ : ℝ≥0∞) ^ 2)⁻¹ := by
       rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (NNReal.coe_pos.2 hs),
         ENNReal.ofReal_coe_nnreal, ENNReal.inv_pow]

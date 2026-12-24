@@ -51,8 +51,6 @@ vertices that are actually reached, is a random locally finite tree.
   subtree `u.foldl child T` at the address `u`.
 * `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
   child of its parent `y.dropLast` and of no other vertex.
-* `TauCeti.LocallyFiniteTree.finite_setOf_exists_eq_append_singleton`: a vertex has finitely many
-  children.
 * `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
   `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
   one vertex, and over all pairs of a vertex and a child.

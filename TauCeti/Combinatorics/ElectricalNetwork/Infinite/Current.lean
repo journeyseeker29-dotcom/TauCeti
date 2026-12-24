@@ -153,9 +153,9 @@ theorem flowEnergyToInfty_sub_swap {a : V → V → ℝ} (ha : ∀ x y, a x y * 
     rw [N.symm y x, add_div, ENNReal.ofReal_add
       (div_nonneg (sq_nonneg _) (N.nonneg _ _)) (div_nonneg (sq_nonneg _) (N.nonneg _ _))]
   have hswap : ∑' x, ∑' y, ENNReal.ofReal (a y x ^ 2 / N.cond y x) =
-      ∑' x, ∑' y, ENNReal.ofReal (a x y ^ 2 / N.cond x y) := ENNReal.tsum_comm
+      ∑' x, ∑' y, ENNReal.ofReal (a x y ^ 2 / N.cond x y) := tsum_comm
   rw [flowEnergyToInfty_def]
-  simp only [h, ENNReal.tsum_add]
+  simp only [h, tsum_add]
   rw [hswap, ENNReal.add_div, ENNReal.add_halves]
 
 /-- A flow vanishing on zero-conductance pairs has zero energy if and only if it is zero. -/
