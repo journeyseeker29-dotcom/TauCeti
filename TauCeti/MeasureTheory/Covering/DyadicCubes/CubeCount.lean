@@ -86,8 +86,8 @@ space whose open sets are measurable. If `r ≤ δ ^ k`, then the number of leve
 the ball `B(x, r)` is at most `D (1 + 4 (1 + C₀) / c₀) ^ (log₂ D)`. -/
 theorem encard_setOfPred_cube_inter_ball_nonempty_le_of_le [OpensMeasurableSpace X]
     {ν : Measure X} [IsLocallyFiniteMeasure ν] [ν.IsOpenPosMeasure] (hD : IsDoubling ν D)
-    {x : X}
-    {r : ℝ} {k : ℤ} (hr : r ≤ 𝒟.δ ^ k) :
+    (x : X) (r : ℝ)
+    (k : ℤ) (hr : r ≤ 𝒟.δ ^ k) :
     {z : 𝒟.centers k | (𝒟.cube k z ∩ ball x r).Nonempty}.encard ≤
       ENNReal.ofReal ((D : ℝ) * (1 + 4 * (1 + 𝒟.C₀) / 𝒟.c₀) ^ Real.logb 2 D) := by
   have hδk : 0 < 𝒟.δ ^ k := 𝒟.δ_zpow_pos k
