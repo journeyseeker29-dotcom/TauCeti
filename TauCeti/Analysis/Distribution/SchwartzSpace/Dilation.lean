@@ -258,7 +258,6 @@ theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [No
   have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
   rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs] at h
   rw [mem_ball_zero_iff]
-  rw [mul_comm]
-  rwa [lt_inv_mul_iff₀ (abs_pos.2 hc), mul_comm]
+  rwa [lt_inv_mul_iff₀ (abs_pos.2 hc)]
 
 end SchwartzMap
