@@ -37,7 +37,7 @@ sum of the lower integrals of the `‖G i‖ₑ`.
 
 public section
 
-open MeasureTheory Set Function
+open MeasureTheory Set Function Filter
 open scoped ENNReal Topology
 
 namespace Set.Countable
