@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
-import Mathlib.Order.SuccPred.Int
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Layers
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Remainder
@@ -80,7 +79,7 @@ private lemma tsum_setLIntegral_layer_le (hD : IsDoubling μ D) {F : X × ℝ �
         ∫⁻ x, μ.areaFunctional 1 F x ∂μ := by
   set N := (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ)
   have hsum := tsum_zpow_mul_measure_inter_le_setLIntegral_rpow (S := univ) (N := 2) (p := 1)
-    hA.aemeasurable one_pos one_lt_two
+    hA.aemeasurable one_pos ENNReal.one_lt_two
   simp only [ENNReal.rpow_one, univ_inter, Measure.restrict_univ, ENNReal.one_sub_inv_two,
     inv_inv] at hsum
   have hlayer (k : ℤ) :

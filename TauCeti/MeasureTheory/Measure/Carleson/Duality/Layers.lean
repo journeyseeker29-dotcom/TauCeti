@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Enlargement
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Stopping-time layers for the duality of tent spaces

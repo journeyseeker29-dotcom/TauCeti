@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Enlargement
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # What the stopping-time layers leave out
@@ -77,7 +76,7 @@ theorem MeasureTheory.Measure.setLIntegral_enorm_sq_compl_iUnion_tent_eq_zero
     intro x hx
     have h0 : μ.areaFunctional 1 F x = 0 := by
       refine ENNReal.eq_zero_of_le_mul_pow (r := 2⁻¹) (ε := 1)
-        (ENNReal.inv_lt_one.2 one_lt_two) fun n => ?_
+        (ENNReal.inv_lt_one.2 ENNReal.one_lt_two) fun n => ?_
       have hn := (mem_iInter.1 hx (-(n : ℤ))).2
       rw [mem_ofPred_eq, not_lt, ENNReal.zpow_neg, zpow_natCast, ENNReal.inv_pow] at hn
       rwa [ENNReal.coe_one, one_mul]
@@ -106,8 +105,8 @@ theorem TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero
   have hC : (D : ℝ≥0∞) ^ 2 * (2 * D ^ 2) * (ν.carlesonNorm μ * ∫⁻ x, f x ∂μ) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
       (ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top))) hν
-  obtain ⟨C, hCeq⟩ := ENNReal.ne_top_iff_exists.1 hC
-  refine ENNReal.eq_zero_of_le_mul_pow (r := 2⁻¹) (ε := C) (ENNReal.inv_lt_one.2 one_lt_two)
+  lift (D : ℝ≥0∞) ^ 2 * (2 * D ^ 2) * (ν.carlesonNorm μ * ∫⁻ x, f x ∂μ) to ℝ≥0 using hC with C hCeq
+  refine ENNReal.eq_zero_of_le_mul_pow (r := 2⁻¹) (ε := C) (ENNReal.inv_lt_one.2 ENNReal.one_lt_two)
     fun n => ?_
   rw [hCeq]
   have hO : μ {x | 2 ^ (n : ℤ) < f x} ≤ (∫⁻ x, f x ∂μ) * 2⁻¹ ^ n := by
