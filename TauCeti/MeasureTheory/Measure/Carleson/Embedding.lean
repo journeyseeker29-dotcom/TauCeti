@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Cone
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Integral.Layercake
 
 /-!
@@ -48,10 +49,10 @@ open Carleson
 variable {X E : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ENorm E]
   {μ : Measure X} {D : ℝ≥0}
 
+omit [MeasurableSpace X] [OpensMeasurableSpace X] in
 /-- The nontangential maximal function `x ↦ ⨆ p ∈ Γ(x), ‖F p‖ₑ` is lower semicontinuous: the set
 where it exceeds `s` is the union of the balls `B(p.1, p.2)` over the points `p` with
 `s < ‖F p‖ₑ`. -/
-omit [MeasurableSpace X] [OpensMeasurableSpace X] in
 private theorem lowerSemicontinuous_iSup_coneAt_enorm (F : X × ℝ → E) :
     LowerSemicontinuous fun x => ⨆ p ∈ coneAt 1 x, ‖F p‖ₑ := by
   rw [lowerSemicontinuous_iff_isOpen_preimage]
@@ -118,7 +119,7 @@ theorem lintegral_enorm_rpow_le_carlesonNorm_mul_lintegral_iSup_coneAt_rpow
       D ^ 2 * ν.carlesonNorm μ * ∫⁻ x, (⨆ p ∈ coneAt 1 x, ‖F p‖ₑ) ^ r ∂μ := by
   have h1 := lintegral_enorm_le_carlesonNorm_mul_lintegral_iSup_coneAt hD hν
     (F := fun p => ‖F p‖ₑ ^ r) (by simpa using hF.pow_const r)
-  simp only [enorm_eq_self] at h1
+  simp only [eNorm_eq_self] at h1
   refine h1.trans ?_
   gcongr with x
   refine iSup₂_le fun p hp => ?_
