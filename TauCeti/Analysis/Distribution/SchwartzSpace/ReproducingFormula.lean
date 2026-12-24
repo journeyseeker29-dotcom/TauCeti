@@ -22,7 +22,7 @@ given ball around `0`, with `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such th
 `Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)`
 
 for all `c ≠ 0` and all Schwartz functions `f`
-(`SchwartzMap.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
+(`TauCeti.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
 writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
 
 The formula is algebraic. Let `P x = 3 x ^ 2 - 2 x ^ 3`, so that
@@ -111,10 +111,12 @@ theorem convolution_dilate_mul_sub_eq (φ : 𝓢(E, ℂ)) {a c : ℝ} (ha : a �
 
 `Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)`, where `g_c x = |c ^ dim E| g (c x)`,
 
-for every `c ≠ 0` and every Schwartz function `f` with values in a complex normed space. -/
-theorem exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 0 < r) :
+for every `c ≠ 0` and every Schwartz function `f` with values in a complex normed space `F`. The
+functions `Φ`, `ψ`, `θ` do not depend on `F`. -/
+theorem _root_.TauCeti.exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 0 < r) :
     ∃ Φ ψ θ : 𝓢(E, ℂ), tsupport Φ ⊆ ball 0 r ∧ tsupport ψ ⊆ ball 0 r ∧ tsupport θ ⊆ ball 0 r ∧
-      ∫ x, Φ x = 1 ∧ ∫ x, ψ x = 0 ∧ ∫ x, θ x = 0 ∧ ∀ {c : ℝ} (hc : c ≠ 0) (f : 𝓢(E, F)),
+      ∫ x, Φ x = 1 ∧ ∫ x, ψ x = 0 ∧ ∫ x, θ x = 0 ∧
+      ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {c : ℝ} (hc : c ≠ 0) (f : 𝓢(E, F)),
         convolution (lsmul ℂ ℂ)
             (|(2 * c) ^ finrank ℝ E| • Φ.dilate (mul_ne_zero two_ne_zero hc)) f -
           convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • Φ.dilate hc) f =
@@ -141,7 +143,7 @@ theorem exists_convolution_dilate_two_mul_sub_eq {r : ℝ} (hr : 0 < r) :
     (3 : ℂ) • (φ + φ₂) - (2 : ℂ) • (convolution (lsmul ℂ ℂ) φ φ + convolution (lsmul ℂ ℂ) φ φ₂ +
       convolution (lsmul ℂ ℂ) φ₂ φ₂), tsupport_subset_ball hr fun x hx ↦ ?_,
     tsupport_subset_ball hr fun x hx ↦ ?_, tsupport_subset_ball hr fun x hx ↦ ?_, ?_, ?_, ?_,
-    fun {c} hc f ↦ ?_⟩
+    fun {F} _ _ {c} hc f ↦ ?_⟩
   · simp [h₁₁ x (by linarith), h₁₁₁ x (by linarith)]
   · simp [hφs x (by linarith), hφ₂s x (by linarith)]
   · simp [hφs x (by linarith), hφ₂s x (by linarith), h₁₁ x (by linarith), h₁₂ x (by linarith),
