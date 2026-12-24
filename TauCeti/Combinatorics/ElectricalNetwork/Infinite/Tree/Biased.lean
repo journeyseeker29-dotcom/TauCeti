@@ -203,7 +203,7 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
           simp [e, biasedNetwork_cond, hD.ne_nil hy]
         rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
         simp [G, hDC hy, ENNReal.inv_pow]
-    _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := ENNReal.sum_le_tsum _
+    _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := sum_le_tsum _
     _ ≤ ∑' u, G u := tsum_comp_le_tsum_of_injective Subtype.val_injective G
     _ = _ := (tsum_subtype _ _).symm
 
