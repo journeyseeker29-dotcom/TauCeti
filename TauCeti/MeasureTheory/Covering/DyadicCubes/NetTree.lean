@@ -9,6 +9,7 @@ public import Mathlib.Data.NNReal.Defs
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
 import Mathlib.Order.Zorn
+import Mathlib.Order.Preorder.PairwiseChain
 
 /-!
 # Nets with parents for the construction of a dyadic system
@@ -35,6 +36,7 @@ The construction of a dyadic system on a space of homogeneous type starts from m
 public section
 
 open MeasureTheory Metric Set Filter
+open scoped NNReal
 
 namespace TauCeti.DyadicSystem.Construction
 
@@ -60,8 +62,7 @@ theorem exists_maximal_separated {r : ℝ} (hr : 0 < r) :
   refine ⟨Z, hZS, fun x ↦ by_contra fun hfar ↦ ?_⟩
   push Not at hfar
   have hmem : insert x Z ∈ S := fun a ha b hb hab ↦ by
-    rcases mem_insert_iff.1 ha with rfl | haZ
-    rcases mem_insert_iff.1 hb with rfl | hbZ
+    rcases mem_insert_iff.1 ha with rfl | haZ <;> rcases mem_insert_iff.1 hb with rfl | hbZ
     · exact absurd rfl hab
     · exact hfar b hbZ
     · rw [dist_comm]; exact hfar a haZ
