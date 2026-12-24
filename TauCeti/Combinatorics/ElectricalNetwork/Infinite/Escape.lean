@@ -14,21 +14,19 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 Let `S` be a finite set of vertices of a possibly infinite network `N` on a discrete measurable
 vertex type, each with finitely many nonzero conductances. Until it leaves `S`, the random walk of
 `N` moves like the walk of the finite wired network `N.wired S`, in which the vertices outside `S`
-are merged into one vertex `none`. So the hitting probabilities of both walks are the same harmonic
-function on `N.wired S`, and the formula `TauCeti.ElectricalNetwork.escapeProb_eq` for finite
-networks gives the probability of leaving `S` before returning to a vertex `a ∈ S`.
+are merged into one vertex `none`. So `TauCeti.ElectricalNetwork.escapeProb_eq` for finite networks
+gives the probability of leaving `S` before returning to a vertex of `S`.
 
 ## Main results
 
 * `TauCeti.ElectricalNetwork.wired_walk_some_some` and
   `TauCeti.ElectricalNetwork.wired_walk_some_none`: from `x ∈ S`, the wired walk steps to `y ∈ S`
   and to `none` with the probabilities that the walk of `N` steps to `y` and out of `S`.
-* `TauCeti.ElectricalNetwork.hitBefore_wired`: the probability of leaving `S` before entering
-  `A ⊆ S` is a hitting probability of the wired network, at every vertex joined there to `none` or
-  to `A`.
-* `TauCeti.ElectricalNetwork.markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance`:
-  if `N.wired S` is preconnected, the walk from `a ∈ S` leaves `S` before returning to `a` with
-  probability `1 / (c a * R)`, where `c a` is the weight of `a` and `R` its wired resistance.
+* `TauCeti.ElectricalNetwork.hitBefore_wired`: from `x ∈ S` joined in `N.wired S` to `none` or to
+  `A ⊆ S`, the walk leaves `S` before it enters `A` with the hitting probability of the wired walk.
+* `TauCeti.ElectricalNetwork.markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance`
+  is the probability `1 / (c a * R)` of leaving `S` before returning to `a ∈ S` if `N.wired S` is
+  preconnected, where `c a` is the weight of `a` and `R` its wired resistance.
 
 ## References
 
@@ -37,7 +35,7 @@ networks gives the probability of leaving `S` before returning to a vertex `a �
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open Function MeasureTheory ProbabilityTheory TauCeti.Probability
 
 namespace TauCeti.ElectricalNetwork
 
@@ -47,18 +45,19 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V]
 
 /-- From a vertex `x ∈ S` with finitely many nonzero conductances, the walk of the wired network
 `N.wired S` steps to `y ∈ S` with the same probability as the walk of `N`. -/
-theorem wired_walk_some_some (x y : S) (hfin : (Function.support (N.cond x)).Finite) :
+theorem wired_walk_some_some (x y : S) (hfin : (support (N.cond x)).Finite) :
     (N.wired S).walk (some x) {some y} = N.walk x {(y : V)} := by
   have hw := N.weight_wired_some S x hfin
   rcases (N.weight_nonneg x).eq_or_lt with h0 | hpos
-  · simp [N.walk_apply_of_weight_eq_zero h0.symm hfin, Set.indicator_apply,
-      (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm), Subtype.ext_iff]
+  · rw [N.walk_apply_of_weight_eq_zero h0.symm hfin,
+      (N.wired S).walk_apply_of_weight_eq_zero (hw.trans h0.symm)]
+    simp [Set.indicator_apply]
   · rw [(N.wired S).walk_apply_singleton (hw ▸ hpos), N.walk_apply_singleton hpos, hw,
       wired_cond_some_some]
 
 /-- From a vertex `x ∈ S` with finitely many nonzero conductances, the walk of the wired network
 `N.wired S` steps to `none` with the probability that the walk of `N` steps out of `S`. -/
-theorem wired_walk_some_none (x : S) (hfin : (Function.support (N.cond x)).Finite) :
+theorem wired_walk_some_none (x : S) (hfin : (support (N.cond x)).Finite) :
     (N.wired S).walk (some x) {none} = N.walk x (S : Set V)ᶜ := by
   -- Both are the complement to `1` of the probability of stepping to a vertex of `S`.
   have h1 : (N.wired S).walk (some x) {none} + ∑ y : S, N.walk x {(y : V)} = 1 := by
@@ -73,28 +72,27 @@ theorem wired_walk_some_none (x : S) (hfin : (Function.support (N.cond x)).Finit
 
 /-- The mean after one step of the walk of `N` from `x ∈ S` of a function that is `1` off `S` is
 the mean after one step of the wired walk. -/
-private theorem lintegral_wired_walk (x : S) (hfin : (Function.support (N.cond x)).Finite)
+private theorem lintegral_wired_walk (x : S) (hfin : (support (N.cond x)).Finite)
     {h : V → ENNReal} (h1 : ∀ y ∉ S, h y = 1) :
     ∫⁻ o, o.elim 1 (fun y : S => h y) ∂(N.wired S).walk (some x) = ∫⁻ y, h y ∂N.walk x := by
   rw [lintegral_fintype, Fintype.sum_option, wired_walk_some_none _ _ hfin, add_comm,
     ← lintegral_add_compl h (.of_discrete : MeasurableSet (S : Set V)), lintegral_finset,
-    setLIntegral_congr_fun .of_discrete h1, setLIntegral_const, ← Finset.sum_coe_sort S]
-  simp_rw [Option.elim_none, Option.elim_some, N.wired_walk_some_some x _ hfin]
+    setLIntegral_congr_fun (g := 1) .of_discrete fun y hy => h1 y hy]
+  simp_rw [Pi.one_apply, setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none, Option.elim_some,
+    N.wired_walk_some_some x _ hfin]
 
-/-- **Leaving `S` before entering `A`.** Let `A` be a subset of the finite set `S` such that every
-vertex of `S` outside `A` has finitely many nonzero conductances. Let `x ∈ S` be joined to `none`
-or to a vertex of `A` in the wired network `N.wired S`. The probability that the wired walk from
-`x` reaches `none` before `A` is the probability that the walk of `N` from `x` leaves `S` before
-it enters `A`. -/
+/-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
+finitely many nonzero conductances, and let `x ∈ S` be joined to `none` or to a vertex of `A` in
+the wired network `N.wired S`. The wired walk from `x` reaches `none` before `A` with the
+probability that the walk of `N` from `x` leaves `S` before it enters `A`. -/
 theorem hitBefore_wired {A : Set S}
-    (hf : ∀ y : S, y ∉ A → (Function.support (N.cond y)).Finite) (x : S)
+    (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S)
     (hx : ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b) :
     (N.wired S).hitBefore {none} (some '' A) (some x) =
       (markovChainLaw (Measure.dirac (x : V)) N.walk).real
-        {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 <
-          Function.hittingAfter ω (Subtype.val '' A) 0} := by
+        {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0} := by
   let h (y : V) : ENNReal := markovChainLaw (Measure.dirac y) N.walk
-    {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω (Subtype.val '' A) 0}
+    {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0}
   -- `h` is `1` off `S`, so it descends to a potential `f` of the wired network.
   let f (o : Option S) : ℝ := (o.elim 1 fun y : S => h y).toReal
   refine (N.wired S).apply_eq_of_eqOn_of_harmonicAt (g := f) (B := {none} ∪ some '' A) _ hx ?_
@@ -121,10 +119,10 @@ omit [MeasurableSpace (Option S)] [MeasurableSingletonClass (Option S)] in
 let `a ∈ S`. The walk of `N` started at `a` leaves `S` before it returns to `a` with probability
 `1 / (c a * R)`, where `c a` is the weight of `a` and `R` is the wired resistance of `a`. -/
 theorem markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance {a : V} (ha : a ∈ S)
-    (hf : ∀ x ∈ S, (Function.support (N.cond x)).Finite)
+    (hf : ∀ x ∈ S, (support (N.cond x)).Finite)
     (hconn : (N.wired S).graph.Preconnected) :
     markovChainLaw (Measure.dirac a) N.walk
-        {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1} =
+        {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω {a} 1} =
       (ENNReal.ofReal (N.weight a) * ENNReal.ofReal (N.wiredResistance S a))⁻¹ := by
   classical
   let _ : MeasurableSpace (Option S) := ⊤
@@ -137,7 +135,7 @@ theorem markovChainLaw_hittingAfter_compl_lt_eq_inv_weight_mul_wiredResistance {
     N.wiredResistance_of_mem ha ▸ (N.wired S).effResistance_pos hconn hne
   have h : (N.wired S).escapeProb {some ⟨a, ha⟩} {none} (some ⟨a, ha⟩) =
       (markovChainLaw (Measure.dirac a) N.walk).real
-        {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1} := by
+        {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω {a} 1} := by
     -- Take one step of each walk and compare the hitting probabilities after it.
     rw [escapeProb_def, measureReal_def, measureReal_def,
       markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one .of_discrete .of_discrete (by simp),
