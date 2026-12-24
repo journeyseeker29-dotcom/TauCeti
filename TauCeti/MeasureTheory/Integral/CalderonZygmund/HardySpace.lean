@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.HardySpace.Atom
 public import TauCeti.MeasureTheory.Measure.Doubling
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 
@@ -68,9 +69,9 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
   · rw [one_div, ← Lp.eNorm_def] at hnorm
     -- On a ball of infinite measure the size bound of an atom reads `‖f‖ₚ ≤ 0`.
     rcases eq_or_ne f 0 with rfl | h0
-    · rw [map_zero, lintegral_eq_zero_of_ae_eq_zero]
-      · exact zero_le
-      · exact (Lp.coeFn_zero F p μ).mono fun x hx ↦ by rw [hx]; simp
+    · rw [map_zero, ← eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _),
+        eLpNorm_congr_ae (Lp.coeFn_zero F p μ), eLpNorm_zero]
+      exact zero_le
     have hp' : p.toReal⁻¹ - 1 < 0 := sub_neg.2 <| by
       simpa using ENNReal.toReal_strict_mono ENNReal.one_ne_top (ENNReal.inv_lt_one.2 hp)
     have := hD.sigmaFinite_of_measure_ball_ne_top (x := x₀) hr fun htop ↦ h0 <| eNorm_eq_zero.1 <|
@@ -80,12 +81,14 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander {p : ℝ≥0∞} [Fact (1 ≤
       (T.setLIntegral_enorm_apply_le_of_enorm_le_of_measure_le hnorm
         (hD.measure_ball_two_mul_le x₀ r)) ?_)
     have hKf : AEStronglyMeasurable (fun x ↦ ∫ z, K x z (f z) ∂μ) μ :=
-      ((ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂ hf.aestronglyMeasurable.comp_snd
+      ((ContinuousLinearMap.apply ℝ F).aestronglyMeasurable_comp₂
+        (AEStronglyMeasurable.comp_snd hf.aestronglyMeasurable)
         hK.aestronglyMeasurable).integral_prod_right'
     have hrep' := hrep f x₀ r <|
       hsupp.mono fun y hy h ↦ hy fun h' ↦ h (ball_subset_closedBall h')
-    refine (setLIntegral_mono_ae hKf.restrict.eNorm <| hrep'.mono fun x hx h ↦ (congrArg (‖·‖ₑ) <|
-      hx fun h' ↦ h (closedBall_subset_ball (by linarith) h')).le).trans ?_
+    refine (setLIntegral_mono_ae (s := (ball x₀ (2 * r))ᶜ) hKf.restrict.eNorm <| hrep'.mono
+      fun x hx h ↦ (congrArg (‖·‖ₑ) <|
+        hx fun h' ↦ h (closedBall_subset_ball (by linarith) h')).le).trans ?_
     have hK' := hK.sub (hK.comp_measurable (measurable_fst.prodMk (measurable_const (a := x₀))))
     refine (hf.integrable.lintegral_enorm_integral_le_of_integral_eq_zero hmean (L := (K · x₀))
       hK'.aestronglyMeasurable).trans ?_
