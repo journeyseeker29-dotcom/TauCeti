@@ -62,7 +62,7 @@ theorem lintegral_rpow_le_add_of_measure_lt_le_rpow_mul {α β : Type*} [Measura
     · refine le_add_right ?_
       simp only [F₀, htt]
       gcongr
-      exact fun _ _ ↦ trivial
+      exact fun _ ↦ trivial
     · refine le_add_left ?_
       have hlevel : {y | ENNReal.ofReal t < g y / c} = {y | c * ENNReal.ofReal t < g y} := by
         ext y
