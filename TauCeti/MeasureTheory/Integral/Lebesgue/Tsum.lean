@@ -93,7 +93,7 @@ end TauCeti
 
 namespace TauCeti
 
-variable {α ε : Type*} [MeasurableSpace α] {μ : Measure α} [TopologicalSpace ε]
+variable {α ε : Type*} [MeasurableSpace α] {μ : Measure α}
   [SeminormedAddCommGroup ε] [IsTopologicalAddGroup ε]
 
 /-- The partial sums of a series of almost everywhere strongly measurable functions converge to its
