@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -52,7 +53,6 @@ theorem exists_forall_tsum_norm_two_zpow_smul_sq_le (m : 𝓢(E, F)) (hm : m 0 =
       ∑' j : ℤ, ‖m ((2 : ℝ) ^ j • ξ)‖ ^ 2 ≤ C := by
   -- `‖m x‖ ≤ A ‖x‖` and `‖x‖ ‖m x‖ ≤ A`.
   set A := max (SchwartzMap.seminorm ℝ 0 1 m) (SchwartzMap.seminorm ℝ 1 0 m)
-  have hA0 : 0 ≤ A := (apply_nonneg _ _).trans (le_max_left _ _)
   have hA₁ (x : E) : ‖m x‖ ≤ A * ‖x‖ := by
     have h := convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
       (fun y _ ↦ m.differentiableAt) (fun y _ ↦ m.norm_fderiv_le_seminorm ℝ y)
@@ -91,8 +91,37 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
+/-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
+countably many Schwartz functions `k i` satisfy `∑ i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ`, then
+`∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
+theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} [Countable ι] {k : ι → 𝓢(E, ℂ)}
+    {C : ℝ}
+    (hk : ∀ ξ, Summable (fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2) ∧ ∑' i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) {f : E → F}
+    (hf : MemLp f 2) :
+    ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
+      ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
+  have hm (i : ι) : (𝓕 (k i)).toLp ∞ =ᵐ[volume] (𝓕 (k i) : 𝓢(E, ℂ)) :=
+    coeFn_toLp _ ENNReal.top_ne_zero _
+  have hS := Filter.Eventually.of_forall (f := ae volume) fun ξ ↦ (hk ξ).1.hasSum
+  have hC := Filter.Eventually.of_forall (f := ae volume) fun ξ ↦ (hk ξ).2
+  have hT (i : ι) : eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
+      ‖Lp.fourierMultiplierCLM F ((𝓕 (k i)).toLp ∞) (hf.toLp f)‖ₑ := by
+    rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_fourierMultiplierCLM_toLp_eq_convolution _ _),
+      ← fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
+      convolution_congr _ .rfl hf.coeFn_toLp]
+  calc _ = ENNReal.ofReal
+        (∑' i, ‖Lp.fourierMultiplierCLM F ((𝓕 (k i)).toLp ∞) (hf.toLp f)‖ ^ 2) := by
+        rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
+          (Lp.hasSum_norm_fourierMultiplierCLM_sq hm hS hC (hf.toLp f)).summable]
+        simp only [hT, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    _ ≤ ENNReal.ofReal (C * ‖hf.toLp f‖ ^ 2) := ENNReal.ofReal_le_ofReal
+        (Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm hS hC (hf.toLp f))
+    _ = _ := by
+        rw [ENNReal.ofReal_mul' (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
+          Lp.eNorm_toLp]
+
 /-- **The `L²` square function bound for a Schwartz kernel of mean zero.** If `∫ ψ = 0`, there is a
-constant `C` such that the dyadic dilates `ψ_j x = |2 ^ j| ^ dim E ψ (2 ^ j x)`, `j ∈ ℤ`, satisfy
+constant `C` such that the dyadic dilates `ψ_j x = |(2 ^ j) ^ dim E| ψ (2 ^ j x)`, `j ∈ ℤ`, satisfy
 `∑ j, ‖ψ_j ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
 theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ))
     (hψ : ∫ x, ψ x = 0) :
@@ -100,37 +129,15 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ)
       ((|((2 : ℝ) ^ j) ^ finrank ℝ E| • ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(E, ℂ))
         ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤ C * eLpNorm f 2 volume ^ 2 := by
   obtain ⟨C, hC⟩ := (𝓕 ψ).exists_forall_tsum_norm_two_zpow_smul_sq_le
-    (by simpa [fourier_coe, Real.fourier_eq] using hψ)
-  refine ⟨C.toNNReal, fun {f} hf ↦ ?_⟩
-  set k : ℤ → 𝓢(E, ℂ) := fun j ↦
-    |((2 : ℝ) ^ j) ^ finrank ℝ E| • ψ.dilate (zpow_ne_zero j two_ne_zero)
-  have hk (j : ℤ) (ξ : E) : 𝓕 (k j) ξ = 𝓕 ψ ((2 : ℝ) ^ (-j) • ξ) := by
+    (by rw [fourier_coe, Real.fourier_apply_zero, hψ])
+  refine ⟨C.toNNReal, fun {f} ↦ tsum_eLpNorm_convolution_sq_le fun ξ ↦ ?_⟩
+  -- The Fourier transform of `ψ_j` is `ξ ↦ 𝓕 ψ (2 ^ (-j) ξ)`.
+  have hk (j : ℤ) : 𝓕 (|((2 : ℝ) ^ j) ^ finrank ℝ E| •
+      ψ.dilate (zpow_ne_zero j two_ne_zero)) ξ = 𝓕 ψ ((2 : ℝ) ^ (-j) • ξ) := by
     rw [FourierTransform.fourier_smul, smul_apply, fourier_dilate_apply, smul_inv_smul₀
       (abs_ne_zero.2 (pow_ne_zero _ (zpow_ne_zero j two_ne_zero))), zpow_neg]
-  -- The squared moduli of the symbols are summable, with sum at most `C`.
-  have hS (ξ : E) : Summable (fun j ↦ ‖𝓕 (k j) ξ‖ ^ 2) ∧ ∑' j, ‖𝓕 (k j) ξ‖ ^ 2 ≤ C := by
-    simp only [hk]
-    exact ⟨(Equiv.neg ℤ).summable_iff.2 (hC ξ).1, ((Equiv.neg ℤ).tsum_eq fun j ↦
-      ‖𝓕 ψ ((2 : ℝ) ^ j • ξ)‖ ^ 2).trans_le (hC ξ).2⟩
-  have hm (j : ℤ) : (𝓕 (k j)).toLp ∞ =ᵐ[volume] (𝓕 (k j) : 𝓢(E, ℂ)) :=
-    coeFn_toLp _ ENNReal.top_ne_zero _
-  have hsum := (Lp.hasSum_norm_fourierMultiplierCLM_sq hm (.of_forall fun ξ ↦ (hS ξ).1.hasSum)
-    (.of_forall fun ξ ↦ (hS ξ).2) (hf.toLp f)).summable
-  have hle := Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm
-    (.of_forall fun ξ ↦ (hS ξ).1.hasSum) (.of_forall fun ξ ↦ (hS ξ).2) (hf.toLp f)
-  have hT (j : ℤ) : eLpNorm (k j ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
-      ‖Lp.fourierMultiplierCLM F ((𝓕 (k j)).toLp ∞) (hf.toLp f)‖ₑ := by
-    rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_fourierMultiplierCLM_toLp_eq_convolution _ _),
-      ← fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
-      convolution_congr _ .rfl hf.coeFn_toLp]
-  calc _ = ENNReal.ofReal
-        (∑' j, ‖Lp.fourierMultiplierCLM F ((𝓕 (k j)).toLp ∞) (hf.toLp f)‖ ^ 2) := by
-        rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
-        simp only [k] at hT ⊢
-        simp only [hT, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ ≤ ENNReal.ofReal (C * ‖hf.toLp f‖ ^ 2) := ENNReal.ofReal_le_ofReal hle
-    _ = _ := by
-        rw [ENNReal.ofReal_mul' (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
-          Lp.eNorm_toLp, ENNReal.ofReal]
+  simp only [hk]
+  exact ⟨(Equiv.neg ℤ).summable_iff.2 (hC ξ).1, ((Equiv.neg ℤ).tsum_eq fun j ↦
+    ‖𝓕 ψ ((2 : ℝ) ^ j • ξ)‖ ^ 2).trans_le (hC ξ).2⟩
 
 end SchwartzMap
