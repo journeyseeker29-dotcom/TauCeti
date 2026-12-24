@@ -91,7 +91,7 @@ theorem lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum {G : ι → α → 
 
 /-- The partial sums of a series of almost everywhere strongly measurable functions converge to its
 pointwise sum in `L¹` when the integrals of the norms are summable. -/
-theorem tendsto_lintegral_enorm_sum_range_sub [ESeminormedAddCommGroup ε] {u : ℕ → α → ε} {g : α → ε}
+theorem tendsto_lintegral_enorm_sum_range_sub [SeminormedAddCommGroup ε] {u : ℕ → α → ε} {g : α → ε}
     (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ u n x) (g x))
     (hfin : ∑' n, ∫⁻ x, ‖u n x‖ₑ ∂μ ≠ ∞) :
     Tendsto (fun N ↦ ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - g x‖ₑ ∂μ) atTop (𝓝 0) := by
