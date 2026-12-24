@@ -26,7 +26,8 @@ theorem use_adapted {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     ∑' k, ∫⁻ x, ‖dyadicExpectation k g x‖ₑ ^ 2 * ‖h k x‖ₑ ^ 2 ≤ 4 * A * ∫⁻ x, ‖g x‖ₑ ^ 2 := by
   refine le_trans (le_of_eq ?_) (tsum_mul_enorm_setAverage_sq_le
     (a := fun q ↦ ∫⁻ x in dyadicCube q.1 q.2, ‖h q.1 x‖ₑ ^ 2) hh g)
-  rw [ENNReal.tsum_prod]
+  rw [tsum_prod (f := fun (k : ℤ) (m : ι → ℤ) ↦
+    (∫⁻ x in dyadicCube k m, ‖h k x‖ₑ ^ 2) * ‖⨍ x in dyadicCube k m, g x‖ₑ ^ 2)]
   refine tsum_congr fun k ↦ ?_
   have hU : ⋃ m : ι → ℤ, dyadicCube k m = univ :=
     eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨_, mem_dyadicCube_dyadicIndex k x⟩
