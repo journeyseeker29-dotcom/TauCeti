@@ -10,8 +10,6 @@ public import TauCeti.Analysis.Calculus.FDeriv.Cofactor
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
-import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
 # The cofactor rows of a Jacobian matrix as solenoidal `L^{n/(n-1)}` fields
@@ -24,7 +22,7 @@ applies to this product because the cofactor row is solenoidal and as integrable
 
 ## Main results
 
-* `ContDiffOn.isSolenoidalOn_fderivCofactorRow`: where `u` is `C²`, its cofactor rows are solenoidal.
+* `ContDiffOn.isSolenoidalOn_fderivCofactorRow`: if `u` is `C²`, its cofactor rows are solenoidal.
 * `TauCeti.eLpNorm_fderivCofactorRow_le`:
   `‖fderivCofactorRow u i‖_{q/(n-1)} ≤ ‖fderiv ℝ u‖_q ^ (n - 1)`, for every map `u`.
 
