@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
@@ -384,8 +383,7 @@ noncomputable def pairingOne (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[�
 /-- The definition of `TauCeti.pairingOne`. -/
 theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V)
     (x₀ : V) (η g : 𝓢(V, ℂ)) :
-    pairingOne B K μ x₀ η g =
-      B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
+    pairingOne B K μ x₀ η g = B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
   (rfl)
 
 private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
@@ -405,9 +403,9 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
 the centre `x₁` and the cutoff `η₁` give the same value of `TauCeti.pairingOne` as `x₂` and
 `η₂`. -/
 theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V]
-    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r₁ r₂ : ℝ}
-    {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)} (hB : HasOffDiagKernel B K μ)
-    (hK : IsStandardKernel K n C δ)
+    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
+    {μ : Measure V} {n δ r₁ r₂ : ℝ} {C A : ℝ≥0} {x₁ x₂ : V} {η₁ η₂ g : 𝓢(V, ℂ)}
+    (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x r, 0 < r → μ (closedBall x r) ≤ A * ENNReal.ofReal (r ^ n))
     (hc₁ : HasCompactSupport η₁) (hη₁ : ∀ y ∈ ball x₁ (2 * r₁), η₁ y = 1)
     (hg₁ : tsupport g ⊆ ball x₁ r₁) (hc₂ : HasCompactSupport η₂)
@@ -417,7 +415,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [FiniteDimensional ℝ V]
   have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
-  have hgi : Integrable g μ := g.continuous.integrable_of_hasCompactSupport hgc
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
   have hF₁ := hK.integrable_pairingOne_tail (hμ x₁) hη₁ hg₁ hgi
   have hF₂ := hK.integrable_pairingOne_tail (hμ x₂) hη₂ hg₂ hgi
   -- Both cutoffs are `1` near the support of `g`, so `B (η₁ - η₂) g` is given by the kernel.

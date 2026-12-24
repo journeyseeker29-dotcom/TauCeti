@@ -412,8 +412,9 @@ strongly measurable and, almost everywhere, `‖w‖ ≤ M` and `w = 0` on `ball
 is integrable and vanishes almost everywhere outside `ball x₀ r`, then
 `(x, y) ↦ (K x y - K x₀ y) * w y * g x` is integrable for the product measure. -/
 theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCountableTopology X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedRing 𝕜] {K : X → X → 𝕜} {n δ M r : ℝ} {C A : ℝ≥0}
-    {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜} (h : IsStandardKernel K n C δ)
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedRing 𝕜] {K : X → X → 𝕜}
+    {n δ M r : ℝ} {C A : ℝ≥0} {μ ν : Measure X} {x₀ : X} {w g : X → 𝕜}
+    (h : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hw : AEStronglyMeasurable w μ) (hM : ∀ᵐ y ∂μ, ‖w y‖ ≤ M)
     (hw0 : ∀ᵐ y ∂μ, y ∈ ball x₀ (2 * r) → w y = 0) (hg : Integrable g ν)
@@ -444,8 +445,7 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCoun
   · set D : ℝ≥0∞ := C * A * ENNReal.ofReal (2 ^ n / (2 ^ δ - 1))
     calc _ ≤ ∫⁻ x, ∫⁻ y, ‖(K x y - K x₀ y) * w y * g x‖ₑ ∂μ ∂ν := lintegral_prod_le _
       _ ≤ ∫⁻ x, D * ENNReal.ofReal M * ‖g x‖ₑ ∂ν := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hg0] with x hx
+        refine lintegral_mono_ae (hg0.mono fun x hx ↦ ?_)
         by_cases hxr : x ∈ ball x₀ r
         · -- Off `ball x₀ (2 * r)` this is Hörmander's condition in the first variable.
           set T : Set X := {y | 2 * dist x x₀ < dist y x₀}
@@ -460,19 +460,14 @@ theorem integrable_prod_sub_mul_mul {X 𝕜 : Type*} [MetricSpace X] [SecondCoun
                   simp only [mem_ball, not_lt] at hxr hy
                   exact (by linarith : 2 * dist x x₀ < 2 * r).trans_le hy
                 rw [indicator_of_mem hyT, ← ofReal_norm]
-                calc _ ≤ ENNReal.ofReal (‖K x y - K x₀ y‖ * (M * ‖g x‖)) := by
-                      rw [mul_assoc]
-                      gcongr
-                      exact norm_mul_le_of_le le_rfl (norm_mul_le_of_le hyM le_rfl)
+                calc _ ≤ ENNReal.ofReal (‖K x y - K x₀ y‖ * M * ‖g x‖) := ENNReal.ofReal_le_ofReal
+                      (norm_mul_le_of_le (norm_mul_le_of_le le_rfl hyM) le_rfl)
                   _ = _ := by
-                      rw [ENNReal.ofReal_mul (norm_nonneg _), ENNReal.ofReal_mul' (norm_nonneg _),
-                        ofReal_norm, ofReal_norm]
+                      rw [ENNReal.ofReal_mul' (norm_nonneg _), ENNReal.ofReal_mul (norm_nonneg _),
+                        ofReal_norm, ofReal_norm, mul_assoc]
             _ = (∫⁻ y in T, ‖K x y - K x₀ y‖ₑ ∂μ) * (ENNReal.ofReal M * ‖g x‖ₑ) := by
                 rw [lintegral_mul_const' _ _ (by finiteness), lintegral_indicator hT]
-            _ ≤ _ := by
-                rw [mul_assoc]
-                gcongr
-                exact h.setLIntegral_enorm_sub_left_le hμ
+            _ ≤ _ := by rw [mul_assoc]; gcongr; exact h.setLIntegral_enorm_sub_left_le hμ
         · simp [hx hxr]
       _ < ∞ := by
         rw [lintegral_const_mul' _ _ (by finiteness)]
