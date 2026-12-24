@@ -69,17 +69,30 @@ private theorem polarBilin_rep_ne_zero (hcol : ¬ IsCollinear {p 0, p 1, p 2})
   exact hp₀₁ (((ht 0 _).1 ⟨orthogonal_cross_left h01, hQ _⟩).symm.trans
     ((ht 1 _).1 ⟨orthogonal_cross_right h01, hQ _⟩))
 
-/-- Let no three of the points `p i` be collinear, let the lines `t i` be distinct, and let `p i` be
-the only point of `t i` at which `Q` vanishes. If the polar form of `Q` has trivial kernel, then
-Pascal's theorem applies to the normals `t i`. -/
+/-- If no three of the points `p i` are collinear and each `p i` is the only point of the line `t i`
+at which `Q` vanishes, then the normals `t i` satisfy the conclusion of Pascal's theorem. -/
 private theorem isCollinear_cross_cross_of_tangent [DecidableEq K]
-    (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k}) (ht₀ : t.Injective)
-    (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i)
-    (hker : ∀ v, Q.polarBilin v = 0 → v = 0) :
+    (hcol : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → ¬ IsCollinear {p i, p j, p k})
+    (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) :
     IsCollinear {cross (cross (t 0) (t 1)) (cross (t 3) (t 4)),
       cross (cross (t 1) (t 2)) (cross (t 4) (t 5)),
       cross (cross (t 2) (t 3)) (cross (t 5) (t 0))} := by
-  have hne (i : Fin 6) : Q.polarBilin (p i).rep ≠ 0 := fun h => rep_ne_zero _ (hker _ h)
+  have ht₀ : t.Injective := fun i j h => by
+    by_contra hij
+    obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
+    exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk)
+      ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
+  have hne := polarBilin_rep_ne_zero (hcol 0 1 2 (by decide) (by decide) (by decide)) ht
+  by_cases! hker : ∃ v, Q.polarBilin v = 0 ∧ v ≠ 0
+  · -- The point `[v]` lies on every tangent, so all the meets are `[v]`.
+    obtain ⟨v, hBv, hv⟩ := hker
+    have hmem (i : Fin 6) : (mk K v hv).orthogonal (t i) := by
+      rw [orthogonal_comm, orthogonal_iff_polar_rep_eq_zero (ht i) (hne i),
+        polar_rep_mk_eq_zero_iff, polar_comm]
+      exact LinearMap.congr_fun hBv _
+    have hmeet (i j : Fin 6) (hij : i ≠ j) : cross (t i) (t j) = mk K v hv :=
+      (eq_cross_of_orthogonal (ht₀.ne hij) (hmem i) (hmem j)).symm
+    simp [hmeet, Projectivization.cross_self]
   -- The polar form gives an automorphism `e` of `K³` with `t i = [e (p i)]`.
   let e : (Fin 3 → K) ≃ₗ[K] Fin 3 → K := .ofInjectiveEndo
     ((dotProductEquiv K (Fin 3)).symm.toLinearMap ∘ₗ Q.polarBilin)
@@ -118,31 +131,14 @@ theorem brianchon [DecidableEq K] (Q : QuadraticForm K (Fin 3 → K))
     (ht : ∀ i x, (t i).orthogonal x ∧ Q x.rep = 0 ↔ x = p i) :
     ∃ O, ∀ i ∈ ({0, 1, 2} : Finset (Fin 6)),
       IsCollinear {cross (t i) (t (i + 1)), cross (t (i + 3)) (t (i + 4)), O} := by
-  have ht₀ : t.Injective := fun i j h => by
-    by_contra hij
-    obtain ⟨k, hik, hjk⟩ := (by decide : ∀ i j : Fin 6, ∃ k, i ≠ k ∧ j ≠ k) i j
-    exact ne₁₂_of_not_isCollinear (hcol i j k hij hik hjk)
-      ((ht j (p i)).1 ⟨h ▸ ((ht i _).2 rfl).1, ((ht i _).2 rfl).2⟩)
-  by_cases hker : ∀ v, Q.polarBilin v = 0 → v = 0
-  · obtain ⟨O, hO⟩ := isCollinear_iff_exists_orthogonal.1
-      (isCollinear_cross_cross_of_tangent hcol ht₀ ht hker)
-    have hdiag {a b : ℙ K (Fin 3 → K)} (h : (cross a b).orthogonal O) : IsCollinear {a, b, O} := by
-      rcases eq_or_ne a b with rfl | hab
-      · simp [isCollinear_pair]
-      · exact isCollinear_iff_exists_orthogonal.2 ⟨cross a b, by
-          simp [orthogonal_cross_left hab, orthogonal_cross_right hab, orthogonal_comm.1 h]⟩
-    refine ⟨O, ?_⟩
-    simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
-    exact ⟨hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
-  -- Otherwise a point `[v]` lies on every tangent, so all the meets are `[v]`.
-  obtain ⟨v, hBv, hv⟩ : ∃ v, Q.polarBilin v = 0 ∧ v ≠ 0 := by simpa using hker
-  have hmem (i : Fin 6) : (mk K v hv).orthogonal (t i) := by
-    rw [orthogonal_comm, orthogonal_iff_polar_rep_eq_zero (ht i) (polarBilin_rep_ne_zero
-      (hcol 0 1 2 (by decide) (by decide) (by decide)) ht i), polar_rep_mk_eq_zero_iff, polar_comm]
-    exact LinearMap.congr_fun hBv _
-  refine ⟨mk K v hv, fun i _ => ?_⟩
-  rw [← eq_cross_of_orthogonal (ht₀.ne (by decide +revert)) (hmem i) (hmem (i + 1)),
-    ← eq_cross_of_orthogonal (ht₀.ne (by decide +revert)) (hmem (i + 3)) (hmem (i + 4))]
-  simp
+  obtain ⟨O, hO⟩ := isCollinear_iff_exists_orthogonal.1 (isCollinear_cross_cross_of_tangent hcol ht)
+  have hdiag {a b : ℙ K (Fin 3 → K)} (h : (cross a b).orthogonal O) : IsCollinear {a, b, O} := by
+    rcases eq_or_ne a b with rfl | hab
+    · simp [isCollinear_pair]
+    · exact isCollinear_iff_exists_orthogonal.2 ⟨cross a b, by
+        simp [orthogonal_cross_left hab, orthogonal_cross_right hab, orthogonal_comm.1 h]⟩
+  refine ⟨O, ?_⟩
+  simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+  exact ⟨hdiag (hO _ (by simp)), hdiag (hO _ (by simp)), hdiag (hO _ (by simp))⟩
 
 end Projectivization
