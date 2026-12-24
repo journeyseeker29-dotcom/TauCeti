@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.AreaFunctional
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Indicator
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Stopping-time layers for tent space duality
@@ -18,10 +17,10 @@ For `F : X × ℝ → E` and `j : ℤ`, `Oⱼ = areaFunctionalLevel μ F j` is `
 
 ## Main results
 
-* `MeasureTheory.Measure.setLIntegral_enorm_sq_tent_diff_le`: on `T(Ωₖ) \ T(Ωₖ₊₁)`,
-  `∫⁻ ‖F p‖ₑ² dμ dt / t ≤ 8 * (2ᵏ)² * μ Ωₖ`.
-* `TauCeti.IsDoubling.setLIntegral_enorm_mul_tent_diff_le`: on `T(Ωₖ) \ T(Ωₖ₊₁)`,
-  `∫⁻ ‖F p‖ₑ * ‖G p‖ₑ dμ dt / t ≤ 4 * D * ‖ν_G‖_C^(1/2) * (2ᵏ * μ Ωₖ)`.
+* `MeasureTheory.Measure.setLIntegral_enorm_sq_tent_enlargedLevel_diff_le`: on
+  `T(Ωₖ) \ T(Ωₖ₊₁)`, `∫⁻ ‖F p‖ₑ² dμ dt / t ≤ 8 * (2ᵏ)² * μ Ωₖ`.
+* `TauCeti.IsDoubling.setLIntegral_enorm_mul_tent_enlargedLevel_diff_le`: on
+  `T(Ωₖ) \ T(Ωₖ₊₁)`, `∫⁻ ‖F p‖ₑ * ‖G p‖ₑ dμ dt / t ≤ 4 * D * ‖ν_G‖_C^(1/2) * (2ᵏ * μ Ωₖ)`.
 
 ## References
 
@@ -43,23 +42,48 @@ variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableS
 noncomputable def areaFunctionalLevel (μ : Measure X) (F : X × ℝ → E) (j : ℤ) : Set X :=
   {x | (2 : ℝ≥0∞) ^ j < μ.areaFunctional F x}
 
-theorem mem_areaFunctionalLevel {F : X × ℝ → E} {j : ℤ} {x : X} :
+/-- Membership characterization for `areaFunctionalLevel`. -/
+@[simp] theorem mem_areaFunctionalLevel {F : X × ℝ → E} {j : ℤ} {x : X} :
     x ∈ μ.areaFunctionalLevel F j ↔ (2 : ℝ≥0∞) ^ j < μ.areaFunctional F x := Iff.rfl
+
+/-- The superlevel sets `areaFunctionalLevel μ F j` decrease with `j`. -/
+theorem areaFunctionalLevel_anti (μ : Measure X) (F : X × ℝ → E) :
+    Antitone (μ.areaFunctionalLevel F) := fun j k hjk _ hx =>
+  (show (2 : ℝ≥0∞) ^ j ≤ 2 ^ k by gcongr; norm_num).trans_lt (mem_areaFunctionalLevel.1 hx)
+
+/-- The superlevel set `areaFunctionalLevel μ F j` is measurable. -/
+theorem measurableSet_areaFunctionalLevel [SecondCountableTopology X] [SFinite μ]
+    {F : X × ℝ → E} (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) (j : ℤ) :
+    MeasurableSet (μ.areaFunctionalLevel F j) :=
+  measurableSet_lt measurable_const (measurable_areaFunctional hF)
 
 /-- The enlargement `Ωⱼ = {x | 1/2 < M_u(1_{Oⱼ})(x)}` of `Oⱼ = areaFunctionalLevel μ F j`. -/
 noncomputable def enlargedLevel (μ : Measure X) (F : X × ℝ → E) (j : ℤ) : Set X :=
   {x | (1 / 2 : ℝ≥0∞) < uncenteredMaximalFunction μ
     ((μ.areaFunctionalLevel F j).indicator (1 : X → ℝ)) x}
 
-theorem mem_enlargedLevel {F : X × ℝ → E} {j : ℤ} {x : X} :
+/-- Membership characterization for `enlargedLevel`. -/
+@[simp] theorem mem_enlargedLevel {F : X × ℝ → E} {j : ℤ} {x : X} :
     x ∈ μ.enlargedLevel F j ↔ (1 / 2 : ℝ≥0∞) <
-      uncenteredMaximalFunction μ ((μ.areaFunctionalLevel F j).indicator (1 : X → ℝ)) x :=
-  Iff.rfl
+      uncenteredMaximalFunction μ ((μ.areaFunctionalLevel F j).indicator (1 : X → ℝ)) x := Iff.rfl
+
+/-- The enlarged level sets `enlargedLevel μ F j` decrease with `j`. -/
+theorem enlargedLevel_anti (μ : Measure X) (F : X × ℝ → E) :
+    Antitone (μ.enlargedLevel F) := fun _ _ hjk _ hx =>
+  (mem_enlargedLevel.1 hx).trans_le <| uncenteredMaximalFunction_mono_ae <| .of_forall fun y => by
+    by_cases hy : y ∈ μ.areaFunctionalLevel F _
+    · simp [indicator_of_mem hy, indicator_of_mem (areaFunctionalLevel_anti μ F hjk hy)]
+    · simp [indicator_of_notMem hy]
+
+/-- The enlarged level set `enlargedLevel μ F j` is open. -/
+theorem isOpen_enlargedLevel (μ : Measure X) (F : X × ℝ → E) (j : ℤ) :
+    IsOpen (μ.enlargedLevel F j) :=
+  (lowerSemicontinuous_uncenteredMaximalFunction μ _).isOpen_preimage (1 / 2)
 
 /-- **The `F`-part of a stopping-time layer.** Let `X` be second countable with measurable open
 sets, let `μ` be finite on balls, and let `‖F ·‖ₑ` be a.e. measurable for `dμ dt / t`. On
 `T(Ωₖ) \ T(Ωₖ₊₁)` with `Ωⱼ = enlargedLevel μ F j`, `∫⁻ ‖F p‖ₑ² dμ dt / t ≤ 8 * (2ᵏ)² * μ Ωₖ`. -/
-theorem setLIntegral_enorm_sq_tent_diff_le [SecondCountableTopology X]
+theorem setLIntegral_enorm_sq_tent_enlargedLevel_diff_le [SecondCountableTopology X]
     (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {F : X × ℝ → E}
     (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure) (k : ℤ) :
     ∫⁻ p in tent (μ.enlargedLevel F k) \ tent (μ.enlargedLevel F (k + 1)),
@@ -73,13 +97,14 @@ theorem setLIntegral_enorm_sq_tent_diff_le [SecondCountableTopology X]
     (E' := μ.enlargedLevel F k \ μ.areaFunctionalLevel F (k + 1)) (c := 2) fun p hp _ => by
       rw [← inter_sdiff_assoc, inter_eq_left.2 (mem_tent.1 hp.1).2]
       obtain ⟨x, hxball, hxnot⟩ := not_subset.1 fun h => hp.2 (mem_tent.2 ⟨(mem_tent.1 hp.1).1, h⟩)
-      exact (measurableSet_lt measurable_const (measurable_areaFunctional hF)).nullMeasurableSet
+      exact (measurableSet_areaFunctionalLevel hF (k + 1)).nullMeasurableSet
         |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
-          (G := ℝ) (y := p.1) (r := p.2) (hfin _ _) hxball (not_lt.1 hxnot)
+          (G := ℝ) (y := p.1) (r := p.2) (hfin _ _) hxball
+          (not_lt.1 (mem_enlargedLevel.not.1 hxnot))
   have h2 : ∫⁻ x in μ.enlargedLevel F k \ μ.areaFunctionalLevel F (k + 1),
       μ.areaFunctional F x ^ 2 ∂μ ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (μ.enlargedLevel F k) :=
     (setLIntegral_mono measurable_const fun x hx =>
-      pow_le_pow_left₀ zero_le (not_lt.1 hx.2) 2).trans <| by
+      pow_le_pow_left₀ zero_le (not_lt.1 (mem_areaFunctionalLevel.not.1 hx.2)) 2).trans <| by
         rw [setLIntegral_const]; gcongr; exact sdiff_subset
   calc ∫⁻ p in tent (μ.enlargedLevel F k) \ tent (μ.enlargedLevel F (k + 1)),
         ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure
@@ -105,7 +130,7 @@ with constant `D`, positive on nonempty open sets, on a space with measurable op
 `‖F ·‖ₑ` and `‖G ·‖ₑ` are a.e. measurable for `dμ dt / t`, then on `T(Ωₖ) \ T(Ωₖ₊₁)`,
 `∫⁻ ‖F p‖ₑ * ‖G p‖ₑ dμ dt / t ≤ 4 * D * ‖ν_G‖_C^(1/2) * (2ᵏ * μ Ωₖ)`, where
 `Ωⱼ = enlargedLevel μ F j` and `ν_G` is `dμ dt / t` with density `‖G ·‖ₑ²`. -/
-theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ → E₁}
+theorem setLIntegral_enorm_mul_tent_enlargedLevel_diff_le (hD : IsDoubling μ D) {F : X × ℝ → E₁}
     {G : X × ℝ → E₂} (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (k : ℤ) :
     ∫⁻ p in tent (μ.enlargedLevel F k) \ tent (μ.enlargedLevel F (k + 1)),
@@ -124,7 +149,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
   simp only [Pi.mul_apply, ENNReal.rpow_two] at hcs
   have hsq (a : ℝ≥0∞) : (a ^ 2) ^ (1 / 2 : ℝ) = a := by
     rw [one_div]; exact ENNReal.pow_rpow_inv_natCast two_ne_zero a
-  have hm : ∀ a : ℝ≥0∞, a ^ (1 / 2 : ℝ) * a ^ (1 / 2 : ℝ) = a := fun a => by
+  have hm (a : ℝ≥0∞) : a ^ (1 / 2 : ℝ) * a ^ (1 / 2 : ℝ) = a := by
     rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← pow_two, hsq]
   calc ∫⁻ p in R, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure
       ≤ (∫⁻ p in R, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) *
@@ -132,7 +157,7 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
     _ ≤ (8 * ((2 : ℝ≥0∞) ^ k) ^ 2 * μ (μ.enlargedLevel F k)) ^ (1 / 2 : ℝ) *
           ((D : ℝ≥0∞) ^ 2 * νG.carlesonNorm μ * μ (μ.enlargedLevel F k)) ^ (1 / 2 : ℝ) := by
         gcongr
-        · exact setLIntegral_enorm_sq_tent_diff_le hD.measure_ball_ne_top hF k
+        · exact setLIntegral_enorm_sq_tent_enlargedLevel_diff_le hD.measure_ball_ne_top hF k
         · exact hG_R
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (μ.enlargedLevel F k)) := by

@@ -52,6 +52,8 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
     (hdens : ∀ p ∈ S, 0 < p.2 → μ (ball p.1 p.2) ≤ c * μ (ball p.1 p.2 ∩ E')) :
     ∫⁻ p in S, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
       c * ∫⁻ x in E', μ.areaFunctional F x ^ 2 ∂μ := by
+  have : IsLocallyFiniteMeasure μ :=
+    ⟨fun x => ⟨ball x 1, ball_mem_nhds x one_pos, (hfin x 1).lt_top⟩⟩
   obtain ⟨g, hg, hFg⟩ := hF
   -- Measurability of `p ↦ μ (B(p.1, p.2))`.
   have hbm : Measurable fun p : X × ℝ => μ (ball p.1 p.2) := by
