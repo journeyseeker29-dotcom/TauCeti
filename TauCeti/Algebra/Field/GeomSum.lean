@@ -30,12 +30,13 @@ The file also telescopes the centred geometric sum `∑_{j=-n}^{n} z^j` over a s
 interval, the form in which a root string `∑_{j=-n}^{n} e^{j α}` is evaluated at a character.
 
 It also gives the closed form of the geometric sum `∑ i < n, δ ^ (k + i)` that starts at an integer
-level `k`, for `δ ≠ 0` and `δ ≠ 1` in a field.
+level `k`, for `δ ≠ 0` and `δ ≠ 1` in a division ring.
 
 ## Main results
 
 * `TauCeti.one_sub_mul_sum_Icc_zpow`: `(1 - z) ∑_{j=-n}^{n} z^j = z^{-n} - z^{n+1}` for `z ≠ 0`.
-* `TauCeti.geom_sum_zpow_add_eq`: for `δ ≠ 0`, `δ ≠ 1` in a field and an integer starting level `k`,
+* `TauCeti.geom_sum_zpow_add_eq`: for `δ ≠ 0`, `δ ≠ 1` in a division ring
+  and an integer starting level `k`,
   `∑ i < n, δ ^ (k + i)` has the closed form `(1 - δ ^ n) / (1 - δ) * δ ^ k`.
 * `TauCeti.sum_Ico_smul_pow_eq`: for `z ≠ 1` and `m ≤ n`,
   `∑ j ∈ Ico m n, f j • z ^ j = f n • (z ^ n / (z - 1)) - f m • (z ^ m / (z - 1))

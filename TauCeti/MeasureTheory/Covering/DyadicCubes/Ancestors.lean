@@ -18,8 +18,8 @@ bounds here give the outer and the inner ball of that cube.
 
 The parent map moves a point of level `k + 1` by at most `δ ^ k`, so an ancestor lies within the sum
 of a geometric series. The bound by this sum holds for every scale `δ`, and the closed-form bounds
-hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7` the sum is small enough to keep the ancestors of nearby
-points together.
+hold for `0 < δ < 1`. For `0 < δ ≤ 1 / 7`, a point of `centers (k + n)` within `δ ^ k / 3` of
+`z ∈ centers k` has ancestor `z`, which gives the inner ball of the cube.
 
 ## Main results
 
