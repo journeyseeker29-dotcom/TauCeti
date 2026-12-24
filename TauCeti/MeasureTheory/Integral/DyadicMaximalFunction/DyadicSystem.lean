@@ -25,6 +25,9 @@ system need.
 ## Main results
 
 * `TauCeti.DyadicSystem.dyadicMaximalFunction`: the dyadic maximal function `M_𝒟 f`.
+* `TauCeti.DyadicSystem.setOf_lt_dyadicMaximalFunction_eq`: `{M_𝒟 f > t}` is the union of the cubes
+  on which `‖f‖ₑ` has average above `t`.
+* `TauCeti.DyadicSystem.measurable_dyadicMaximalFunction`: `M_𝒟 f` is measurable.
 * `TauCeti.DyadicSystem.dyadicMaximalFunction_le_mul_uncenteredMaximalFunction`: if `ν` is
   doubling with constant `D`, then `M_𝒟 f x` is at most
   `D (C₀ / c₀) ^ (log₂ D) * M_u f x`, at every `x`.
@@ -81,6 +84,27 @@ theorem lt_dyadicMaximalFunction_iff (𝒟 : DyadicSystem X μ) (ν : Measure X)
       ∃ (k : ℤ) (z : 𝒟.centers k), x ∈ 𝒟.cube k z ∧
         t < ⨍⁻ y in 𝒟.cube k z, ‖f y‖ₑ ∂ν := by
   simp only [dyadicMaximalFunction, lt_iSup_iff, exists_prop]
+
+/-- The set where the dyadic maximal function exceeds `t` is the union of the cubes on which `‖f‖ₑ`
+has average above `t`. -/
+theorem setOf_lt_dyadicMaximalFunction_eq (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F)
+    (t : ℝ≥0∞) : {x | t < 𝒟.dyadicMaximalFunction ν f x} =
+      ⋃ p ∈ {p : Σ k, 𝒟.centers k | t < ⨍⁻ y in 𝒟.cube p.fst p.snd, ‖f y‖ₑ ∂ν},
+        𝒟.cube p.fst p.snd := by
+  ext x
+  rw [Set.mem_ofPred_eq, lt_dyadicMaximalFunction_iff, Set.mem_iUnion₂]
+  exact ⟨fun ⟨k, z, hx, hz⟩ ↦ ⟨⟨k, z⟩, hz, hx⟩, fun ⟨⟨k, z⟩, hz, hx⟩ ↦ ⟨k, z, hx, hz⟩⟩
+
+/-- The dyadic maximal function is measurable. No hypothesis on `f` is needed. -/
+@[fun_prop]
+theorem measurable_dyadicMaximalFunction (𝒟 : DyadicSystem X μ) (ν : Measure X) (f : X → F) :
+    Measurable (𝒟.dyadicMaximalFunction ν f) := by
+  refine measurable_of_Ioi fun t ↦ ?_
+  have (k : ℤ) : Countable (𝒟.centers k) := (𝒟.countable_centers k).to_subtype
+  have ht : MeasurableSet {x | t < 𝒟.dyadicMaximalFunction ν f x} := by
+    rw [setOf_lt_dyadicMaximalFunction_eq]
+    exact .biUnion (Set.to_countable _) fun p _ ↦ 𝒟.measurableSet_cube p.fst p.snd
+  exact ht
 
 /-- The dyadic maximal function is the supremum of the averages over the unique cube of each
 level that contains `x`. -/
