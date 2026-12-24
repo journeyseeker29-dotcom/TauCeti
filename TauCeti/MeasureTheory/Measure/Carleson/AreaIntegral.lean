@@ -69,8 +69,6 @@ theorem measurable_measure_ball_mul_inter [SFinite μ] [OpensMeasurableSpace X]
         ({q : (X × ℝ) × X | dist q.2 q.1.1 < α * q.1.2} ∩ Prod.snd ⁻¹' T)) := by
     funext p
     congr 1
-    ext x
-    simp [ball, dist_comm]
   rw [hset]
   exact measurable_measure_prodMk_left hS
 
