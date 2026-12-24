@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # Constructing normalized bumps
@@ -25,6 +25,10 @@ bumps (`TauCeti.IsNormalizedBump`) only. This file produces them:
   of scale `R ≤ r`, and `f` is differentiable on `ball y R` with derivatives of order
   `1 ≤ i ≤ max N 1` at most `A * r ^ (-i)` there, then a Schwartz function equal to
   `(f - f y) * ψ` is `2 ^ N * A * (R / r)` times a normalized bump.
+* `ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt`: for a `ContDiffBump` `φ` at `0` on a
+  finite-dimensional space, an order `N` and `l > φ.rOut`, the cutoffs `φ (s⁻¹ • (· - y))`, `s > 0`,
+  are normalized bumps of order `N` at `y` of scale `l * s`, up to a constant that does not depend
+  on `y` and `s`.
 
 ## References
 
@@ -61,18 +65,6 @@ theorem inv_smul_of_norm_iteratedFDeriv_le {C : ℝ} (hR : 0 < R) (hφ : tsuppor
       mul_zero]
     positivity
 
-/-- A normalized bump of order `N` of scale `R` is, up to the constant `(R' / R) ^ N`, a normalized
-bump at the same point of any larger scale `R'`. -/
-theorem inv_smul_of_le {R' : ℝ} (h : IsNormalizedBump φ N x₀ R) (hR : R ≤ R') :
-    IsNormalizedBump (((R' / R) ^ N)⁻¹ • φ) N x₀ R' := by
-  have hR0 := h.radius_pos
-  have hR0' : 0 < R' := hR0.trans_le hR
-  refine .inv_smul_of_norm_iteratedFDeriv_le hR0' (h.tsupport_subset.trans (ball_subset_ball hR))
-    fun k hk x _ ↦ (h.norm_iteratedFDeriv_le k hk x).trans ?_
-  calc R ^ (-(k : ℤ)) = (R' / R) ^ k * R' ^ (-(k : ℤ)) := by
-        simp only [zpow_neg, zpow_natCast, div_pow]; field_simp
-    _ ≤ _ := by gcongr; exact (one_le_div hR0).2 hR
-
 /-- Let `ψ` be a normalized bump of order `N` at `y` of scale `R`, and let the derivatives of `g` of
 order `i ≤ N` be at most `B * R ^ (-i)` on `ball y R`. If the Schwartz function `θ` is `g * ψ`, then
 `(2 ^ N * B)⁻¹ • θ` is a normalized bump of order `N` at `y` of scale `R`. No smoothness of `g` is
@@ -91,18 +83,19 @@ theorem inv_smul_of_eq_mul (hψ : IsNormalizedBump ψ N y R) {g : V → ℂ} {B 
       (fun u hu ↦ ?_)
       (isClosed_le ((θ.smooth m).continuous_iteratedFDeriv le_rfl).norm continuous_const)
   have hS : IsOpen {v | ψ v ≠ 0} := isOpen_ne_fun ψ.continuous continuous_const
-  have huS : u ∈ {v | ψ v ≠ 0} := fun h : ψ u = 0 ↦ hu (by rw [hθ, h, mul_zero])
+  have huS : u ∈ {v | ψ v ≠ 0} := by
+    rw [mem_ofPred_eq]
+    intro h
+    exact Function.mem_support.1 hu (by rw [hθ, h, mul_zero])
   have hub : u ∈ ball y R := hsupp (subset_tsupport _ hu)
   have hg : ContDiffOn ℝ m g {v | ψ v ≠ 0} :=
-    ((θ.smooth m).contDiffOn.div (ψ.smooth m).contDiffOn fun _ h ↦ h).congr fun v hv ↦ by
-      change g v = θ v / ψ v
-      rw [hθ, mul_div_cancel_right₀ _ hv]
-  change ‖iteratedFDeriv ℝ m θ u‖ ≤ _
-  rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m hS huS]
+    ((θ.smooth m).contDiffOn.mul ((ψ.smooth m).contDiffOn.inv fun _ h ↦ h)).congr
+      fun v hv ↦ by simp [hθ, mul_inv_cancel_right₀ (mem_ofPred.1 hv)]
+  rw [mem_ofPred_eq, funext hθ]
   calc _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
         ‖iteratedFDeriv ℝ i g u‖ * ‖iteratedFDeriv ℝ (m - i) ψ u‖ := by
-        simpa only [iteratedFDerivWithin_of_isOpen _ hS huS] using
-          norm_iteratedFDerivWithin_mul_le hg (ψ.smooth m).contDiffOn hS.uniqueDiffOn huS le_rfl
+        simpa only [smul_eq_mul] using
+          norm_iteratedFDeriv_smul_le_of_isOpen hS hg (ψ.smooth m).contDiffOn huS le_rfl
     _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) * (B * R ^ (-(m : ℤ))) := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have him : i ≤ m := Finset.mem_range_succ_iff.1 hi
@@ -111,7 +104,8 @@ theorem inv_smul_of_eq_mul (hψ : IsNormalizedBump ψ N y R) {g : V → ℂ} {B 
               · exact hB i (him.trans hm) u hub
               · exact hψ.norm_iteratedFDeriv_le _ ((m.sub_le i).trans hm) u
           _ = (m.choose i : ℝ) * (B * (R ^ (-(i : ℤ)) * R ^ (-((m - i : ℕ) : ℤ)))) := by ring
-          _ = _ := by rw [← zpow_add₀ hR.ne']; congr 4; omega
+          _ = _ := by
+            rw [← zpow_add₀ hR.ne', show -(i : ℤ) + -((m - i : ℕ) : ℤ) = -(m : ℤ) by omega]
     _ = 2 ^ m * B * R ^ (-(m : ℤ)) := by
         rw [← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose]; push_cast; ring
     _ ≤ _ := by gcongr; exact one_le_two
@@ -148,9 +142,9 @@ theorem inv_smul_of_eq_sub_mul (hψ : IsNormalizedBump ψ N y R) {f : V → ℂ}
 
 end TauCeti.IsNormalizedBump
 
-/-- The cutoffs `φ.cutoffAt y hs.ne'`, `s > 0`, are normalized bumps up to a constant: for every
-order `N` and every `l > φ.rOut` there is `C > 0` such that `C⁻¹ • φ.cutoffAt y hs.ne'` is a
-normalized bump of order `N` at `y` of scale `l * s`, for all `y` and `s`. -/
+/-- Let `φ` be a `ContDiffBump` at `0` on a finite-dimensional space. For every order `N` and every
+`l > φ.rOut` there is a constant `C > 0` such that, for all `y` and all `s > 0`, the cutoff
+`φ (s⁻¹ • (· - y))` times `C⁻¹` is a normalized bump of order `N` at `y` of scale `l * s`. -/
 theorem ContDiffBump.exists_isNormalizedBump_inv_smul_cutoffAt [FiniteDimensional ℝ V]
     (φ : ContDiffBump (0 : V)) (N : ℕ) {l : ℝ} (hl : φ.rOut < l) :
     ∃ C : ℝ, 0 < C ∧ ∀ (y : V) {s : ℝ} (hs : 0 < s),

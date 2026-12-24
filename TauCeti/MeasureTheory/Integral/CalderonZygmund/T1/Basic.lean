@@ -12,11 +12,12 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Integral.Prod.CompactSupport
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
-# Normalized bumps, weak boundedness, and off-diagonal kernels
+# Normalized bumps, weak boundedness, off-diagonal kernels, and the pairing `⟨T1, g⟩`
 
 Core definitions and basic API for normalized smooth bumps (`TauCeti.IsNormalizedBump`) and the
 weak boundedness property (`TauCeti.HasWeakBoundedness`) of a complex bilinear form on Schwartz
@@ -28,8 +29,14 @@ temperate growth the rank-one form `(∫ y, a y * f y) * ∫ x, c x * g x` has k
 If open sets are measurable and `μ` is finite on compact sets, transposes, sums and differences of
 forms with kernels continuous off the diagonal have the transposed kernel, the sum and the
 difference of the kernels.
-`pairingOne` is `⟨T1, g⟩` for `∫ g = 0`. If `K` is standard and `μ (closedBall x r) ≤ A rⁿ`, it
-depends neither on the cutoff nor on the centre (`HasOffDiagKernel.pairingOne_eq_pairingOne`).
+`pairingOne` is `⟨T1, g⟩` for `∫ g = 0`, defined with a centre and a cutoff.
+`HasOffDiagKernel.pairingOne_eq_pairingOne` gives conditions under which it depends on neither.
+`pairingOne` is homogeneous in the pair of form and kernel, and in `g`, and additive in each of them
+if the tails are integrable on the product.
+For a standard kernel `K` and `μ (closedBall x₀ ρ) ≤ A ρⁿ`, `f` of compact support, `∫ g = 0`,
+`tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`, `B f g` is the sum of
+`B ((f - c) * η) g`, `c * pairingOne B K μ x₀ η g` and an integral against `K`
+(`HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral`).
 
 ## References
 
@@ -258,20 +265,6 @@ theorem of_norm_le_mul_eLpNorm_two [MeasurableSpace V] [BorelSpace V]
         simp [mul_assoc, hM, M, measureReal_def, ENNReal.toReal_mul,
           ENNReal.toReal_ofReal (pow_nonneg hφ.radius_pos.le _)]
 
-/-- **Weak boundedness for multiples of normalized bumps.** If `a⁻¹ • φ` and `b⁻¹ • ψ` are
-normalized bumps of order `N` at the same point of the same scale `R`, with `a, b > 0`, then
-`‖B φ ψ‖ ≤ a * b * (C * R ^ (Module.finrank ℝ V))`. -/
-theorem norm_le_of_inv_smul (h : HasWeakBoundedness B N C) {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    {x₀ : V} {R : ℝ} {φ ψ : 𝓢(V, ℂ)} (hφ : IsNormalizedBump (a⁻¹ • φ) N x₀ R)
-    (hψ : IsNormalizedBump (b⁻¹ • ψ) N x₀ R) :
-    ‖B φ ψ‖ ≤ a * b * (C * R ^ Module.finrank ℝ V) := by
-  have hB : B φ ψ = a • b • B (a⁻¹ • φ) (b⁻¹ • ψ) := by
-    simp only [LinearMap.map_smul_of_tower, LinearMap.smul_apply]
-    rw [smul_comm b, smul_inv_smul₀ hb.ne', smul_inv_smul₀ ha.ne']
-  rw [hB, norm_smul, norm_smul, Real.norm_of_nonneg ha.le, Real.norm_of_nonneg hb.le, mul_assoc]
-  gcongr
-  exact h.norm_le x₀ R _ _ hφ hψ
-
 end HasWeakBoundedness
 
 /-- A bilinear form `B` **has off-diagonal kernel** `K` with respect to `μ` if
@@ -423,7 +416,13 @@ variable [MeasurableSpace V]
 
 /-- The pairing `⟨T1, g⟩` for a bilinear form `B f g = ⟨Tf, g⟩` with off-diagonal kernel `K`,
 computed with the centre `x₀` and the cutoff `η`:
-`B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ`. -/
+`B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ`.
+
+It stands for `⟨T1, g⟩` only if `∫ g = 0`, `η` has compact support and, for some `r`,
+`tsupport g ⊆ ball x₀ r` and `η = 1` on `ball x₀ (2 * r)`. If moreover `K` is a standard kernel and
+`μ (closedBall x r) ≤ A rⁿ` for all `x` and `r > 0`, the value does not depend on `x₀` and `η`
+(`TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne`). For other arguments it has no meaning: an
+integral that does not converge counts as `0`. -/
 noncomputable def pairingOne (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ) (K : V → V → ℂ) (μ : Measure V)
     (x₀ : V) (η g : 𝓢(V, ℂ)) : ℂ :=
   B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ
@@ -433,6 +432,87 @@ theorem pairingOne_def (B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] �
     (x₀ : V) (η g : 𝓢(V, ℂ)) :
     pairingOne B K μ x₀ η g = B η g + ∫ x, ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ ∂μ :=
   (rfl)
+
+section Algebra
+
+variable {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K K₁ K₂ : V → V → ℂ} {μ : Measure V} {x₀ : V}
+  {η g g₁ g₂ : 𝓢(V, ℂ)}
+
+/-- `TauCeti.pairingOne` is additive in the form with its kernel, if both tails are integrable on
+the product. For standard kernels `TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives
+this. -/
+theorem pairingOne_add [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
+    pairingOne (B₁ + B₂) (K₁ + K₂) μ x₀ η g =
+      pairingOne B₁ K₁ μ x₀ η g + pairingOne B₂ K₂ μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_add_add_comm,
+    ← integral_integral_add h₁ h₂, LinearMap.add_apply, LinearMap.add_apply]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [Pi.add_apply]
+  ring
+
+/-- `TauCeti.pairingOne` of a difference of two forms with their kernels is the difference, if both
+tails are integrable on the product. For standard kernels
+`TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives this. -/
+theorem pairingOne_sub [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K₁ p.1 p.2 - K₁ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K₂ p.1 p.2 - K₂ x₀ p.2) * (1 - η p.2) * g p.1) (μ.prod μ)) :
+    pairingOne (B₁ - B₂) (K₁ - K₂) μ x₀ η g =
+      pairingOne B₁ K₁ μ x₀ η g - pairingOne B₂ K₂ μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_sub_add_comm,
+    ← integral_integral_sub h₁ h₂, LinearMap.sub_apply, LinearMap.sub_apply]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [Pi.sub_apply]
+  ring
+
+/-- `TauCeti.pairingOne` is additive in `g`, for a fixed centre and cutoff, if both tails are
+integrable on the product. For a standard kernel
+`TauCeti.IsStandardKernel.integrable_prod_sub_mul_mul` gives this. -/
+theorem pairingOne_add_right [SFinite μ]
+    (h₁ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₁ p.1) (μ.prod μ))
+    (h₂ : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * (1 - η p.2) * g₂ p.1) (μ.prod μ)) :
+    pairingOne B K μ x₀ η (g₁ + g₂) = pairingOne B K μ x₀ η g₁ + pairingOne B K μ x₀ η g₂ := by
+  rw [pairingOne_def, pairingOne_def, pairingOne_def, add_add_add_comm,
+    ← integral_integral_add h₁ h₂, map_add]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
+  simp only [add_apply]
+  ring
+
+/-- Scaling the form and its kernel scales `TauCeti.pairingOne`. -/
+theorem pairingOne_smul (c : ℂ) :
+    pairingOne (c • B) (c • K) μ x₀ η g = c * pairingOne B K μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, LinearMap.smul_apply,
+    LinearMap.smul_apply, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- Negating the form and its kernel negates `TauCeti.pairingOne`. -/
+theorem pairingOne_neg : pairingOne (-B) (-K) μ x₀ η g = -pairingOne B K μ x₀ η g := by
+  simpa only [neg_one_smul ℂ B, neg_one_smul ℂ K, neg_one_mul] using
+    pairingOne_smul (B := B) (K := K) (μ := μ) (x₀ := x₀) (η := η) (g := g) (-1)
+
+/-- `TauCeti.pairingOne` is homogeneous in `g`, for a fixed centre and cutoff. -/
+theorem pairingOne_smul_right (c : ℂ) :
+    pairingOne B K μ x₀ η (c • g) = c * pairingOne B K μ x₀ η g := by
+  rw [pairingOne_def, pairingOne_def, mul_add, ← integral_const_mul, map_smul, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  beta_reduce
+  rw [← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
+  simp only [smul_apply, smul_eq_mul]
+  ring
+
+end Algebra
 
 private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopology V]
     [OpensMeasurableSpace V] {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V}
@@ -444,6 +524,23 @@ private theorem IsStandardKernel.integrable_pairingOne_tail [SecondCountableTopo
     (.of_forall fun y ↦ (norm_sub_le _ _).trans (add_le_add_right (η.norm_le_seminorm ℝ y) _))
     (.of_forall fun y hy ↦ by simp [hη y hy]) hg
     (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hgs h))
+
+/-- If `φ` vanishes on an open set that contains the support of `g`, then `B φ g` is given by the
+kernel, as an absolutely convergent integral on the product. -/
+private theorem HasOffDiagKernel.integrable_and_apply_eq_integral_prod [FiniteDimensional ℝ V]
+    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
+    [IsLocallyFiniteMeasure μ] {n δ : ℝ} {C : ℝ≥0} {U : Set V} {φ g : 𝓢(V, ℂ)}
+    (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ) (hφ : HasCompactSupport φ)
+    (hg : HasCompactSupport g) (hU : IsOpen U) (hφU : ∀ y ∈ U, φ y = 0) (hgU : tsupport g ⊆ U) :
+    Integrable (fun p : V × V ↦ K p.1 p.2 * φ p.2 * g p.1) (μ.prod μ) ∧
+      B φ g = ∫ p : V × V, K p.1 p.2 * φ p.2 * g p.1 ∂μ.prod μ := by
+  have hdisj : Disjoint (tsupport φ) (tsupport g) := by
+    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
+    filter_upwards [hU.mem_nhds (hgU hx)] with y hy using hφU y hy
+  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hφ hg hdisj
+  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * φ p.2 * g p.1) (μ.prod μ) :=
+    hG'.1.integrable_of_hasCompactSupport hG'.2
+  exact ⟨hG, by rw [hB.eq_integral φ g hφ hg hdisj, integral_prod _ hG]⟩
 
 /-- **`⟨T1, g⟩` is well defined.** Let `B` have the off-diagonal kernel `K`, a standard kernel, let
 `μ (closedBall x r) ≤ A rⁿ` for all `x` and `r > 0`, and let `∫ g = 0`. For `i = 1, 2` let
@@ -466,25 +563,20 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
       have h := hg₁ (subset_tsupport g hx)
       simpa [h0] using hη₁ x (ball_subset_ball (by linarith [pos_of_mem_ball h]) h)
     simp [pairingOne_def]
-  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
-    (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
+  have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
+    (hμ x₁ ρ hρ).trans_lt (by finiteness)
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg₁
   have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
   have hF₁ := hK.integrable_pairingOne_tail (hμ x₁) hη₁ hg₁ hgi
   have hF₂ := hK.integrable_pairingOne_tail (hμ x₂) hη₂ hg₂ hgi
   -- Both cutoffs are `1` near the support of `g`, so `B (η₁ - η₂) g` is given by the kernel.
-  have hdisj : Disjoint (tsupport (η₁ - η₂ : 𝓢(V, ℂ))) (tsupport g) := by
-    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
-    have h₁ := ball_subset_ball (by linarith [pos_of_mem_ball (hg₁ hx)] : r₁ ≤ 2 * r₁) (hg₁ hx)
-    have h₂ := ball_subset_ball (by linarith [pos_of_mem_ball (hg₂ hx)] : r₂ ≤ 2 * r₂) (hg₂ hx)
-    filter_upwards [isOpen_ball.mem_nhds h₁, isOpen_ball.mem_nhds h₂] with y hy₁ hy₂
-    simp [hη₁ y hy₁, hη₂ y hy₂]
   have hc : HasCompactSupport (η₁ - η₂ : 𝓢(V, ℂ)) := hc₁.sub hc₂
-  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hc hgc hdisj
-  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * (η₁ - η₂ : 𝓢(V, ℂ)) p.2 * g p.1) (μ.prod μ) :=
-    hG'.1.integrable_of_hasCompactSupport hG'.2
-  have hBG : B η₁ g - B η₂ g = ∫ p, K p.1 p.2 * (η₁ - η₂ : 𝓢(V, ℂ)) p.2 * g p.1 ∂μ.prod μ := by
-    rw [← LinearMap.sub_apply, ← map_sub, hB.eq_integral _ g hc hgc hdisj, integral_prod _ hG]
+  obtain ⟨hG, hBG⟩ := hB.integrable_and_apply_eq_integral_prod hK hc hgc
+    (isOpen_ball.inter isOpen_ball : IsOpen (ball x₁ (2 * r₁) ∩ ball x₂ (2 * r₂)))
+    (fun y hy ↦ by simp [hη₁ y hy.1, hη₂ y hy.2]) fun x hx ↦
+      ⟨ball_subset_ball (by linarith [pos_of_mem_ball (hg₁ hx)]) (hg₁ hx),
+        ball_subset_ball (by linarith [pos_of_mem_ball (hg₂ hx)]) (hg₂ hx)⟩
+  rw [map_sub, LinearMap.sub_apply] at hBG
   rw [← sub_eq_zero, pairingOne_def, pairingOne_def, add_sub_add_comm, hBG]
   rw [← integral_prod _ hF₁, ← integral_prod _ hF₂, ← integral_sub' hF₁ hF₂,
     ← integral_add' hG (hF₁.sub hF₂)]
@@ -498,35 +590,44 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne [OpensMeasurableSpace V]
 /-- **Splitting off `T1`.** Let `B` have the off-diagonal kernel `K`, a standard kernel, and let
 `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Let `f` have compact support, let `η` be `1` on
 `ball x₀ (2 * r)`, and let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`. For a constant `c` and a Schwartz
-function `θ` equal to `(f - c) * η`, the value `B f g` is `B θ g + c * ⟨T1, g⟩` plus the integral of
-`(K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x`. -/
-theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensional ℝ V]
-    [OpensMeasurableSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V}
-    {n δ r : ℝ} {C A : ℝ≥0} {x₀ : V} {f g η θ : 𝓢(V, ℂ)} {c : ℂ} (hB : HasOffDiagKernel B K μ)
+function `θ` equal to `(f - c) * η`, the value `B f g` is `B θ g + c * pairingOne B K μ x₀ η g` plus
+the integral of `(K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x`. If `η` has compact support and
+the growth bound holds at every centre, `pairingOne B K μ x₀ η g` is `⟨T1, g⟩`: it does not depend
+on the centre and the cutoff (`TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne`). -/
+theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [OpensMeasurableSpace V]
+    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r : ℝ} {C A : ℝ≥0}
+    {x₀ : V} {f g η θ : 𝓢(V, ℂ)} {c : ℂ} (hB : HasOffDiagKernel B K μ)
     (hK : IsStandardKernel K n C δ)
     (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
     (hf : HasCompactSupport f) (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1)
     (hg : tsupport g ⊆ ball x₀ r) (hg0 : ∫ x, g x ∂μ = 0) (hθ : ∀ y, θ y = (f y - c) * η y) :
     B f g = B θ g + c * pairingOne B K μ x₀ η g +
       ∫ x, ∫ y, (K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x ∂μ ∂μ := by
-  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
-    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
-    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
-  have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
-  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
   -- The remainder `f * (1 - η)` vanishes near the support of `g`.
   set ρ : 𝓢(V, ℂ) := f - θ - c • η
   have hρ (y : V) : ρ y = f y * (1 - η y) := by
     simp only [ρ, sub_apply, smul_apply, hθ, smul_eq_mul]; ring
+  have hsum : B f g = B θ g + c * B η g + B ρ g := by
+    simp only [ρ, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
+  obtain h0 | hV := hf.eq_zero_or_finiteDimensional ℝ f.continuous
+  · -- In infinite dimension `f = 0`, and the identity is linear in `c`.
+    have hρ0 : ρ = 0 := SchwartzMap.ext fun y ↦ by simp [hρ, h0]
+    have h (x : V) : ∫ y, (K x y - K x₀ y) * ((f y - c) * (1 - η y)) * g x ∂μ =
+        -c * ∫ y, (K x y - K x₀ y) * (1 - η y) * g x ∂μ := by
+      rw [← integral_const_mul]
+      exact integral_congr_ae (.of_forall fun y ↦ by simp only [h0, Pi.zero_apply]; ring)
+    rw [hsum, hρ0, map_zero, LinearMap.zero_apply, pairingOne_def]
+    simp only [h, integral_const_mul]
+    ring
+  have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
+    (hμ ρ hρ).trans_lt (by finiteness)
+  have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
+  have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) hgc
   have hρ0 : ∀ y ∈ ball x₀ (2 * r), ρ y = 0 := fun y hy ↦ by rw [hρ, hη y hy, sub_self, mul_zero]
   have hρc : HasCompactSupport ρ := by rw [funext hρ]; exact hf.mul_right
-  have hdisj : Disjoint (tsupport ρ) (tsupport g) := by
-    refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
-    have h := ball_subset_ball (by linarith [pos_of_mem_ball (hg hx)] : r ≤ 2 * r) (hg hx)
-    filter_upwards [isOpen_ball.mem_nhds h] with y hy using hρ0 y hy
-  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hρc hgc hdisj
-  have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * ρ p.2 * g p.1) (μ.prod μ) :=
-    hG'.1.integrable_of_hasCompactSupport hG'.2
+  obtain ⟨hG, hBρ⟩ := hB.integrable_and_apply_eq_integral_prod hK hρc hgc isOpen_ball hρ0
+    fun x hx ↦ ball_subset_ball (by linarith [pos_of_mem_ball (hg hx)]) (hg hx)
   have hF : Integrable (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1) (μ.prod μ) :=
     hK.integrable_prod_sub_mul_mul hμ (by fun_prop) (.of_forall fun y ↦ ρ.norm_le_seminorm ℝ y)
       (.of_forall hρ0) hgi
@@ -534,7 +635,7 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensi
   have hF₁ := hK.integrable_pairingOne_tail hμ hη hg hgi
   -- As `∫ g = 0`, the kernel at `x₀` may be subtracted.
   have hρg : B ρ g = ∫ p : V × V, (K p.1 p.2 - K x₀ p.2) * ρ p.2 * g p.1 ∂μ.prod μ := by
-    rw [hB.eq_integral _ g hρc hgc hdisj, ← integral_prod _ hG, ← sub_eq_zero, ← integral_sub hG hF]
+    rw [hBρ, ← sub_eq_zero, ← integral_sub hG hF]
     calc _ = ∫ p : V × V, g p.1 * (K x₀ p.2 * ρ p.2) ∂μ.prod μ :=
           integral_congr_ae (.of_forall fun p ↦ by ring)
       _ = 0 := by rw [integral_prod_mul g fun y ↦ K x₀ y * ρ y, hg0, zero_mul]
@@ -542,9 +643,6 @@ theorem HasOffDiagKernel.apply_eq_add_mul_pairingOne_add_integral [FiniteDimensi
       (fun p : V × V ↦ (K p.1 p.2 - K x₀ p.2) * ((f p.2 - c) * (1 - η p.2)) * g p.1) (μ.prod μ) :=
     (hF.sub (hF₁.const_mul c)).congr (.of_forall fun p ↦ by
       simp only [Pi.sub_apply, hρ]; ring)
-  have hsum : B f g = B θ g + c * B η g + B ρ g := by
-    simp only [ρ, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
-    ring
   rw [hsum, hρg, pairingOne_def, ← integral_prod _ hF₁, ← integral_prod _ hF₂, mul_add,
     ← integral_const_mul, add_assoc, add_assoc, add_assoc, ← integral_add (hF₁.const_mul c) hF₂]
   congr 2
