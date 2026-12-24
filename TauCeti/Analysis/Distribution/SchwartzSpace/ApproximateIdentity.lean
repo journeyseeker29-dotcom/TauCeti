@@ -11,6 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.MaximalFunction.ApproximateIdentity
+-- Proof-only: antitonicity of the profile `s ↦ (1 + s) ^ (-r)`.
+import TauCeti.MeasureTheory.Integral.Radial.Shift
 
 /-!
 # Schwartz kernels at Lebesgue points
@@ -52,11 +54,11 @@ theorem exists_antitoneOn_lintegral_ne_top_eNorm_le (μ : Measure E) [μ.IsAddHa
   set K := 2 ^ (n + 1) * (Finset.Iic (n + 1, 0)).sup
     (fun m : ℕ × ℕ ↦ SchwartzMap.seminorm ℝ m.1 m.2) ψ
   refine ⟨fun r ↦ ENNReal.ofReal (K * (1 + r) ^ (-((n : ℝ) + 1))), ?_, ?_, fun y ↦ ?_⟩
-  · intro a ha b _ hab
-    have hK : 0 ≤ K := mul_nonneg (by positivity) (apply_nonneg _ _)
-    have ha' : (0 : ℝ) ≤ a := ha
-    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos (by linarith) (by linarith) (by linarith)) hK)
+  · have hK : 0 ≤ K := mul_nonneg (by positivity) (apply_nonneg _ _)
+    intro a ha b hb hab
+    simp only [ENNReal.ofReal_mul hK]
+    exact mul_le_mul_right
+      (TauCeti.antitoneOn_ofReal_one_add_rpow_neg (r := (n : ℝ) + 1) (by positivity) ha hb hab) _
   · have hi := ((integrable_one_add_norm (E := E) (μ := μ) (r := (n : ℝ) + 1)
       (by simp [n])).const_mul K)
     exact hi.lintegral_lt_top.ne
