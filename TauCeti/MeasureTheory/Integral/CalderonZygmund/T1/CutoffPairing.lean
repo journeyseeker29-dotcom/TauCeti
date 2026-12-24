@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Distribution.SchwartzSpace.Integral
 
 /-!
 # The pairing with `T1` is locally a continuous functional

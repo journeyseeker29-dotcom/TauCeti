@@ -120,7 +120,7 @@ theorem exists_norm_convolution_abs_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {
         C * c ^ (finrank ℝ E + 1) := by
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 0 0
   set Λ := SchwartzMap.seminorm ℝ 0 1 φ
-  have hΛ0 : 0 ≤ Λ := apply_nonneg _ _
+  have : 0 ≤ Λ := apply_nonneg _ _
   have hΛ (u v : E) : ‖φ u - φ v‖ ≤ Λ * ‖u - v‖ :=
     convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (fun z _ ↦ φ.differentiableAt)
       (fun z _ ↦ by rw [← norm_iteratedFDeriv_one]; exact φ.norm_iteratedFDeriv_le_seminorm ℝ 1 z)
