@@ -159,9 +159,19 @@ theorem eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
           2 * ENNReal.ofReal δ⁻¹ ^ 4 *
             (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
               ‖dyadicDifference k b x‖ₑ ^ 2) := by
-    simp [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_pow, hδ.le, v, mul_pow,
-      ← ofReal_norm, enorm_mul, mul_assoc, mul_left_comm]
-  rw [← hofReal, ← ofReal_norm]
+    have hvn : ‖v‖ₑ =
+        ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ * ‖dyadicDifference k b x‖ₑ := by
+      rw [eNorm_mul]
+    rw [← hvn, ← ofReal_norm u, ← ofReal_norm v, v]
+    simp only [norm_mul, mul_pow]
+    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
+      ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ENNReal.ofReal_pow (norm_nonneg _),
+      ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_ofNat]
+    ring
+  rw [← hofReal, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal hreal
 
 end TauCeti
