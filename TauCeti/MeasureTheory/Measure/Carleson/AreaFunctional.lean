@@ -93,18 +93,19 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
         _ = c * (g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E')) := by ring
     · rw [indicator_of_notMem hpS]
       exact zero_le
-    have hEq (p : X × ℝ) :
-        μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-      rw [inter_comm, inter_comm _ (toMeasurable μ E'),
-        measure_toMeasurable_inter_of_sfinite measurableSet_ball]
-    have hmeas : Measurable fun p : X × ℝ =>
-        g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
-      have hS'' : MeasurableSet
-          ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
-        hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
-      have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-        simpa only [preimage_ofPred_eq, ball, inter_comm _ (toMeasurable μ E'),
-          Set.ofPred_and] using measurable_measure_prodMk_left (ν := μ) hS''
-      simpa only [hEq] using hgm.mul hm
-    exact (lintegral_const_mul'' c hmeas.aemeasurable).le
+  ·
+      have hEq (p : X × ℝ) :
+          μ (ball p.1 p.2 ∩ E') = μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+        rw [inter_comm, inter_comm _ (toMeasurable μ E'),
+          measure_toMeasurable_inter_of_sfinite measurableSet_ball]
+      have hmeas : Measurable fun p : X × ℝ =>
+          g p ^ 2 / μ (ball p.1 p.2) * μ (ball p.1 p.2 ∩ E') := by
+        have hS'' : MeasurableSet
+            ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
+          hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
+        have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
+          simpa only [preimage_ofPred_eq, ball, inter_comm _ (toMeasurable μ E'),
+            Set.ofPred_and] using measurable_measure_prodMk_left (ν := μ) hS''
+        simpa only [hEq] using hgm.mul hm
+      exact (lintegral_const_mul'' c hmeas.aemeasurable).le
 end MeasureTheory.Measure
