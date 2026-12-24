@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedAverage
+public import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Pointwise bound for the adapted dyadic differences
@@ -13,6 +14,11 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.AdaptedAverage
 If `b : (ι → ℝ) → ℂ` is locally integrable and `δ ≤ (b x).re` almost everywhere for some
 `δ > 0`, the squared size of the adapted difference `D_k^b f` is controlled by the squared
 sizes of `D_k(b f)` and of `E_{k+1}(b f) * D_k b`.
+
+This bound is the pointwise step towards the `L²` estimate
+`Σ_k ‖D_k^b f‖²₂ ≤ C (‖b‖²_∞ δ⁻² + ‖b‖⁴_∞ δ⁻⁴) ‖f‖²₂` for the adapted square function: after
+integration, the first term on the right is handled by the orthogonality of the
+dyadic differences, and the second by the dyadic Carleson embedding.
 
 ## Main results
 
@@ -73,46 +79,18 @@ theorem enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) → ℂ}
     calc _ ≤ (δ⁻¹ * ‖u‖ + δ⁻¹ ^ 2 * ‖v‖) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) htri 2
       _ ≤ 2 * (δ⁻¹ * ‖u‖) ^ 2 + 2 * (δ⁻¹ ^ 2 * ‖v‖) ^ 2 := by
-          nlinarith [sq_nonneg (δ⁻¹ * ‖u‖ - δ⁻¹ ^ 2 * ‖v‖)]
+          rw [← mul_add]
+          exact add_sq_le
       _ = _ := by ring
-  rw [← ofReal_norm, ← ofReal_norm u,
-    show ‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
-      ‖dyadicDifference k b x‖ₑ ^ 2 =
-      ENNReal.ofReal ‖v‖ ^ 2 by
-        rw [← mul_pow, ← eNorm_mul, ← ofReal_norm],
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le),
-    ← ENNReal.ofReal_pow (inv_nonneg.2 hδ.le), ← ENNReal.ofReal_ofNat (n := 2),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  have hofReal :
+      ENNReal.ofReal (2 * δ⁻¹ ^ 2 * ‖u‖ ^ 2 + 2 * δ⁻¹ ^ 4 * ‖v‖ ^ 2) =
+        2 * ENNReal.ofReal δ⁻¹ ^ 2 * ‖u‖ₑ ^ 2 +
+          2 * ENNReal.ofReal δ⁻¹ ^ 4 *
+            (‖dyadicExpectation (k + 1) (fun y ↦ b y * f y) x‖ₑ ^ 2 *
+              ‖dyadicDifference k b x‖ₑ ^ 2) := by
+    simp [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_pow, hδ.le, v, mul_pow,
+      ← ofReal_norm, enorm_mul, mul_assoc, mul_left_comm]
+  rw [← hofReal, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal hreal
-
-/-- **Pointwise `L²` multiplication bound**: if `‖b x‖ ≤ M` almost everywhere, then
-`∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2`. -/
-theorem lintegral_eNorm_mul_sq_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
-    (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M) :
-    ∫⁻ x, ‖b x * f x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-  calc ∫⁻ x, ‖b x * f x‖ₑ ^ 2
-      ≤ ∫⁻ x, ENNReal.ofReal M ^ 2 * ‖f x‖ₑ ^ 2 := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hb_norm] with x hx
-        rw [eNorm_mul, mul_pow]
-        exact mul_le_mul' (pow_le_pow_left₀ (by positivity)
-          (ofReal_norm (b x) ▸ ENNReal.ofReal_le_ofReal hx) 2) le_rfl
-    _ = ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := lintegral_const_mul' _ _ (by simp)
-
-/-- If `b` is locally integrable with `‖b x‖ ≤ M` almost everywhere and `f` is locally
-integrable, then `b * f` is locally integrable. -/
-theorem locallyIntegrable_mul_of_ae_norm_le {b f : (ι → ℝ) → ℂ} {M : ℝ}
-    (hb_loc : LocallyIntegrable b volume) (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
-    (hf_loc : LocallyIntegrable f volume) :
-    LocallyIntegrable (fun y ↦ b y * f y) volume := fun x ↦ by
-  obtain ⟨s, hs, hfs⟩ := hf_loc x
-  refine ⟨s, hs, (hfs.norm.const_mul M).mono'
-    (hb_loc.aestronglyMeasurable.mul hf_loc.aestronglyMeasurable).restrict ?_⟩
-  filter_upwards [ae_restrict_of_ae hb_norm] with y hy
-  rw [norm_mul]
-  exact mul_le_mul hy le_rfl (norm_nonneg _) ((norm_nonneg _).trans hy)
 
 end TauCeti
