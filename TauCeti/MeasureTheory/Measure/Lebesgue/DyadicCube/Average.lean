@@ -36,8 +36,8 @@ orthogonality, Carleson packing, and adapted square function bounds.
 * `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
 * `TauCeti.le_re_dyadicExpectation_of_accretive`, `TauCeti.le_norm_dyadicExpectation_of_accretive`:
-  if `δ ≤ (b y).re` almost everywhere on the level-`k` dyadic cube containing `x`, then
-  `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
+  if `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
+  everywhere on it, then `δ ≤ (E_k b x).re` and `δ ≤ ‖E_k b x‖`.
 -/
 
 public section
@@ -241,7 +241,8 @@ theorem le_re_dyadicExpectation_of_accretive
     (hb_re : ∀ᵐ y ∂volume.restrict (dyadicCube k (dyadicIndex k x)), δ ≤ (b y).re) :
     δ ≤ (dyadicExpectation k b x).re := by
   rw [dyadicExpectation_def]
-  exact convex_halfSpace_re_ge.set_average_mem (isClosed_le continuous_const Complex.continuous_re)
+  exact (convex_halfSpace_re_ge δ).set_average_mem
+    (isClosed_le continuous_const Complex.continuous_re)
     (volume_dyadicCube_pos _ _).ne' (volume_dyadicCube_ne_top _ _) hb_re hb
 
 /-- If `b` is integrable on the level-`k` dyadic cube containing `x` and `δ ≤ (b y).re` almost
