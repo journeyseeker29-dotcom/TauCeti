@@ -39,7 +39,6 @@ theorem use_average (hD : IsDoubling μ D) (hD0 : 0 < D) (f : X → ℝ≥0∞) 
   have h1 := 𝒟.C₀_pos
   have h2 := 𝒟.c₀_pos
   have h3 := 𝒟.δ_pos
-  have hD0' : (0 : ℝ) < D := hD0
   have h := 𝒟.measure_cube_parent_le hD k w
   set C := ENNReal.ofReal (D * (2 * 𝒟.C₀ / (𝒟.c₀ * 𝒟.δ)) ^ Real.logb 2 D)
   have hC0 : C ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
