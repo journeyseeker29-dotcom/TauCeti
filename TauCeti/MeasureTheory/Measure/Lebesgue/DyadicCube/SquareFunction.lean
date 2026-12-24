@@ -32,8 +32,8 @@ filtration has infinite measure.
 
 ## References
 
-* A. McIntosh, Y. Meyer, *Algèbres d'opérateurs définis par des intégrales singulières*,
-  C. R. Acad. Sci. Paris Sér. I Math. 301 (1985), 395–397.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §3.1 and §3.5.
 -/
 
 public section
@@ -46,8 +46,8 @@ namespace TauCeti
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- **Parseval's identity for dyadic differences.** In positive dimension, the squared `L²` norms of
-the dyadic differences `D_k f` of a square integrable function `f` on `ℝⁿ`, with values in a complete
-real inner product space, sum to the squared `L²` norm of `f`. -/
+the dyadic differences `D_k f` of a square integrable function `f` on `ℝⁿ`, with values in a
+complete real inner product space, sum to the squared `L²` norm of `f`. -/
 theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι] [CompleteSpace E]
     {f : (ι → ℝ) → E} (hf : MemLp f 2 volume) :
     ∑' k : ℤ, eLpNorm (dyadicDifference k f) 2 volume ^ 2 = eLpNorm f 2 volume ^ 2 := by
@@ -73,7 +73,7 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
   -- Over large cubes they tend to `0`, since nonempty tail events have infinite measure.
   have hleft : Tendsto (fun j ↦ eLpNorm (A j - 0) 2 volume) atBot (𝓝 0) := by
     have h := hmart.tendsto_eLpNorm_restrict_atBot_zero (S := univ) (fun s hs ↦ ?_)
-      one_lt_two ENNReal.ofNat_ne_top (hL 0)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top (hL 0)
     · simpa only [Measure.restrict_univ, sub_zero] using h
     · rw [Measure.restrict_univ]
       rcases s.eq_empty_or_nonempty with rfl | hne
@@ -97,9 +97,9 @@ theorem _root_.MeasureTheory.MemLp.tsum_eLpNorm_dyadicDifference_sq [Nonempty ι
   rw [hD, Equiv.neg_apply]
 
 /-- **Orthogonality of dyadic differences.** For every function `f` on `ℝⁿ` with values in a real
-inner product space, the squared `L²` norms of the dyadic differences `D_k f` sum to at most the
-squared `L²` norm of `f`. If `f` is not almost everywhere strongly measurable, the right side is
-`∞`. -/
+inner product space, complete or not, the squared `L²` norms of the dyadic differences `D_k f` sum
+to at most the squared `L²` norm of `f`. The dimension may be `0`. If `f` is not almost everywhere
+strongly measurable, the right side is `∞`. -/
 theorem tsum_eLpNorm_dyadicDifference_sq_le (f : (ι → ℝ) → E) :
     ∑' k : ℤ, eLpNorm (dyadicDifference k f) 2 volume ^ 2 ≤ eLpNorm f 2 volume ^ 2 := by
   by_cases hf : MemLp f 2 volume
