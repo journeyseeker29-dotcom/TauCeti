@@ -166,6 +166,30 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
 
 /-! ### Thomson's bound at infinity -/
 
+/-- In the energy of a unit flow to infinity the pairs with one entry in a finite set `S` count
+twice, and at each `x ∈ S` the edges that leave `S` have at least the energy of a single edge with
+their total flow and total conductance (Bergström's inequality). -/
+private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ)
+    (S : Finset V) :
+    ∑ x : S, (∑ y : S, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) + 2 * ENNReal.ofReal
+      ((∑ᶠ y ∈ (↑S : Set V)ᶜ, θ x y) ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y)) ≤
+      ∑' x, ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y) := by
+  rw [tsum_tsum_eq_add_of_symm (s := (S : Set V)) fun x _ y _ => by
+    simp only [hθ.antisymm x y, neg_sq, N.symm x y]]
+  simp only [← tsum_fintype (L := .unconditional _), nsmul_eq_mul, Nat.cast_ofNat]
+  refine le_add_right (tsum_le_tsum fun x => ?_)
+  gcongr
+  have hfs : Function.HasFiniteSupport fun y : ↥((S : Set V)ᶜ) => θ x y ^ 2 / N.cond x y :=
+    ((N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn).subset
+      (by simp +contextual)
+  simp only [← finsum_set_coe_eq_finsum_mem]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((S : Set V)ᶜ) =>
+    div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)) (summable_of_hasFiniteSupport hfs),
+    tsum_eq_finsum hfs]
+  exact ENNReal.ofReal_le_ofReal
+    (sq_finsum_div_le_finsum_sq_div (fun y => N.nonneg x y) fun y => hθ.support x y)
+
 /-- Wiring the complement of a finite set `S` that contains `a` turns a unit flow from `a` to
 infinity in a locally finite network into a unit flow from `a` to `none` of no greater energy. -/
 private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork V}
@@ -208,32 +232,14 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
   have hE (x y : V) : 0 ≤ θ x y ^ 2 / N.cond x y := div_nonneg (sq_nonneg _) (N.nonneg x y)
   have hB (x : S) : 0 ≤ b x ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y :=
     div_nonneg (sq_nonneg _) (finsum_nonneg fun _ => finsum_nonneg fun _ => N.nonneg _ _)
-  let F (x y : V) : ℝ≥0∞ := ENNReal.ofReal (θ x y ^ 2 / N.cond x y)
-  have hbF (x : S) : ENNReal.ofReal (b x ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y) ≤
-      ∑' y : ↥((S : Set V)ᶜ), F x y := by
-    have hfs : Function.HasFiniteSupport fun y : ↥((S : Set V)ᶜ) => θ x y ^ 2 / N.cond x y :=
-      (hfin x).subset (by simp +contextual)
-    simp only [b, F, ← finsum_set_coe_eq_finsum_mem]
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((S : Set V)ᶜ) => hE x y)
-      (summable_of_hasFiniteSupport hfs), tsum_eq_finsum hfs]
-    exact ENNReal.ofReal_le_ofReal
-      (sq_finsum_div_le_finsum_sq_div (fun y => N.nonneg x y) fun y => hθ.support x y)
-  have hF : ∑ x : S, (∑ y : S, F x y + 2 * ∑' y : ↥((S : Set V)ᶜ), F x y) ≤
-      ∑' x, ∑' y, F x y := by
-    rw [tsum_tsum_eq_add_of_symm (s := (S : Set V)) fun x _ y _ => by
-      simp only [F, hθ.antisymm x y, neg_sq, N.symm x y]]
-    simp only [← tsum_fintype (L := .unconditional _), two_nsmul, two_mul]
-    exact le_self_add
   rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
     ENNReal.ofReal_ofNat]
-  refine ENNReal.div_le_div_right (le_trans ?_ hF) 2
+  refine ENNReal.div_le_div_right (le_trans ?_ (hθ.sum_add_two_mul_le_tsum_tsum hlf S)) 2
   rw [hsum, ENNReal.ofReal_sum_of_nonneg fun (x : S) _ => add_nonneg
     (Finset.sum_nonneg fun (y : S) _ => hE x y) (mul_nonneg zero_le_two (hB x))]
-  refine Finset.sum_le_sum fun x _ => ENNReal.ofReal_add_le.trans ?_
+  refine Finset.sum_le_sum fun x _ => ENNReal.ofReal_add_le.trans_eq ?_
   rw [ENNReal.ofReal_sum_of_nonneg fun (y : S) _ => hE x y, ENNReal.ofReal_mul zero_le_two,
     ENNReal.ofReal_ofNat]
-  gcongr
-  exact hbF x
 
 /-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a locally finite
 network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
