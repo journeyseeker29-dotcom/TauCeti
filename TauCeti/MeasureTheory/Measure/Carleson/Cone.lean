@@ -16,7 +16,8 @@ aperture `α` with vertex `x` is `Γ_α(x) = {(y, t) | dist y x < α * t}`
 (`TauCeti.Carleson.coneAt`); the cone `Γ(x) = {(y, t) | dist y x < t}` of aperture one is
 `coneAt 1 x`. For `0 ≤ α` all points of `Γ_α(x)` have height `t > 0`. For every `α`,
 `(y, t) ∈ Γ_α(x)` exactly when `x ∈ B(y, α * t)`. Nontangential maximal functions are suprema, and
-Lusin area functionals are integrals, over these cones.
+Lusin area functionals are integrals, over these cones. For every aperture, the supremum of a
+function with values in a complete linear order over the cone is lower semicontinuous in the vertex.
 
 This is the cone of aperture `α` over a point of a pseudometric space, distinct from the cone
 `TauCeti.nontangentialCone` in the complex upper half-plane.
@@ -32,6 +33,10 @@ This is the cone of aperture `α` over a point of a pseudometric space, distinct
 * `TauCeti.Carleson.coneAt_mono`: for `0 ≤ α ≤ β`, `Γ_α(x) ⊆ Γ_β(x)`.
 * `TauCeti.Carleson.isOpen_coneAt`, `TauCeti.Carleson.measurableSet_coneAt`: nontangential cones
   are open and measurable.
+* `TauCeti.Carleson.lowerSemicontinuous_biSup_coneAt`: for every aperture `α` and every `f` with
+  values in a complete linear order, `x ↦ ⨆ p ∈ Γ_α(x), f p` is lower semicontinuous.
+* `TauCeti.Carleson.upperSemicontinuous_biInf_ball`: for every `H` with values in a complete linear
+  order, `(x, t) ↦ ⨅ y ∈ B(x, t), H y` is upper semicontinuous.
 
 ## References
 
@@ -106,5 +111,39 @@ theorem isOpen_coneAt (α : ℝ) (x : X) : IsOpen (coneAt α x) := by
 theorem measurableSet_coneAt [MeasurableSpace X] [OpensMeasurableSpace X] (α : ℝ)
     (x : X) : MeasurableSet (coneAt α x) :=
   (isOpen_coneAt α x).measurableSet
+
+variable {β : Type*} [CompleteLinearOrder β] in
+/-- For every aperture `α` and every `f : X × ℝ → β` with values in a complete linear order,
+`x ↦ ⨆ p ∈ Γ_α(x), f p` is lower semicontinuous: the set where it exceeds `s` is the union of
+the balls `B(p.1, α * p.2)` over the points `p` with `s < f p`. For `f p = ‖F p‖ₑ` this is the
+nontangential maximal function of `F`. -/
+theorem lowerSemicontinuous_biSup_coneAt (α : ℝ) (f : X × ℝ → β) :
+    LowerSemicontinuous fun x => ⨆ p ∈ coneAt α x, f p := by
+  rw [lowerSemicontinuous_iff_isOpen_preimage]
+  intro s
+  have hEq : (fun x => ⨆ p ∈ coneAt α x, f p) ⁻¹' Set.Ioi s =
+      ⋃ (p : X × ℝ) (_ : s < f p), ball p.1 (α * p.2) := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_Ioi, lt_iSup_iff, Set.mem_iUnion, exists_prop,
+      mem_coneAt_iff_mem_ball, and_comm]
+  rw [hEq]
+  exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
+
+variable {β : Type*} [CompleteLinearOrder β] in
+/-- For every `H : X → β` with values in a complete linear order, `(x, t) ↦ ⨅ y ∈ B(x, t), H y` is
+upper semicontinuous on `X × ℝ`. It is the largest function `f` with `f p ≤ H y` for all `p` in the
+cone of aperture `1` with vertex `y`. -/
+theorem upperSemicontinuous_biInf_ball (H : X → β) :
+    UpperSemicontinuous fun p : X × ℝ => ⨅ y ∈ ball p.1 p.2, H y := by
+  rw [upperSemicontinuous_iff_isOpen_preimage]
+  intro s
+  have hEq : (fun p : X × ℝ => ⨅ y ∈ ball p.1 p.2, H y) ⁻¹' Set.Iio s =
+      ⋃ (y : X) (_ : H y < s), {p : X × ℝ | dist y p.1 < p.2} := by
+    ext p
+    simp only [Set.mem_preimage, Set.mem_Iio, iInf_lt_iff, Set.mem_iUnion, exists_prop, mem_ball,
+      Set.mem_ofPred_eq, and_comm]
+  rw [hEq]
+  exact isOpen_iUnion fun y => isOpen_iUnion fun _ =>
+    isOpen_lt (continuous_const.dist continuous_fst) continuous_snd
 
 end TauCeti.Carleson

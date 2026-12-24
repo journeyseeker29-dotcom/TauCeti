@@ -302,7 +302,7 @@ theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCL
 omit [MeasurableSpace V] in
 /-- The integrand of an off-diagonal kernel representation is jointly continuous and compactly
 supported if the kernel is continuous off the diagonal. -/
-private theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
+theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) (hf : HasCompactSupport f)
     (hg : HasCompactSupport g) (hdisj : Disjoint (tsupport f) (tsupport g)) :
     Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) ∧
