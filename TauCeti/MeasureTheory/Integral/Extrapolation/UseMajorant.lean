@@ -38,9 +38,9 @@ example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSp
     hs (Measure.isMuckenhouptA1_rubioDeFrancia hball hac hp hC hb hh hh0).1
 
 /-- The hypotheses are satisfied: a point mass on a one-point space and `h = 1`. -/
-example : (Measure.dirac PUnit.unit).IsMuckenhouptA1
-    (rubioDeFrancia (uncenteredMaximalFunction (Measure.dirac PUnit.unit)) 2 fun _ ↦ 1) := by
-  have hD : IsDoubling (Measure.dirac PUnit.unit) 1 := isDoubling_iff.2 fun x r ↦ by
+example : (Measure.dirac PUnit.unit.{1}).IsMuckenhouptA1
+    (rubioDeFrancia (uncenteredMaximalFunction (Measure.dirac PUnit.unit.{1})) 2 fun _ ↦ 1) := by
+  have hD : IsDoubling (Measure.dirac PUnit.unit.{1}) 1 := isDoubling_iff.2 fun x r ↦ by
     rcases le_or_gt r 0 with hr | hr
     · simp [ball_eq_empty.2 hr, ball_eq_empty.2 (by linarith : 2 * r ≤ 0)]
     · have : ball x r = Set.univ := Set.eq_univ_of_forall fun y ↦ by simp [hr]
@@ -48,7 +48,7 @@ example : (Measure.dirac PUnit.unit).IsMuckenhouptA1
       exact measure_mono (Set.subset_univ _)
   refine (hD.isMuckenhouptA1_rubioDeFrancia (p := 2) (C := 2) (by norm_num) (by simp) ?_ (by simp) ?_ ?_).1
   · norm_num
-  · simp [eLpNorm_const]
+  · first | simp [eLpNorm_const] | (rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp) (by simp) aestronglyMeasurable_const]; simp)
   · simp
 
 #print axioms MeasureTheory.Measure.isMuckenhouptA1_rubioDeFrancia
