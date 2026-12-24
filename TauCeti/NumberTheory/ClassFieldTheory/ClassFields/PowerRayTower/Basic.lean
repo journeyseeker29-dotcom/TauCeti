@@ -81,6 +81,9 @@ variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p]
 /-! ### The moduli `pⁿ 𝔣` -/
 
 /-- The modulus `pⁿ 𝔣` of `K`: the product of the modulus `(pⁿ)` with `𝔣`. -/
+-- The body is exposed so that `RayClassGroup (rayTowerModulus p 𝔣 n)` unfolds to the ray class
+-- group of the product `(pⁿ) 𝔣`: the lemmas on `IsCoprime.coprimeResidueRayClass`, stated for a
+-- product of moduli, then apply to the tower in `PowerRayTower/UnitKernel.lean` without casts.
 @[expose] def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
   Modulus.spanNat K (p ^ n) * 𝔣
 
@@ -108,8 +111,9 @@ theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
   exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
 
 /-- `𝔣` divides `pⁿ 𝔣`. -/
-theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n :=
-  Modulus.dvd_mul_left 𝔣 _
+theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n := by
+  rw [rayTowerModulus_def]
+  exact Modulus.dvd_mul_left 𝔣 _
 
 /-- The exponent of a finite place `v` in `pⁿ 𝔣` is `n` times its exponent in `(p)` plus its
 exponent in `𝔣`. -/
