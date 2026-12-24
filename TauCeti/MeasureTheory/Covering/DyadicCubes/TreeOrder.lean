@@ -103,7 +103,6 @@ private theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X)
 lexicographic order on the well-ordered trees and the colexicographic order on the sequences. -/
 private noncomputable def treeKey (T : NetTree X δ) (k : ℤ) (z : X) :
     Lex (Lex (Germ (atTop : Filter ℕ) X) × Colex (ℕ → X)) :=
-  letI := T.treeKeyOrder
   toLex (toLex (T.treeGerm k z), toColex fun n : ℕ ↦ ancestor T (k - n) n z)
 
 /-- The order on the keys: the lexicographic order induced by the well-orders of the trees and of
