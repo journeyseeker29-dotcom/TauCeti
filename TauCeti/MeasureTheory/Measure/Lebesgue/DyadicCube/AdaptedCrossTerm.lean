@@ -91,13 +91,14 @@ private theorem sum_subset_dyadicCube_le_of_carleson {b : (ι → ℝ) → ℂ}
       have hKj : K < q.1 := not_le.1 hle
       have hι : IsEmpty ι := by
         by_contra hι
-        have : Nonempty ι := not_isEmpty_iff.1 hι
+        have hne : Nonempty ι := not_isEmpty_iff.1 hι
         have hvol := measure_mono (μ := volume) hq
         rw [volume_dyadicCube, volume_dyadicCube] at hvol
         have hlt : (2 : ℝ) ^ K < 2 ^ q.1 := zpow_lt_zpow_right₀ one_lt_two hKj
-        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) Fintype.card_ne_zero
+        have := pow_lt_pow_left₀ hlt (zpow_nonneg (by norm_num) K) @Fintype.card_ne_zero ι _ hne
         exact absurd hvol (not_le.2 ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 this))
       have hdiff : dyadicDifference (q.1 - 1) b = 0 := by
+        have := hι
         funext x
         simp only [dyadicDifference_def, dyadicExpectation_def, Pi.zero_apply, sub_eq_zero]
         congr 1
