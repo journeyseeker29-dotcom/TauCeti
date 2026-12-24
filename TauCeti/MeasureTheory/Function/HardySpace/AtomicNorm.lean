@@ -220,4 +220,70 @@ theorem eAtomicNorm_eq_zero_iff (hq : 1 ≤ q) : eAtomicNorm f q μ = 0 ↔ f =�
     le_antisymm ((eLpNorm_one_le_eAtomicNorm (q := q)).trans_eq h) zero_le
   exact (eLpNorm_eq_zero_iff one_ne_zero).1 hf
 
+
+/-- A scalar multiple of a `(1, q)`-atom has atomic norm at most the norm of the scalar:
+`eAtomicNorm (t • a) q μ ≤ ‖t‖ₑ` if `1 ≤ q`. -/
+theorem eAtomicNorm_const_smul_le_of_isHardyAtom {a : X → 𝕜} (hq : 1 ≤ q) (t : 𝕜)
+    (ha : IsHardyAtom a q μ) : eAtomicNorm (t • a) q μ ≤ ‖t‖ₑ :=
+  (eAtomicNorm_const_smul hq t).trans_le (mul_le_of_le_one_right' ha.eAtomicNorm_le_one)
+
+/-- **Mean-zero `L^q` functions supported on a ball are in `H¹_q`.** If `1 ≤ q` and
+`f ∈ L^q(μ)` vanishes almost everywhere outside a ball `B` of finite measure and has integral
+zero, then `eAtomicNorm f q μ ≤ μ(B) ^ (1 - 1 / q.toReal) * eLpNorm f q μ`. -/
+theorem eAtomicNorm_le_measure_ball_rpow_mul_eLpNorm_of_integral_eq_zero (hq : 1 ≤ q)
+    {x : X} {r : ℝ} (hB : μ (ball x r) ≠ ∞) (hf : MemLp f q μ)
+    (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0) (hmean : ∫ y, f y ∂μ = 0) :
+    eAtomicNorm f q μ ≤ μ (ball x r) ^ (1 - 1 / q.toReal) * eLpNorm f q μ := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq).ne'
+  set B := ball x r
+  -- `f` is integrable: it is in `L^q`, `1 ≤ q`, and vanishes outside a set of finite measure.
+  have hint : Integrable f μ := by
+    have : IsFiniteMeasure (μ.restrict B) := ⟨by rwa [Measure.restrict_apply_univ]⟩
+    have hres : Integrable f (μ.restrict B) := (hf.restrict B).integrable hq
+    rw [← integrableOn_univ, ← integrableOn_iff_integrable_of_ae_notMem_eq_zero
+      (s := B) (by filter_upwards [hsupp] with y hy hyB using hy hyB)]
+    exact hres
+  -- If `f = 0` almost everywhere, both sides vanish or the left side does.
+  by_cases hf0 : f =ᵐ[μ] 0
+  · rw [eAtomicNorm_congr_ae hf0, eAtomicNorm_zero hq]
+    exact zero_le
+  by_cases hB0 : μ B = 0
+  · refine absurd ?_ hf0
+    filter_upwards [hsupp, measure_eq_zero_iff_ae_notMem.1 hB0] with y hy hyB
+    exact hy hyB
+  have hr : 0 < r := by
+    by_contra! hr
+    exact hB0 (by rw [ball_eq_empty.2 hr, measure_empty])
+  have hfn : eLpNorm f q μ ≠ 0 := fun h ↦ hf0 ((eLpNorm_eq_zero_iff hq0).1 h)
+  set C := μ B ^ (1 - 1 / q.toReal) * eLpNorm f q μ with hC
+  have hexp : 0 ≤ 1 - 1 / q.toReal := by
+    have : q.toReal⁻¹ ≤ 1 := by
+      rcases eq_or_ne q ∞ with rfl | hq'
+      · simp
+      · exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hq' hq)
+    simpa [one_div] using this
+  have hpow0 : μ B ^ (1 - 1 / q.toReal) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hB0) hB).ne'
+  have hC0 : C ≠ 0 := mul_ne_zero hpow0 hfn
+  have hCtop : C ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hexp hB) hf.eLpNorm_ne_top
+  have hc : 0 < C.toReal := ENNReal.toReal_pos hC0 hCtop
+  -- The normalised function `C.toReal⁻¹ • f` is a `(1, q)`-atom.
+  have hatom : IsHardyAtom ((C.toReal⁻¹ : 𝕜) • f) q μ := by
+    refine .of_ball hq hr ?_ ?_ ?_
+    · filter_upwards [hsupp] with y hy hyB
+      simp [hy hyB]
+    · rw [eLpNorm_const_smul, ← ofReal_norm, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hc),
+        ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_toReal hCtop, ← ENNReal.div_eq_inv_mul,
+        ENNReal.div_le_iff hC0 hCtop, hC, mul_comm (μ B ^ (1 / q.toReal - 1)), mul_assoc,
+        ← ENNReal.rpow_add _ _ hB0 hB]
+      have : 1 - 1 / q.toReal + (1 / q.toReal - 1) = 0 := by ring
+      rw [this, ENNReal.rpow_zero, mul_one]
+    · rw [integral_smul, hmean, smul_zero]
+  calc eAtomicNorm f q μ
+      = eAtomicNorm ((C.toReal : 𝕜) • ((C.toReal⁻¹ : 𝕜) • f)) q μ := by
+        rw [smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
+    _ ≤ ‖(C.toReal : 𝕜)‖ₑ := eAtomicNorm_const_smul_le_of_isHardyAtom hq _ hatom
+    _ = C := by
+        rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_pos hc, ENNReal.ofReal_toReal hCtop]
+
 end TauCeti
