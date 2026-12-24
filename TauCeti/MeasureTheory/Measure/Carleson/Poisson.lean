@@ -142,8 +142,7 @@ private theorem stronglyMeasurable_integral_euclideanPoissonKernel_smul
       fun q => ∫ z, euclideanPoissonKernel q.2 (q.1 - z) • hf.mk f z :=
     funext fun q => integral_congr_ae (hf.ae_eq_mk.mono fun z hz => by dsimp only; rw [hz])
   rw [hEq]
-  refine StronglyMeasurable.integral_prod_right' (α := EuclideanSpace ℝ (Fin n) × ℝ)
-    (β := EuclideanSpace ℝ (Fin n)) (E := F) (ν := volume) ?_
+  apply StronglyMeasurable.integral_prod_right' (ν := (volume : Measure (EuclideanSpace ℝ (Fin n))))
   have hker : Measurable fun qz : (EuclideanSpace ℝ (Fin n) × ℝ) × EuclideanSpace ℝ (Fin n) =>
       euclideanPoissonKernel qz.1.2 (qz.1.1 - qz.2) := by
     simp only [euclideanPoissonKernel_def]
