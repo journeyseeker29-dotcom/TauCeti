@@ -65,8 +65,8 @@ theorem relativeEntropy_diagonal_measureReal {𝕜 : Type*} [RCLike 𝕜] [Measu
     simp only [EReal.coe_le_coe_iff, trace_diagonal, ← RCLike.ofReal_sum, ← RCLike.ofReal_sub,
       RCLike.ofReal_re, sum_measureReal_singleton, Finset.coe_univ] at hK
     rw [TauCeti.klDiv_eq_ofReal_sum_log_singleton h, EReal.coe_ennreal_ofReal,
-      max_eq_left (by linarith), ← EReal.coe_add]
-    ring_nf
+      max_eq_left (by linarith), ← EReal.coe_add, EReal.coe_eq_coe_iff]
+    ring
   · rw [klDiv_of_not_ac h, EReal.coe_ennreal_top, EReal.top_add_coe, relativeEntropy_eq_top_iff,
       ker_mulVecLin_diagonal_le_iff]
     refine fun hk ↦ h (TauCeti.absolutelyContinuous_of_forall_singleton_eq_zero fun i hi ↦ ?_)

@@ -58,15 +58,15 @@ private theorem sq_sum_abs_sub_le_mul_relativeEntropy_diagonal {p q : n → ℝ}
   let μ (f : n → ℝ) : Measure n := Measure.count.withDensity fun i ↦ ENNReal.ofReal (f i)
   have (f : n → ℝ) : IsFiniteMeasure (μ f) := isFiniteMeasure_withDensity_ofReal .of_finite
   have hμ {f : n → ℝ} (hf : ∀ i, 0 ≤ f i) (i : n) : (μ f).real {i} = f i := by
-    simp [μ, measureReal_def, withDensity_apply, lintegral_singleton, hf i]
+    simp [μ, measureReal_def, withDensity_apply, hf i]
   have huniv {f : n → ℝ} (hf : ∀ i, 0 ≤ f i) : (μ f).real Set.univ = ∑ i, f i := by
     rw [← Finset.coe_univ, ← sum_measureReal_singleton]
     exact Finset.sum_congr rfl fun i _ ↦ hμ hf i
-  have hmass : μ p Set.univ = μ q Set.univ :=
-    (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-      ((huniv hp).trans (hpq.trans (huniv hq).symm))
+  have hmass : μ p Set.univ = μ q Set.univ := by
+    rw [← measureReal_eq_measureReal_iff, huniv hp, huniv hq, hpq]
   have hD := relativeEntropy_diagonal_measureReal (𝕜 := ℂ) (μ p) (μ q)
-  simp only [hμ hp, hμ hq, huniv hp, huniv hq, hpq, sub_self, EReal.coe_zero, add_zero] at hD
+  simp only [hμ hp, hμ hq, huniv hp, huniv hq, hpq, sub_self, EReal.coe_zero, add_zero,
+    RCLike.ofReal_eq_complex_ofReal] at hD
   have hP := TauCeti.etvDist_sq_le_two_mul_mass_mul_klDiv hmass
   rw [← ofReal_tvDist, tvDist_eq_tsum_abs_singleton, tsum_fintype, mul_assoc] at hP
   simp only [hμ hp, hμ hq] at hP
@@ -80,7 +80,6 @@ private theorem sq_sum_abs_sub_le_mul_relativeEntropy_diagonal {p q : n → ℝ}
     _ = _ := by
         rw [EReal.coe_ennreal_mul, ← hD, ← huniv hp, measureReal_def,
           EReal.coe_ennreal_toReal (measure_ne_top _ _)]
-        rfl
 
 /-- **The quantum Pinsker inequality for matrices of equal trace.** For positive semidefinite
 complex matrices `ρ` and `σ` with `Tr ρ = Tr σ`, half the square of the trace norm of the Hermitian
@@ -92,18 +91,19 @@ theorem PosSemidef.sq_traceNorm_le_two_mul_trace_mul_relativeEntropy {ρ σ : Ma
   have hH : (ρ - σ).IsHermitian := hρ.1.sub hσ.1
   let U : Matrix n n ℂ := hH.eigenvectorUnitary
   have hU : Uᴴᴴ * Uᴴ = 1 := by
-    rw [conjTranspose_conjTranspose]
-    exact hH.eigenvectorUnitary.property.2
+    rw [conjTranspose_conjTranspose, ← star_eq_conjTranspose]
+    exact Unitary.coe_mul_star_self _
   -- `p τ` is the diagonal of `τ` in the eigenbasis of `ρ - σ`.
   let p (τ : Matrix n n ℂ) (i : n) : ℝ := ((Uᴴ * τ * U) i i).re
   have hp {τ : Matrix n n ℂ} (hτ : τ.PosSemidef) (i : n) : 0 ≤ p τ i :=
     (Complex.nonneg_iff.1 (hτ.conjTranspose_mul_mul_same U).diag_nonneg).1
   have hdiag {τ : Matrix n n ℂ} (hτ : τ.PosSemidef) :
-      (Uᴴ * τ * U).diag = fun i ↦ (p τ i : ℂ) :=
-    funext fun i ↦ ((hτ.conjTranspose_mul_mul_same U).1.coe_re_apply_self i).symm
+      (Uᴴ * τ * U).diag = fun i ↦ (p τ i : ℂ) := by
+    ext i
+    simpa [p] using ((hτ.conjTranspose_mul_mul_same U).1.coe_re_apply_self i).symm
   have hsum (τ : Matrix n n ℂ) : ∑ i, p τ i = τ.trace.re := by
-    rw [← trace_mul_mul_of_mul_eq_one hU τ, conjTranspose_conjTranspose, trace, Complex.re_sum]
-    rfl
+    rw [← trace_mul_mul_of_mul_eq_one hU τ, conjTranspose_conjTranspose]
+    simp only [p, trace, diag_apply, Complex.re_sum]
   have hev (i : n) : hH.eigenvalues i = p ρ i - p σ i := by
     have h := congr_fun₂ hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary i i
     simpa [p, U, star_eq_conjTranspose, mul_sub, sub_mul] using (congrArg Complex.re h).symm
