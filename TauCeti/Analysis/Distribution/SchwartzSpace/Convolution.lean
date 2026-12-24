@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.Convolution
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -61,9 +59,6 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   derivatives of a convolution fall on the first factor.
 * `SchwartzMap.integral_iteratedFDeriv_compSubConstCLM_apply`: the derivatives of a convolution
   integrate those of the translates of the first factor against the second.
-* `SchwartzMap.tendsto_convolution_dilate`: in dimension `n`, the dilates `x ↦ |c ^ n| φ (c x)`,
-  `|c| → ∞`, of a complex-valued Schwartz function `φ` with `∫ φ = 1` are an approximate identity
-  for convolution in the topology of Schwartz space.
 * `SchwartzMap.fourier_pairing`, `SchwartzMap.fourier_pairing_apply`: the Fourier transform of a
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
@@ -81,8 +76,7 @@ public section
 
 open scoped FourierTransform SchwartzMap ENNReal RealInnerProductSpace
 open FourierTransform ContinuousLinearMap MeasureTheory
-open scoped Convolution Topology
-open Filter (Tendsto tendsto_inv₀_cobounded)
+open scoped Convolution
 
 namespace SchwartzMap
 
@@ -405,28 +399,5 @@ theorem integral_iteratedFDeriv_compSubConstCLM_apply [CompleteSpace F₁]
   simp [hD, iteratedLineDerivOp_eq_iteratedFDeriv]
 
 end Bilinear
-
-/-- **Approximate identities in Schwartz space.** Let `φ` be a complex-valued Schwartz function with
-`∫ φ = 1`, and let the scales `c a ≠ 0` tend to infinity in absolute value along `l`. For every
-Schwartz function `f` with values in a complex Banach space, the convolutions of
-`x ↦ |c a ^ dim E| φ (c a • x)` with `f` converge to `f` along `l`, in the topology of Schwartz
-space. -/
-theorem tendsto_convolution_dilate [CompleteSpace F] {φ : 𝓢(E, ℂ)} (hφ : ∫ x, φ x = 1)
-    (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α → ℝ} (hc : ∀ a, c a ≠ 0)
-    (hcl : Tendsto c l (Bornology.cobounded ℝ)) :
-    Tendsto (fun a ↦ convolution (lsmul ℂ ℂ)
-      (|c a ^ Module.finrank ℝ E| • φ.dilate (hc a)) f) l (𝓝 f) := by
-  have h0 : 𝓕 φ 0 = 1 := by simpa [fourier_coe, Real.fourier_eq] using hφ
-  -- On the Fourier side this is multiplication by `𝓕 φ (c⁻¹ •)`, a cutoff equal to `1` at `0`.
-  have h := ((fourierInvCLM ℂ 𝓢(E, F)).continuous.tendsto _).comp
-    ((tendsto_smulLeftCLM_comp_smul (𝓕 f) h0).comp (tendsto_inv₀_cobounded.comp hcl))
-  rw [fourierInvCLM_apply, fourierInv_fourier_eq] at h
-  refine h.congr fun a ↦ ?_
-  rw [← fourierInv_fourier_eq (F := 𝓢(E, F)) (convolution _ _ f), fourier_convolution]
-  simp only [Function.comp_apply, fourierInvCLM_apply]
-  congr 1
-  ext ξ
-  rw [smulLeftCLM_apply_apply (by fun_prop), pairing_apply_apply, lsmul_apply, fourier_smul,
-    smul_apply, fourier_dilate_apply, smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ (hc a)))]
 
 end SchwartzMap

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
-import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+import TauCeti.Analysis.Distribution.SchwartzSpace.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.LargeScale

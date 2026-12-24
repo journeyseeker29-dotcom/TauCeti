@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Integral.SchurTest.CountableGroup
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -22,8 +22,9 @@ It then sums over the scales. Let `a j k` be kernels on `E × E`, indexed by pai
 countable additive group (the scales, `ℤ` in the dyadic case), such that `a j k x y` is almost
 everywhere at most `w (j - k)` times the scale-`r j k` kernel, for some scales `r j k ≥ 0`. Schur's
 test in the space variables and then in the indices bounds the form
-`∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y` by `∑ m, w m` times the norms of `f` in `ℓᵖ(Lᵖ)` and of
-`g` in `ℓ^q(L^q)`, for Hölder conjugate `p` and `q`. No relation between the scales `r j k` is used.
+`∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y`, for Hölder conjugate `p` and `q`, by
+`(∑ m, w m) * (mu.real (ball 0 1) * (1 + dim E / δ))` times the norms of `f` in `ℓᵖ(Lᵖ)` and of `g`
+in `ℓ^q(L^q)`. No relation between the scales `r j k` is assumed.
 
 ## Main declarations
 
@@ -126,8 +127,9 @@ theorem lintegral_rpow_div_add_norm_sub_rpow_le {δ r : ℝ} (hδ : 0 < δ) (hr 
     (ae_of_all _ fun y ↦ by positivity)]
   exact ENNReal.ofReal_le_ofReal (integral_rpow_div_add_norm_sub_rpow_le hδ hr x)
 
-/-- **Schur's test summed over all scales.** Let `0 < δ`, let `G` be a countable additive group, and
-let the kernels `a j k`, `j k : G`, satisfy
+/-- **Schur's test summed over all scales.** Let `mu` be an additive Haar measure on `E`, let
+`0 < δ`, let `G` be a countable additive group with measurable singletons, and let the kernels
+`a j k`, `j k : G`, satisfy
 `a j k x y ≤ w (j - k) * (r j k ^ δ / (r j k + ‖x - y‖) ^ (dim E + δ))` for almost every `x` and
 almost every `y`, with arbitrary scales `r j k ≥ 0`. Then, for Hölder conjugate `p` and `q`,
 `∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y` is at most
@@ -163,28 +165,20 @@ theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [Add
           (ae_of_all _ hrow) (ae_of_all _ fun y ↦ ?_))
     simpa only [norm_sub_rev] using hrow y
   -- Schur's test in the indices, for the kernel `w (j - k) * S`.
-  have h := (measurable_of_countable (Function.uncurry fun j k : G ↦ w (j - k) * S)).aemeasurable
-    |>.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
-      (μ := Measure.count) (ν := Measure.count) (p := p) (q := q) (C := (∑' m, w m) * S)
-      (f := fun j ↦ eLpNorm (f j) p mu) (g := fun k ↦ eLpNorm (g k) q mu)
-      (ae_of_all _ fun j ↦ by
-        rw [lintegral_count, ENNReal.tsum_mul_right]
-        exact mul_le_mul' ((Equiv.subLeft j).tsum_eq w).le le_rfl)
-      (ae_of_all _ fun k ↦ by
-        rw [lintegral_count, ENNReal.tsum_mul_right]
-        exact mul_le_mul' ((Equiv.subRight k).tsum_eq w).le le_rfl)
-  simp only [lintegral_count] at h
+  have h := tsum_tsum_mul_mul_le_mul_eLpNorm_mul_eLpNorm (p := p) (q := q) (fun m ↦ w m * S)
+    (fun j ↦ eLpNorm (f j) p mu) (fun k ↦ eLpNorm (g k) q mu)
+  rw [ENNReal.tsum_mul_right] at h
   exact (tsum_le_tsum fun j ↦ tsum_le_tsum fun k ↦
     (hpair j k).trans_eq (by ring)).trans h
 
-/-- **Schur's test summed over all scales, geometric decay.** Let `0 < δ`, `0 ≤ b < 1`, and let the
-kernels `a j k`, `j k : ℤ`, satisfy
+/-- **Schur's test summed over all scales, geometric decay.** Let `mu` be an additive Haar measure
+on `E`, let `0 < δ` and `0 ≤ b < 1`, and let the kernels `a j k`, `j k : ℤ`, satisfy
 `a j k x y ≤ A * b ^ |j - k| * (r j k ^ δ / (r j k + ‖x - y‖) ^ (dim E + δ))` for almost every `x`
 and almost every `y`, with arbitrary scales `r j k ≥ 0`. Then, for Hölder conjugate `p` and `q`,
 `∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y` is at most
 `A * ((1 + b) * (1 - b)⁻¹) * (mu.real (ball 0 1) * (1 + dim E / δ))` times the `ℓᵖ` norm of
-`j ↦ ‖f j‖_p` and the `ℓ^q` norm of `k ↦ ‖g k‖_q`. For `b = 2 ^ (-ε)` the decay is
-`2 ^ (-ε * |j - k|)`. -/
+`j ↦ ‖f j‖_p` and the `ℓ^q` norm of `k ↦ ‖g k‖_q`. For `b = 2 ^ (-ε)`,
+`0 < ε`, the decay is `2 ^ (-ε * |j - k|)`. -/
 theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs {δ : ℝ} (hδ : 0 < δ)
     {r : ℤ → ℤ → ℝ} (hr : ∀ j k, 0 ≤ r j k) {A b : ℝ} (hb₀ : 0 ≤ b) (hb₁ : b < 1)
     {a : ℤ → ℤ → E → E → ℝ≥0∞}
