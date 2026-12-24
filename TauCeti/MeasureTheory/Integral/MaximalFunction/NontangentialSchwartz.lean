@@ -101,7 +101,8 @@ theorem exists_nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : �
     hρ_anti.lintegral_comp_max_sub_zero_ne_top ENNReal.ofReal_ne_top hmass α, fun hf x ↦ ?_⟩
   refine nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy ↦ ?_
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  simp only [convolution_def, lsmul_apply, eNorm_smul]
+  rw [convolution_def]
+  simp only [ContinuousLinearMap.lsmul_apply, eNorm_smul]
   exact lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction_of_dist_le hρ_anti
     (Eventually.of_forall hρ_bound) hf ht hy.le
 
