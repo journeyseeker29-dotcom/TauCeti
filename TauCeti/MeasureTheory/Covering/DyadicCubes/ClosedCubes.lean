@@ -163,7 +163,7 @@ theorem closedCube_eq_biUnion_children (T : NetTree X) (k : ℤ) (z : X) :
   have hC_fin : C.Finite :=
     (finite_inter_ball T (k + 1) z (scale ^ k)).subset
       fun w ⟨hwZ, hpw⟩ ↦
-        ⟨hwZ, by simpa [mem_ball, ← hpw] using dist_parent_lt T k hwZ⟩
+        ⟨hwZ, by simpa [mem_ball, ← hpw] using dist_parentPt_lt T k hwZ⟩
   have hcl : (⋃ w ∈ C, closedCube T (k + 1) w) =
       closure
         (⋃ w ∈ C, ⋃ m : ℕ, {u ∈ centers T ((k + 1) + m) | ancestor T (k + 1) m u = w}) :=

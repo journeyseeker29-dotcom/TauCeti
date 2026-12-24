@@ -91,7 +91,7 @@ theorem dist_ancestor_le (T : NetTree X) (k : ℤ) :
   | 0, _, _ => by simp
   | n + 1, w, hw => by
     rw [show k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 by omega] at hw
-    have hd1 := dist_parent_lt T (k + n) hw
+    have hd1 := dist_parentPt_lt T (k + n) hw
     have hd2 := dist_ancestor_le T k n (parent_mem T (k + n) hw)
     calc dist w (ancestor T k (n + 1) w)
         ≤ dist w (parentPt T (k + n) w) +
@@ -129,6 +129,6 @@ theorem ancestor_eq_of_dist_lt (T : NetTree X) {k : ℤ} {n : ℕ} {w z : X}
     linarith [dist_triangle (ancestor T (k + 1) m w) w z,
       dist_comm (ancestor T (k + 1) m w) w, scale_zpow_pos k]
   rw [ancestor_one_add]
-  exact parent_eq_of_dist_lt T k (ancestor_mem T (k + 1) m hw') hz huz
+  exact parentPt_eq_of_dist_lt T k (ancestor_mem T (k + 1) m hw') hz huz
 
 end TauCeti.DyadicSystem.Construction.NetTree

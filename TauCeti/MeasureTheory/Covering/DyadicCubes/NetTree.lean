@@ -60,10 +60,10 @@ structure NetTree (X : Type*) [PseudoMetricSpace X] where
   /-- Parent map from the level-`(k + 1)` centres to the level-`k` centres. -/
   parent : ∀ k, centers (k + 1) → centers k
   /-- Every level-`(k + 1)` point lies within `scale ^ k` of its parent. -/
-  dist_parent_lt : ∀ k (w : centers (k + 1)), dist w.1 (parent k w).1 < scale ^ k
+  dist_parent_lt : ∀ k (w : centers (k + 1)), dist w.val (parent k w).val < scale ^ k
   /-- A level-`k` point within `(1 / 2) * scale ^ k` is necessarily the parent. -/
   parent_eq_of_dist_lt : ∀ k (w : centers (k + 1)) {z}, z ∈ centers k →
-    dist w.1 z < (1 / 2) * scale ^ k → (parent k w).1 = z
+    dist w.val z < (1 / 2) * scale ^ k → (parent k w).val = z
   /-- Every ball meets `centers k` in a finite set. -/
   finite_inter_ball : ∀ k x R, (centers k ∩ ball x R).Finite
 
@@ -73,26 +73,26 @@ namespace NetTree
 `w ∉ centers (k + 1)`. -/
 noncomputable def parentPt (T : NetTree X) (k : ℤ) (w : X) : X :=
   open Classical in
-  if h : w ∈ T.centers (k + 1) then (T.parent k ⟨w, h⟩).1 else w
+  if h : w ∈ T.centers (k + 1) then (T.parent k ⟨w, h⟩).val else w
 
 theorem parentPt_of_mem (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
-    T.parentPt k w = (T.parent k ⟨w, hw⟩).1 := by
+    T.parentPt k w = (T.parent k ⟨w, hw⟩).val := by
   classical
   simp only [parentPt, dite_eq_left hw]
 
 /-- Parents of level-`(k + 1)` points lie in `centers k`. -/
 theorem parent_mem (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
     T.parentPt k w ∈ T.centers k := by
-  rw [parentPt_of_mem T k hw]; exact (T.parent k ⟨w, hw⟩).2
+  rw [parentPt_of_mem T k hw]; exact (T.parent k ⟨w, hw⟩).property
 
 /-- Every level-`(k + 1)` point lies within `scale ^ k` of its parent. -/
-theorem dist_parent_lt (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
+theorem dist_parentPt_lt (T : NetTree X) (k : ℤ) {w : X} (hw : w ∈ T.centers (k + 1)) :
     dist w (T.parentPt k w) < scale ^ k := by
   rw [parentPt_of_mem T k hw]; exact T.dist_parent_lt k ⟨w, hw⟩
 
 /-- A level-`k` point within `(1 / 2) * scale ^ k` of a level-`(k + 1)` point is necessarily its
 parent. -/
-theorem parent_eq_of_dist_lt (T : NetTree X) (k : ℤ) {w z : X}
+theorem parentPt_eq_of_dist_lt (T : NetTree X) (k : ℤ) {w z : X}
     (hw : w ∈ T.centers (k + 1)) (hz : z ∈ T.centers k) (hlt : dist w z < (1 / 2) * scale ^ k) :
     T.parentPt k w = z := by
   rw [parentPt_of_mem T k hw]; exact T.parent_eq_of_dist_lt k ⟨w, hw⟩ hz hlt
@@ -120,8 +120,8 @@ noncomputable def netTree [MeasurableSpace X] [OpensMeasurableSpace X]
   have hcov : ∀ k x, ∃ z ∈ centers k, dist x z < scale ^ k :=
     fun k x ↦ (hnet k).choose_spec.2.2 x (mem_univ x)
   let par : ∀ k, centers (k + 1) → centers k := fun k w ↦
-    if h : ∃ z ∈ centers k, dist w.1 z < (1 / 2) * scale ^ k then ⟨h.choose, h.choose_spec.1⟩
-    else ⟨(hcov k w.1).choose, (hcov k w.1).choose_spec.1⟩
+    if h : ∃ z ∈ centers k, dist w.val z < (1 / 2) * scale ^ k then ⟨h.choose, h.choose_spec.1⟩
+    else ⟨(hcov k w.val).choose, (hcov k w.val).choose_spec.1⟩
   refine
     { centers := centers
       pairwise_le_dist := hsep
@@ -130,12 +130,12 @@ noncomputable def netTree [MeasurableSpace X] [OpensMeasurableSpace X]
       dist_parent_lt := fun k w ↦ by
         dsimp only [par]; split_ifs with h
         · linarith [h.choose_spec.2, scale_zpow_pos k]
-        · exact (hcov k w.1).choose_spec.2
+        · exact (hcov k w.val).choose_spec.2
       parent_eq_of_dist_lt := fun k w z hz hlt ↦ by
-        have hex : ∃ z' ∈ centers k, dist w.1 z' < (1 / 2) * scale ^ k := ⟨z, hz, hlt⟩
+        have hex : ∃ z' ∈ centers k, dist w.val z' < (1 / 2) * scale ^ k := ⟨z, hz, hlt⟩
         dsimp only [par]; rw [dite_eq_left hex]; by_contra hne
-        linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w.1 z,
-          dist_comm hex.choose w.1, hex.choose_spec.2]
+        linarith [hsep k hex.choose_spec.1 hz hne, dist_triangle hex.choose w.val z,
+          dist_comm hex.choose w.val, hex.choose_spec.2]
       finite_inter_ball := fun k x R ↦
         hD.finite_of_le_dist_of_subset_closedBall (f := id) (scale_zpow_pos k)
           ((hsep k).mono inter_subset_left) fun _ hz ↦ ball_subset_closedBall hz.2 }
