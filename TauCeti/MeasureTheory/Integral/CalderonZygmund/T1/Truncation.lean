@@ -65,9 +65,12 @@ private theorem exists_eLpNorm_eLpNorm_convolution_le {ψ : 𝓢(V, ℂ)} (hψ :
   rw [mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero
     ENNReal.ofNat_ne_top (measurable_of_countable _).aestronglyMeasurable, lintegral_count,
     ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  have hk (k : 𝓢(V, ℂ)) : eLpNorm (fun x ↦ ‖convolution (lsmul ℂ ℂ) k h x‖ₑ) 2 volume =
+      eLpNorm (MeasureTheory.convolution k h (lsmul ℂ ℂ) volume) 2 volume := by
+    rw [eLpNorm_eNorm _ (SchwartzMap.convolution (lsmul ℂ ℂ) k h).continuous.aestronglyMeasurable,
+      funext (convolution_apply _ k h)]
   refine le_of_eq_of_le ?_ (hC (h.memLp 2 two_ne_zero))
-  simp only [eLpNorm_eNorm _ (SchwartzMap.continuous _).aestronglyMeasurable,
-    funext (convolution_apply _ _ h)]
+  simp only [hk]
   simp
 
 /-- **The truncated `T(1)` theorem.** Let `V` be a real inner product space of dimension `n`, and
