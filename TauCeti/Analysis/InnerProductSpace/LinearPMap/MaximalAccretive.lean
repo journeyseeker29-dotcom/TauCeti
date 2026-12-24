@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import TauCeti.Analysis.Normed.Operator.Resolvent.LowerBound
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SmulSub
 import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -85,8 +84,8 @@ theorem neg_one_mem_continuousResolventSet (hA : A.IsMaximalAccretive) :
   refine mem_continuousResolventSet_of_surjective_of_norm_le ?_ one_pos fun x => ?_
   · rw [surjective_neg_smul_sub_iff_surjective_add_smul]
     simpa only [one_smul] using hA.surjective_add_self
-  · simpa using sub_re_mul_norm_le_norm_smul_sub (γ := 0) (x := x)
-      (by simpa only [zero_mul] using hA.re_inner_nonneg x) (-1)
+  · simpa using sub_mul_norm_le_norm_smul_sub (γ := 0)
+      (by simpa only [zero_mul] using hA.re_inner_nonneg) (-1) x
 
 /-- A maximal accretive operator in an inner-product space is closed. -/
 protected theorem isClosed (hA : A.IsMaximalAccretive) : A.IsClosed :=
