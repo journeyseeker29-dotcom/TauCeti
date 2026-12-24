@@ -272,14 +272,15 @@ theorem lintegral_rpow_mul_le_of_extrapolation
   gcongr
 
 omit hf in
-/-- **Vector-valued Rubio de Francia extrapolation.** Let `p, q`, `w`, `M` and `1 ≤ p₀` be as in
-`TauCeti.lintegral_rpow_mul_le_of_extrapolation`, and let `f i, g i` be a countable family of pairs
-of a.e.-measurable functions that all satisfy the hypothesis of that theorem with the same `N`:
-`∫⁻ f i ^ p₀ * W ≤ N * ∫⁻ g i ^ p₀ * W` whenever the left side is finite and
+/-- **Vector-valued Rubio de Francia extrapolation**, from `1 ≤ p₀ < ∞` to `1 < p < ∞`, for the
+`ℓ^{p₀}` norms of countable families. For Hölder conjugates `p, q`, a.e.-measurable, a.e. positive
+finite `w`, a.e.-measurable `f i, g i` with `i` in a countable type, and countably subadditive,
+sub-homogeneous `M` preserving a.e. measurability and bounded on `Lᵖ(μ.withDensity w)` with
+`K₁ ∈ (0, ∞)` and on `L^q(μ.withDensity (w ^ (1 - q)))` with `K₂ ∈ (0, ∞)`, suppose that, with the
+same `N` for all `i`, `∫⁻ f i ^ p₀ * W ≤ N * ∫⁻ g i ^ p₀ * W` whenever the left side is finite and
 `W = v₀ * v₁ ^ (1 - p₀)` with a.e.-measurable, a.e.-finite `v₀, v₁` satisfying the `A₁`-type bounds
-`M v₀ ≤ (2 * K₂) * v₀` and `M v₁ ≤ (2 * K₁) * v₁`. Then the `ℓ^{p₀}` norms of the two families
-satisfy
-`∫⁻ (∑ᵢ f i ^ p₀) ^ (p / p₀) * w ≤ (4 * N ^ (1 / p₀)) ^ p * ∫⁻ (∑ᵢ g i ^ p₀) ^ (p / p₀) * w`
+`M v₀ ≤ (2 * K₂) * v₀` and `M v₁ ≤ (2 * K₁) * v₁`. Then
+`∫⁻ (∑' i, f i ^ p₀) ^ (p / p₀) * w ≤ (4 * N ^ (1 / p₀)) ^ p * ∫⁻ (∑' i, g i ^ p₀) ^ (p / p₀) * w`
 whenever the left side is finite. -/
 theorem lintegral_rpow_tsum_rpow_mul_le_of_extrapolation {ι : Type*} [Countable ι]
     (hsub : ∀ (u : ℕ → X → ℝ≥0∞), (∀ k, AEMeasurable (u k) μ) →
@@ -312,5 +313,5 @@ theorem lintegral_rpow_tsum_rpow_mul_le_of_extrapolation {ι : Type*} [Countable
   rw [lintegral_tsum hfW] at hF ⊢
   rw [lintegral_tsum hgW, ← ENNReal.tsum_mul_left]
   exact tsum_le_tsum fun i ↦ hextrap i v₀ v₁ hv₀ hv₁ hv₀t hv₁t hMv₀ hMv₁
-    (ENNReal.ne_top_of_tsum_ne_top hF i)
+    (ne_top_of_tsum_ne_top hF i)
 end TauCeti
