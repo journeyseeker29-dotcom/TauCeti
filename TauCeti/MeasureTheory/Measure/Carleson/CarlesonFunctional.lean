@@ -68,7 +68,7 @@ theorem carlesonFunctional_mono {E' : Type*} [ENorm E'] (μ : Measure X) {F : X 
     μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
   refine iSup_mono fun c => iSup_mono fun r => iSup_mono fun _ => ?_
   gcongr
-  exact squareFunctionMeasure_mono μ (ae_of_all _ h) _
+  exact squareFunctionMeasure_mono μ (ae_of_all _ h)
 
 /-- The Carleson functional is lower semicontinuous for every `F`. -/
 theorem lowerSemicontinuous_carlesonFunctional (μ : Measure X) (F : X × ℝ → E) :
@@ -102,15 +102,18 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
   · refine iSup_le fun c => iSup_le fun r => iSup_le fun _ => ?_
     exact ENNReal.rpow_le_rpow
       (measure_carlesonBox_div_le_carlesonNorm (μ.squareFunctionMeasure F) μ c r) (by norm_num)
-  · rw [← ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-    refine ENNReal.rpow_le_rpow (carlesonNorm_le_iff.2 fun c r => ?_) (by norm_num)
-    rcases le_or_gt r 0 with hr | hr
-    · simp [carlesonBox_eq_empty_of_nonpos hr]
-    · have hle := rpow_squareFunctionMeasure_carlesonBox_div_le_carlesonFunctional μ F
-        (mem_ball_self hr : c ∈ ball c r)
-      have hpow := ENNReal.rpow_le_rpow (hle.trans (le_iSup (fun x => μ.carlesonFunctional F x) c))
-        (by norm_num : (0 : ℝ) ≤ 2)
-      rwa [← ENNReal.rpow_mul, ENNReal.rpow_two, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
-        ENNReal.rpow_one] at hpow
+  · have hsq : (μ.squareFunctionMeasure F).carlesonNorm μ ≤
+        (⨆ x : X, μ.carlesonFunctional F x) ^ (2 : ℝ) := by
+      refine carlesonNorm_le_iff.2 fun c r => ?_
+      rcases le_or_gt r 0 with hr | hr
+      · simp [carlesonBox_eq_empty_of_nonpos hr]
+      · have hle := (rpow_squareFunctionMeasure_carlesonBox_div_le_carlesonFunctional μ F
+          (mem_ball_self hr : c ∈ ball c r)).trans
+          (le_iSup (fun x => μ.carlesonFunctional F x) c)
+        have hpow := ENNReal.rpow_le_rpow hle (by norm_num : (0 : ℝ) ≤ 2)
+        rwa [← ENNReal.rpow_mul, ENNReal.rpow_two, show (1 / 2 : ℝ) * 2 = 1 by norm_num,
+          ENNReal.rpow_one] at hpow
+    have hhalf := ENNReal.rpow_le_rpow hsq (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    rwa [← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, ENNReal.rpow_one] at hhalf
 
 end MeasureTheory.Measure
