@@ -91,6 +91,15 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
+/-- The `L²` norm of `k ⋆ f` is that of the Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
+private theorem eLpNorm_convolution_eq_enorm_fourierMultiplierCLM (k : 𝓢(E, ℂ)) {f : E → F}
+    (hf : MemLp f 2) : eLpNorm (k ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
+      ‖Lp.fourierMultiplierCLM F ((𝓕 k).toLp ∞) (hf.toLp f)‖ₑ := by
+  have h := (𝓕 k).coeFn_fourierMultiplierCLM_toLp_eq_convolution (hf.toLp f)
+  rw [← fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
+    convolution_congr _ .rfl hf.coeFn_toLp] at h
+  rw [Lp.eNorm_def, eLpNorm_congr_ae h]
+
 /-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
 countably many Schwartz functions `k i` satisfy `∑ i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ`, then
 `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
@@ -100,22 +109,22 @@ theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} [Countable ι] {k : ι → �
     (hf : MemLp f 2) :
     ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
       ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
-  have hm (i : ι) : (𝓕 (k i)).toLp ∞ =ᵐ[volume] (𝓕 (k i) : 𝓢(E, ℂ)) :=
-    coeFn_toLp _ ENNReal.top_ne_zero _
-  have hS := Filter.Eventually.of_forall (f := ae volume) fun ξ ↦ (hk ξ).1.hasSum
-  have hC := Filter.Eventually.of_forall (f := ae volume) fun ξ ↦ (hk ξ).2
-  have hT (i : ι) : eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
-      ‖Lp.fourierMultiplierCLM F ((𝓕 (k i)).toLp ∞) (hf.toLp f)‖ₑ := by
-    rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_fourierMultiplierCLM_toLp_eq_convolution _ _),
-      ← fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
-      convolution_congr _ .rfl hf.coeFn_toLp]
-  calc _ = ENNReal.ofReal
-        (∑' i, ‖Lp.fourierMultiplierCLM F ((𝓕 (k i)).toLp ∞) (hf.toLp f)‖ ^ 2) := by
-        rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
-          (Lp.hasSum_norm_fourierMultiplierCLM_sq hm hS hC (hf.toLp f)).summable]
-        simp only [hT, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ ≤ ENNReal.ofReal (C * ‖hf.toLp f‖ ^ 2) := ENNReal.ofReal_le_ofReal
-        (Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm hS hC (hf.toLp f))
+  simp only [eLpNorm_convolution_eq_enorm_fourierMultiplierCLM _ hf]
+  obtain ⟨m, hm⟩ : ∃ m : ι → Lp ℂ ∞ (volume : Measure E), ∀ i, m i = (𝓕 (k i)).toLp ∞ :=
+    ⟨_, fun _ ↦ rfl⟩
+  simp only [← hm]
+  have hm' (i : ι) : m i =ᵐ[volume] fun ξ ↦ 𝓕 (k i) ξ := by
+    rw [hm]
+    exact coeFn_toLp _ ENNReal.top_ne_zero _
+  have hS : ∀ᵐ ξ : E, HasSum (fun i ↦ ‖𝓕 (k i) ξ‖ ^ 2) (∑' i, ‖𝓕 (k i) ξ‖ ^ 2) :=
+    .of_forall fun ξ ↦ (hk ξ).1.hasSum
+  have hC : ∀ᵐ ξ : E, ∑' i, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C := .of_forall fun ξ ↦ (hk ξ).2
+  have h₁ := (Lp.hasSum_norm_fourierMultiplierCLM_sq hm' hS hC (hf.toLp f)).summable
+  have h₂ := Lp.tsum_norm_fourierMultiplierCLM_sq_le_mul_norm_sq hm' hS hC (hf.toLp f)
+  calc _ = ENNReal.ofReal (∑' i, ‖Lp.fourierMultiplierCLM F (m i) (hf.toLp f)‖ ^ 2) := by
+        rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) h₁]
+        simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    _ ≤ ENNReal.ofReal (C * ‖hf.toLp f‖ ^ 2) := ENNReal.ofReal_le_ofReal h₂
     _ = _ := by
         rw [ENNReal.ofReal_mul' (by positivity), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
           Lp.eNorm_toLp]
