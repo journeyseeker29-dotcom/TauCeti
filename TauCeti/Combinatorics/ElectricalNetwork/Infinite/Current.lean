@@ -195,7 +195,8 @@ private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNe
   rw [← finsum_eq_sum_of_support_subset _ hsupp,
     ← finsum_eq_sum_of_support_subset _ hfin.coe_toFinset.ge] at h
   refine (ENNReal.ofReal_le_ofReal h).trans ?_
-  rw [ENNReal.ofReal_sum_of_nonneg fun y _ => div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)]
+  rw [ENNReal.ofReal_sum_of_nonneg fun (y : ↥((S : Set V)ᶜ)) _ =>
+    div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)]
   exact sum_le_tsum hfin.toFinset
 
 /-- Wiring the complement of a finite set `S` that contains `a` turns a unit flow from `a` to
