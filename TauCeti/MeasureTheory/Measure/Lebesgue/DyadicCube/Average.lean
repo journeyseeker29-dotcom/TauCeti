@@ -33,6 +33,9 @@ orthogonality, Carleson packing, and adapted square function bounds.
 
 * `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
+* `TauCeti.dyadicExpectation_congr_fun`, `TauCeti.dyadicDifference_congr_fun`: the dyadic
+  average and difference at `x` depend only on the values of the function on the dyadic cube of
+  the corresponding level containing `x`.
 * `TauCeti.dyadicExpectation_indicator_dyadicCube`,
   `TauCeti.dyadicDifference_indicator_dyadicCube`: on a cube of level `K`, the averages `E_j f` with
   `j ≤ K` and the differences `D_k f` with `k < K` depend only on the values of `f` on that cube.
@@ -193,6 +196,24 @@ theorem dyadicDifference_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
   rw [dyadicDifference_def, dyadicDifference_def, dyadicExpectation_smul, dyadicExpectation_smul,
     smul_sub]
 
+/-- The level-`j` dyadic average at `x` depends only on the values of the function on the
+level-`j` dyadic cube containing `x`. -/
+theorem dyadicExpectation_congr_fun {j : ℤ} {x : ι → ℝ} {f g : (ι → ℝ) → E}
+    (h : ∀ᵐ y, y ∈ dyadicCube j (dyadicIndex j x) → f y = g y) :
+    dyadicExpectation j f x = dyadicExpectation j g x := by
+  rw [dyadicExpectation_def, dyadicExpectation_def]
+  exact setAverage_congr_fun (measurableSet_dyadicCube _ _) h
+
+/-- The level-`k` dyadic difference at `x` depends only on the values of the function on the
+level-`(k + 1)` dyadic cube containing `x`. -/
+theorem dyadicDifference_congr_fun {k : ℤ} {x : ι → ℝ} {f g : (ι → ℝ) → E}
+    (h : ∀ᵐ y, y ∈ dyadicCube (k + 1) (dyadicIndex (k + 1) x) → f y = g y) :
+    dyadicDifference k f x = dyadicDifference k g x := by
+  have hsub := dyadicCube_subset_dyadicCube ((lt_add_one k).le) (mem_dyadicCube_dyadicIndex k x)
+  rw [dyadicDifference_def, dyadicDifference_def,
+    dyadicExpectation_congr_fun (h.mono fun y hy hyk ↦ hy (hsub hyk)),
+    dyadicExpectation_congr_fun h]
+
 /-- At the points of a dyadic cube of level `K`, the averages of level `j ≤ K` ignore the values of
 the function outside that cube. -/
 theorem dyadicExpectation_indicator_dyadicCube {j K : ℤ} (hj : j ≤ K) {m : ι → ℤ} {x : ι → ℝ}
@@ -200,16 +221,17 @@ theorem dyadicExpectation_indicator_dyadicCube {j K : ℤ} (hj : j ≤ K) {m : �
     dyadicExpectation j ((dyadicCube K m).indicator f) x = dyadicExpectation j f x := by
   have hsub := dyadicCube_subset_dyadicCube hj (mem_dyadicCube_dyadicIndex j x)
   rw [mem_dyadicCube.1 hx] at hsub
-  rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq,
-    setIntegral_congr_fun (measurableSet_dyadicCube _ _) fun y hy ↦ indicator_of_mem (hsub hy) f]
+  exact dyadicExpectation_congr_fun (.of_forall fun y hy ↦ indicator_of_mem (hsub hy) f)
 
 /-- At the points of a dyadic cube of level `K`, the differences of level `k < K` ignore the values
 of the function outside that cube. -/
 theorem dyadicDifference_indicator_dyadicCube {k K : ℤ} (hk : k < K) {m : ι → ℤ} {x : ι → ℝ}
     (hx : x ∈ dyadicCube K m) (f : (ι → ℝ) → E) :
     dyadicDifference k ((dyadicCube K m).indicator f) x = dyadicDifference k f x := by
-  rw [dyadicDifference_def, dyadicDifference_def, dyadicExpectation_indicator_dyadicCube hk.le hx f,
-    dyadicExpectation_indicator_dyadicCube (Int.add_one_le_iff.2 hk) hx f]
+  have hsub := dyadicCube_subset_dyadicCube (Int.add_one_le_iff.2 hk)
+    (mem_dyadicCube_dyadicIndex (k + 1) x)
+  rw [mem_dyadicCube.1 hx] at hsub
+  exact dyadicDifference_congr_fun (.of_forall fun y hy ↦ indicator_of_mem (hsub hy) f)
 
 /-- `dyadicExpectation k f` is strongly measurable, as it factors through the measurable
 level-`k` dyadic index into the countable discrete space `ι → ℤ`. -/
