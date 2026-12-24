@@ -60,12 +60,15 @@ private theorem tendsto_lintegral_enorm_sum_range_sub {u : ℕ → X → 𝕜} {
     fun N ↦ ?_
   have hae : ∀ᵐ x ∂μ, HasSum (fun n ↦ u (n + N) x) (f x - ∑ n ∈ Finset.range N, u n x) := by
     filter_upwards [hsum] with x hx
-    have := (hasSum_nat_add_iff N).2 hx
+    have := (hasSum_nat_add_iff (f := fun n ↦ u n x) N).2 hx
     rwa [← eq_sub_iff_add_eq] at this
   calc ∫⁻ x, ‖(∑ n ∈ Finset.range N, u n x) - f x‖ₑ ∂μ
       = ∫⁻ x, ‖f x - ∑ n ∈ Finset.range N, u n x‖ₑ ∂μ := by
-        simp_rw [enorm_sub_rev]
+        simp_rw [eNorm_sub_rev]
     _ ≤ ∑' n, ∫⁻ x, ‖u (n + N) x‖ₑ ∂μ :=
         lintegral_eNorm_le_tsum_lintegral_eNorm_of_ae_hasSum (fun n ↦ hmeas (n + N)) hae
+
+/-- Placeholder, removed before filing. -/
+theorem weakTypePlaceholder : True := trivial
 
 end TauCeti
