@@ -104,10 +104,15 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq
             ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E') :=
           hS'.inter ((measurableSet_toMeasurable μ E').preimage measurable_snd)
         have hm : Measurable fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E') := by
-          refine (measurable_measure_prodMk_left (ν := μ) hS'').congr fun p =>
-            congrArg μ (Set.ext fun y => ?_)
-          simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_ofPred_eq, ball, dist_comm y p.1,
-            and_comm]
+          have hset : (fun p : X × ℝ => μ (ball p.1 p.2 ∩ toMeasurable μ E')) =
+              fun p => μ (Prod.mk p ⁻¹'
+                ({q : (X × ℝ) × X | dist q.2 q.1.1 < q.1.2} ∩ Prod.snd ⁻¹' toMeasurable μ E')) := by
+            funext p
+            congr 1
+            ext y
+            simp [ball, and_comm, dist_comm]
+          rw [hset]
+          exact measurable_measure_prodMk_left hS''
         simp_rw [hEq]
         exact hgm.mul hm
       exact (lintegral_const_mul'' c hmeas.aemeasurable).le
