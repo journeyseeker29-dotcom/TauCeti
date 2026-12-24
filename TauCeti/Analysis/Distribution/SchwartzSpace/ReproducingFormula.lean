@@ -25,6 +25,8 @@ given ball around `0`, with `∫ Φ = 1`, `∫ ψ = 0` and `∫ θ = 0`, such th
 for all `c ≠ 0` and all Schwartz functions `f`
 (`TauCeti.exists_convolution_dilate_two_mul_sub_eq`). Summed over the scales `c = 2 ^ j`, it
 writes `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum of terms `θ_{2 ^ j} ⋆ (ψ_{2 ^ j} ⋆ f)`.
+The proof of the `T(1)` theorem splits the operator with this formula; the compact supports let the
+weak boundedness property be applied to the pieces.
 
 The formula is algebraic. Let `P x = 3 x ^ 2 - 2 x ^ 3`, so that
 `P q - P p = (3 (p + q) - 2 (p ^ 2 + p q + q ^ 2)) (q - p)`. With convolution as the product,

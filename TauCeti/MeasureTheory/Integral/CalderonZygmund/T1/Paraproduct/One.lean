@@ -25,14 +25,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {C_K C_L : ℝ≥0} {δ δ' A A' r : ℝ} {Φ ψ θ η g : 𝓢(V, ℂ)} {b : ℤ → V → ℂ} {x₀ : V}
 
 /-- **The adjoint of a paraproduct annihilates `1`.** Let `Φ` and `θ` have topological support in
-`ball 0 1`, let `∫ θ = 0`, let `‖b j x‖ ≤ A'` for all `j` and `x`, and write
+`ball 0 1`, let `∫ θ = 0`, let `‖b j‖ ≤ A'` almost everywhere for all `j`, and write
 `h_j x = |(2 ^ j) ^ dim V| h (2 ^ j x)`. Let the bilinear form `P` be
 `P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with convergent sums, and let it have the off-diagonal
 kernel `L`, a standard kernel. Let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`, and let `η` have compact
 support and be `1` on `ball x₀ (2 * r)`. Then the pairing of `P* 1` with `g` is zero. -/
 theorem HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum (hPL : HasOffDiagKernel P L volume)
     (hL : IsStandardKernel L (finrank ℝ V) C_L δ') (hΦs : tsupport Φ ⊆ ball 0 1)
-    (hθs : tsupport θ ⊆ ball 0 1) (hθ : ∫ x, θ x = 0) (hb : ∀ j x, ‖b j x‖ ≤ A')
+    (hθs : tsupport θ ⊆ ball 0 1) (hθ : ∫ x, θ x = 0) (hb : ∀ j, ∀ᵐ x, ‖b j x‖ ≤ A')
     (hP : ∀ f g, HasSum (fun j : ℤ ↦ ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f x *
         convolution (lsmul ℂ ℂ)
@@ -47,9 +47,10 @@ Let `Φ`, `ψ`, `θ` have topological support in `ball 0 1`, let `∫ Φ = 1`, a
 `Φ_{2 c} ⋆ f - Φ_c ⋆ f = θ_c ⋆ (ψ_c ⋆ f)` for `c ≠ 0`, where `h_c x = |c ^ dim V| h (c x)`. Let the
 bilinear form `B` be continuous in the second variable and have the off-diagonal kernel `K`, a
 standard kernel, and let `‖⟨T1, g⟩‖ ≤ A r ^ (dim V / 2) ‖g‖₂` for all `g` of integral zero with
-topological support in a ball of radius `r`. Let `b_j x`, bounded by `A'`, be the pairing of `T1`
-with `ψ_j (· - x)`. Let the bilinear form `P` be `P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with
-convergent sums, and let it have the off-diagonal kernel `L`, a standard kernel.
+topological support in a ball of radius `r`. Let `b_j x`, at most `A'` in norm for almost all `x`,
+be the pairing of `T1` with `ψ_j (· - x)`. Let the bilinear form `P` be
+`P f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`, with convergent sums, and let it have the off-diagonal
+kernel `L`, a standard kernel.
 
 Let `tsupport g ⊆ ball x₀ r` and `∫ g = 0`, and let `η` have compact support and be `1` on
 `ball x₀ (2 * r)`. Then the pairings of `P 1` and of `T1` with `g` are equal. -/
@@ -67,7 +68,7 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
         convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • Φ.dilate hc) f =
       convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • θ.dilate hc)
         (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • ψ.dilate hc) f))
-    (hb : ∀ j x, ‖b j x‖ ≤ A')
+    (hb : ∀ j, ∀ᵐ x, ‖b j x‖ ≤ A')
     (hbT : ∀ (j : ℤ) (x x₀ : V) (r : ℝ) (η : 𝓢(V, ℂ)), HasCompactSupport η →
       (∀ y ∈ ball x₀ (2 * r), η y = 1) →
       tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •

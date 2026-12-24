@@ -44,6 +44,7 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The function `ψ_j (· - x)` is supported in `ball x (2 ^ (-j))`. -/
 private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ : tsupport ψ ⊆ ball 0 1)
     (j : ℤ) (x : V) : tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •

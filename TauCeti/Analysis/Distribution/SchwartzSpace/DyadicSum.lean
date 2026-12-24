@@ -15,6 +15,9 @@ import TauCeti.Analysis.SpecificLimits.DyadicSum
 * `SchwartzMap.exists_forall_sum_norm_two_zpow_smul_sq_le`: for a Schwartz function `m` with
   `m 0 = 0`, the finite sums of `‖m (2 ^ j ξ)‖ ^ 2` over integers `j` are bounded uniformly in `ξ`
   and in the set of integers.
+
+For `m = 𝓕 ψ` with `∫ ψ = 0`, Plancherel's theorem turns this into the bound of the dyadic square
+function `(∑ j, ‖ψ_j ⋆ f‖ ^ 2) ^ (1 / 2)` in `L²`, where `ψ_j x = 2 ^ (j n) ψ (2 ^ j x)`.
 -/
 
 public section
