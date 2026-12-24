@@ -126,7 +126,7 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
         A * (Φ₁ * 1) * (C * t ^ (n + 1)) := by
     rw [norm_mul, norm_mul]
     gcongr
-    exacts [hx, φ.norm_convolution_abs_smul_dilate_le ht.ne' hf x, hC ht x]
+    exacts [φ.norm_convolution_abs_smul_dilate_le ht.ne' hf x, hC ht x]
   have key : t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n ≤ t * (ρ + 1) ^ n := by
     calc t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n = t * (t * (t⁻¹ * 1 + ρ)) ^ n := by
           rw [mul_pow, pow_succ']; ring
