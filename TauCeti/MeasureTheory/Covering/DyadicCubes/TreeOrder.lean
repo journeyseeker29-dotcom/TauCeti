@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.PiLex
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.ClosedCubes
 import Mathlib.Data.Nat.Find
 import Mathlib.SetTheory.Cardinal.Order
@@ -97,7 +96,8 @@ noncomputable def treeKey (T : NetTree X) (k : ℤ) (z : X) :
 comparing first the trees and then the ancestors from the top down, each by
 `WellOrderingRel`. -/
 noncomputable def treeLT (T : NetTree X) (k : ℤ) (z₁ z₂ : X) : Prop :=
-  Pi.Lex coordLT (fun _ ↦ WellOrderingRel) (T.treeKey k z₁) (T.treeKey k z₂)
+  ∃ i, (∀ j, coordLT j i → T.treeKey k z₁ j = T.treeKey k z₂ j) ∧
+    WellOrderingRel (T.treeKey k z₁ i) (T.treeKey k z₂ i)
 
 theorem treeKey_parent_none (T : NetTree X) (k : ℤ) (w : X) :
     T.treeKey (k + 1) w none = T.treeKey k (parent T k w) none :=
@@ -105,7 +105,7 @@ theorem treeKey_parent_none (T : NetTree X) (k : ℤ) (w : X) :
 
 theorem treeKey_parent_succ (T : NetTree X) (k : ℤ) (n : ℕ) (w : X) :
     T.treeKey (k + 1) w (some (n + 1)) = T.treeKey k (parent T k w) (some n) := by
-  show Sum.inr (anc T (k + 1 - ((n + 1 : ℕ) : ℤ)) (n + 1) w) =
+  change Sum.inr (anc T (k + 1 - ((n + 1 : ℕ) : ℤ)) (n + 1) w) =
     .inr (anc T (k - n) n (parent T k w))
   rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega,
     anc_add, anc_one, show k - (n : ℤ) + (n : ℤ) = k by omega]
@@ -149,7 +149,7 @@ theorem treeLT_total (T : NetTree X) (k : ℤ) {z₁ z₂ : X} (hne : z₁ ≠ z
     exact ⟨(k - m).toNat, by rwa [show k - ((k - m).toNat : ℤ) = m by omega]⟩
   have hex : ∃ d : ℕ, anc T (k - d) d z₁ = anc T (k - d) d z₂ := ⟨N, hN⟩
   have hpos : 0 < Nat.find hex := Nat.pos_of_ne_zero fun h0 ↦
-    hne (by simpa using h0 ▸ Nat.find_spec hex)
+    hne (by simpa [h0] using Nat.find_spec hex)
   obtain ⟨n, hn⟩ : ∃ n, Nat.find hex = n + 1 := ⟨Nat.find hex - 1, by omega⟩
   refine lex (some n) ?_ ?_
   · rintro (_ | m) hj
@@ -188,7 +188,8 @@ theorem mem_cube_iff (T : NetTree X) (k : ℤ) (z x : X) :
 
 theorem measurableSet_cube (T : NetTree X) [MeasurableSpace X] [BorelSpace X] (k : ℤ) (z : X) :
     MeasurableSet (T.cube k z) :=
-  isClosed_closure.measurableSet.diff
+  with_unfolding_all
+  exact isClosed_closure.measurableSet.diff
     (MeasurableSet.biUnion ((countable_Z T k).mono fun _ h ↦ h.1)
       fun _ _ ↦ isClosed_closure.measurableSet)
 
@@ -235,9 +236,11 @@ theorem cube_subset_parent (T : NetTree X) {k : ℤ} {w : X} (hw : w ∈ Z T (k 
 
 theorem cube_subset_anc (T : NetTree X) (k : ℤ) :
     ∀ (n : ℕ) {w : X}, w ∈ Z T (k + n) → T.cube (k + n) w ⊆ T.cube k (anc T k n w)
-  | 0, _, _ => by simp
+  | 0, _, _ => by simp only [Nat.cast_zero, add_zero, anc_zero]; exact subset_rfl
   | n + 1, w, hw => by
     rw [show k + ((n + 1 : ℕ) : ℤ) = (k + (n : ℕ)) + 1 by omega] at hw ⊢
+    have hs : anc T k (n + 1) w = anc T k n (parent T (k + n) w) := by with_unfolding_all rfl
+    rw [hs]
     exact (T.cube_subset_parent hw).trans (T.cube_subset_anc k n (parent_mem T _ hw))
 
 end TauCeti.DyadicSystem.Construction.NetTree
