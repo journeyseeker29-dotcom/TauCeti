@@ -62,10 +62,10 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
       ∀ S : Finset V, Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
     by_cases ha : N.walk.IsRecurrent a
     · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
-    filter_upwards [ae_all_iff.2 fun S : Finset V =>
-      Measure.ae_finite_setOf_mem_markovChainLaw (Measure.dirac a) N.walk S.finite_toSet
-        fun y _ => Kernel.isTransient_iff_return_probability_lt_one.1
-          ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))] with ω hω _ S htop
+    have htr (y : V) := Kernel.isTransient_iff_return_probability_lt_one.1
+      ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))
+    filter_upwards [ae_all_iff.2 fun S : Finset V => Measure.ae_finite_setOf_mem_markovChainLaw
+      (Measure.dirac a) N.walk S.finite_toSet fun y _ => htr y] with ω hω _ S htop
     refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
     simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
   have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤}
