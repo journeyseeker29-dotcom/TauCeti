@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
+import Mathlib.Algebra.Order.Floor.Extended
 
 /-! # Use test -/
 

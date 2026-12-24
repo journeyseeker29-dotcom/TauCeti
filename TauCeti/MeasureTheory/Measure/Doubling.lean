@@ -153,7 +153,8 @@ theorem encard_le_of_le_dist_of_subset_closedBall [OpensMeasurableSpace X]
   set C := ENNReal.ofReal (D * (1 + 4 * R / r) ^ Real.logb 2 D)
   -- The balls `B(f i, r / 2)` are disjoint and lie in `B(x, R + r / 2)`.
   have hdisj : Pairwise (Function.onFun Disjoint fun i : S ↦ ball (f i) (r / 2)) := fun i j hij ↦
-    ball_disjoint_ball ((add_halves r).trans_le (hf i.property j.property (Subtype.coe_ne_coe.2 hij)))
+    ball_disjoint_ball <| (add_halves r).trans_le <|
+      hf i.property j.property (Subtype.coe_ne_coe.2 hij)
   have hsub : ⋃ i : S, ball (f i) (r / 2) ⊆ ball x (R + r / 2) := iUnion_subset fun i ↦
     ball_subset_ball' (by linarith [mem_closedBall.1 (hball i i.property)])
   -- By the growth bound at `f i`, each has at least the measure of `B(x, R + r / 2)` over `C`.
