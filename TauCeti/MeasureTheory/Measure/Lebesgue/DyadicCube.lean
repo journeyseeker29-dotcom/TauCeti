@@ -38,8 +38,8 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.dyadicCube_nonempty`, `TauCeti.centre_mem_dyadicCube`: dyadic cubes are nonempty, and
   contain their centres.
 * `TauCeti.dyadicIndex_add_one`, `TauCeti.dyadicCube_subset_dyadicCube`,
-  `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`: the nesting of the
-  dyadic levels.
+  `TauCeti.dyadicCube_subset_or_disjoint`, `TauCeti.disjoint_dyadicCube`,
+  `TauCeti.dyadicCube_eq_biUnion_dyadicCube_subset`: the nesting of the dyadic levels.
 * `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
   σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
@@ -199,6 +199,17 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
   rintro ⟨x, hxj, hxk⟩
   rw [← mem_dyadicCube.1 hxk]
   exact dyadicCube_subset_dyadicCube hjk hxj
+
+/-- A dyadic cube is the union of the dyadic cubes of any finer level contained in it. -/
+theorem dyadicCube_eq_biUnion_dyadicCube_subset {j K : ℤ} (hjK : j ≤ K) (m : ι → ℤ) :
+    dyadicCube K m =
+      ⋃ m' ∈ {m' : ι → ℤ | dyadicCube j m' ⊆ dyadicCube K m}, dyadicCube j m' := by
+  ext x
+  refine ⟨fun hx ↦ mem_biUnion
+    (show dyadicCube j (dyadicIndex j x) ⊆ dyadicCube K m from ?_) (mem_dyadicCube_dyadicIndex j x),
+    fun hx ↦ let ⟨_, hm', hx'⟩ := mem_iUnion₂.1 hx; hm' hx'⟩
+  have hsub := dyadicCube_subset_dyadicCube hjK (mem_dyadicCube_dyadicIndex j x)
+  rwa [mem_dyadicCube.1 hx] at hsub
 
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/

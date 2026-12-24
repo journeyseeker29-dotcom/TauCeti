@@ -182,6 +182,24 @@ theorem dyadicDifference_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
   rw [dyadicDifference_def, dyadicDifference_def, dyadicExpectation_smul, dyadicExpectation_smul,
     smul_sub]
 
+/-- Averages of level `j ≤ K` ignore the values of `f` outside a level-`K` cube containing `x`. -/
+theorem dyadicExpectation_indicator_dyadicCube {j K : ℤ} (hj : j ≤ K) (m : ι → ℤ)
+    (f : (ι → ℝ) → E) {x : ι → ℝ} (hx : x ∈ dyadicCube K m) :
+    dyadicExpectation j ((dyadicCube K m).indicator f) x = dyadicExpectation j f x := by
+  have hsub := dyadicCube_subset_dyadicCube hj (mem_dyadicCube_dyadicIndex j x)
+  rw [mem_dyadicCube.1 hx] at hsub
+  rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq,
+    setIntegral_congr_fun (measurableSet_dyadicCube _ _) fun y hy ↦ indicator_of_mem (hsub hy) f]
+
+/-- Differences of level `k < K` ignore the values of `f` outside a level-`K` cube containing
+`x`. -/
+theorem dyadicDifference_indicator_dyadicCube {k K : ℤ} (hk : k < K) (m : ι → ℤ)
+    (f : (ι → ℝ) → E) {x : ι → ℝ} (hx : x ∈ dyadicCube K m) :
+    dyadicDifference k ((dyadicCube K m).indicator f) x = dyadicDifference k f x := by
+  rw [dyadicDifference_def, dyadicDifference_def,
+    dyadicExpectation_indicator_dyadicCube hk.le m f hx,
+    dyadicExpectation_indicator_dyadicCube (Int.add_one_le_iff.2 hk) m f hx]
+
 /-- `dyadicExpectation k f` is strongly measurable, as it factors through the measurable
 level-`k` dyadic index into the countable discrete space `ι → ℤ`. -/
 @[fun_prop]
