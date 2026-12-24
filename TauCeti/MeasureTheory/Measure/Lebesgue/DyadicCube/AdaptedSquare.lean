@@ -94,20 +94,11 @@ theorem tsum_lintegral_enorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
             (4 * ENNReal.ofReal M ^ 4 * ∫⁻ x, ‖f x‖ₑ ^ 2)) :=
         add_le_add (mul_le_mul' le_rfl hterm1) (mul_le_mul' le_rfl hterm2)
     _ = ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-        have hδ' : 0 ≤ δ⁻¹ := inv_nonneg.2 hδ.le
-        have hc (n : ℕ) : ENNReal.ofReal δ⁻¹ ^ n * ENNReal.ofReal M ^ n =
-            ENNReal.ofReal ((M / δ) ^ n) := by
-          rw [div_eq_mul_inv, mul_comm M, mul_pow, ENNReal.ofReal_mul (pow_nonneg hδ' n),
-            ENNReal.ofReal_pow hδ', ENNReal.ofReal_pow hM]
-        have key (c : ℝ≥0∞) (n : ℕ) :
-            c * ENNReal.ofReal δ⁻¹ ^ n * (ENNReal.ofReal M ^ n * ∫⁻ x, ‖f x‖ₑ ^ 2) =
-              c * ENNReal.ofReal ((M / δ) ^ n) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
-          rw [mul_assoc c, ← mul_assoc (ENNReal.ofReal δ⁻¹ ^ n), hc n, mul_assoc]
-        rw [key 2 2, show (4 : ℝ≥0∞) = 2 * 2 from by norm_num]
-        simp only [mul_assoc, ← mul_assoc]
-        rw [key (2 * 2) 4, ENNReal.ofReal_add (by positivity) (by positivity),
-          ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2),
-          ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 8), ENNReal.ofReal_ofNat, add_mul]
+        rw [ENNReal.ofReal_add (by positivity) (by positivity),
+          ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_mul (by norm_num),
+          ENNReal.ofReal_pow (div_nonneg hM hδ.le), ENNReal.ofReal_pow (div_nonneg hM hδ.le),
+          div_eq_mul_inv, ENNReal.ofReal_mul hM, mul_pow, mul_pow, ENNReal.ofReal_ofNat,
+          ENNReal.ofReal_ofNat]
         ring
 
 end TauCeti
