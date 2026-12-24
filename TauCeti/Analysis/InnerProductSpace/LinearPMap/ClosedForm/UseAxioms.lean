@@ -1,0 +1,8 @@
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Representation
+
+#print axioms ContinuousLinearMap.isFormalAdjoint_closedFormOperator_of_eq_star
+#print axioms ContinuousLinearMap.adjoint_closedFormOperator
+#print axioms ContinuousLinearMap.dense_preimage_closedFormDomain
+#print axioms ContinuousLinearMap.dense_domain_closedFormOperator
+#print axioms ContinuousLinearMap.isSelfAdjoint_closedFormOperator
+#print axioms TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator

@@ -10,15 +10,6 @@ noncomputable section
 open scoped InnerProductSpace
 namespace ContinuousLinearMap
 
-set_option pp.funBinderTypes true in
-#check @isFormalAdjoint_closedFormOperator_of_eq_star
-#check @adjoint_closedFormOperator
-#check @dense_preimage_closedFormDomain
-#check @dense_domain_closedFormOperator
-#check @isSelfAdjoint_closedFormOperator
-#print axioms adjoint_closedFormOperator
-#print axioms dense_preimage_closedFormDomain
-#print axioms isSelfAdjoint_closedFormOperator
 
 /-- Roadmap 12.1 shape: a form with a Garding bound, its adjoint form, `L* = operator of A*`. -/
 theorem use_garding {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
