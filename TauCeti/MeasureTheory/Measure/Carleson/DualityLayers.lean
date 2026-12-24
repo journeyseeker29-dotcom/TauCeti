@@ -48,8 +48,9 @@ private theorem measure_ball_le_two_mul_measure_sdiff_of_notMem_tent
     rw [setLAverage_eq] at h1
     have hEq : (fun y => ‖O.indicator (fun _ => (1 : ℝ≥0∞)) y‖ₑ) = O.indicator (1 : X → ℝ≥0∞) := by
       ext y; by_cases hy : y ∈ O <;> simp [hy]
-    rw [hEq, lintegral_indicator hO, Measure.restrict_restrict hO, setLIntegral_const, one_mul,
-      inter_comm] at h1
+    rw [hEq, lintegral_indicator hO, Measure.restrict_restrict hO] at h1
+    simp only [Pi.one_apply] at h1
+    rw [setLIntegral_const, one_mul, inter_comm] at h1
     exact h1.trans (not_lt.1 hxnot)
   have hinter : 2 * μ (ball p.1 p.2 ∩ O) ≤ μ (ball p.1 p.2) :=
     calc 2 * μ (ball p.1 p.2 ∩ O)
@@ -89,7 +90,7 @@ theorem setLIntegral_enorm_sq_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ 
         (measurableSet_lt measurable_const (measurable_areaFunctional hF)) hp.2
   have h2 : ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ ≤
       ((2 : ℝ≥0∞) ^ (k + 1)) ^ 2 * μ (Ω k) :=
-    (setLIntegral_mono fun x hx => pow_le_pow_left (not_lt.1 hx.2) 2).trans <| by
+    (setLIntegral_mono measurable_const fun x hx => pow_le_pow_left (not_lt.1 hx.2) 2).trans <| by
       rw [setLIntegral_const]; gcongr; exact sdiff_subset
   calc ∫⁻ p in tent (Ω k) \ tent (Ω (k + 1)), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure
       ≤ 2 * ∫⁻ x in Ω k \ O (k + 1), μ.areaFunctional F x ^ 2 ∂μ := h1
@@ -135,10 +136,8 @@ theorem setLIntegral_enorm_mul_tent_diff_le (hD : IsDoubling μ D) {F : X × ℝ
         · exact hG_R
     _ = (8 : ℝ≥0∞) ^ (1 / 2 : ℝ) * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ENNReal.mul_rpow_of_nonneg _ _
-          (by norm_num), ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), hsq, hsq, hsq,
-          ← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
-          ← pow_two, hsq]
+        simp_rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), hsq]
+        rw [← ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), ← pow_two, hsq]
         ring
     _ ≤ 4 * (D : ℝ≥0∞) * νG.carlesonNorm μ ^ (1 / 2 : ℝ) *
           ((2 : ℝ≥0∞) ^ k * μ (Ω k)) := by
