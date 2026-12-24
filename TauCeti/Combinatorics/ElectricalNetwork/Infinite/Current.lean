@@ -23,10 +23,10 @@ infinitude of the vertex type (`IsUnitFlowToInfty.infinite`), energy scaling and
 (`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), and strict positivity on unit flows
 (`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness and closure under affine
 combinations hold on locally finite networks. These objects are the competitors in Thomson's
-principle at infinity. Its lower bound is `resistanceToInfty_le_flowEnergyToInfty`: on a locally
-finite network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
-infinity. That the resistance is the infimum of these energies when the network is also connected
-and has an infinite vertex type is not proved here.
+principle at infinity: on a locally finite connected network with an infinite vertex type, the
+resistance to infinity is the infimum of their energies, so they support Thomson's bound and energy
+minimization for the resistance to infinity. `resistanceToInfty_le_flowEnergyToInfty` is the bound,
+on every locally finite network; that the infimum equals the resistance is not proved here.
 
 Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
 `0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has
@@ -41,8 +41,7 @@ generally, whenever every row of `θ` has finite support).
 * Thomson's bound at infinity was formalized before in PaperLib (google-deepmind/formal-papers,
   `PaperLib/Probability/RandomWalk/ElectricalNetwork/Infinite.lean`,
   `ProbabilityTheory.inv_le_effectiveConductanceInf_of_isUnitFlowToInf`), for conductances
-  `V → V → ℝ≥0` and the effective conductance to infinity. The proof there pairs the flow with
-  finitely supported potentials; the proof here bounds the energy in the wired networks.
+  `V → V → ℝ≥0` and the effective conductance to infinity.
 -/
 
 public section
@@ -222,8 +221,7 @@ private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork
     simp only [Fintype.sum_option, φ, b]
     rw [finsum_eq_sum_add_finsum_mem_compl (hθ.finite_support hlf x) S, add_comm]
   refine ⟨φ, ⟨?_, ?_, ?_, (hrow _).trans hθ.strength⟩, ?_⟩
-  · rintro (_ | x) (_ | y)
-    all_goals simp [φ, ← hθ.antisymm]
+  · rintro (_ | x) (_ | y) <;> simp [φ, ← hθ.antisymm]
   · rintro (_ | x) (_ | y) hc
     · simp [φ]
     · simp [φ, hb0 y (N.wired_cond_none_some S y ▸ hc)]

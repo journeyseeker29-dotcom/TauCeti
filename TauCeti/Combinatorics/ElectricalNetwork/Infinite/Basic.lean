@@ -173,8 +173,8 @@ conductances in `N` (automatic on a finite vertex type) keeps its weight from `N
 theorem weight_wired_some (S : Finset V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.wired S).weight (some x) = N.weight x.val := by
-  rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, add_comm]
-  rw [weight_def, finsum_eq_sum_add_finsum_mem_compl hfin S]
+  rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
+    finsum_eq_sum_add_finsum_mem_compl hfin S, add_comm]
   simp only [wired_cond_some_some]
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
