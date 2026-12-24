@@ -190,12 +190,13 @@ private theorem IsUnitFlowToInfty.sum_add_two_mul_le_tsum_tsum {N : ElectricalNe
   · simp [finsum_of_infinite_support hfin]
   have hsupp : (Function.support fun y : ↥((S : Set V)ᶜ) => θ x y) ⊆ hfin.toFinset :=
     fun y hy => by simpa using mt (hθ.support x y) hy
-  rw [finsum_eq_sum_of_support_subset _ hsupp,
-    finsum_eq_sum_of_support_subset _ hfin.coe_toFinset.ge]
-  refine (ENNReal.ofReal_le_ofReal (Finset.sq_sum_div_le_sum_sq_div _ _ fun y hy =>
-    (N.nonneg x y).lt_of_ne' (by simpa using hy))).trans ?_
-  rw [ENNReal.ofReal_sum_of_nonneg fun y _ => div_nonneg (sq_nonneg _) (N.nonneg x y)]
-  exact sum_le_tsum _
+  have h := Finset.sq_sum_div_le_sum_sq_div hfin.toFinset (fun y => θ x y)
+    (g := fun y => N.cond x y) fun y hy => (N.nonneg x y).lt_of_ne' (by simpa using hy)
+  rw [← finsum_eq_sum_of_support_subset _ hsupp,
+    ← finsum_eq_sum_of_support_subset _ hfin.coe_toFinset.ge] at h
+  refine (ENNReal.ofReal_le_ofReal h).trans ?_
+  rw [ENNReal.ofReal_sum_of_nonneg fun y _ => div_nonneg (sq_nonneg (θ x y)) (N.nonneg x y)]
+  exact sum_le_tsum hfin.toFinset
 
 /-- Wiring the complement of a finite set `S` that contains `a` turns a unit flow from `a` to
 infinity in a locally finite network into a unit flow from `a` to `none` of no greater energy. -/
