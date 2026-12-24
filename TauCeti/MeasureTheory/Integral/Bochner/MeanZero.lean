@@ -28,8 +28,8 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
   is integrable with `∫ g = 0`.
 * `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and
   every continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
-* `ContinuousLinearMap.lintegral_enorm_integral_le_of_integral_eq_zero`: the resulting `L¹` bound for
-  an integral operator, `∫ ‖∫ K x y (ψ y) dy‖ dx ≤ ∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`.
+* `MeasureTheory.lintegral_enorm_integral_le_of_integral_eq_zero`: for s-finite measures,
+  `∫ ‖∫ K x y (ψ y) dy‖ dx ≤ ∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy` for an operator-valued kernel `K`.
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
 * `MeasureTheory.integral_mul_sub_const_of_integral_eq_zero`: `∫ ψ * (f - c) = ∫ ψ * f`.
 * `MeasureTheory.integral_sub_const_mul_of_integral_eq_zero`: `∫ (f - c) * ψ = ∫ f * ψ`.
@@ -68,9 +68,10 @@ theorem _root_.ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero {E F : 
     exact integral_sub_eq_left_of_integral_eq_zero f (L.integrable_comp hψ) h
   · simp only [integral_of_not_completeSpace hE]
 
-/-- If `ψ` is integrable with `∫ ψ = 0`, then for s-finite measures and an operator-valued kernel `K`
-the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most `∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`, for every `L`
-such that `K x y - L x` is jointly almost everywhere strongly measurable. -/
+/-- If `ψ` is integrable with values in a complete space and `∫ ψ = 0`, then for s-finite measures
+and an operator-valued kernel `K` the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most
+`∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`, for every `L` such that `K x y - L x` is almost everywhere
+strongly measurable in `(x, y)`. -/
 theorem lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Type*} [MeasurableSpace β]
     {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {K : β → α → E →L[ℝ] F}

@@ -24,8 +24,8 @@ This is the estimate of the local part of a function in the Calderón–Zygmund 
 
 ## Main declarations
 
-* `ContinuousLinearMap.setLIntegral_enorm_apply_le`: `∫_t ‖T g‖ dν ≤ ‖T‖ ‖g‖_p (ν t)^{1 - 1/q}` for
-  every `g ∈ Lᵖ`, not only for cut-off functions.
+* `ContinuousLinearMap.setLIntegral_enorm_apply_le`: `∫_t ‖T g‖ dν ≤ ‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`
+  for every `g ∈ Lᵖ`, not only for cut-off functions.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator`: the bound above.
 * `ContinuousLinearMap.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le`: the bound
   `D^{1/p} ‖T‖ ‖f‖_{L^∞(s)} ν t` when `q = p` and `μ s ≤ D * ν t`.
@@ -43,8 +43,8 @@ variable {X Y 𝕜 𝕜' E F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {�
   [RingHomIsometric σ] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
   [NormedSpace 𝕜' F] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
-/-- If `T : Lᵖ(μ) → L^q(ν)` is bounded, `1 ≤ p, q`, and `g ∈ Lᵖ(μ)`, then the integral of `‖T g‖` over
-a set `t` is at most `‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`, by Hölder's inequality on `t`. -/
+/-- If `T : Lᵖ(μ) → L^q(ν)` is bounded, `1 ≤ p, q`, and `g ∈ Lᵖ(μ)`, then the integral of `‖T g‖`
+over a set `t` is at most `‖T‖ ‖g‖_p (ν t)^{1 - 1/q}`, by Hölder's inequality on `t`. -/
 theorem setLIntegral_enorm_apply_le (T : Lp E p μ →SL[σ] Lp F q ν) (g : Lp E p μ) (t : Set Y) :
     ∫⁻ y in t, ‖T g y‖ₑ ∂ν ≤ ‖T‖ₑ * ‖g‖ₑ * ν t ^ (1 - q.toReal⁻¹) := by
   have hT := (Lp.aestronglyMeasurable (T g)).restrict (s := t)

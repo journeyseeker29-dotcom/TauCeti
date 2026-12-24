@@ -17,11 +17,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
 Let `μ` be a doubling measure with constant `D` (`TauCeti.IsDoubling`) and `T` a bounded linear
 operator on `L²(μ)`, given off the closed balls that carry its argument by a kernel `K` with
 **Hörmander's condition** `∫_{dist x y' > 2 dist y y'} ‖K x y - K x y'‖ dx ≤ B`. Then
-`‖T a‖₁ ≤ D^{1/2} ‖T‖ + B` for every `(1, q)`-atom `a`, `2 ≤ q ≤ ∞` (`TauCeti.IsHardyAtom`).
-
-For an atom on `B(x₀, r)`, Hölder's inequality, the `L²` bound and doubling give the part
-`D^{1/2} ‖T‖` on `B(x₀, 2 r)`. Off that ball the mean zero of `a` and Hörmander's condition give `B`.
-The constant atom of a finite measure needs only the `L²` bound.
+`‖T a‖₁ ≤ D^{1/2} ‖T‖ + B` for every `(1, q)`-atom `a`, `2 ≤ q ≤ ∞` (`TauCeti.IsHardyAtom`): the
+`L²` bound gives `D^{1/2} ‖T‖` on the doubled ball, Hörmander's condition gives `B` off it.
 
 ## Main declarations
 
@@ -55,8 +52,8 @@ private theorem setLIntegral_enorm_apply_le_of_eLpNorm_two_le (T : Lp 𝕜 2 μ 
   have h2 : 1 / (2 : ℝ≥0∞).toReal - 1 = -(1 / 2) := by norm_num
   have h2' : 1 - (2 : ℝ≥0∞).toReal⁻¹ = 1 / 2 := by norm_num
   rw [h2, ← Lp.eNorm_def] at hf
-  calc ∫⁻ x in t, ‖T f x‖ₑ ∂μ ≤ ‖T‖ₑ * ‖f‖ₑ * μ t ^ (1 / 2 : ℝ) :=
-        h2' ▸ T.setLIntegral_enorm_apply_le f t
+  calc ∫⁻ x in t, ‖T f x‖ₑ ∂μ ≤ ‖T‖ₑ * ‖f‖ₑ * μ t ^ (1 / 2 : ℝ) := by
+        simpa only [h2'] using T.setLIntegral_enorm_apply_le f t
     _ ≤ ‖T‖ₑ * μ s ^ (-(1 / 2) : ℝ) * (D * μ s) ^ (1 / 2 : ℝ) := by gcongr
     _ = D ^ (1 / 2 : ℝ) * ‖T‖ₑ * (μ s ^ (-(1 / 2) : ℝ) * μ s ^ (1 / 2 : ℝ)) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
@@ -81,7 +78,8 @@ theorem eLpNorm_one_le_of_isHardyAtom_of_hormander [OpensMeasurableSpace X]
   rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _)]
   rcases hf.mono_exponent one_le_two hq with @⟨x₀, r, _, hr, hsupp, hnorm, hmean⟩ | ⟨_, hμ, hae⟩
   · rcases eq_or_ne f 0 with rfl | h0
-    · simp [lintegral_congr_ae ((Lp.coeFn_zero F 2 μ).fun_comp (‖·‖ₑ))]
+    · rw [map_zero, lintegral_congr_ae ((Lp.coeFn_zero F 2 μ).fun_comp (‖·‖ₑ))]
+      simp
     -- On a ball of infinite measure the size bound of an atom reads `‖f‖₂ ≤ 0`.
     have htop : μ (ball x₀ r) ≠ ∞ := fun htop ↦ h0 <| eNorm_eq_zero.1 <| le_bot_iff.1 <| by
       rw [Lp.eNorm_def]
