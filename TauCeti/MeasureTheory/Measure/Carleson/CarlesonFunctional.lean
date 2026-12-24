@@ -126,7 +126,7 @@ def MemTentInfty (μ : Measure X) (F : X × ℝ → E) : Prop :=
 @[simp]
 theorem memTentInfty_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
     (μ : Measure X) : μ.MemTentInfty (0 : X × ℝ → E') :=
-  ⟨aemeasurable_const, by rw [squareFunctionMeasure_zero]; exact isCarlesonMeasure_zero μ⟩
+  ⟨by simpa using aemeasurable_const, by rw [squareFunctionMeasure_zero]; exact isCarlesonMeasure_zero μ⟩
 
 /-- `T^∞₂` is closed under a.e. domination of extended norms, given a.e. measurability. -/
 theorem MemTentInfty.mono {E' : Type*} [ENorm E'] {μ : Measure X} {F : X × ℝ → E} {G : X × ℝ → E'}
