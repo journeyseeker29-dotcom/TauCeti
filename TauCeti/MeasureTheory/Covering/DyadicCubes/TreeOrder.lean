@@ -42,6 +42,8 @@ sequences of ancestors, and inside one tree by the last level at which their anc
 
 public section
 
+set_option linter.style.haveILetI false
+
 open Filter Metric Set
 
 namespace TauCeti.DyadicSystem.Construction.NetTree
@@ -136,7 +138,8 @@ private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
         T.treeGerm k x = T.treeGerm k y ∧
           ∃ n : ℕ, (∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y) ∧
             WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) := by
-  letI := treeKeyOrder X
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
   refine Prod.Lex.toLex_lt_toLex.trans (or_congr Iff.rfl (and_congr Iff.rfl ?_))
   rfl
 
