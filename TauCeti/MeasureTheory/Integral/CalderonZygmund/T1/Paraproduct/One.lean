@@ -179,6 +179,34 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
     huS le_rfl]
   simpa only [neg_sub_neg] using Finset.sum_Ico_int_sub J fun j ↦ -u (S j)
 
+/-- The `L²` seminorm of a bounded function with support in a ball. -/
+private theorem toReal_eLpNorm_two_le
+    {R M : ℝ} (hR : 0 < R) (hM0 : 0 ≤ M) {h : 𝓢(V, ℂ)} (hh : tsupport h ⊆ ball 0 R)
+    (hM : ∀ x, ‖h x‖ ≤ M) :
+    (eLpNorm h 2).toReal ≤ √(R ^ finrank ℝ V * volume.real (ball (0 : V) 1)) * M := by
+  have h2 := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume) (s := ball 0 R)
+    h.continuous.aestronglyMeasurable
+    (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h' ↦ hx (hh h')) (.of_forall hM)
+  have hfin : volume (ball (0 : V) R) ^ (2 : ENNReal).toReal⁻¹ * ENNReal.ofReal M ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
+      measure_ball_lt_top.ne) ENNReal.ofReal_ne_top
+  refine (ENNReal.toReal_mono hfin h2).trans_eq ?_
+  rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0, ← measureReal_def,
+    volume.addHaar_real_ball_of_pos 0 hR, Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
+
+private theorem mul_sqrt_pow_mul_le {R β M x : ℝ} {n : ℕ} (hR : 0 ≤ R) (hx0 : 0 ≤ x)
+    (hx : x ≤ √(R ^ n * β) * M) : A * √R ^ n * x ≤ |A| * √β * (R ^ n * M) := by
+  have h1 : √R ^ n * √R ^ n = R ^ n := by rw [← mul_pow, Real.mul_self_sqrt hR]
+  have h2 : √(R ^ n) = √R ^ n := by
+    rw [← h1]
+    exact Real.sqrt_mul_self (pow_nonneg (Real.sqrt_nonneg R) n)
+  rw [Real.sqrt_mul (pow_nonneg hR n), h2] at hx
+  have h3 : A * √R ^ n ≤ |A| * √R ^ n :=
+    mul_le_mul_of_nonneg_right (le_abs_self A) (pow_nonneg (Real.sqrt_nonneg R) n)
+  refine (mul_le_mul h3 hx hx0 (by positivity)).trans_eq ?_
+  rw [← h1]
+  ring
+
 /-- The `BMO` condition on `T1` bounds its pairing with a bounded function. -/
 private theorem norm_pairingOne_le_of_norm_le
     (hT : ∀ {x : V} {r : ℝ} {η g : 𝓢(V, ℂ)}, HasCompactSupport η →
@@ -188,26 +216,9 @@ private theorem norm_pairingOne_le_of_norm_le
     (hχ : ∀ y ∈ ball (0 : V) (2 * R), χ y = 1) (hh : tsupport h ⊆ ball 0 R) (h0 : ∫ x, h x = 0)
     (hM : ∀ x, ‖h x‖ ≤ M) :
     ‖pairingOne B K volume 0 χ h‖ ≤
-      |A| * √(volume.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
-  have hsq : (√R ^ finrank ℝ V) * √R ^ finrank ℝ V = R ^ finrank ℝ V := by
-    rw [← mul_pow, Real.mul_self_sqrt hR.le]
-  have hRn : √(R ^ finrank ℝ V) = √R ^ finrank ℝ V := by
-    rw [← hsq, Real.sqrt_mul_self (by positivity)]
-  have hfin : volume (ball (0 : V) R) ≠ ⊤ := measure_ball_lt_top.ne
-  have hL2 : (eLpNorm h 2).toReal ≤
-      √R ^ finrank ℝ V * √(volume.real (ball (0 : V) 1)) * M := by
-    have h2 := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume) (s := ball 0 R)
-      h.continuous.aestronglyMeasurable
-      (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h' ↦ hx (hh h')) (.of_forall hM)
-    refine (ENNReal.toReal_mono (by finiteness) h2).trans_eq ?_
-    rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0, ← measureReal_def,
-      volume.addHaar_real_ball_of_pos 0 hR, ← hRn, ← Real.sqrt_mul (by positivity),
-      Real.sqrt_eq_rpow, ENNReal.toReal_ofNat, one_div]
-  calc _ ≤ A * √R ^ finrank ℝ V * (eLpNorm h 2).toReal := hT hχc hχ hh h0
-    _ ≤ |A| * √R ^ finrank ℝ V * (√R ^ finrank ℝ V * √(volume.real (ball (0 : V) 1)) * M) := by
-        gcongr
-        exact le_abs_self A
-    _ = _ := by rw [← hsq]; ring
+      |A| * √(volume.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) :=
+  (hT hχc hχ hh h0).trans
+    (mul_sqrt_pow_mul_le hR.le ENNReal.toReal_nonneg (toReal_eLpNorm_two_le hR hM0 hh hM))
 
 /-- The low frequencies `Φ_t ⋆ g`, `t → 0`, do not contribute to `⟨T1, g⟩`, by the `BMO` condition
 on `T1`. -/
