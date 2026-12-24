@@ -14,8 +14,8 @@ public import TauCeti.Analysis.PDE.Kato.Form
 
 Let `Ω ⊆ ℝ^ι` be open, `μ` an additive Haar measure and `A` a field of complex matrices, essentially
 bounded on `Ω`. This file defines the operator `L = -div A∇` in `L²(Ω; ℂ)` as the operator of the
-form `J(u, v) = ∫_Ω ⟪A ∇u, ∇v⟫` (`TauCeti.PDE.katoForm`) on `W^{1,2}(Ω; ℂ)`: a function `u` is in its
-domain if `u ∈ W^{1,2}(Ω; ℂ)` and `J(u, v) = ⟪L u, v⟫` for some `L u ∈ L²(Ω; ℂ)` and all
+form `J(u, v) = ∫_Ω ⟪A ∇u, ∇v⟫` (`TauCeti.PDE.katoForm`) on `W^{1,2}(Ω; ℂ)`: a function `u` is in
+its domain if `u ∈ W^{1,2}(Ω; ℂ)` and `J(u, v) = ⟪L u, v⟫` for some `L u ∈ L²(Ω; ℂ)` and all
 `v ∈ W^{1,2}(Ω; ℂ)`. No symmetry of `A` is assumed. If `Ω` is not the whole space, this is the
 operator with Neumann boundary conditions.
 
