@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import TauCeti.Analysis.Fourier.LittlewoodPaley.CarlesonEmbedding
+import TauCeti.Analysis.Distribution.SchwartzSpace.MaximalFunction
 import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality.Series
@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 # The `L²` bound of a dyadic paraproduct
 
 Let `V` be a real inner product space of finite dimension `n`, let `Φ` and `θ` be Schwartz functions
-on `V`, `Φ` with compact support and `∫ θ = 0`, and let `Φ_j x = |(2 ^ j) ^ n| Φ (2 ^ j x)` and
+on `V` with `∫ θ = 0`, and let `Φ_j x = |(2 ^ j) ^ n| Φ (2 ^ j x)` and
 `θ_j x = |(2 ^ j) ^ n| θ (2 ^ j x)`, `j ∈ ℤ`. The **paraproduct** with coefficients `b j` is the
 bilinear form
 
@@ -116,16 +116,45 @@ theorem exists_linearMap_hasSum_integral_mul_convolution_and_norm_le {ι : Type*
   simpa only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.coe_toReal] using
     ENNReal.toReal_mono (hfin f g) ((hPle f g).trans (hCS f g))
 
-/-- **The `L²` bound of a dyadic paraproduct.** Let `Φ` be a Schwartz function of compact support
-and `θ` a Schwartz function with `∫ θ = 0` on a real inner product space `V` of dimension `n`. There
-is a constant `C` with the following property. Let the almost everywhere strongly measurable
-functions `b j`, `j ∈ ℤ`, satisfy the Carleson condition
+/-- The Carleson embedding theorem for the dyadic dilates `Φ_j x = |(2 ^ j) ^ n| Φ (2 ^ j x)` and
+the weights `|b j| ^ 2`, with the Carleson condition in terms of the power `r ^ n` of the radius. -/
+private theorem exists_tsum_lintegral_mul_eNorm_convolution_sq_le (Φ : 𝓢(V, ℂ)) :
+    ∃ C : ℝ≥0, ∀ {b : ℤ → V → ℂ} {A : ℝ≥0}, (∀ j, AEStronglyMeasurable (b j)) →
+      (∀ (x₀ : V) (r : ℝ), 0 < r → ∀ s : Finset ℤ, (∀ j ∈ s, (2 : ℝ) ^ (-j) ≤ r) →
+        ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2 ≤ A ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V)) →
+      ∀ f : 𝓢(V, ℂ), ∑' j : ℤ, ∫⁻ x, ‖b j x‖ₑ ^ 2 * ‖convolution (lsmul ℂ ℂ)
+        (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f x‖ₑ ^ 2 ≤
+          C * A ^ 2 * eLpNorm f 2 volume ^ 2 := by
+  obtain ⟨C, hC⟩ :=
+    Φ.exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le (F := ℂ) volume one_lt_two
+  have hv0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos _ _ one_pos).ne'
+  refine ⟨C * (volume (ball (0 : V) 1))⁻¹.toNNReal, fun {b A} hb hA f ↦ ?_⟩
+  have h := hC (a := fun j x ↦ ‖b j x‖ₑ ^ 2) (A := (A : ℝ≥0∞) ^ 2 * (volume (ball (0 : V) 1))⁻¹)
+    (fun j ↦ (hb j).eNorm.pow_const 2) (fun x r s hs ↦ ?_)
+    f.continuous.aestronglyMeasurable.eNorm
+  · simp only [ENNReal.rpow_two, ← convolution_apply] at h
+    rw [← TauCeti.eLpNorm_two_sq_eq_lintegral f.continuous.aestronglyMeasurable] at h
+    refine h.trans_eq ?_
+    rw [ENNReal.coe_mul, ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 hv0)]
+    ring
+  · obtain rfl | ⟨j, hj⟩ := s.eq_empty_or_nonempty
+    · simp
+    -- `r ^ n` is the quotient of the volumes of the balls of radius `r` and `1`.
+    have hr : 0 < r := (zpow_pos two_pos _).trans (hs j hj)
+    refine (hA x r hr s fun j hj ↦ (hs j hj).le).trans_eq ?_
+    rw [Measure.addHaar_ball_of_pos volume x hr, mul_assoc, mul_left_comm _ (ENNReal.ofReal _),
+      ENNReal.inv_mul_cancel hv0 measure_ball_lt_top.ne, mul_one]
+
+/-- **The `L²` bound of a dyadic paraproduct.** Let `Φ` and `θ` be Schwartz functions with
+`∫ θ = 0` on a real inner product space `V` of finite dimension `n`. There is a constant `C` with
+the following property. Let the almost everywhere strongly measurable functions `b j`, `j ∈ ℤ`,
+satisfy the Carleson condition
 `∑ j ∈ s, ∫_(ball x₀ r) |b j| ^ 2 ≤ A² r ^ n` for every ball of radius `r > 0` and every finite set
 `s` of integers `j` with `2 ^ (-j) ≤ r`. Then there is a bilinear form `P` on the Schwartz functions
 such that `∑ j, ∫ b j (Φ_j ⋆ f) (θ_j ⋆ g)` converges to `P f g` and `|P f g| ≤ C A ‖f‖₂ ‖g‖₂`, where
 `φ_j x = |(2 ^ j) ^ n| φ (2 ^ j x)`. -/
-theorem exists_linearMap_hasSum_paraproduct_and_norm_le {Φ θ : 𝓢(V, ℂ)}
-    (hΦ : HasCompactSupport Φ) (hθ : ∫ x, θ x = 0) :
+theorem exists_linearMap_hasSum_paraproduct_and_norm_le (Φ : 𝓢(V, ℂ)) {θ : 𝓢(V, ℂ)}
+    (hθ : ∫ x, θ x = 0) :
     ∃ C : ℝ≥0, ∀ {b : ℤ → V → ℂ} {A : ℝ≥0}, (∀ j, AEStronglyMeasurable (b j)) →
       (∀ (x₀ : V) (r : ℝ), 0 < r → ∀ s : Finset ℤ, (∀ j ∈ s, (2 : ℝ) ^ (-j) ≤ r) →
         ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2 ≤ A ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V)) →
@@ -137,7 +166,7 @@ theorem exists_linearMap_hasSum_paraproduct_and_norm_le {Φ θ : 𝓢(V, ℂ)}
             (|((2 : ℝ) ^ j) ^ finrank ℝ V| • θ.dilate (zpow_ne_zero j two_ne_zero)) g x)
           (P f g)) ∧
         ∀ f g, ‖P f g‖ ≤ C * A * (eLpNorm f 2 volume).toReal * (eLpNorm g 2 volume).toReal := by
-  obtain ⟨C₁, hC₁⟩ := exists_tsum_lintegral_mul_enorm_convolution_sq_le hΦ
+  obtain ⟨C₁, hC₁⟩ := exists_tsum_lintegral_mul_eNorm_convolution_sq_le Φ
   obtain ⟨C₂, hC₂⟩ := θ.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (F := ℂ) hθ
   refine ⟨NNReal.sqrt (C₁ * C₂), fun {b A} hb hbA ↦ ?_⟩
   have hconv (k g : 𝓢(V, ℂ)) :

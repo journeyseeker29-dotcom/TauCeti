@@ -36,13 +36,13 @@ theorem exists_linearMap_hasSum_integral_mul_and_enorm_le {α ι 𝕜 E F : Type
       ∀ f g, ‖P f g‖ₑ ≤ ∑' i, eLpNorm (u i f) p μ * eLpNorm (v i g) q μ := by
   have hle (f : E) (g : F) : ∑' i, ‖∫ x, u i f x * v i g x ∂μ‖ₑ ≤
       ∑' i, eLpNorm (u i f) p μ * eLpNorm (v i g) q μ :=
-    ENNReal.tsum_le_tsum fun _ ↦ TauCeti.enorm_integral_mul_le
+    tsum_le_tsum fun _ ↦ TauCeti.enorm_integral_mul_le
   have hs (f : E) (g : F) : Summable fun i ↦ ∫ x, u i f x * v i g x ∂μ :=
     .of_norm (tsum_eNorm_ne_top_iff_summable_norm.1 (ne_top_of_le_ne_top (huv f g) (hle f g)))
   have hi (i : ι) (f : E) (g : F) : Integrable (fun x ↦ u i f x * v i g x) μ :=
     memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
       (eLpNorm_smul_le_mul_eLpNorm_of_pos (p := p) (q := q) (φ := u i f) (f := v i g)
-        one_pos).trans_lt (ENNReal.ne_top_of_tsum_ne_top (huv f g) i).lt_top
+        one_pos).trans_lt (ne_top_of_tsum_ne_top (huv f g) i).lt_top
   refine ⟨LinearMap.mk₂ 𝕜 (fun f g ↦ ∑' i, ∫ x, u i f x * v i g x ∂μ) (fun f f' g ↦ ?_)
     (fun c f g ↦ ?_) (fun f g g' ↦ ?_) (fun c f g ↦ ?_), fun f g ↦ (hs f g).hasSum,
     fun f g ↦ eNorm_tsum_le_tsum_eNorm.trans (hle f g)⟩
