@@ -126,7 +126,7 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ : 𝓢
     rw [LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, LinearMap.smul_apply, smul_smul,
       mul_comm (((2 : ℝ) ^ k) ^ n)]
     rw [← ofReal_norm, norm_smul, Real.norm_of_nonneg (by positivity)]
-  have key (j k : ℤ) := TemperedDistribution.eNorm_apply_convolution_convolution_le hc₁ hc₂
+  have key (j k : ℤ) := eNorm_apply_convolution_convolution_le hc₁ hc₂
     (|((2 : ℝ) ^ j) ^ n| • θ.dilate (zpow_ne_zero j two_ne_zero)) (convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ n| • ψ.dilate (zpow_ne_zero j two_ne_zero)) f)
     (|((2 : ℝ) ^ k) ^ n| • θ.dilate (zpow_ne_zero k two_ne_zero)) (convolution (lsmul ℂ ℂ)

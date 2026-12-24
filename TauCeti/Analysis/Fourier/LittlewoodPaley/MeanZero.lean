@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.SchwartzKernel
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -84,15 +84,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
   [CompleteSpace F]
 
-/-- The `L²` norm of `k ⋆ f` is that of the Fourier multiplier with symbol `𝓕 k` applied to `f`. -/
-private theorem eLpNorm_convolution_eq_enorm_fourierMultiplierCLM (k : 𝓢(E, ℂ)) {f : E → F}
-    (hf : MemLp f 2) : eLpNorm (k ⋆[lsmul ℂ ℂ, volume] f) 2 volume =
-      ‖Lp.fourierMultiplierCLM F ((𝓕 k).toLp ∞) (hf.toLp f)‖ₑ := by
-  have h := (𝓕 k).coeFn_fourierMultiplierCLM_toLp_eq_convolution (hf.toLp f)
-  rw [← fourierInv_coe, FourierTransform.fourierInv_fourier_eq,
-    convolution_congr _ .rfl hf.coeFn_toLp] at h
-  rw [Lp.eNorm_def, eLpNorm_congr_ae h]
-
 /-- **The `L²` square function bound for Schwartz kernels.** If the Fourier transforms of the
 Schwartz functions `k i` satisfy `∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ` and every finite `s`,
 then `∑ i, ‖k i ⋆ f‖₂² ≤ C ‖f‖₂²` for every `f ∈ L²` with values in a complex Hilbert space. -/
@@ -100,7 +91,7 @@ theorem tsum_eLpNorm_convolution_sq_le {ι : Type*} {k : ι → 𝓢(E, ℂ)} {C
     (hk : ∀ ξ (s : Finset ι), ∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) {f : E → F} (hf : MemLp f 2) :
     ∑' i, eLpNorm (k i ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤
       ENNReal.ofReal C * eLpNorm f 2 volume ^ 2 := by
-  simp only [eLpNorm_convolution_eq_enorm_fourierMultiplierCLM _ hf]
+  simp only [eLpNorm_convolution_eq_eNorm_fourierMultiplierCLM_toLp _ hf]
   obtain ⟨m, hm⟩ : ∃ m : ι → Lp ℂ ∞ (volume : Measure E), ∀ i, m i = (𝓕 (k i)).toLp ∞ :=
     ⟨_, fun _ ↦ rfl⟩
   simp only [← hm]
