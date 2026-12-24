@@ -126,9 +126,9 @@ theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
       (stronglyMeasurable_dyadicDifference _ g).aestronglyMeasurable] using h
   have hcross := tsum_lintegral_eNorm_dyadicExpectation_mul_dyadicDifference_sq_le hb hb_norm g
   have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
-      2 * ENNReal.ofReal δ⁻¹ ^ 2 * ∫⁻ x, ‖dyadicDifference k g x‖ₑ ^ 2 +
+      2 * ENNReal.ofReal δ⁻¹ ^ 2 * (∫⁻ x, ‖dyadicDifference k g x‖ₑ ^ 2) +
         2 * ENNReal.ofReal δ⁻¹ ^ 4 *
-          ∫⁻ x, ‖dyadicExpectation (k + 1) g x‖ₑ ^ 2 * ‖dyadicDifference k b x‖ₑ ^ 2 := by
+          (∫⁻ x, ‖dyadicExpectation (k + 1) g x‖ₑ ^ 2 * ‖dyadicDifference k b x‖ₑ ^ 2) := by
     rw [← lintegral_const_mul' _ _ (by finiteness), ← lintegral_const_mul' _ _ (by finiteness),
       ← lintegral_add_left (by fun_prop)]
     exact lintegral_mono fun x ↦
@@ -136,9 +136,9 @@ theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {b : (ι → ℝ) →
   have hdiv : ENNReal.ofReal (M / δ) = ENNReal.ofReal M * ENNReal.ofReal δ⁻¹ := by
     rw [div_eq_mul_inv, ENNReal.ofReal_mul hM]
   calc ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2
-      ≤ 2 * ENNReal.ofReal δ⁻¹ ^ 2 * ∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k g x‖ₑ ^ 2 +
-          2 * ENNReal.ofReal δ⁻¹ ^ 4 * ∑' k : ℤ,
-            ∫⁻ x, ‖dyadicExpectation (k + 1) g x‖ₑ ^ 2 * ‖dyadicDifference k b x‖ₑ ^ 2 := by
+      ≤ 2 * ENNReal.ofReal δ⁻¹ ^ 2 * (∑' k : ℤ, ∫⁻ x, ‖dyadicDifference k g x‖ₑ ^ 2) +
+          2 * ENNReal.ofReal δ⁻¹ ^ 4 * (∑' k : ℤ,
+            ∫⁻ x, ‖dyadicExpectation (k + 1) g x‖ₑ ^ 2 * ‖dyadicDifference k b x‖ₑ ^ 2) := by
         rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left, ← tsum_add]
         exact tsum_le_tsum hstep
     _ ≤ 2 * ENNReal.ofReal δ⁻¹ ^ 2 * (ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2) +
