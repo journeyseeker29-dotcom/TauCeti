@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
 
 /-!
@@ -159,5 +160,104 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
   refine pos_iff_ne_zero.2 fun h0 => ?_
   have hθ0 : θ = 0 := (flowEnergyToInfty_eq_zero_iff hθ.support).1 h0
   simpa [hθ0] using hθ.strength
+
+/-! ### Thomson's bound at infinity -/
+
+/-- **Bergström's inequality** for a finitely supported family of weights `g ≥ 0`, where `f`
+vanishes wherever `g` does. -/
+private theorem ofReal_sq_finsum_div_le {ι : Type*} {f g : ι → ℝ} (hg0 : ∀ i, 0 ≤ g i)
+    (hg : (Function.support g).Finite) (h : ∀ i, g i = 0 → f i = 0) :
+    ENNReal.ofReal ((∑ᶠ i, f i) ^ 2 / ∑ᶠ i, g i) ≤ ∑' i, ENNReal.ofReal (f i ^ 2 / g i) := by
+  have hf : Function.support f ⊆ hg.toFinset := fun i hi => by simpa using mt (h i) hi
+  rw [finsum_eq_sum_of_support_subset f hf, finsum_eq_sum_of_support_subset g hg.coe_toFinset.ge]
+  refine (ENNReal.ofReal_le_ofReal (Finset.sq_sum_div_le_sum_sq_div _ f fun i hi =>
+    (hg0 i).lt_of_ne' (by simpa using hi))).trans ?_
+  rw [ENNReal.ofReal_sum_of_nonneg fun i _ => div_nonneg (sq_nonneg _) (hg0 i)]
+  exact sum_le_tsum _
+
+/-- The pairs with exactly one entry in `S` count twice in a symmetric double sum. -/
+private theorem sum_add_two_mul_tsum_le {S : Finset V} {E : V → V → ℝ≥0∞}
+    (hE : ∀ x y, E x y = E y x) :
+    ∑ x : S, (∑ y : S, E x y + 2 * ∑' y : ↥((S : Set V)ᶜ), E x y) ≤ ∑' x, ∑' y, E x y := by
+  have h : ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y ≤ ∑' x : ↥((S : Set V)ᶜ), ∑' y, E x y := by
+    rw [← tsum_fintype, tsum_comm]
+    refine tsum_le_tsum fun y => ?_
+    rw [tsum_fintype, Finset.sum_congr rfl fun x _ => hE x y, Finset.sum_coe_sort S (E y)]
+    exact sum_le_tsum S
+  calc _ = ∑ x : S, ∑' y, E x y + ∑ x : S, ∑' y : ↥((S : Set V)ᶜ), E x y := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun x _ => ?_
+        rw [← sum_add_tsum_compl S (E x), ← Finset.sum_coe_sort S, two_mul, add_assoc]
+    _ ≤ ∑ x : S, ∑' y, E x y + ∑' x : ↥((S : Set V)ᶜ), ∑' y, E x y := by gcongr
+    _ = _ := by rw [Finset.sum_coe_sort S fun x => ∑' y, E x y, sum_add_tsum_compl]
+
+/-- Wiring the complement of a finite set `S` that contains `a` turns a unit flow from `a` to
+infinity in a locally finite network into a unit flow from `a` to `none` of no greater energy. -/
+private theorem IsUnitFlowToInfty.exists_isUnitFlow_wired {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ)
+    {S : Finset V} (ha : a ∈ S) :
+    ∃ φ, (N.wired S).IsUnitFlow (some ⟨a, ha⟩) none φ ∧
+      ENNReal.ofReal ((N.wired S).flowEnergy φ) ≤ N.flowEnergyToInfty θ := by
+  let b (x : S) : ℝ := ∑ᶠ y ∈ (↑S : Set V)ᶜ, θ x y
+  let φ : Option S → Option S → ℝ
+    | some x, some y => θ x y
+    | some x, none => b x
+    | none, some y => -b y
+    | none, none => 0
+  have hfin (x : S) : (Function.support fun y : ↥((S : Set V)ᶜ) => N.cond x y).Finite :=
+    (N.isLocallyFiniteNetwork_def.1 hlf x).preimage Subtype.val_injective.injOn
+  have hb0 (x : S) (hx : ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y = 0) : b x = 0 := by
+    rw [← finsum_set_coe_eq_finsum_mem] at hx
+    refine (finsum_set_coe_eq_finsum_mem _).symm.trans (finsum_eq_zero_of_forall_eq_zero fun y =>
+      hθ.support x y (le_antisymm ?_ (N.nonneg x y)))
+    exact (single_le_finsum y (hfin x) fun _ => N.nonneg _ _).trans_eq hx
+  have hrow (x : S) : ∑ v, φ (some x) v = ∑ᶠ y, θ x y := by
+    rw [Fintype.sum_option, finsum_eq_sum_add_finsum_compl (hθ.finite_support hlf x) S,
+      finsum_subtype_eq_finsum_cond (f := θ x) (fun i => i ∉ S), add_comm]
+    simp only [φ, b, Set.mem_compl_iff, Finset.mem_coe]
+  refine ⟨φ, ⟨?_, ?_, ?_, (hrow _).trans hθ.strength⟩, ?_⟩
+  · rintro (_ | x) (_ | y)
+    all_goals simp [φ, ← hθ.antisymm]
+  · rintro (_ | x) (_ | y) hc
+    · rfl
+    · simpa [φ] using hb0 y hc
+    · exact hb0 x hc
+    · exact hθ.support x y hc
+  · rintro (_ | x) hx
+    · simp at hx
+    · exact (hrow x).trans (hθ.node x fun h => hx (by simp [← h]))
+  have hsum : ∑ u, ∑ v, φ u v ^ 2 / (N.wired S).cond u v = ∑ x : S, (∑ y : S,
+      θ x y ^ 2 / N.cond x y + 2 * (b x ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y)) := by
+    simp only [Fintype.sum_option, φ, wired_cond_some_some, wired_cond_some_none,
+      wired_cond_none_some, neg_sq, Finset.sum_add_distrib, two_mul]
+    ring
+  have hE (x y : V) : 0 ≤ θ x y ^ 2 / N.cond x y := div_nonneg (sq_nonneg _) (N.nonneg x y)
+  have hB (x : S) : 0 ≤ b x ^ 2 / ∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x y :=
+    div_nonneg (sq_nonneg _) ((N.wired S).nonneg (some x) none)
+  rw [flowEnergy_def, flowEnergyToInfty_def, ENNReal.ofReal_div_of_pos two_pos,
+    ENNReal.ofReal_ofNat, hsum, ENNReal.ofReal_sum_of_nonneg fun x _ => add_nonneg
+      (Finset.sum_nonneg fun y _ => hE x y) (mul_nonneg zero_le_two (hB x))]
+  refine ENNReal.div_le_div_right (le_trans (Finset.sum_le_sum fun x _ => ?_)
+    (sum_add_two_mul_tsum_le (S := S) fun x y => by rw [hθ.antisymm x y, neg_sq, N.symm x y])) 2
+  rw [ENNReal.ofReal_add (Finset.sum_nonneg fun y _ => hE x y) (mul_nonneg zero_le_two (hB x)),
+    ENNReal.ofReal_sum_of_nonneg fun y _ => hE x y, ENNReal.ofReal_mul zero_le_two,
+    ENNReal.ofReal_ofNat]
+  gcongr
+  simp only [b, ← finsum_set_coe_eq_finsum_mem]
+  exact ofReal_sq_finsum_div_le (fun y => N.nonneg x y) (hfin x) fun y => hθ.support x y
+
+/-- **Thomson's bound at infinity** (Lyons–Peres, proof of Theorem 2.11): on a locally finite
+network, every unit flow from `a` to infinity has energy at least the resistance from `a` to
+infinity, in `[0, ∞]`. The network need not be connected and the resistance may be infinite. -/
+theorem resistanceToInfty_le_flowEnergyToInfty {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) {a : V} {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) :
+    N.resistanceToInfty a ≤ N.flowEnergyToInfty θ := by
+  classical
+  refine N.resistanceToInfty_le_iff.2 fun S => ?_
+  by_cases ha : a ∈ S
+  · obtain ⟨φ, hφ, hle⟩ := hθ.exists_isUnitFlow_wired hlf ha
+    rw [N.wiredResistance_of_mem ha]
+    exact (ENNReal.ofReal_le_ofReal ((N.wired S).effResistance_le_flowEnergy hφ)).trans hle
+  · simp [ha]
 
 end TauCeti.ElectricalNetwork
