@@ -194,6 +194,17 @@ theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
   rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hxy).ne' (ENNReal.inv_ne_zero.2 htop)
 
+/-- One step of the walk from `x` almost surely ends at a vertex joined to `x` by a path in the
+graph of the network: at a neighbour of `x`, or at `x` itself. -/
+theorem ae_walk_reachable (x : V) : ∀ᵐ y ∂N.walk x, N.graph.Reachable x y := by
+  rw [walk_apply, ae_iff, PMF.toMeasure_apply_eq_zero_iff _ (.of_discrete), Set.disjoint_left]
+  refine fun y hy hxy => hxy ?_
+  by_cases h : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 ∧ ∑' z, ENNReal.ofReal (N.cond x z) ≠ ∞
+  · rw [PMF.mem_support_iff, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h.1 h.2] at hy
+    exact N.reachable_of_cond_pos (ENNReal.ofReal_pos.1 (left_ne_zero_of_mul hy).bot_lt)
+  · rw [walkPMF, dite_eq_right h, PMF.support_pure, Set.mem_singleton_iff] at hy
+    exact hy ▸ .rfl
+
 /-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
 type), a vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
 network. -/
