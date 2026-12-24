@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Subtracting a constant against a function of integral zero
@@ -27,6 +28,8 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
   is integrable with `∫ g = 0`.
 * `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and
   every continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
+* `ContinuousLinearMap.lintegral_enorm_integral_le_of_integral_eq_zero`: the resulting `L¹` bound for
+  an integral operator, `∫ ‖∫ K x y (ψ y) dy‖ dx ≤ ∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`.
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
 * `MeasureTheory.integral_mul_sub_const_of_integral_eq_zero`: `∫ ψ * (f - c) = ∫ ψ * f`.
 * `MeasureTheory.integral_sub_const_mul_of_integral_eq_zero`: `∫ (f - c) * ψ = ∫ f * ψ`.
@@ -64,6 +67,24 @@ theorem _root_.ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero {E F : 
     rw [h0, map_zero] at h
     exact integral_sub_eq_left_of_integral_eq_zero f (L.integrable_comp hψ) h
   · simp only [integral_of_not_completeSpace hE]
+
+/-- If `ψ` is integrable with `∫ ψ = 0`, then for s-finite measures and an operator-valued kernel `K`
+the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most `∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`, for every `L`
+such that `K x y - L x` is jointly almost everywhere strongly measurable. -/
+theorem lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Type*} [MeasurableSpace β]
+    {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {K : β → α → E →L[ℝ] F}
+    {L : β → E →L[ℝ] F} (hK : AEStronglyMeasurable (fun p ↦ K p.1 p.2 - L p.1) (ν.prod μ))
+    {ψ : α → E} (hψ : Integrable ψ μ) (h0 : ∫ y, ψ y ∂μ = 0) :
+    ∫⁻ x, ‖∫ y, K x y (ψ y) ∂μ‖ₑ ∂ν ≤ ∫⁻ y, (∫⁻ x, ‖K x y - L x‖ₑ ∂ν) * ‖ψ y‖ₑ ∂μ := by
+  calc ∫⁻ x, ‖∫ y, K x y (ψ y) ∂μ‖ₑ ∂ν ≤ ∫⁻ x, ∫⁻ y, ‖K x y - L x‖ₑ * ‖ψ y‖ₑ ∂μ ∂ν := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← (L x).integral_sub_comp_of_integral_eq_zero hψ h0]
+        refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y ↦ ?_)
+        simpa only [sub_apply] using (K x y - L x).le_opENorm (ψ y)
+    _ = ∫⁻ y, (∫⁻ x, ‖K x y - L x‖ₑ ∂ν) * ‖ψ y‖ₑ ∂μ := by
+        rw [lintegral_lintegral_swap (hK.eNorm.mul hψ.1.eNorm.comp_snd)]
+        simp only [lintegral_mul_const' _ _ eNorm_ne_top]
 
 /-- `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero` for a continuous additive map `T`,
 which is automatically real-linear. -/
