@@ -66,7 +66,8 @@ private theorem tsum_two_zpow_mul_indicator_lt_le (a : ℝ≥0∞) :
       rw [ENNReal.zpow_sub two_ne_zero ENNReal.ofNat_ne_top, zpow_natCast, ENNReal.inv_pow]
     simp_rw [hfac]
     rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric,
-      show (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ from ENNReal.sub_eq_of_eq_add (by simp) (by simp), inv_inv]
+      show (1 : ℝ≥0∞) - 2⁻¹ = 2⁻¹ from
+        ENNReal.sub_eq_of_eq_add (by simp) ENNReal.inv_two_add_inv_two.symm, inv_inv]
   rw [hgeom]
   calc (2 : ℝ≥0∞) ^ m * 2 = 2 * 2 ^ m := mul_comm _ _
     _ ≤ 2 * a := by gcongr; exact hm1.le
