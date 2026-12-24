@@ -51,14 +51,6 @@ namespace NetTree
 
 variable {X : Type*} [PseudoMetricSpace X] {δ : ℝ}
 
-/-- A scale `δ` that carries a net tree on a space with a point `x` is positive: some net point
-lies at distance less than `δ ^ (1 : ℤ) = δ` from `x`. -/
-theorem delta_pos (T : NetTree X δ) (x : X) : 0 < δ := by
-  obtain ⟨z, -, hz⟩ := T.exists_mem_dist_lt 1 x
-  rw [zpow_one] at hz
-  exact dist_nonneg.trans_lt hz
-
-
 /-- `n`-step ancestor from level `k + n` to level `k`. -/
 noncomputable def ancestor (T : NetTree X δ) (k : ℤ) : ℕ → X → X
   | 0, x => x
