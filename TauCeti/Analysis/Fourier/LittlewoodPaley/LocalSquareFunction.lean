@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
-import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
+import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSum
+import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -25,11 +25,11 @@ zero with topological support in `ball x₀ (3 r)`, then the functions `x ↦ u 
 
 where `j` runs over any finite set of integers with `2 ^ (-j) ≤ r`, and `C` depends only on `ψ`.
 
-* `SchwartzMap.integral_norm_sum_convolution_sq_le`: the `L²` bound for a sum of convolutions with
+* `TauCeti.integral_norm_sum_convolution_sq_le`: the `L²` bound for a sum of convolutions with
   Schwartz kernels whose Fourier transforms have a bounded sum of squares.
 * `TemperedDistribution.sum_setIntegral_norm_apply_compSubConstCLM_sq_le`: the local square
   function bound for a finite family of such kernels.
-* `TemperedDistribution.exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le`: the bound for
+* `SchwartzMap.exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le`: the bound for
   the `ψ_j`.
 
 ## References
@@ -45,7 +45,7 @@ open scoped ComplexConjugate ContDiff FourierTransform NNReal SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-namespace SchwartzMap
+namespace TauCeti
 
 /-- **The `L²` bound for a sum of convolutions.** If the Fourier transforms of the Schwartz
 functions `k i` satisfy `∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C` for every `ξ`, then
@@ -54,12 +54,12 @@ complex Hilbert space. -/
 theorem integral_norm_sum_convolution_sq_le {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℂ F] [CompleteSpace F] {ι : Type*} {s : Finset ι} {k : ι → 𝓢(E, ℂ)} {C : ℝ}
     (hk : ∀ ξ, ∑ i ∈ s, ‖𝓕 (k i) ξ‖ ^ 2 ≤ C) (h : ι → 𝓢(E, F)) :
-    ∫ x, ‖(∑ i ∈ s, convolution (lsmul ℂ ℂ) (k i) (h i)) x‖ ^ 2 ≤
+    ∫ x, ‖(∑ i ∈ s, SchwartzMap.convolution (lsmul ℂ ℂ) (k i) (h i)) x‖ ^ 2 ≤
       C * ∑ i ∈ s, ∫ x, ‖h i x‖ ^ 2 := by
-  have hF (ξ : E) : 𝓕 (∑ i ∈ s, convolution (lsmul ℂ ℂ) (k i) (h i)) ξ =
+  have hF (ξ : E) : 𝓕 (∑ i ∈ s, SchwartzMap.convolution (lsmul ℂ ℂ) (k i) (h i)) ξ =
       ∑ i ∈ s, 𝓕 (k i) ξ • 𝓕 (h i) ξ := by
-    simp only [FourierTransform.fourier_sum, fourier_convolution, sum_apply, pairing_apply_apply,
-      lsmul_apply]
+    simp only [FourierTransform.fourier_sum, SchwartzMap.fourier_convolution, sum_apply,
+      SchwartzMap.pairing_apply_apply, lsmul_apply]
   have hi (i : ι) : Integrable fun ξ ↦ ‖𝓕 (h i) ξ‖ ^ 2 :=
     (memLp_two_iff_integrable_sq_norm (𝓕 (h i)).continuous.aestronglyMeasurable).1
       ((𝓕 (h i)).memLp 2 two_ne_zero)
@@ -74,24 +74,24 @@ theorem integral_norm_sum_convolution_sq_le {F : Type*} [NormedAddCommGroup F]
       _ ≤ C * ∑ i ∈ s, ‖𝓕 (h i) ξ‖ ^ 2 := by
         gcongr
         exact hk ξ
-  rw [← integral_norm_sq_fourier]
+  rw [← SchwartzMap.integral_norm_sq_fourier]
   simp only [hF]
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _)
     ((integrable_finsetSum s fun i _ ↦ hi i).const_mul C) (.of_forall hle)).trans_eq ?_
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ hi i]
-  simp only [integral_norm_sq_fourier]
+  simp only [SchwartzMap.integral_norm_sq_fourier]
 
 /-- If the `k i` are supported in `closedBall 0 ρ` and the `h i` in `closedBall x₀ r`, then
 `∑ i ∈ s, k i ⋆ h i` has its topological support in `closedBall x₀ (ρ + r)`. -/
 private theorem tsupport_sum_convolution_subset {ι : Type*} {s : Finset ι} {k h : ι → 𝓢(E, ℂ)}
     {x₀ : E} {ρ r : ℝ} (hk : ∀ i ∈ s, support (k i) ⊆ closedBall 0 ρ)
     (hh : ∀ i, support (h i) ⊆ closedBall x₀ r) :
-    tsupport (∑ i ∈ s, convolution (lsmul ℂ ℂ) (k i) (h i) : 𝓢(E, ℂ)) ⊆
+    tsupport (∑ i ∈ s, SchwartzMap.convolution (lsmul ℂ ℂ) (k i) (h i) : 𝓢(E, ℂ)) ⊆
       closedBall x₀ (ρ + r) := by
   refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
   rw [mem_support, sum_apply] at hx
   obtain ⟨i, hi, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hx
-  rw [convolution_apply] at hx
+  rw [SchwartzMap.convolution_apply] at hx
   obtain ⟨y, hy, z, hz, hyz⟩ := support_convolution_subset _ hx
   obtain rfl : y + z = x := hyz
   have hy' := mem_closedBall_zero_iff.1 (hk i hi hy)
@@ -99,7 +99,7 @@ private theorem tsupport_sum_convolution_subset {ι : Type*} {s : Finset ι} {k 
   rw [mem_closedBall_iff_norm, add_sub_assoc]
   linarith [norm_add_le y (z - x₀)]
 
-end SchwartzMap
+end TauCeti
 
 namespace TemperedDistribution
 
@@ -113,10 +113,13 @@ private theorem exists_apply_convolution_eq_ofReal (u : 𝓢'(E, ℂ)) (k : 𝓢
       ∫ x in ball x₀ b.rIn, ‖u (k.compSubConstCLM ℂ x)‖ ^ 2 ≤ S := by
   obtain ⟨v, hv⟩ : ∃ v : E → ℂ, ∀ x, u (k.compSubConstCLM ℂ x) = v x := ⟨_, fun _ ↦ rfl⟩
   have hvc : ContDiff ℝ ∞ v := by
-    refine (contDiff_schwartzConvolution u (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
-      (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv k)).congr fun x ↦ ?_
-    rw [schwartzConvolution_apply, ← hv]
-    exact congrArg u (by ext z; simp)
+    have hvk : v = schwartzConvolution u (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+        (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv k) := by
+      ext x
+      rw [schwartzConvolution_apply, ← hv]
+      exact congrArg u (by ext z; simp)
+    rw [hvk]
+    exact contDiff_schwartzConvolution _ _
   obtain ⟨h, hh⟩ : ∃ h : 𝓢(E, ℂ), ∀ x, h x = b x * conj (v x) :=
     ⟨SchwartzMap.conjCLM (HasCompactSupport.toSchwartzMap (f := fun x ↦ b x • v x)
       b.hasCompactSupport.smul_right (b.contDiff.smul hvc)), fun x ↦ by simp⟩
@@ -162,7 +165,7 @@ theorem sum_setIntegral_norm_apply_compSubConstCLM_sq_le (u : 𝓢'(E, ℂ)) {ι
   obtain ⟨g, hg⟩ : ∃ g, g = ∑ i ∈ s, SchwartzMap.convolution (lsmul ℂ ℂ) (k i) (h i) := ⟨_, rfl⟩
   have hgs : tsupport g ⊆ ball x₀ R := by
     rw [hg]
-    exact (SchwartzMap.tsupport_sum_convolution_subset hks hhs).trans (closedBall_subset_ball hb)
+    exact (TauCeti.tsupport_sum_convolution_subset hks hhs).trans (closedBall_subset_ball hb)
   have hg₀ : ∫ x, g x = 0 := by
     simp only [hg, sum_apply]
     rw [integral_finsetSum _ fun i _ ↦ SchwartzMap.integrable _]
@@ -171,8 +174,9 @@ theorem sum_setIntegral_norm_apply_compSubConstCLM_sq_le (u : 𝓢'(E, ℂ)) {ι
     rw [integral_convolution _ (k i).integrable (h i).integrable, hk₀ i hi]
     simp
   have hgn : (eLpNorm g 2).toReal ^ 2 ≤ C * ∑ i ∈ s, S i := by
-    rw [← SchwartzMap.norm_toLp, Lp.norm_sq_eq_integral_of_ae_eq (g.coeFn_toLp two_ne_zero), hg]
-    exact (SchwartzMap.integral_norm_sum_convolution_sq_le hk h).trans
+    rw [← SchwartzMap.norm_toLp,
+      Lp.norm_sq_eq_integral_of_ae_eq (g.coeFn_toLp two_ne_zero volume), hg]
+    exact (TauCeti.integral_norm_sum_convolution_sq_le hk h).trans
       (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hhS i) hC)
   have huT : u g = (∑ i ∈ s, S i : ℝ) := by
     rw [hg, map_sum, Complex.ofReal_sum]
@@ -187,6 +191,10 @@ theorem sum_setIntegral_norm_apply_compSubConstCLM_sq_le (u : 𝓢'(E, ℂ)) {ι
   nlinarith [mul_lt_mul_of_pos_right hlt hpos, mul_le_mul_of_nonneg_left hgn (sq_nonneg M),
     pow_le_pow_left₀ hpos.le hSM 2]
 
+end TemperedDistribution
+
+namespace SchwartzMap
+
 /-- **The local square function bound for dyadic dilates.** Let `ψ` be a Schwartz function on a
 space `E` of dimension `n`, of integral zero and supported in the closed unit ball, and let
 `ψ_j x = |(2 ^ j) ^ n| ψ (2 ^ j x)`. There is a constant `C`, depending only on `ψ`, such that for
@@ -194,7 +202,7 @@ every tempered distribution `u` with `‖u g‖ ≤ A √r ^ n ‖g‖₂` for a
 integral zero with topological support in `ball x₀ (3 r)`, `r > 0`,
 `∑ j ∈ s, ∫_{ball x₀ r} ‖u (ψ_j (· - x))‖ ^ 2 dx ≤ C A ^ 2 r ^ n` for every finite set `s` of
 integers `j` with `2 ^ (-j) ≤ r`. -/
-theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le {ψ : 𝓢(E, ℂ)}
+theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ))
     (hψs : support ψ ⊆ closedBall 0 1) (hψ : ∫ x, ψ x = 0) :
     ∃ C : ℝ≥0, ∀ {u : 𝓢'(E, ℂ)} {A : ℝ} {x₀ : E} {r : ℝ}, 0 < r →
       (∀ g : 𝓢(E, ℂ), tsupport g ⊆ ball x₀ (3 * r) → ∫ x, g x = 0 →
@@ -204,15 +212,13 @@ theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le {ψ : 𝓢(E, �
           ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x)‖ ^ 2 ≤
             C * A ^ 2 * r ^ finrank ℝ E := by
   obtain ⟨C, hC⟩ := (𝓕 ψ).exists_forall_sum_norm_two_zpow_smul_sq_le
-    (by rw [SchwartzMap.fourier_coe, Real.fourier_apply_zero, hψ])
+    (by rw [fourier_coe, Real.fourier_apply_zero, hψ])
   refine ⟨C.toNNReal, fun {u A x₀ r} hr hu s hs ↦ ?_⟩
-  refine (sum_setIntegral_norm_apply_compSubConstCLM_sq_le u (C := C) (ρ := r) (fun ξ ↦ ?_)
-    (fun j _ ↦ ?_) (fun j hj x hx ↦ ?_) (by linarith) hu).trans ?_
-  · simp only [SchwartzMap.fourier_abs_smul_dilate_apply]
+  refine (TemperedDistribution.sum_setIntegral_norm_apply_compSubConstCLM_sq_le u (C := C) (ρ := r)
+    (fun ξ ↦ ?_) (fun j _ ↦ ?_) (fun j hj x hx ↦ ?_) (by linarith) hu).trans ?_
+  · simp only [fourier_abs_smul_dilate_apply]
     simpa using hC ξ (s.map (Equiv.neg ℤ).toEmbedding)
-  · rw [← Real.fourier_apply_zero, ← SchwartzMap.fourier_coe,
-      SchwartzMap.fourier_abs_smul_dilate_apply, smul_zero, SchwartzMap.fourier_coe,
-      Real.fourier_apply_zero, hψ]
+  · rw [integral_abs_smul_dilate, hψ]
   · have h₁ : (2 : ℝ) ^ j • x ∈ closedBall (0 : E) 1 := hψs fun h₀ ↦ hx (by simp [h₀])
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)] at h₁
     refine mem_closedBall_zero_iff.2 (le_trans ?_ (hs j hj))
@@ -221,4 +227,4 @@ theorem exists_sum_setIntegral_norm_apply_dilate_two_zpow_sq_le {ψ : 𝓢(E, �
     gcongr
     exact Real.le_coe_toNNReal C
 
-end TemperedDistribution
+end SchwartzMap
