@@ -145,4 +145,14 @@ theorem isCollinear_iff_orthogonal_cross {a b c : ℙ F (Fin 3 → F)} (hab : a 
     · exact h
 
 
+/-- Three points `a`, `b`, `c` of the projective plane are collinear if `c` is orthogonal to
+the cross product of `a` and `b`. Unlike `isCollinear_iff_orthogonal_cross`, this needs no
+hypothesis `a ≠ b`: if `a = b`, the set `{a, b, c}` has at most two points. -/
+theorem isCollinear_of_orthogonal_cross {a b c : ℙ F (Fin 3 → F)}
+    (h : c.orthogonal (cross a b)) : IsCollinear {a, b, c} := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp [isCollinear_pair]
+  · exact (isCollinear_iff_orthogonal_cross hab).2 h
+
+
 end Projectivization
