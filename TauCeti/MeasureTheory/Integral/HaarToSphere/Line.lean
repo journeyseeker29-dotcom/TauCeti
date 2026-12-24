@@ -59,7 +59,8 @@ theorem _root_.MeasureTheory.Integrable.ae_integrable_abs_pow_smul_toSphere {f :
     refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
     simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
   filter_upwards [hray f hf, hray (fun x ↦ f (-x)) hf.comp_neg] with u hpos hneg
-  have hneg' : IntegrableOn _ (Ioi (-(0 : ℝ))) := by simpa only [neg_zero] using hneg
+  have hneg' : IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • f (-(r • (u : E))))
+      (Ioi (-0)) := by simpa only [neg_zero] using hneg
   rw [← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ))]
   refine .union (integrableOn_Iic_iff_integrableOn_Iio.2 ?_) ?_
   · refine hneg'.comp_neg_Iio.congr_fun (fun s hs ↦ ?_) measurableSet_Iio
