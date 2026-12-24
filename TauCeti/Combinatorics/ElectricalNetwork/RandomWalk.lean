@@ -22,8 +22,9 @@ probability `c x y / c x` when `c x > 0` and staying at `x` when `c x = 0`. The 
 lazy: from a vertex with positive finite total conductance it stays at `x` only through a loop.
 
 On a locally finite (in particular, finite) connected network the walk is irreducible, every vertex
-reaching every other along the edges of the graph of the network. On a finite vertex type, the walk
-is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total weight:
+reaching every other along the edges of the graph of the network. On a countable vertex type, the
+walk of a locally finite network is reversible with respect to the measure with masses `c x`. On a
+finite vertex type, the walk is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total weight:
 the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is symmetric in `x` and `y`. Hence
 `π` is invariant, and it is a probability measure as soon as `c_G > 0`. Conversely, on a finite
 state space, every Markov kernel that is reversible with respect to a probability measure charging
@@ -43,7 +44,9 @@ hitting probabilities and hitting times of reversible chains.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
-* `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
+* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
+  the walk of a locally finite network is reversible with respect to the measure with masses `c x`.
+* `TauCeti.ElectricalNetwork.isReversible_walk`: on a finite vertex type, the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
 * `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
   `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
@@ -225,6 +228,21 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) :
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
+
+/-- On a locally finite network with countably many vertices, the random walk is reversible with
+respect to the measure that gives each vertex `x` its weight `c x`. -/
+theorem IsLocallyFiniteNetwork.isReversible_walk [Countable V] {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) :
+    N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) := by
+  -- The flow from `x` to `y` is the conductance `c x y`.
+  have hflow (x y : V) :
+      ENNReal.ofReal (N.weight x) * N.walk x {y} = ENNReal.ofReal (N.cond x y) := by
+    rcases (N.weight_nonneg x).eq_or_lt with hx | hx
+    · simp [← hx, (N.weight_eq_zero_iff (N.isLocallyFiniteNetwork_def.1 hlf x)).1 hx.symm y]
+    · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
+  refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
+  simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
+    Measure.count_singleton, mul_one, hflow, N.symm x y]
 
 variable [Fintype V]
 
