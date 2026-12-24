@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Filtration
 import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
 import TauCeti.Probability.Martingale.Convergence.Relative
-import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
 # Convergence of averages along shifted dyadic grids
