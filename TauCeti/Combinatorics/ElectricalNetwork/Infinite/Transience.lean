@@ -26,7 +26,7 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
 ## Main results
 
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.`
-  `markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty`: the
+  `markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv`: the
   probability of never returning.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
@@ -49,7 +49,7 @@ variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V] [Infinite V
 /-- **The probability of never returning.** On a locally finite preconnected network with infinitely
 many vertices, the walk started at `a` never returns to `a` with probability `1 / (c a * R)`, where
 `c a` is the weight of `a` and `R` its resistance to infinity; this is `0` when `R = ∞`. -/
-theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty
+theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv
     (hlf : N.IsLocallyFiniteNetwork) (hN : N.graph.Preconnected) (a : V) :
     markovChainLaw (Measure.dirac a) N.walk {ω | Function.hittingAfter ω {a} 1 = ⊤} =
       (ENNReal.ofReal (N.weight a) * N.resistanceToInfty a)⁻¹ := by
@@ -89,7 +89,7 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanc
   have hrow := N.isLocallyFiniteNetwork_def.1 hlf
   symm
   exact
-    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance
+    N.markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_weight_mul_wiredResistance_inv
       (Finset.singleton_subset_iff.1 hS) (fun x _ => hrow x)
       (connected_wired hN (fun x => hrow x) S.exists_notMem).preconnected
 
@@ -104,7 +104,7 @@ theorem isTransient_walk_iff_resistanceToInfty_lt_top (hlf : N.IsLocallyFiniteNe
   have hc := prob_compl_eq_zero_iff (μ := markovChainLaw (Measure.dirac a) N.walk)
     (measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton a) 1)
   simp only [Set.compl_ofPred, not_not,
-    hlf.markovChainLaw_dirac_hittingAfter_one_eq_top_eq_inv_weight_mul_resistanceToInfty hN a,
+    hlf.markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToInfty_inv hN a,
     ENNReal.inv_eq_zero] at hc
   rw [Kernel.isTransient_iff, Kernel.isRecurrent_iff, ← hc, ENNReal.mul_eq_top]
   simp [hw, lt_top_iff_ne_top]
