@@ -22,6 +22,8 @@ open sets, this is the defining property of a space of homogeneous type.
 
 ## Main results
 
+* `TauCeti.IsDoubling.ne_zero`: the constant `D` is not zero, if `X` is nonempty and `μ` is positive
+  on nonempty open sets.
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
@@ -70,6 +72,13 @@ theorem measure_ball_two_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) :
 /-- A doubling measure is doubling with every larger constant. -/
 theorem mono (hD : IsDoubling μ D) {D' : ℝ≥0} (h : D ≤ D') : IsDoubling μ D' := fun x r ↦
   (hD x r).trans (by gcongr)
+
+/-- The doubling constant of a measure that is positive on nonempty open sets is not zero, if the
+space is nonempty. -/
+theorem ne_zero [Nonempty X] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) : D ≠ 0 := by
+  rintro rfl
+  obtain ⟨x⟩ := ‹Nonempty X›
+  exact (measure_ball_pos μ x (mul_pos two_pos one_pos)).ne' (by simpa using hD x 1)
 
 /-- Iterated doubling: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`. -/
 theorem measure_ball_two_pow_mul_le (hD : IsDoubling μ D) (x : X) (r : ℝ) (k : ℕ) :

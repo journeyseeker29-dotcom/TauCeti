@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
+import TauCeti.Data.Set.Lattice
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Layers
 import TauCeti.MeasureTheory.Measure.Carleson.Duality.Remainder
@@ -45,20 +46,6 @@ public section
 
 open MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal
-
-/-- The union of a decreasing family of sets `T k`, `k ∈ ℤ`, consists of its intersection and the
-layers `T k \ T (k + 1)`. -/
-private lemma iUnion_subset_iInter_union_iUnion_sdiff {α : Type*} {T : ℤ → Set α}
-    (hT : Antitone T) : ⋃ k, T k ⊆ (⋂ k, T k) ∪ ⋃ k, T k \ T (k + 1) := by
-  intro p hp
-  obtain ⟨k, hk⟩ := mem_iUnion.1 hp
-  by_cases h : ∀ j, p ∈ T j → p ∈ T (j + 1)
-  · refine mem_union_left _ (mem_iInter.2 fun j =>
-      (Succ.rec_linear (p := fun i => p ∈ T i) (fun i => ?_) k j).1 hk)
-    rw [Order.succ_eq_add_one]
-    exact ⟨h i, fun hi => hT (Int.le_add_one le_rfl) hi⟩
-  · obtain ⟨j, hj⟩ := not_forall.1 h
-    exact mem_union_right _ (mem_iUnion.2 ⟨j, Classical.not_imp.1 hj⟩)
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   {μ : Measure X} {E E' : Type*} [ENorm E] [ENorm E']
@@ -103,21 +90,16 @@ private lemma tsum_setLIntegral_layer_le (hD : IsDoubling μ D) {F : X × ℝ �
     _ = 16 * D ^ 3 * N * ∫⁻ x, μ.areaFunctional 1 F x ∂μ := by ring
 
 omit [OpensMeasurableSpace X] [IsLocallyFiniteMeasure μ] in
-/-- If `N * I = ∞`, then the bound `16 * D ^ 3 * N ^ (1 / 2) * I` is infinite: the doubling constant
-`D` of a measure that is positive on nonempty open sets is not zero. -/
+/-- If `N * I = ∞`, then the bound `16 * D ^ 3 * N ^ (1 / 2) * I` is infinite, because the
+doubling constant `D` is not zero. -/
 private lemma mul_rpow_half_mul_eq_top [Nonempty X] (hD : IsDoubling μ D) {N I : ℝ≥0∞}
     (h : N * I = ∞) : 16 * D ^ 3 * N ^ (1 / 2 : ℝ) * I = ∞ := by
-  obtain ⟨x⟩ := ‹Nonempty X›
-  have hD0 : (D : ℝ≥0∞) ≠ 0 := fun h0 => by
-    have hx := hD.measure_ball_two_mul_le x 1
-    rw [h0, zero_mul] at hx
-    exact (measure_ball_pos μ x (by norm_num)).not_ge hx
   have hpos : (0 : ℝ) < 1 / 2 := by norm_num
   have htop : N ^ (1 / 2 : ℝ) * I = ∞ := by
     simpa only [ENNReal.mul_eq_top, ne_eq, ENNReal.rpow_eq_zero_iff_of_pos hpos,
       ENNReal.rpow_eq_top_iff_of_pos hpos] using h
   rw [mul_assoc (16 * (D : ℝ≥0∞) ^ 3), htop,
-    ENNReal.mul_top (mul_ne_zero (by norm_num) (pow_ne_zero 3 hD0))]
+    ENNReal.mul_top (mul_ne_zero (by norm_num) (pow_ne_zero 3 (ENNReal.coe_ne_zero.2 hD.ne_zero)))]
 
 /-- **The duality inequality for tent spaces** (Coifman–Meyer–Stein). Let `μ` be a locally finite
 doubling measure with constant `D` that is positive on nonempty open sets, on a space with
@@ -145,9 +127,10 @@ theorem lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional
   have hT : Antitone T := fun i j hij => tent_mono <| maximalEnlargement_mono fun x hx => by
     rw [mem_ofPred_eq] at hx ⊢
     exact (ENNReal.zpow_le_of_le one_le_two hij).trans_lt hx
-  have hcover : univ ⊆ (⋃ k, T k)ᶜ ∪ ((⋂ k, T k) ∪ ⋃ k, T k \ T (k + 1)) := by
-    rw [← compl_union_self (⋃ k, T k)]
-    exact union_subset_union_right _ (iUnion_subset_iInter_union_iUnion_sdiff hT)
+  have hlayers := hT.iUnion_eq_iInter_union_iUnion_sdiff_succ
+  simp only [Order.succ_eq_add_one] at hlayers
+  have hcover : (⋃ k, T k)ᶜ ∪ ((⋂ k, T k) ∪ ⋃ k, T k \ T (k + 1)) = univ := by
+    rw [← hlayers, compl_union_self]
   have hout : ∫⁻ p in (⋃ k, T k)ᶜ, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure = 0 := by
     refine ENNReal.lintegral_mul_eq_zero_of_lintegral_rpow_eq_zero (g := fun p => ‖G p‖ₑ)
       zero_le_two hF.restrict ?_
@@ -166,7 +149,7 @@ theorem lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional
     _ ≤ ∫⁻ p in (⋃ k, T k)ᶜ, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure +
           (∫⁻ p in ⋂ k, T k, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure +
             ∑' k, ∫⁻ p in T k \ T (k + 1), ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure) :=
-        (lintegral_mono_set hcover).trans <| (lintegral_union_le _ _ _).trans <|
+        (lintegral_mono_set hcover.superset).trans <| (lintegral_union_le _ _ _).trans <|
           add_le_add le_rfl <| (lintegral_union_le _ _ _).trans <|
             add_le_add le_rfl (lintegral_iUnion_le _ _)
     _ ≤ _ := by
