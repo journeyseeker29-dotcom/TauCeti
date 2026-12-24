@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.NNReal.Defs
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Covering.DyadicCubes.Basic
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
