@@ -20,7 +20,7 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem`,
+* `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem_right`,
   `TauCeti.ElectricalNetwork.wiredVoltage_of_notMem_left`: the wired voltage is `0` at every vertex
   `x ∉ S`, and at every vertex if `a ∉ S`.
 * `TauCeti.ElectricalNetwork.wiredVoltage_self`: the wired voltage at `a` is the wired resistance.
@@ -70,7 +70,7 @@ theorem wiredVoltage_of_mem [DecidableEq V] {S : Finset V} {a x : V} (ha : a ∈
 
 /-- The wired voltage of `S` is `0` at every vertex outside `S`. -/
 @[simp]
-theorem wiredVoltage_of_notMem {S : Finset V} {a x : V} (hx : x ∉ S) :
+theorem wiredVoltage_of_notMem_right {S : Finset V} {a x : V} (hx : x ∉ S) :
     N.wiredVoltage S a x = 0 := by
   classical
   simp [wiredVoltage_def, hx]
