@@ -11,3 +11,5 @@ no roadmap text: the first line of the description stays `Roadmap: Exercise`. Ch
 | 3 | `Int.sum_range_two_mul_ite_add_mul_succ` | induction on `m`: the `2 (m + 1)` terms are the `2 m` terms and two more, of which only the first counts | none, searched `sum_range_succ`, `sum_ite` |
 
 Consumer: none, it is an exercise.
+
+ask near sum_range_add_mul_succ_mul_two: `Nat.sum_range_add_mul_succ_mul_two` is for natural `n` and `c`; ours allows negative integers, which a cast of the natural statement does not reach

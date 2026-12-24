@@ -1,0 +1,49 @@
+{
+ "name": "exercise-2",
+ "request": "d1523ce74e19fb2f22e10b8f167d355c1e588fa7",
+ "compiled": true,
+ "sorries": 0,
+ "finished": true,
+ "statements_changed": [],
+ "errors": [],
+ "questions": [
+  "WARN roadmap_section: body: the description names no roadmap section (or layer): cite the README section and the sentence each new declaration supplies",
+  "could not run (exit 2)",
+  "NEAR sum_range_add_mul_succ_mul_two: TauCeti/Combinatorics/Discrepancy/ArithmeticProgression.lean:419 private theorem sum_range_add_mul_succ_le {n L : \u2115} (h : 2 * L * (L - 1) \u2264 n) : \u2211 i \u2208 range (4 * L - 1), (n + (L - 1) * (i + 1)) \u2264 2 * n * (4 * L - 1)",
+  "NEAR sum_range_two_mul_ite_add_mul_succ: TauCeti/Algebra/BigOperators/Finset/Range.lean:383 theorem sum_range_two_mul_succ (m : \u2115) : \u2211 i \u2208 range m, 2 * (i + 1) = m * (m + 1)"
+ ],
+ "claude": "success",
+ "minutes": 1.7,
+ "turns": 32,
+ "tools": 25,
+ "tokens": {
+  "in": 16,
+  "cache_write": 44277,
+  "cache_read": 247139,
+  "out": 9467
+ },
+ "compiles": 5,
+ "compile_s": {
+  "median": 2.0,
+  "max": 2.5
+ },
+ "hook_s": [
+  4.3,
+  4.3,
+  4.3,
+  4.4,
+  4.2,
+  4.4
+ ],
+ "caught": [
+  "WARN q5_length: body: Q5 gives an exact number of lines (`12 lines`): say only that every proof is shorter than 50 lines",
+  "WARN roadmap_section: body: the description names no roadmap section (or layer): cite the README section and the sentence each new declaration supplies",
+  "FAIL TauCeti/Data/Int/ExerciseProgression.lean:44: `Int.sum_Ico_add_mul_succ_mul_two`: hypothesis `h` - the theorem is not named in Q3",
+  "could not run (exit 2)",
+  "unnamed: new public theorem `Int.sum_range_add_mul_succ_mul_two` (TauCeti/Data/Int/ExerciseProgression.lean)",
+  "ASK near: sum_range_add_mul_succ_mul_two: TauCeti/Data/Nat/ProgressionSum.lean:29 theorem sum_range_add_mul_succ_mul_two (n c m : \u2115) : (\u2211 i \u2208 range m, (n + c * (i + 1))) * 2 = 2 * m * n + c * m * (m + 1) Use it, or answer in steps.md: ask near sum_range_add_mul_succ_mul_two: <why it does not give ou",
+  "NEAR sum_range_add_mul_succ_mul_two: TauCeti/Combinatorics/Discrepancy/ArithmeticProgression.lean:419 private theorem sum_range_add_mul_succ_le {n L : \u2115} (h : 2 * L * (L - 1) \u2264 n) : \u2211 i \u2208 range (4 * L - 1), (n + (L - 1) * (i + 1)) \u2264 2 * n * (4 * L - 1)",
+  "NEAR sum_range_two_mul_ite_add_mul_succ: TauCeti/Algebra/BigOperators/Finset/Range.lean:383 theorem sum_range_two_mul_succ (m : \u2115) : \u2211 i \u2208 range m, 2 * (i + 1) = m * (m + 1)"
+ ],
+ "stops_refused": 0
+}
