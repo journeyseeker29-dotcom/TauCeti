@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Parseval
 
 /-!
@@ -21,8 +20,6 @@ satisfy the dyadic Carleson packing condition with constant `M ^ 2`.
 
 ## Main results
 
-* `TauCeti.tsum_setLIntegral_eNorm_dyadicDifference_sq_le`: Bessel's inequality on a cube `Q` of
-  level `K`, for the differences `D_k f` with `k < K`.
 * `TauCeti.tsum_dyadicCube_subset_setLIntegral_eNorm_dyadicDifference_sq_le`: the weights of the
   cubes contained in `Q` sum to at most `∫⁻ x in Q, ‖b x‖ₑ ^ 2`.
 * `TauCeti.tsum_dyadicCube_subset_setLIntegral_eNorm_dyadicDifference_sq_le_mul_volume`: the
@@ -42,31 +39,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- **Bessel's inequality on a dyadic cube.** For `f` almost everywhere strongly measurable on the
-cube `Q = dyadicCube K m`, the squared `L²(Q)` norms of the differences `D_k f` with `k < K` sum to
-at most `∫⁻ x in Q, ‖f x‖ₑ ^ 2`. -/
-theorem tsum_setLIntegral_eNorm_dyadicDifference_sq_le (K : ℤ) (m : ι → ℤ) {f : (ι → ℝ) → E}
-    (hf : AEStronglyMeasurable f (volume.restrict (dyadicCube K m))) :
-    ∑' k : Iio K, ∫⁻ x in dyadicCube K m, ‖dyadicDifference k f x‖ₑ ^ 2 ≤
-      ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
-  have hQ := measurableSet_dyadicCube K m
-  set g := (dyadicCube K m).indicator f
-  calc ∑' k : Iio K, ∫⁻ x in dyadicCube K m, ‖dyadicDifference k f x‖ₑ ^ 2
-      ≤ ∑' k : Iio K, eLpNorm (dyadicDifference k g) 2 volume ^ 2 := by
-        refine tsum_le_tsum fun k ↦ ?_
-        rw [eLpNorm_two_sq_eq_lintegral
-          (stronglyMeasurable_dyadicDifference k.val g).aestronglyMeasurable,
-          setLIntegral_congr_fun hQ fun x hx ↦ by
-            rw [← dyadicDifference_indicator_dyadicCube k.property hx f]]
-        exact setLIntegral_le_lintegral _ _
-    _ ≤ ∑' k : ℤ, eLpNorm (dyadicDifference k g) 2 volume ^ 2 :=
-        tsum_comp_le_tsum_of_injective (f := fun k : Iio K ↦ (k : ℤ)) Subtype.val_injective
-          fun k ↦ eLpNorm (dyadicDifference k g) 2 volume ^ 2
-    _ ≤ eLpNorm g 2 volume ^ 2 := tsum_eLpNorm_dyadicDifference_sq_le g
-    _ = ∫⁻ x in dyadicCube K m, ‖f x‖ₑ ^ 2 := by
-        rw [eLpNorm_indicator_eq_eLpNorm_restrict hQ.nullMeasurableSet,
-          eLpNorm_two_sq_eq_lintegral hf]
 
 /-- **Packing of the squared dyadic differences.** If `b` is almost everywhere strongly measurable
 on the cube `Q = dyadicCube K m₀`, then the weights
@@ -94,10 +66,10 @@ theorem tsum_dyadicCube_subset_setLIntegral_eNorm_dyadicDifference_sq_le (K : �
               by_cases hm : dyadicCube (k + 1) m ⊆ dyadicCube K m₀ <;> simp [indicator, S, a, hm]
         _ = F k := (tsum_subtype _ _).symm.trans
             (setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset (Int.add_one_le_iff.2 hk) m₀ _).symm
-    · have hS (m : ι → ℤ) : (k + 1, m) ∉ S := fun h ↦ hk <| Int.add_one_le_iff.1 <|
-        le_of_dyadicCube_subset (show dyadicCube (k + 1) m ⊆ dyadicCube K m₀ from h)
-      rw [indicator_of_notMem (show k ∉ Iio K from hk)]
-      exact tsum_eq_zero_iff.2 fun m ↦ indicator_of_notMem (hS m) a
+    · have hS (m : ι → ℤ) : ¬ dyadicCube (k + 1) m ⊆ dyadicCube K m₀ := fun h ↦
+        hk <| Int.add_one_le_iff.1 <| le_of_dyadicCube_subset h
+      rw [indicator_of_notMem (mem_Iio.not.2 hk)]
+      exact tsum_eq_zero_iff.2 fun m ↦ indicator_of_notMem (by simpa [S] using hS m) a
   calc ∑' q : S, a q = ∑' q, S.indicator a q := tsum_subtype S a
     _ = ∑' j, ∑' m, S.indicator a (j, m) := tsum_prod'
     _ = ∑' k, ∑' m, S.indicator a (k + 1, m) :=

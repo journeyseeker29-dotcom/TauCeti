@@ -49,8 +49,8 @@ orthogonality, Carleson packing, and adapted square function bounds.
 * `TauCeti.dyadicExpectation_indicator_dyadicCube`,
   `TauCeti.dyadicDifference_indicator_dyadicCube`: on a cube of level `K`, the averages `E_j f` with
   `j ≤ K` and the differences `D_k f` with `k < K` depend only on the values of `f` on that cube.
-* `TauCeti.aestronglyMeasurable_of_forall_dyadicExpectation_ne_zero`: if the averages of `b` over
-  all dyadic cubes are nonzero, then `b` is almost everywhere strongly measurable.
+* `TauCeti.aestronglyMeasurable_of_dyadicExpectation_ne_zero`: if the averages of `b` over the
+  dyadic cubes of one level `k` are nonzero, then `b` is almost everywhere strongly measurable.
 -/
 
 public section
@@ -285,17 +285,17 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
   rw [h]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
 
-/-- If the averages of `b` over all dyadic cubes are nonzero, then `b` is integrable on every dyadic
-cube, and so it is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_of_forall_dyadicExpectation_ne_zero {b : (ι → ℝ) → E}
-    (hb : ∀ k x, dyadicExpectation k b x ≠ 0) : AEStronglyMeasurable b volume := by
-  have hunion : ⋃ m : ι → ℤ, dyadicCube 0 m = univ :=
-    iUnion_eq_univ_iff.2 fun x ↦ ⟨_, mem_dyadicCube_dyadicIndex 0 x⟩
+/-- If the averages of `b` over the dyadic cubes of one level `k` are nonzero, then `b` is
+integrable on every dyadic cube of level `k`, and so it is almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_of_dyadicExpectation_ne_zero (k : ℤ) {b : (ι → ℝ) → E}
+    (hb : ∀ x, dyadicExpectation k b x ≠ 0) : AEStronglyMeasurable b volume := by
+  have hunion : ⋃ m : ι → ℤ, dyadicCube k m = univ :=
+    iUnion_eq_univ_iff.2 fun x ↦ ⟨_, mem_dyadicCube_dyadicIndex k x⟩
   rw [← Measure.restrict_univ (μ := volume), ← hunion, aestronglyMeasurable_iUnion_iff]
   intro m
-  obtain ⟨x, hx⟩ := dyadicCube_nonempty 0 m
+  obtain ⟨x, hx⟩ := dyadicCube_nonempty k m
   by_contra h
-  refine hb 0 x ?_
+  refine hb x ?_
   rw [dyadicExpectation_eq_setAverage hx, setAverage_eq,
     integral_undef fun hint ↦ h hint.aestronglyMeasurable, smul_zero]
 

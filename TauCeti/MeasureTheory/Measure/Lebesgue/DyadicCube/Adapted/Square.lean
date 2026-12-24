@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Parseval
 # The square function of the adapted dyadic differences
 
 Let `b : (ι → ℝ) → 𝕜`, for `𝕜` such as `ℝ` or `ℂ`, be bounded by `M` almost everywhere, with dyadic
-averages `E_k b` of norm at least `δ > 0`; for `𝕜 = ℂ` this holds if `δ ≤ (b x).re` almost
-everywhere. The adapted dyadic differences
+averages `E_k b` of norm at least `δ > 0`; for `𝕜 = ℂ` this holds if `b` is almost everywhere strongly
+measurable with `δ ≤ (b x).re` almost everywhere. The adapted dyadic differences
 `D_k^b f` (`TauCeti.adaptedDyadicDifference`) then satisfy the square function bound
 `∑_k ‖D_k^b f‖₂² ≤ (2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ‖f‖₂²`.
 
@@ -27,7 +27,7 @@ satisfy the Carleson packing condition.
 
 ## Main results
 
-* `TauCeti.tsum_lintegral_eNorm_dyadicExpectation_mul_dyadicDifference_sq_le`: the cross terms of
+* `TauCeti.tsum_lintegral_eNorm_dyadicExpectation_sq_mul_eNorm_dyadicDifference_sq_le`: the cross terms of
   `g` and `b` sum to at most `4 M ^ 2 ‖g‖₂²`.
 * `TauCeti.tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le`: the square function bound for `b`
   with dyadic averages of norm at least `δ`.
@@ -53,7 +53,7 @@ variable {ι : Type*} [Fintype ι]
 measurable with `‖b x‖ ≤ M` almost everywhere, then for every `g`
 `∑' k, ∫⁻ x, ‖E_{k+1} g x‖ₑ ^ 2 * ‖D_k b x‖ₑ ^ 2 ≤ 4 M ^ 2 ∫⁻ x, ‖g x‖ₑ ^ 2`. The values of `b` and
 `g` may lie in different spaces. -/
-theorem tsum_lintegral_eNorm_dyadicExpectation_mul_dyadicDifference_sq_le {E F : Type*}
+theorem tsum_lintegral_eNorm_dyadicExpectation_sq_mul_eNorm_dyadicDifference_sq_le {E F : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {b : (ι → ℝ) → E} (hb : AEStronglyMeasurable b volume) {M : ℝ} (hb_norm : ∀ᵐ x, ‖b x‖ ≤ M)
     (g : (ι → ℝ) → F) :
@@ -97,8 +97,8 @@ theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {𝕜 : Type*} [RCLik
     ∑' k : ℤ, ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
       ENNReal.ofReal (2 * (M / δ) ^ 2 + 8 * (M / δ) ^ 4) * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
   have hb : AEStronglyMeasurable b volume :=
-    aestronglyMeasurable_of_forall_dyadicExpectation_ne_zero fun k x ↦
-      norm_pos_iff.1 (hδ.trans_le (hb_avg k x))
+    aestronglyMeasurable_of_dyadicExpectation_ne_zero 0 fun x ↦
+      norm_pos_iff.1 (hδ.trans_le (hb_avg 0 x))
   have hM : 0 ≤ M := hb_norm.exists.elim fun x hx ↦ (norm_nonneg _).trans hx
   set g : (ι → ℝ) → 𝕜 := fun y ↦ b y * f y
   have hg : ∫⁻ x, ‖g x‖ₑ ^ 2 ≤ ENNReal.ofReal M ^ 2 * ∫⁻ x, ‖f x‖ₑ ^ 2 := by
@@ -112,7 +112,7 @@ theorem tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le {𝕜 : Type*} [RCLik
     have h := tsum_eLpNorm_dyadicDifference_sq_le g
     simpa only [eLpNorm_two_sq_eq_lintegral hg_meas, eLpNorm_two_sq_eq_lintegral
       (stronglyMeasurable_dyadicDifference _ g).aestronglyMeasurable] using h
-  have hcross := tsum_lintegral_eNorm_dyadicExpectation_mul_dyadicDifference_sq_le hb hb_norm g
+  have hcross := tsum_lintegral_eNorm_dyadicExpectation_sq_mul_eNorm_dyadicDifference_sq_le hb hb_norm g
   have hstep (k : ℤ) : ∫⁻ x, ‖adaptedDyadicDifference b k f x‖ₑ ^ 2 ≤
       2 * ENNReal.ofReal δ⁻¹ ^ 2 * (∫⁻ x, ‖dyadicDifference k g x‖ₑ ^ 2) +
         2 * ENNReal.ofReal δ⁻¹ ^ 4 *
