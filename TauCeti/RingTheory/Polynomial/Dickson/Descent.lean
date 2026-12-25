@@ -108,12 +108,15 @@ theorem exists_eq_comp_dickson_comp_of_map_eq {u v : L[X]} {a : L} (hu : u.natDe
       interval_cases m
       · simp at hmF
       · exact ⟨0, by simp⟩
-      · exact ⟨a * 2, by rw [dickson_two]; norm_num⟩
+      · refine ⟨a + a, ?_⟩
+        rw [dickson_two, sub_comp, X_comp, C_comp, C_add]
+        push_cast
+        ring
     have h₀ : dickson 1 (0 : F) m = X ^ m := by
       interval_cases m
       · simp at hmF
       · simp
-      · simp [dickson_two]
+      · simp [sq]
     obtain ⟨u', v', hu', hv', hp⟩ := exists_eq_comp_X_pow_comp_of_map_eq (φ := φ) (p := p)
       (u := u.comp (X - C c)) (by rw [natDegree_comp, hu, natDegree_X_sub_C]) hv hmF
       (by rw [h, hc]; simp only [comp_assoc])
