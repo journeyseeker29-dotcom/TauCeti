@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.PeakFunction
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
-import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Convolution.Basic
 
 /-!
 # The heat kernel is an approximate identity

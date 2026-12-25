@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.CauchyKernel
 public import TauCeti.Analysis.Convolution.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Topology.MetricSpace.Holder
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
