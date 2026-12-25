@@ -867,25 +867,31 @@ variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X
 
 /-- **Averages over nested balls of comparable measure.** If `B(x, R) ⊆ B(c, ρ)`, the larger ball
 has finite measure and `μ(B(c, ρ)) ≤ K μ(B(x, R))`, then the averages of `f` over the two balls
-differ by at most `K η_f(ρ)`. -/
+differ by at most `K η_f(ρ)`. No measurability of `f` is assumed: if `f` is not a.e. strongly
+measurable on the smaller ball, both averages are `0`. -/
 theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le {c x : X} {ρ R : ℝ} {K : ℝ≥0∞}
-    (hf : AEStronglyMeasurable f (μ.restrict (ball x R))) (hsub : ball x R ⊆ ball c ρ)
-    (htop : μ (ball c ρ) ≠ ∞) (hK : μ (ball c ρ) ≤ K * μ (ball x R)) :
+    (hsub : ball x R ⊆ ball c ρ) (htop : μ (ball c ρ) ≠ ∞)
+    (hK : μ (ball c ρ) ≤ K * μ (ball x R)) :
     ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤ K * vmoModulus f μ ρ := by
   rcases eq_or_ne (μ (ball x R)) 0 with h0 | h0
   · have h0' : μ (ball c ρ) = 0 := nonpos_iff_eq_zero.1 (hK.trans_eq (by rw [h0, mul_zero]))
     simp [Measure.restrict_eq_zero.2 h0, Measure.restrict_eq_zero.2 h0']
+  by_cases hf : AEStronglyMeasurable f (μ.restrict (ball x R))
+  swap
+  · rw [setAverage_eq, setAverage_eq, integral_non_aestronglyMeasurable hf,
+      integral_non_aestronglyMeasurable fun h => hf (h.mono_set hsub)]
+    simp
   rw [eNorm_sub_rev]
   exact (enorm_setAverage_sub_le_of_subset hsub h0 htop hf _).trans
     (mul_le_mul' (ENNReal.div_le_of_le_mul hK)
       (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c le_rfl))
 
 /-- **Averages over concentric dyadic balls for a doubling measure, at bounded scale.** For a
-locally finite doubling measure with constant `D`, the averages of an a.e. strongly measurable `f`
-over the balls `B(c, r)` and `B(c, 2ʲ r)` differ by at most `j D η_f(2ʲ r)`. -/
+locally finite doubling measure with constant `D`, the averages of `f` over the balls `B(c, r)` and
+`B(c, 2ʲ r)` differ by at most `j D η_f(2ʲ r)`. -/
 theorem IsDoubling.enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus
-    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D) (hf : AEStronglyMeasurable f μ)
-    (c : X) {r : ℝ} (hr : 0 < r) (j : ℕ) :
+    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D) (c : X) {r : ℝ} (hr : 0 < r)
+    (j : ℕ) :
     ‖(⨍ y in ball c (2 ^ j * r), f y ∂μ) - ⨍ y in ball c r, f y ∂μ‖ₑ ≤
       j * D * vmoModulus f μ (2 ^ j * r) := by
   induction j with
@@ -900,21 +906,21 @@ theorem IsDoubling.enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus
           eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
       _ ≤ D * vmoModulus f μ (2 ^ (j + 1) * r) + j * D * vmoModulus f μ (2 ^ (j + 1) * r) :=
           add_le_add
-            (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le hf.restrict
+            (enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le
               (ball_subset_ball hle) (hD.measure_ball_ne_top c _)
               (by rw [h2]; exact hD.measure_ball_two_mul_le c _))
             (ih.trans (mul_le_mul_right (monotone_vmoModulus f μ hle) _))
       _ = ((j + 1 : ℕ) : ℝ≥0∞) * D * vmoModulus f μ (2 ^ (j + 1) * r) := by push_cast; ring
 
 /-- **Averages over concentric dyadic balls for a doubling measure.** For a locally finite doubling
-measure with constant `D`, the averages of an a.e. strongly measurable `f` over the balls `B(c, r)`
-and `B(c, 2ʲ r)` differ by at most `j D ‖f‖_{BMO}`. -/
+measure with constant `D`, the averages of `f` over the balls `B(c, r)` and `B(c, 2ʲ r)` differ by
+at most `j D ‖f‖_{BMO}`. -/
 theorem IsDoubling.enorm_setAverage_ball_sub_setAverage_ball_le_bmoSeminorm
-    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D) (hf : AEStronglyMeasurable f μ)
-    (c : X) {r : ℝ} (hr : 0 < r) (j : ℕ) :
+    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D) (c : X) {r : ℝ} (hr : 0 < r)
+    (j : ℕ) :
     ‖(⨍ y in ball c (2 ^ j * r), f y ∂μ) - ⨍ y in ball c r, f y ∂μ‖ₑ ≤
       j * D * bmoSeminorm f μ :=
-  (hD.enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus hf c hr j).trans
+  (hD.enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus c hr j).trans
     (mul_le_mul_right (vmoModulus_le_bmoSeminorm f μ _) _)
 
 end NestedBalls
@@ -928,15 +934,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
 /-- **Averages over nested balls of comparable radii.** If `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
 the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`. -/
 theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_subset {f : E → F}
-    (hf : AEStronglyMeasurable f μ) {c x : E} {ρ R k : ℝ} (hR : 0 < R)
-    (hsub : ball x R ⊆ ball c ρ) (hρ : ρ ≤ k * R) :
+    {c x : E} {ρ R k : ℝ} (hR : 0 < R) (hsub : ball x R ⊆ ball c ρ) (hρ : ρ ≤ k * R) :
     ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤
       ENNReal.ofReal k ^ Module.finrank ℝ E * vmoModulus f μ ρ := by
   have hk : 0 < k := by
     have := pos_of_mem_ball (hsub (mem_ball_self hR))
     nlinarith
-  refine enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le hf.restrict hsub
-    measure_ball_lt_top.ne ?_
+  refine enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le hsub measure_ball_lt_top.ne ?_
   calc μ (ball c ρ) ≤ μ (ball x (k * R)) := by
         rw [μ.addHaar_ball_center c, μ.addHaar_ball_center x]
         exact measure_mono (ball_subset_ball hρ)
@@ -948,22 +952,22 @@ real normed space of finite dimension `n`, the averages of `b` over the balls `B
 `B(c, 2ʲ r)` differ by at most `j 2ⁿ η_b(2ʲ r)`: each doubling of the radius moves the average by
 at most `2ⁿ` times the VMO modulus at the larger radius. -/
 theorem enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus {b : E → F}
-    (hb : AEStronglyMeasurable b μ) (c : E) {r : ℝ} (hr : 0 < r) (j : ℕ) :
+    (c : E) {r : ℝ} (hr : 0 < r) (j : ℕ) :
     ‖(⨍ y in ball c (2 ^ j * r), b y ∂μ) - ⨍ y in ball c r, b y ∂μ‖ₑ ≤
       j * 2 ^ Module.finrank ℝ E * vmoModulus b μ (2 ^ j * r) := by
   simpa only [ENNReal.coe_pow, ENNReal.coe_ofNat] using
     (isDoubling_of_isAddHaarMeasure μ).enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus
-      hb c hr j
+      (f := b) c hr j
 
 /-- **Averages over concentric dyadic balls.** For an additive Haar measure on a real normed space
 of finite dimension `n`, the averages of `b` over the balls `B(c, 2ʲ r)` move by at most
 `2ⁿ ‖b‖_{BMO}` at each doubling of the radius, so they stay within `(j + 1) 2ⁿ ‖b‖_{BMO}` of the
 average over `B(c, 2 r)`. -/
-theorem enorm_setAverage_ball_sub_setAverage_ball_le {b : E → F} (hb : AEStronglyMeasurable b μ)
-    (c : E) {r : ℝ} (hr : 0 < r) (j : ℕ) :
+theorem enorm_setAverage_ball_sub_setAverage_ball_le {b : E → F} (c : E) {r : ℝ} (hr : 0 < r)
+    (j : ℕ) :
     ‖(⨍ y in ball c (2 ^ j * r), b y ∂μ) - ⨍ y in ball c (2 * r), b y ∂μ‖ₑ ≤
       (j + 1) * 2 ^ Module.finrank ℝ E * bmoSeminorm b μ := by
-  have h1 := enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus hb c hr 1
+  have h1 := enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus (μ := μ) (b := b) c hr 1
   rw [pow_one, Nat.cast_one, one_mul, eNorm_sub_rev] at h1
   calc ‖(⨍ y in ball c (2 ^ j * r), b y ∂μ) - ⨍ y in ball c (2 * r), b y ∂μ‖ₑ
       ≤ ‖(⨍ y in ball c (2 ^ j * r), b y ∂μ) - ⨍ y in ball c r, b y ∂μ‖ₑ +
@@ -972,7 +976,7 @@ theorem enorm_setAverage_ball_sub_setAverage_ball_le {b : E → F} (hb : AEStron
     _ ≤ j * 2 ^ Module.finrank ℝ E * bmoSeminorm b μ +
           2 ^ Module.finrank ℝ E * bmoSeminorm b μ := by
         gcongr
-        · exact (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus hb c hr j).trans
+        · exact (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus c hr j).trans
             (by gcongr; exact vmoModulus_le_bmoSeminorm b μ _)
         · exact h1.trans (by gcongr; exact vmoModulus_le_bmoSeminorm b μ _)
     _ = (j + 1) * 2 ^ Module.finrank ℝ E * bmoSeminorm b μ := by ring
