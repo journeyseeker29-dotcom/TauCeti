@@ -7,8 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 
@@ -66,7 +64,7 @@ theorem pairingOne_zero_eq_integral_mul (hB : ∀ f g, B f g = ∫ x, b x * f x 
 /-- Multiplication by an essentially bounded function `b` is bounded on `L²` with constant `‖b‖_∞`,
 for every measure of temperate growth. -/
 theorem norm_apply_le_of_eq_integral_mul [OpensMeasurableSpace V] [μ.HasTemperateGrowth]
-    (hb : MemLp b ∞ μ) (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (f g : 𝓢(V, ℂ)) :
+    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (hb : MemLp b ∞ μ) (f g : 𝓢(V, ℂ)) :
     ‖B f g‖ ≤ (eLpNorm b ∞ μ).toReal * (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := by
   have hf := f.memLp 2 two_ne_zero μ
   have hg := g.memLp 2 two_ne_zero μ
@@ -83,10 +81,10 @@ variable [BorelSpace V] [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
 
 /-- Multiplication by an essentially bounded function `b` is weakly bounded, of every order `N`,
 with constant `‖b‖_∞ * μ (ball 0 1)`. -/
-theorem hasWeakBoundedness_of_eq_integral_mul (hb : MemLp b ∞ μ)
-    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (N : ℕ) :
+theorem hasWeakBoundedness_of_eq_integral_mul
+    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (hb : MemLp b ∞ μ) (N : ℕ) :
     HasWeakBoundedness B N ((eLpNorm b ∞ μ).toReal * μ.real (ball (0 : V) 1)) :=
-  .of_norm_le_mul_eLpNorm_two μ (norm_apply_le_of_eq_integral_mul hb hB) N
+  .of_norm_le_mul_eLpNorm_two μ (norm_apply_le_of_eq_integral_mul hB hb) N
 
 /-- A bound for the integrals of `b` against the dilates at `y` of a bump function bounds the
 averages of `b` that these dilates define. -/
@@ -159,10 +157,10 @@ theorem exists_ae_norm_le_of_hasWeakBoundedness (μ : Measure V) [μ.IsAddHaarMe
 /-- **Weak boundedness of multiplication operators.** For a locally integrable `b`, the form
 `B f g = ∫ x, b x * f x * g x ∂μ` is weakly bounded of order `N` if and only if `b` is essentially
 bounded. In particular the condition does not depend on `N`. -/
-theorem exists_hasWeakBoundedness_iff_memLp_top (hb : LocallyIntegrable b μ)
-    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (N : ℕ) :
+theorem exists_hasWeakBoundedness_iff_memLp_top
+    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (hb : LocallyIntegrable b μ) (N : ℕ) :
     (∃ C, HasWeakBoundedness B N C) ↔ MemLp b ∞ μ := by
-  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun h ↦ ⟨_, hasWeakBoundedness_of_eq_integral_mul h hB N⟩⟩
+  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun h ↦ ⟨_, hasWeakBoundedness_of_eq_integral_mul hB h N⟩⟩
   obtain ⟨D, hD⟩ := exists_ae_norm_le_of_hasWeakBoundedness μ N
   exact memLp_top_of_bound hb.aestronglyMeasurable _ (hD hb hB hC)
 

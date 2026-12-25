@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.EssentiallyBounded
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
