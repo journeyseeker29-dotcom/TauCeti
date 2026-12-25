@@ -41,13 +41,17 @@ open Metric Set Filter
 namespace TauCeti.DyadicSystem.Construction
 
 /-- The scale `1 / 8` of the nets from which the dyadic cubes are built. -/
-noncomputable abbrev scale : ℝ := 1 / 8
+noncomputable def scale : ℝ := 1 / 8
+
+/-- The scale is `1 / 8`. -/
+theorem scale_eq : scale = 1 / 8 :=
+  (rfl)
 
 /-- The scale is positive. -/
-theorem scale_pos : (0 : ℝ) < scale := by norm_num [scale]
+theorem scale_pos : (0 : ℝ) < scale := by rw [scale_eq]; norm_num
 
 /-- The scale is less than `1`. -/
-theorem scale_lt_one : scale < (1 : ℝ) := by norm_num [scale]
+theorem scale_lt_one : scale < (1 : ℝ) := by rw [scale_eq]; norm_num
 
 namespace NetTree
 
@@ -63,7 +67,7 @@ private theorem tendsto_scale_zpow_add (k : ℤ) :
 /-- For the scale `1 / 8`, the ancestor bound `scale ^ k / (1 - scale)` is `(8 / 7) * scale ^ k`. -/
 private theorem scale_zpow_div_one_sub (k : ℤ) :
     scale ^ k / (1 - scale) = (8 / 7 : ℝ) * scale ^ k := by
-  rw [div_eq_mul_inv, mul_comm]; norm_num [scale]
+  rw [div_eq_mul_inv, mul_comm, scale_eq]; norm_num
 
 /-- Preliminary closed cube: closure of all descendants of `(k, z)`. -/
 def closedCube (T : NetTree X δ) (k : ℤ) (z : X) : Set X :=
@@ -73,6 +77,14 @@ def closedCube (T : NetTree X δ) (k : ℤ) (z : X) : Set X :=
 theorem closedCube_def (T : NetTree X δ) (k : ℤ) (z : X) :
     closedCube T k z = closure (⋃ n : ℕ, {w ∈ centers T (k + n) | ancestor T k n w = z}) :=
   (rfl)
+
+/-- Only centres have a nonempty closed cube. -/
+theorem mem_centers_of_mem_closedCube (T : NetTree X δ) {k : ℤ} {x z : X}
+    (hx : x ∈ closedCube T k z) : z ∈ centers T k := by
+  rw [closedCube_def] at hx
+  obtain ⟨w, hw⟩ := closure_nonempty_iff.1 ⟨x, hx⟩
+  obtain ⟨n, hwn, rfl⟩ := mem_iUnion.1 hw
+  exact ancestor_mem T k n hwn
 
 /-- `closedCube T k z` is closed. -/
 theorem isClosed_closedCube (T : NetTree X δ) (k : ℤ) (z : X) : IsClosed (closedCube T k z) :=
@@ -107,7 +119,7 @@ theorem disjoint_ball_closedCube (T : NetTree X scale) {k : ℤ} {z z' : X} (hz 
   obtain ⟨w, hw_ball, hw_desc⟩ := mem_closure_iff_nhds.1 hxbar _ (isOpen_ball.mem_nhds hx)
   obtain ⟨n, hwZ, hwanc⟩ := mem_iUnion.1 hw_desc
   exact hne (hwanc.symm.trans
-    (ancestor_eq_of_dist_lt T scale_pos (by norm_num [scale]) hwZ hz (mem_ball.1 hw_ball)))
+    (ancestor_eq_of_dist_lt T scale_pos (by rw [scale_eq]; norm_num) hwZ hz (mem_ball.1 hw_ball)))
 
 /-- Each point lies in only finitely many level-`k` preliminary closed cubes. -/
 theorem finite_mem_closedCube (T : NetTree X scale) (k : ℤ) (x : X) :
@@ -166,7 +178,7 @@ private theorem mem_closure_children_descendants (T : NetTree X scale) {k : ℤ}
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt (k + 1 + m) z
   have hanc : parentPt T k (ancestor T (k + 1) m v) = z := by
     rw [← ancestor_succ']
-    exact ancestor_eq_of_dist_lt T scale_pos (by norm_num [scale]) (T.mem_centers_add_succ.2 hvZ) hz
+    exact ancestor_eq_of_dist_lt T scale_pos (by rw [scale_eq]; norm_num) (T.mem_centers_add_succ.2 hvZ) hz
       (by rw [dist_comm]; exact hvd.trans hmk)
   exact ⟨v, mem_biUnion ⟨ancestor_mem T (k + 1) m hvZ, hanc⟩
     (mem_iUnion.2 ⟨m, hvZ, rfl⟩), hvd.trans hmε⟩

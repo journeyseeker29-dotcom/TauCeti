@@ -20,7 +20,8 @@ and removes from each closed cube the closed cubes of the smaller centres of its
 resulting cubes `cube T k z` are the cubes of the dyadic system.
 
 The order compares two points first by the trees they lie in, that is by the germs at `-∞` of their
-sequences of ancestors, and inside one tree by the last level at which their ancestors differ.
+sequences of ancestors, and inside one tree by their ancestors at the coarsest level at which
+these differ.
 
 ## Main results
 
@@ -41,8 +42,6 @@ sequences of ancestors, and inside one tree by the last level at which their anc
 -/
 
 public section
-
-set_option linter.style.haveILetI false
 
 open Filter Metric Set
 
@@ -67,7 +66,7 @@ levels. -/
 private theorem treeGerm_eq_treeGerm_iff (T : NetTree X δ) (k k' : ℤ) (x y : X) :
     T.treeGerm k x = T.treeGerm k' y ↔ ∀ᶠ m : ℕ in atTop,
       ancestor T (-(m : ℤ)) (k + m).toNat x = ancestor T (-(m : ℤ)) (k' + m).toNat y :=
-  treeGerm_def T k x ▸ treeGerm_def T k' y ▸ Germ.coe_eq
+  by rw [treeGerm_def, treeGerm_def, Germ.coe_eq]
 
 /-- A point lies in the same tree as its parent. -/
 private theorem treeGerm_parentPt (T : NetTree X δ) (k : ℤ) (w : X) :
@@ -105,23 +104,37 @@ private theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X)
 order. -/
 private theorem isStrictOrder_piLex (α : Type*) :
     IsStrictOrder (ℕ → α) (Pi.Lex (· > ·) (fun {_} ↦ WellOrderingRel)) :=
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := α))
+  let _ := IsWellOrder.linearOrder (WellOrderingRel (α := α))
   Pi.Colex.isStrictOrder (ι := ℕ) (β := fun _ ↦ α)
 
 /-- The tree order on the points of level `k`: points of different trees are compared by a
 well-order of the trees, and points of one tree by a well-order of their ancestors at the coarsest
 level at which these differ. It is the lexicographic order on the pair of the tree and the sequence
-of ancestors, whose second component is compared colexicographically. -/
+of ancestors, whose second component is compared colexicographically. Both relations are given
+explicitly, because `Filter.Germ` carries its own order in Mathlib. -/
 def treeLT (T : NetTree X δ) (k : ℤ) (x y : X) : Prop :=
   Prod.Lex WellOrderingRel (Pi.Lex (· > ·) (fun {_} ↦ WellOrderingRel))
     (T.treeGerm k x, fun n : ℕ ↦ ancestor T (k - n) n x)
     (T.treeGerm k y, fun n : ℕ ↦ ancestor T (k - n) n y)
 
+/-- The tree order is the lexicographic relation on the pair of the tree and the sequence of
+ancestors. -/
+private theorem treeLT_iff_lex (T : NetTree X δ) (k : ℤ) (x y : X) :
+    T.treeLT k x y ↔
+      Prod.Lex WellOrderingRel (Pi.Lex (· > ·) (fun {_} ↦ WellOrderingRel))
+        (T.treeGerm k x, fun n : ℕ ↦ ancestor T (k - n) n x)
+        (T.treeGerm k y, fun n : ℕ ↦ ancestor T (k - n) n y) :=
+  Iff.rfl
+
 /-- The tree order is a strict order. -/
 instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.treeLT k) :=
-  haveI := isStrictOrder_piLex X
-  { irrefl := fun _ h ↦ irrefl_of (Prod.Lex _ _) _ h
-    trans := fun _ _ _ h₁ h₂ ↦ Prod.Lex.trans h₁ h₂ }
+  have := isStrictOrder_piLex X
+  { irrefl := fun x h ↦ by
+      rw [treeLT_iff_lex] at h
+      exact irrefl_of (Prod.Lex _ _) (T.treeGerm k x, fun n : ℕ ↦ ancestor T (k - n) n x) h
+    trans := fun x y z h₁ h₂ ↦ by
+      rw [treeLT_iff_lex] at h₁ h₂ ⊢
+      exact Prod.Lex.trans h₁ h₂ }
 
 /-- The tree order, in terms of trees and ancestors. -/
 private theorem treeLT_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
@@ -135,7 +148,6 @@ private theorem treeLT_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
     T.treeLT k x y ∨ T.treeLT k y x := by
-  unfold treeLT
   rcases trichotomous_of WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) with h | h | h
   · exact Or.inl ((T.treeLT_iff k x y).2 (Or.inl h))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
@@ -162,15 +174,13 @@ instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
 `w₁` precedes `w₂`. -/
 theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
     (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
-  unfold treeLT at h ⊢
   have h := (T.treeLT_iff k (parentPt T k w₁) (parentPt T k w₂)).1 h
   refine (T.treeLT_iff (k + 1) w₁ w₂).2 ?_
   rcases h with h | ⟨e, n, h, H⟩
   · refine Or.inl ?_
     rwa [treeGerm_parentPt, treeGerm_parentPt] at h
   · refine Or.inr ⟨?_, n + 1, fun m hm ↦ ?_, ?_⟩
-    · have e : T.treeGerm k (parentPt T k w₁) = T.treeGerm k (parentPt T k w₂) := e
-      rwa [treeGerm_parentPt, treeGerm_parentPt] at e
+    · rwa [treeGerm_parentPt, treeGerm_parentPt] at e
     · obtain ⟨j, rfl⟩ : ∃ j, m = j + 1 := ⟨m - 1, by omega⟩
       have := h j (by omega)
       rwa [ancestor_sub_succ, ancestor_sub_succ]
@@ -222,6 +232,11 @@ theorem pairwiseDisjoint_cube (T : NetTree X δ) (k : ℤ) :
   · exact h₂.2 z₁.val z₁.property h h₁.1
   · exact h₁.2 z₂.val z₂.property h h₂.1
 
+/-- The cubes of one level are pairwise disjoint, as a family indexed by the centres. -/
+theorem pairwiseDisjoint_cube' (T : NetTree X δ) (k : ℤ) :
+    (centers T k).PairwiseDisjoint (cube T k) := fun a ha b hb hab ↦
+  pairwiseDisjoint_cube T k (x := ⟨a, ha⟩) (y := ⟨b, hb⟩) fun h ↦ hab (congrArg Subtype.val h)
+
 /-- The cubes of one level cover `X`. -/
 theorem iUnion_cube (T : NetTree X scale) (k : ℤ) : (⋃ z : centers T k, T.cube k z.val) = univ := by
   refine eq_univ_of_forall fun x ↦ ?_
@@ -242,19 +257,16 @@ theorem cube_subset_ball (T : NetTree X scale) (k : ℤ) (z : X) :
     T.cube k z ⊆ ball z (2 * scale ^ k) := fun x hx ↦
   closedCube_subset_ball T k z ((T.mem_cube_iff k z x).1 hx).1
 
-/-- Only centres have a nonempty closed cube. -/
-private theorem mem_centers_of_mem_closedCube (T : NetTree X δ) {k : ℤ} {x z : X}
-    (hx : x ∈ closedCube T k z) : z ∈ centers T k := by
-  rw [closedCube_def] at hx
-  obtain ⟨w, hw⟩ := closure_nonempty_iff.1 ⟨x, hx⟩
-  obtain ⟨n, hwn, rfl⟩ := mem_iUnion.1 hw
-  exact ancestor_mem T k n hwn
+/-- Only centres have a nonempty cube. -/
+theorem mem_centers_of_mem_cube (T : NetTree X δ) {k : ℤ} {x z : X}
+    (hx : x ∈ T.cube k z) : z ∈ centers T k :=
+  T.mem_centers_of_mem_closedCube ((T.mem_cube_iff k z x).1 hx).1
 
 /-- A cube lies in the cube of the parent of its centre. -/
 theorem cube_subset_parentPt (T : NetTree X scale) (k : ℤ) (w : X) :
     T.cube (k + 1) w ⊆ T.cube k (parentPt T k w) := fun x hx ↦ by
   rw [mem_cube_iff] at hx ⊢
-  have hw : w ∈ centers T (k + 1) := T.mem_centers_of_mem_closedCube hx.1
+  have hw : w ∈ centers T (k + 1) := T.mem_centers_of_mem_cube hx.1
   refine ⟨?_, fun z' _ hlt hxz' ↦ ?_⟩
   · rw [closedCube_eq_biUnion_children]
     exact mem_biUnion ⟨hw, rfl⟩ hx.1

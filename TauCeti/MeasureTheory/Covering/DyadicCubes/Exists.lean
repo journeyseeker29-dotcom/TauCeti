@@ -12,8 +12,9 @@ import TauCeti.MeasureTheory.Covering.DyadicCubes.SmallBoundary
 /-!
 # Existence of dyadic systems on spaces of homogeneous type
 
-Every space of homogeneous type, that is, every pseudometric Borel space with a locally finite
-doubling measure that is positive on nonempty open sets, admits a dyadic system. This is the
+Every space of homogeneous type, that is, every pseudometric space whose σ-algebra contains the
+open sets, with a locally finite doubling measure that is positive on nonempty open sets, admits a
+dyadic system. This is the
 theorem of Christ on which dyadic martingales, dyadic maximal functions and Calderón–Zygmund
 decompositions on such spaces rest.
 
@@ -42,16 +43,6 @@ namespace TauCeti
 
 open DyadicSystem.Construction DyadicSystem.Construction.NetTree
 
-/-- With `κ = -log η / (2 log 8)`, the power `(1 / 64) ^ κ` is `η`. -/
-private theorem one_div_rpow_neg_log_div {η : ℝ} (hη : 0 < η) :
-    (1 / 64 : ℝ) ^ (-Real.log η / (2 * Real.log 8)) = η := by
-  have h8 : Real.log 8 ≠ 0 := (Real.log_pos (by norm_num)).ne'
-  have h64 : Real.log (1 / 64) = -(2 * Real.log 8) := by
-    rw [show (1 / 64 : ℝ) = (8 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow, Nat.cast_ofNat]
-  rw [Real.rpow_def_of_pos (by norm_num), h64,
-    show -(2 * Real.log 8) * (-Real.log η / (2 * Real.log 8)) = Real.log η by field_simp,
-    Real.exp_log hη]
-
 /-- **Christ's small-boundary estimate** for the cubes of a net tree: the points of `cube T k z`
 within distance `t * scale ^ k` of the complement have measure at most a constant times `t ^ κ`
 times the measure of the cube. -/
@@ -60,10 +51,14 @@ private theorem measure_infEDist_compl_le {X : Type*} [PseudoMetricSpace X] [Mea
     (T : NetTree X scale)
     (hD : IsDoubling μ D) {k : ℤ} {z : X} (hz : z ∈ centers T k) {η κ : ℝ}
     (hη : η = 1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) (hκ : κ = -Real.log η / (2 * Real.log 8))
-    (hκ_pos : 0 < κ) {t : ℝ} (ht : 0 < t) :
+    {t : ℝ} (ht : 0 < t) :
     μ {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ≤
       ENNReal.ofReal (6 ^ κ * η⁻¹ * t ^ κ) * μ (cube T k z) := by
   obtain ⟨hη_pos, hη_lt⟩ : 0 < η ∧ η < 1 := by rw [hη]; exact one_sub_max_zpow_mem_Ioo D
+  have hκ_pos : 0 < κ := by
+    rw [hκ]
+    exact div_pos (neg_pos.2 (Real.log_neg hη_pos hη_lt))
+      (mul_pos two_pos (Real.log_pos (by norm_num)))
   rw [show (6 : ℝ) ^ κ * η⁻¹ * t ^ κ = (6 * t) ^ κ * η⁻¹ by
     rw [Real.mul_rpow (by norm_num) ht.le]; ring]
   rcases le_or_gt 1 (6 * t) with h6 | h6
@@ -79,21 +74,29 @@ private theorem measure_infEDist_compl_le {X : Type*} [PseudoMetricSpace X] [Mea
       refine (mem_boundaryLayer_iff T k z _ x).2 ⟨hx.1, hx.2.trans_lt ?_⟩
       have hpow : scale ^ (k + ((2 * n : ℕ) : ℤ)) = (1 / 64 : ℝ) ^ n * scale ^ k := by
         rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_mul,
-          show scale ^ 2 = 1 / 64 by norm_num [scale], mul_comm]
+          show scale ^ 2 = 1 / 64 by rw [scale_eq]; norm_num, mul_comm]
       rw [hpow, ENNReal.ofReal_lt_ofReal_iff
         (mul_pos (by norm_num) (mul_pos (by positivity) (zpow_pos scale_pos k))), ← mul_assoc]
       exact mul_lt_mul_of_pos_right (by linarith [not_le.1 hn]) (zpow_pos scale_pos k)
     have hpow_le : η ^ n ≤ (6 * t) ^ κ * η⁻¹ := by
       rw [← div_eq_mul_inv, le_div_iff₀ hη_pos, ← pow_succ]
       calc η ^ (n + 1) = ((1 / 64 : ℝ) ^ (n + 1)) ^ κ := by
-            rw [← Real.rpow_pow_comm (by norm_num), hκ, one_div_rpow_neg_log_div hη_pos]
+            rw [← Real.rpow_pow_comm (by norm_num), hκ,
+              show -Real.log η / (2 * Real.log 8) = Real.logb (1 / 64) η by
+                rw [← Real.log_div_log,
+                  show Real.log (1 / 64) = -(2 * Real.log 8) by
+                    rw [show (1 / 64 : ℝ) = (8 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
+                    push_cast
+                    ring],
+              Real.rpow_logb (by norm_num) (by norm_num) hη_pos]
         _ ≤ (6 * t) ^ κ := Real.rpow_le_rpow (by positivity) hn' hκ_pos.le
     refine (measure_mono hsub).trans ((measure_boundaryLayer_two_mul_le T hD hz n).trans ?_)
     rw [← hη, ← ENNReal.ofReal_pow hη_pos.le]
     gcongr
 
 /-- **Existence of a dyadic system on a space of homogeneous type** (Christ 1990, Theorem 11;
-Hytönen–Kairema 2012, Theorem 2.2). Every pseudometric Borel space with a locally finite doubling
+Hytönen–Kairema 2012, Theorem 2.2). Every pseudometric space whose σ-algebra contains the open
+sets, with a locally finite doubling
 measure `μ` with constant `D` that is positive on nonempty open sets admits a
 `TauCeti.DyadicSystem` with `δ = 1 / 8`, `c₀ = 1 / 3`, `C₀ = 2`, and with the small-boundary
 parameters `κ = -log η / (2 log 8)` and `Cbd = 6 ^ κ * η⁻¹`, where `η = 1 - (max D 2)⁻⁴`. -/
@@ -137,8 +140,8 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     parent := fun k w ↦ ⟨parentPt T k w.val, parentPt_mem T k w.property⟩
     cube_subset_parent := fun k w ↦ cube_subset_parentPt T k w.val
     small_boundary := fun _ z _ ht _ ↦
-      measure_infEDist_compl_le T hD z.property hη hκ hκ_pos ht
-  }, rfl, rfl, rfl, hκ.trans (congrArg (fun x : ℝ ↦ -Real.log x / (2 * Real.log 8)) hη),
+      measure_infEDist_compl_le T hD z.property hη hκ ht
+  }, scale_eq, rfl, rfl, hκ.trans (congrArg (fun x : ℝ ↦ -Real.log x / (2 * Real.log 8)) hη),
     congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
 
 end TauCeti

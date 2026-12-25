@@ -91,7 +91,7 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
     ENNReal.ofReal_lt_ofReal_iff (mul_pos (by norm_num) (zpow_pos scale_pos _))] at hxy
   have hpow : scale ^ (k + ((j + 2 : ℕ) : ℤ)) = (1 / 64 : ℝ) * scale ^ (k + (j : ℤ)) := by
     rw [show k + ((j + 2 : ℕ) : ℤ) = 2 + (k + (j : ℤ)) by omega, zpow_add₀ scale_pos.ne',
-      show scale ^ (2 : ℤ) = 1 / 64 by norm_num [scale]]
+      show scale ^ (2 : ℤ) = 1 / 64 by rw [scale_eq]; norm_num]
   rw [hpow] at hxy
   intro u huQ
   refine ⟨hsub huQ, infEDist_lt_iff.2 ⟨y, hyc, ?_⟩⟩
@@ -101,6 +101,13 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
   rw [hpow] at h1 h2
   linarith [dist_triangle u w x, dist_comm x w, dist_triangle u x y,
     zpow_pos scale_pos (k + (j : ℤ))]
+
+/-- For `D' > 0`, the factor `(D')⁻⁴` is the inverse of `(D') ^ 4` in `ℝ≥0∞`. -/
+private theorem ofReal_zpow_neg_four_eq_inv {D' : ℝ≥0} (hD' : (0 : ℝ) < D') :
+    ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
+  rw [zpow_neg, zpow_natCast, ENNReal.ofReal_inv_of_pos (pow_pos hD' 4), ENNReal.ofReal_pow hD'.le]
+  push_cast
+  rfl
 
 /-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/
@@ -129,12 +136,10 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
   rw [measure_sdiff hball_sub measurableSet_ball.nullMeasurableSet
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
   have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
-    rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
-      ← ENNReal.div_eq_inv_mul,
-      ENNReal.div_le_iff_le_mul (Or.inl (ENNReal.ofReal_pos.2 (pow_pos hD'pos 4)).ne')
-        (Or.inl ENNReal.ofReal_ne_top), mul_comm, ← NNReal.coe_pow,
-      ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
-    exact hdoub
+    have hD'0 : (D' : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_pos.1 hD'pos).ne'
+    rw [ofReal_zpow_neg_four_eq_inv hD'pos]
+    exact (ENNReal.inv_mul_le_iff (pow_ne_zero 4 hD'0) (ENNReal.pow_ne_top ENNReal.coe_ne_top)).2
+      hdoub
   have hsum : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) +
       ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = 1 := by
     rw [← ENNReal.ofReal_add (one_sub_max_zpow_mem_Ioo D).1.le (zpow_nonneg hD'pos.le _),
@@ -167,16 +172,12 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
       cube_subset_ancestor T k (j + 2) w.val
     have heq : ancestor T k (j + 2) w.val = z := by
       by_contra hne
-      exact Set.disjoint_left.1 (pairwiseDisjoint_cube T k
-        (by intro h; exact hne (congrArg Subtype.val h) :
-          (⟨ancestor T k (j + 2) w.val, ancestor_mem T k _ w.property⟩ : centers T k) ≠ ⟨z, hz⟩))
-        (hsub_anc hxw) hx.1
+      exact Set.disjoint_left.1
+        (pairwiseDisjoint_cube' T k (ancestor_mem T k _ w.property) hz hne) (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T w.property hsub) hx⟩
-  have hdisj : W.PairwiseDisjoint (cube T l) := fun a ha b hb hab ↦
-    pairwiseDisjoint_cube T l
-      (by intro h; exact hab (congrArg Subtype.val h) : (⟨a, ha.1⟩ : centers T l) ≠ ⟨b, hb.1⟩)
+  have hdisj : W.PairwiseDisjoint (cube T l) := (pairwiseDisjoint_cube' T l).subset fun _ h ↦ h.1
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ boundaryLayer T k z j :=
     iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hw.2.1 hw.2.2
   have : Countable W := hW_count.to_subtype
