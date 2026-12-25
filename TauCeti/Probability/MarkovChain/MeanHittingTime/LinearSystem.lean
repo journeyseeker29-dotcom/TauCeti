@@ -191,8 +191,7 @@ theorem Invariant.forall_meanHittingTime_ne_top_iff [Finite S] {π : Measure S}
     obtain ⟨x, y, hxy⟩ := hred
     by_cases hx : π {x} = 0
     · exact h x (meanHittingTime_eq_top_of_forall_pow_comp_eq_zero
-        (IsProbabilityMeasure.ne_zero π) (measurableSet_singleton x) fun n => by
-          rw [hπ.pow_comp, hx])
+        (IsProbabilityMeasure.ne_zero π) fun n => by rw [hπ.pow_comp, hx])
     · refine h y ?_
       rw [meanHittingTime_eq_sum, ENNReal.sum_eq_top]
       exact ⟨x, Finset.mem_univ x, by

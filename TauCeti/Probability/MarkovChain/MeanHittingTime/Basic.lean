@@ -207,27 +207,26 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
     (measurable_toENNReal_hittingAfter hA).aemeasurable (hset ▸ h)
 
 /-- If the chain with initial law `ν ≠ 0` is outside `A` at every fixed time almost surely, then
-`E_ν τ_A = ⊤`. -/
+`E_ν τ_A = ⊤`. The set `A` need not be measurable. -/
 theorem meanHittingTime_eq_top_of_forall_pow_comp_eq_zero {ν : Measure S} (hν : ν ≠ 0)
-    (hA : MeasurableSet A) (h : ∀ n : ℕ, ((κ ^ n) ∘ₘ ν) A = 0) :
-    κ.meanHittingTime ν A = ⊤ := by
+    (h : ∀ n : ℕ, ((κ ^ n) ∘ₘ ν) A = 0) : κ.meanHittingTime ν A = ⊤ := by
   have hn (n : ℕ) : ∀ᵐ ω ∂markovChainLaw ν κ, ω n ∉ A := by
-    have h' := h n
-    rw [← Measure.markovChainLaw_map_eval, Measure.map_apply (measurable_pi_apply n) hA] at h'
-    exact measure_eq_zero_iff_ae_notMem.1 h'
-  have hae : ∀ᵐ ω ∂markovChainLaw ν κ, Function.hittingAfter ω A 0 = ⊤ := by
+    refine ae_of_ae_map (p := fun x => x ∉ A) (measurable_pi_apply n).aemeasurable
+      (measure_eq_zero_iff_ae_notMem.1 ?_)
+    rw [Measure.markovChainLaw_map_eval, h n]
+  have hae : ∀ᵐ ω ∂markovChainLaw ν κ, ENat.toENNReal (Function.hittingAfter ω A 0) = ⊤ := by
     filter_upwards [ae_all_iff.2 hn] with ω hω
-    exact Function.hittingAfter_eq_top_iff.2 fun j _ => hω j
-  refine meanHittingTime_eq_top_of_measure_ne_zero hA ?_
-  rw [measure_congr (Filter.eventuallyEqSet_univ.2 hae), Measure.measure_univ_ne_zero]
-  intro h0
-  exact hν (by rw [← markovChainLaw_map_eval_zero ν κ, h0, Measure.map_zero])
+    rw [Function.hittingAfter_eq_top_iff.2 fun j _ => hω j]
+    exact ENat.toENNReal_top
+  have h0 : markovChainLaw ν κ ≠ 0 := fun h0 =>
+    hν (by rw [← markovChainLaw_map_eval_zero ν κ, h0, Measure.map_zero])
+  rw [meanHittingTime_def, lintegral_congr_ae hae, lintegral_const,
+    ENNReal.top_mul (Measure.measure_univ_ne_zero.2 h0)]
 
 /-- A state that is not reachable from `x` has infinite mean hitting time from `x`. -/
-theorem meanHittingTime_dirac_eq_top_of_not_reaches [MeasurableSingletonClass S] {x y : S}
-    (h : ¬κ.Reaches x y) : κ.meanHittingTime (Measure.dirac x) {y} = ⊤ := by
-  refine meanHittingTime_eq_top_of_forall_pow_comp_eq_zero Measure.dirac_ne_zero
-    (measurableSet_singleton y) fun n => ?_
+theorem meanHittingTime_dirac_eq_top_of_not_reaches {x y : S} (h : ¬κ.Reaches x y) :
+    κ.meanHittingTime (Measure.dirac x) {y} = ⊤ := by
+  refine meanHittingTime_eq_top_of_forall_pow_comp_eq_zero Measure.dirac_ne_zero fun n => ?_
   rw [Measure.dirac_bind (κ ^ n).measurable]
   simpa [reaches_def] using not_exists.1 ((reaches_def x y).not.1 h) n
 
@@ -236,7 +235,7 @@ theorem meanHittingTime_dirac_eq_top_of_not_reaches [MeasurableSingletonClass S]
 @[simp]
 theorem meanHittingTime_empty {ν : Measure S} (hν : ν ≠ 0) :
     κ.meanHittingTime ν ∅ = ⊤ :=
-  meanHittingTime_eq_top_of_forall_pow_comp_eq_zero hν MeasurableSet.empty fun _ => measure_empty
+  meanHittingTime_eq_top_of_forall_pow_comp_eq_zero hν fun _ => measure_empty
 
 /-- Started in `A`, the chain enters `A` at time zero, so the mean hitting time of `A` is `0`. -/
 @[simp]
