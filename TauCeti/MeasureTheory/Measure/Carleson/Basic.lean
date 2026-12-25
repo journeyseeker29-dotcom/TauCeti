@@ -164,7 +164,7 @@ theorem carlesonNorm_prod_dirac {μ : Measure X} {t r : ℝ} {x : X} (ht : 0 < t
     (μ.prod (dirac t)).carlesonNorm μ = 1 := by
   refine (carlesonNorm_prod_le_one μ (dirac t)).antisymm ?_
   calc 1 = (μ.prod (dirac t)) (carlesonBox x r) / μ (ball x r) := by
-        rw [carlesonBox_def, prod_prod, dirac_apply_of_mem (⟨ht, htr⟩ : t ∈ Ioo 0 r), mul_one,
+        rw [carlesonBox_def, prod_prod, dirac_apply_of_mem (mem_Ioo.2 ⟨ht, htr⟩), mul_one,
           ENNReal.div_self h₀ htop]
     _ ≤ (μ.prod (dirac t)).carlesonNorm μ := measure_carlesonBox_div_le_carlesonNorm _ μ x r
 

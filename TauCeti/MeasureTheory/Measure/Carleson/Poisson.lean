@@ -40,7 +40,7 @@ In the namespace `MeasureTheory.Measure`:
 * `isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le`: `ν` is a Carleson
   measure if, for some real `p > 0` and some `C < ∞`,
   `∫⁻ |∫ P_t(y - z) f(z) dz|ᵖ dν(y, t) ≤ C ∫⁻ |f|ᵖ` for every `f ∈ Lᵖ(ℝⁿ)`.
-* `setLIntegral_enorm_integral_euclideanPoissonKernel_smul_rpow_le`: for `1 < p < ∞`, the integral
+* `setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le`: for `1 < p < ∞`, the integral
   of `‖∫ P_t(y - z) f(z) dz‖ᵖ` over `t > 0` for `ν` is at most a constant that depends on `n` and
   `p`, times `‖ν‖_C ∫⁻ ‖f‖ᵖ`.
 * `isCarlesonMeasure_iff_exists_forall_memLp_setLIntegral_euclideanPoissonKernel_le`: the two
@@ -137,7 +137,7 @@ be any function on `ℝⁿ` with values in a real normed space. Then
 `∫⁻_{t > 0} ‖∫ P_t(y - z) f(z) dz‖ᵖ dν(y, t) ≤ 2²ⁿ (2ⁿ⁺¹)ᵖ A ‖ν‖_C ∫⁻ ‖f‖ᵖ`, where `‖ν‖_C` is the
 Carleson norm of `ν` with respect to Lebesgue measure and `A` is the constant
 `TauCeti.maximalFunctionConst n p` of the maximal inequality on `Lᵖ(ℝⁿ)`. -/
-theorem setLIntegral_enorm_integral_euclideanPoissonKernel_smul_rpow_le {F : Type*}
+theorem setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] (ν : Measure (EuclideanSpace ℝ (Fin n) × ℝ))
     (f : EuclideanSpace ℝ (Fin n) → F) {p : ℝ} (hp : 1 < p) :
     ∫⁻ q in univ ×ˢ Ioi 0, ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p ∂ν ≤
@@ -193,7 +193,7 @@ theorem isCarlesonMeasure_iff_exists_forall_memLp_setLIntegral_euclideanPoissonK
     lift 2 ^ (2 * n) * (2 ^ (n + 1)) ^ (p : ℝ) * maximalFunctionConst n p *
       ν.carlesonNorm volume to ℝ≥0 using by finiteness with C hC
     exact ⟨C, fun f _ => hC ▸
-      setLIntegral_enorm_integral_euclideanPoissonKernel_smul_rpow_le ν f (mod_cast hp)⟩
+      setLIntegral_eNorm_integral_euclideanPoissonKernel_smul_rpow_le ν f (mod_cast hp)⟩
   · exact isCarlesonMeasure_restrict_univ_prod_Ioi.1
       (isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
         (one_pos.trans hp).ne' ENNReal.coe_ne_top hC)
