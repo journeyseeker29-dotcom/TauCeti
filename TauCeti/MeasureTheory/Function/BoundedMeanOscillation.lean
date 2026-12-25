@@ -264,7 +264,8 @@ theorem bmoSeminorm_le_two_mul_iSup_iInf_setLAverage_enorm_sub [CompleteSpace F]
     (hf : AEStronglyMeasurable f μ) :
     bmoSeminorm f μ ≤ 2 * ⨆ (c : X) (r : ℝ), ⨅ b : F, ⨍⁻ y in ball c r, ‖f y - b‖ₑ ∂μ :=
   bmoSeminorm_le fun c r => (setLAverage_enorm_sub_setAverage_le_two_mul_iInf hf.restrict).trans
-    (mul_le_mul_right (le_iSup₂_of_le c r le_rfl) 2)
+    (mul_le_mul_right (le_iSup₂
+      (f := fun (c : X) (r : ℝ) => ⨅ b : F, ⨍⁻ y in ball c r, ‖f y - b‖ₑ ∂μ) c r) 2)
 
 /-- A function with finite BMO seminorm is integrable on every ball of finite measure on which it is
 a.e. strongly measurable. -/
