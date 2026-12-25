@@ -22,10 +22,6 @@ the walk may be recurrent.
   expected number of visits to the starting vertex.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.tsum_pow_walk_apply_singleton`: the expected
   number of visits to any vertex.
-* `TauCeti.ElectricalNetwork.ofReal_weight_mul_walk_apply_singleton`: detailed balance for the
-  weights, `c x * P(x, y) = c x y`.
-* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isReversible_walk`: on countably many vertices,
-  the walk of a locally finite network is reversible with respect to the measure `x ↦ c x`.
 
 ## References
 
@@ -38,37 +34,7 @@ public section
 open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
-namespace TauCeti.ElectricalNetwork
-
-variable {V : Type*} (N : ElectricalNetwork V) [MeasurableSpace V] [DiscreteMeasurableSpace V]
-
-/-- **Detailed balance** for the weights: at a vertex `x` with finitely many nonzero conductances
-(automatic on a finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance
-`c x y`. -/
-theorem ofReal_weight_mul_walk_apply_singleton (x y : V)
-    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
-    ENNReal.ofReal (N.weight x) * N.walk x {y} = ENNReal.ofReal (N.cond x y) := by
-  rcases (N.weight_nonneg x).eq_or_lt with hx | hx
-  · simp [← hx, (N.weight_eq_zero_iff hfin).1 hx.symm y]
-  · rw [N.walk_apply_singleton hx, ← ENNReal.ofReal_mul hx.le, mul_div_cancel₀ _ hx.ne']
-
-namespace IsLocallyFiniteNetwork
-
-variable {N}
-
-/-- On a locally finite network with countably many vertices, the random walk is reversible with
-respect to the measure that gives each vertex `x` its weight `c x`. -/
-theorem isReversible_walk [Countable V] {N : ElectricalNetwork V}
-    (hlf : N.IsLocallyFiniteNetwork) :
-    N.walk.IsReversible (Measure.count.withDensity fun x => ENNReal.ofReal (N.weight x)) := by
-  -- The flow from `x` to `y` is the conductance `c x y`.
-  have hflow (x y : V) :=
-    N.ofReal_weight_mul_walk_apply_singleton x y
-      (N.isLocallyFiniteNetwork_def.1 hlf x)
-  refine Kernel.isReversible_iff_singleton.2 fun x y => ?_
-  simp only [withDensity_apply _ (measurableSet_singleton _), lintegral_singleton,
-    Measure.count_singleton, mul_one, hflow, N.symm x y]
-
+namespace TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork
 
 variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V] [Infinite V]
   {N : ElectricalNetwork V}

@@ -30,9 +30,6 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
   probability of never returning.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
-* `MeasureTheory.Measure.ae_finite_setOf_mem_markovChainLaw`: a chain is almost surely only
-  finitely often in a finite set of states to each of which it fails to return with positive
-  probability.
 
 ## References
 
@@ -44,23 +41,28 @@ public section
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Topology
 
-namespace MeasureTheory.Measure
+namespace ProbabilityTheory.Kernel
 
-/-- **Finitely many visits to a finite set.** Let `S` be a finite set such that, for each `y ∈ S`,
-the chain started at `y` fails to return to `y` with positive probability. Then under every initial
-law the chain is almost surely in `S` only finitely often. -/
-theorem ae_finite_setOf_mem_markovChainLaw {α : Type*} [MeasurableSpace α]
-    [MeasurableSingletonClass α] (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
-    {S : Set α}
-    (hS : S.Finite)
-    (h : ∀ y ∈ S, markovChainLaw (dirac y) κ
-      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
-    ∀ᵐ x ∂markovChainLaw ν κ, {n | x n ∈ S}.Finite := by
-  filter_upwards [(ae_ball_iff hS.countable).2 fun y hy =>
-    ae_finite_setOf_eq_markovChainLaw ν κ (h y hy)] with x hx
-  exact (hS.biUnion hx).subset fun n hn => Set.mem_biUnion hn rfl
+variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {κ : Kernel α α}
+  [IsMarkovKernel κ]
 
-end MeasureTheory.Measure
+/-- For an irreducible Markov kernel, almost every path started at `a` that never returns to `a`
+leaves every finite set: the hitting time of the complement of every finite set is finite. -/
+theorem ae_forall_hittingAfter_compl_ne_top_of_hittingAfter_one_eq_top
+    [Kernel.IsIrreducible Measure.count κ] (a : α) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ, Function.hittingAfter ω {a} 1 = ⊤ →
+      ∀ S : Finset α, Function.hittingAfter ω (S : Set α)ᶜ 0 ≠ ⊤ := by
+  have := Kernel.countable_of_isIrreducible_count (κ := κ)
+  by_cases ha : κ.IsRecurrent a
+  · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
+  have htr (y : α) := Kernel.isTransient_iff_return_probability_lt_one.1
+    ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))
+  filter_upwards [ae_all_iff.2 fun S : Finset α => Measure.ae_finite_setOf_mem_markovChainLaw
+    (Measure.dirac a) κ S.finite_toSet fun y _ => htr y] with ω hω _ S htop
+  refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
+  simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
+
+end ProbabilityTheory.Kernel
 
 namespace TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork
 
@@ -79,17 +81,8 @@ theorem markovChainLaw_dirac_hittingAfter_one_eq_top_eq_weight_mul_resistanceToI
   let E (S : Finset V) : Set (ℕ → V) :=
     {ω | Function.hittingAfter ω (S : Set V)ᶜ 0 < Function.hittingAfter ω {a} 1}
   -- Almost surely, a walk that never returns leaves every finite set.
-  have hleave : ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) N.walk,
-      Function.hittingAfter ω {a} 1 = ⊤ →
-      ∀ S : Finset V, Function.hittingAfter ω (S : Set V)ᶜ 0 ≠ ⊤ := by
-    by_cases ha : N.walk.IsRecurrent a
-    · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
-    have htr (y : V) := Kernel.isTransient_iff_return_probability_lt_one.1
-      ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))
-    filter_upwards [ae_all_iff.2 fun S : Finset V => Measure.ae_finite_setOf_mem_markovChainLaw
-      (Measure.dirac a) N.walk S.finite_toSet fun y _ => htr y] with ω hω _ S htop
-    refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
-    simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
+  have hleave := Kernel.ae_forall_hittingAfter_compl_ne_top_of_hittingAfter_one_eq_top
+    (κ := N.walk) a
   have hE : {ω | Function.hittingAfter ω {a} 1 = ⊤}
       =ᵐ[markovChainLaw (Measure.dirac a) N.walk] ⋂ S, E S := by
     filter_upwards [hleave] with ω hω
