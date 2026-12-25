@@ -40,11 +40,11 @@ of some fixed radius centred in that set have finite mass, in particular under a
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
-* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top`: a measure on a
-  pseudometric space is locally finite if the closed balls about one point have finite mass.
 * `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top`: a measure on a
+  pseudometric space is locally finite if the closed balls about one point have finite mass.
 * `MeasureTheory.isFiniteMeasureOnCompacts_add_iff`: a sum is finite on compact sets if and only
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
