@@ -8,17 +8,19 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 public import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Convolution.Basic
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 
 /-!
 # Convolutions with the dilates of a Schwartz function
 
 For a complex-valued Schwartz function `φ` on a finite-dimensional real normed space `E` of
-dimension `n` and `c ≠ 0`, let `φ_c x = |c ^ n| φ (c x)`. This file evaluates and bounds the
+dimension `n` and `c ≠ 0`, let `φ_c x = |c ^ n| φ (c x)`. These are the scale-uniform kernel
+estimates used for Littlewood–Paley and paraproduct operators: an approximate identity, a
+uniform `L^∞` bound, and decay against mean-zero functions. This file evaluates and bounds the
 convolutions `φ_c ⋆ g` of `φ_c` with a function `g`, taken with respect to an additive Haar
 measure `μ`: it locates the support of `φ_c ⋆ g`, computes `φ_c ⋆ f` at a point where `f` is
-constant, and bounds `φ_c ⋆ f` uniformly in the scale.
+constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
+`‖φ_c ⋆ g‖ ≤ C |c| ^ (n + 1)` when `∫ g = 0`.
 
 * `SchwartzMap.support_convolution_abs_pow_finrank_smul_dilate_subset`: if `φ` and `g` have
   support in `ball 0 R` and `ball 0 ρ`, and `c ≠ 0`, then `φ_c ⋆ g` has its support in
@@ -26,9 +28,8 @@ constant, and bounds `φ_c ⋆ f` uniformly in the scale.
 * `SchwartzMap.convolution_abs_pow_finrank_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has
   support in `ball 0 R`, `c ≠ 0` and `f = a` on `ball x (|c|⁻¹ * R)`, then
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
-* `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le`: if `f` is almost everywhere
-  strongly measurable and `‖f‖ ≤ M` almost everywhere, then
-  `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖ ∂μ) * M` for every `c ≠ 0` and `x`.
+* `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le`: if `‖f‖ ≤ M` almost everywhere,
+  then `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖ ∂μ) * M` for every `c ≠ 0` and `x`.
 * `SchwartzMap.exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow`: if `g` and
   `t ↦ ‖t‖ ‖g t‖` are integrable and `∫ g ∂μ = 0`, then
   `‖(φ_c ⋆ g) x‖ ≤ C |c| ^ (n + 1)` for every `c ≠ 0` and
@@ -86,26 +87,21 @@ theorem convolution_abs_pow_finrank_smul_dilate_apply_of_eq [CompleteSpace F] {�
     simp_rw [lsmul_apply, hf x (mem_ball_self hrad), integral_smul_const,
       integral_abs_pow_finrank_smul_dilate φ hc]
 
-/-- If `f` is almost everywhere strongly measurable and `‖f‖ ≤ M` almost everywhere, the
-convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most
-`(∫ ‖φ‖ ∂μ) * M` in norm. -/
+/-- If `‖f‖ ≤ M` almost everywhere, the convolutions of `f` with the dilates
+`x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most `(∫ ‖φ‖ ∂μ) * M` in norm. -/
 theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
-    {f : E → F}
-    (hf : AEStronglyMeasurable f μ) {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : E) :
+    {f : E → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : E) :
     ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] f) x‖ ≤ (∫ y, ‖φ y‖ ∂μ) * M := by
-  obtain ⟨y, hy⟩ := hM.exists
-  have hG := (memLp_top_of_bound hf M hM).coeFn_toLp
-  have hGM : ‖(memLp_top_of_bound hf M hM).toLp f‖ ≤ M :=
-    Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans hy)
-      (by filter_upwards [hG, hM] with y h₁ h₂; rwa [h₁])
-  rw [convolution_congr (lsmul ℂ ℂ) (.refl _ _) hG.symm]
-  refine (norm_convolution_lsmul_le_integral_norm_mul_norm
-    (|c ^ finrank ℝ E| • φ.dilate hc).integrable _ x).trans ?_
-  have hnorm : ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ ∂μ = ∫ y, ‖φ y‖ ∂μ := by
-    simpa [smul_apply, dilate_apply, norm_smul, inv_pow, inv_inv] using
-      TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ) (⇑φ) (inv_ne_zero hc)
-  rw [hnorm]
-  gcongr
+  set φc := |c ^ finrank ℝ E| • φ.dilate hc
+  rw [convolution_def]
+  have htrans : ∀ᵐ t ∂μ, ‖f (x - t)‖ ≤ M :=
+    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
+  have hbound : ∀ᵐ t ∂μ, ‖lsmul ℂ ℂ (φc t) (f (x - t))‖ ≤ ‖φc t‖ * M := by
+    filter_upwards [htrans] with t ht
+    rw [lsmul_apply, norm_smul]
+    exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
+  refine (norm_integral_le_of_norm_le (φc.integrable.norm.mul_const M) hbound).trans ?_
+  rw [integral_mul_const, integral_norm_abs_pow_finrank_smul_dilate φ hc]
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `g` and
 `t ↦ ‖t‖ ‖g t‖` be integrable, and let `∫ g ∂μ = 0`. Then the convolutions of `g` with the
