@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.Field.GeomSum
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Intervals
@@ -107,10 +107,12 @@ For `δ = 0` the closed form fails when `-n < k < 0`, where the sum contains the
 theorem geom_sum_zpow_add_eq {K : Type*} [DivisionRing K] {δ : K}
     (hδ : δ ≠ 0) (hδ₁ : δ ≠ 1) {n : ℕ} (k : ℤ) :
     ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
-  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ i * δ ^ k := fun i ↦ by
+  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ i * δ ^ k := fun i => by
     rw [add_comm, zpow_add₀ hδ, zpow_natCast]
+  have hne : (1 : K) - δ ≠ 0 := sub_ne_zero.2 hδ₁.symm
   have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
-    rw [geom_sum_eq hδ₁, ← neg_div_neg_eq, neg_sub, neg_sub]
-  rw [Finset.sum_congr rfl fun i _ ↦ hk i, ← Finset.sum_mul, hsum]
+    rw [div_eq_mul_inv, eq_mul_inv_iff_mul_eq₀ hne]
+    exact geom_sum_mul_neg δ n
+  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.sum_mul, hsum]
 
 end TauCeti
