@@ -368,6 +368,24 @@ theorem isUnitFlowToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork 
   exact ⟨fun x y => by rw [N.symm x y]; ring, fun x y hc => by simp [hc],
     fun x hx => by simpa [hx] using hnode x, by simpa using hnode a⟩
 
+/-- On a locally finite preconnected network with infinitely many vertices and finite resistance
+from `a` to infinity, the unit flow driven by the supremum of the wired voltages, the limit
+voltage, has energy equal to the resistance from `a` to infinity. So the current to infinity is
+`i = c · dv` for the limit `v` of the wired voltages. -/
+theorem flowEnergyToInfty_iSup_wiredVoltage [Infinite V] {N : ElectricalNetwork V}
+    (hlf : N.IsLocallyFiniteNetwork) (hconn : N.graph.Preconnected) {a : V}
+    (hR : N.resistanceToInfty a ≠ ∞) :
+    N.flowEnergyToInfty (fun x y => N.cond x y *
+      ((⨆ S : Finset V, N.wiredVoltage S a x) - ⨆ S : Finset V, N.wiredVoltage S a y)) =
+      N.resistanceToInfty a := by
+  refine le_antisymm ?_
+    (resistanceToInfty_le_flowEnergyToInfty hlf (isUnitFlowToInfty_iSup_wiredVoltage hlf hconn hR))
+  rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
+  exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hlf hconn hR monotone_id
+    fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
+      (potentialEnergy_wiredVoltage (fun x => N.isLocallyFiniteNetwork_def.1 hlf x) a).trans_le
+        (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+
 /-- **The current to infinity** (Lyons–Peres, Proposition 2.12): on a locally finite preconnected
 network with infinitely many vertices and finite resistance from `a` to infinity, there is a unit
 flow `i` from `a` to infinity whose energy is this resistance. Every unit flow from `a` to infinity
@@ -384,13 +402,7 @@ theorem exists_currentToInfty [Infinite V] {N : ElectricalNetwork V}
         Tendsto (fun n => N.cond x y * (N.wiredVoltage (S n) a x - N.wiredVoltage (S n) a y)) atTop
           (𝓝 (i x y)) := by
   have hi := isUnitFlowToInfty_iSup_wiredVoltage hlf hconn hR
-  have hE : N.flowEnergyToInfty (fun x y => N.cond x y * ((⨆ S : Finset V, N.wiredVoltage S a x) -
-      ⨆ S : Finset V, N.wiredVoltage S a y)) ≤ N.resistanceToInfty a := by
-    rw [N.flowEnergyToInfty_cond_mul_sub fun x => ⨆ S : Finset V, N.wiredVoltage S a x]
-    exact N.potentialEnergy_le_of_tendsto (tendsto_wiredVoltage hlf hconn hR monotone_id
-      fun y => ⟨{y}, Finset.mem_singleton_self y⟩) <| .of_forall fun S =>
-        (potentialEnergy_wiredVoltage (fun x => N.isLocallyFiniteNetwork_def.1 hlf x) a).trans_le
-          (N.ofReal_wiredResistance_le_resistanceToInfty S a)
+  have hE := (flowEnergyToInfty_iSup_wiredVoltage hlf hconn hR).le
   exact ⟨_, hi, hE.antisymm (resistanceToInfty_le_flowEnergyToInfty hlf hi),
     fun θ hθ hEθ => hθ.eq_of_flowEnergyToInfty_le hlf hR hi hEθ hE, fun hS hcover x y =>
       ((tendsto_wiredVoltage hlf hconn hR hS hcover x).sub
