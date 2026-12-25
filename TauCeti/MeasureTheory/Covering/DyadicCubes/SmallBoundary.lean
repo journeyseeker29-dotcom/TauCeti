@@ -173,13 +173,13 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
     have heq : ancestor T k (j + 2) w.val = z := by
       by_contra hne
       exact Set.disjoint_left.1
-        ((Set.pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T k)
+        ((pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T k)
           (ancestor_mem T k _ w.property) hz hne) (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T w.property hsub) hx⟩
   have hdisj : W.PairwiseDisjoint (cube T l) :=
-    ((Set.pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T l)).subset
+    ((pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T l)).subset
       fun _ h ↦ h.1
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ boundaryLayer T k z j :=
     iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hw.2.1 hw.2.2
