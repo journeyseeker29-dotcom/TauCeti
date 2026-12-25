@@ -227,9 +227,15 @@ theorem eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate {E F : Type*} [Norme
     ext u
     simp only [compSubConstCLM_apply, smul_apply, dilate_apply, Pi.smul_apply]
     rw [smul_sub, sub_eq_neg_add]
-  rw [he, eLpNorm_const_smul, Measure.eLpNorm_comp_add_smul μ f _ hc,
-    Real.eNorm_eq_ofReal (abs_nonneg _), ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _),
-    abs_pow, abs_inv, Real.inv_rpow (abs_nonneg c), Real.rpow_sub (abs_pos.2 hc),
-    Real.rpow_natCast, div_eq_mul_inv (|c| ^ finrank ℝ E)]
+  have hscale : |c ^ finrank ℝ E| * |c⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal) =
+      |c| ^ ((finrank ℝ E : ℝ) - finrank ℝ E / p.toReal) := by
+    rw [Real.rpow_sub (abs_pos.2 hc), Real.rpow_natCast]
+    simp only [abs_pow, abs_inv, Real.inv_rpow (abs_nonneg c), div_eq_mul_inv]
+  calc
+    _ = ENNReal.ofReal |c ^ finrank ℝ E| *
+        (ENNReal.ofReal (|c⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ) := by
+      rw [he, eLpNorm_const_smul, Measure.eLpNorm_comp_add_smul μ f _ hc,
+        Real.eNorm_eq_ofReal (abs_nonneg _)]
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hscale]
 
 end SchwartzMap

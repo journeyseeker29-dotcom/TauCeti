@@ -60,10 +60,11 @@ private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) 
   have hc : (0 : ℝ) < 2 ^ j := by positivity
   have hpow : √((2 : ℝ) ^ (-j)) ^ finrank ℝ V *
       ((2 : ℝ) ^ j) ^ ((finrank ℝ V : ℝ) - finrank ℝ V / 2) = 1 := by
-    rw [zpow_neg, Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast (inv_nonneg.2 hc.le),
-      Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, ← Real.rpow_add hc]
-    convert Real.rpow_zero ((2 : ℝ) ^ j) using 2
-    ring
+    have hinv : √((2 : ℝ) ^ (-j)) = (√((2 : ℝ) ^ j))⁻¹ := by rw [zpow_neg, Real.sqrt_inv]
+    have hhalf : ((2 : ℝ) ^ j) ^ ((finrank ℝ V : ℝ) - finrank ℝ V / 2) =
+        √((2 : ℝ) ^ j) ^ finrank ℝ V := by
+      rw [sub_half, Real.rpow_div_two_eq_sqrt _ hc.le, Real.rpow_natCast]
+    rw [hinv, hhalf, inv_pow, inv_mul_cancel₀ (pow_pos (Real.sqrt_pos.2 hc) _).ne']
   rw [eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ ψ hc.ne' x 2, abs_of_pos hc,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
   linear_combination (eLpNorm ψ 2).toReal * hpow
