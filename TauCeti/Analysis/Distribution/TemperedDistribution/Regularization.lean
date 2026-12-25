@@ -557,7 +557,8 @@ theorem _root_.LinearMap.apply_convolution_eq_integral_smul [CompleteSpace X]
     T (convolution (lsmul ℂ ℂ) g φ) = ∫ x, φ x • T (g.compSubConstCLM ℂ x) := by
   obtain ⟨u, hu⟩ : ∃ u : 𝓢'(E, X), ∀ f, u f = T f :=
     ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(E, ℂ) X ⟨T, hT⟩, fun f ↦ by
-      rewrite [toPointwiseConvergenceCLM_apply]; rfl⟩
+      rewrite [toPointwiseConvergenceCLM_apply]
+      exact congrFun (ContinuousLinearMap.coe_mk' T hT) f⟩
   simpa only [hu] using TemperedDistribution.apply_convolution_eq_integral_smul u g φ
 
 end TemperedDistribution
