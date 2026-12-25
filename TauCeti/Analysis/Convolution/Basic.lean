@@ -365,7 +365,7 @@ theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrab
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
   refine (norm_convolution_le_integral_norm_mul_of_ae_norm_le
     (ContinuousLinearMap.lsmul 𝕜 𝕜) hK hM x).trans ?_
-  have hI : 0 ≤ ∫ y, ‖K y‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
+  have _hI : 0 ≤ ∫ y, ‖K y‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
   by_cases hM0 : 0 ≤ M
   · calc
       ‖ContinuousLinearMap.lsmul 𝕜 𝕜 (E := F)‖ * (∫ y, ‖K y‖ ∂μ) * M
