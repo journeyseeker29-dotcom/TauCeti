@@ -19,6 +19,8 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
 
 * `SchwartzMap.integral_abs_pow_finrank_smul_dilate`: it has the same integral as `f`, for every
   additive Haar measure on `E`.
+* `SchwartzMap.integral_norm_abs_pow_finrank_smul_dilate`: it has the same integral of the norm
+  as `f`, for every additive Haar measure on `E`.
 * `SchwartzMap.fourier_abs_pow_finrank_smul_dilate_apply`: if `E` is an inner product space, its
   Fourier transform is `y ↦ 𝓕 f (c⁻¹ • y)`.
 * `SchwartzMap.support_abs_pow_finrank_smul_dilate_subset`: if `φ` has its support in
@@ -44,6 +46,17 @@ theorem integral_abs_pow_finrank_smul_dilate {E F : Type*} [NormedAddCommGroup E
   simp only [smul_apply, dilate_apply]
   rw [integral_smul, Measure.integral_comp_smul μ f c, abs_inv,
     smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
+
+/-- For `c ≠ 0`, the normalized dilate `x ↦ |c ^ dim E| • f (c • x)` has the same integral of
+the norm as `f` for every additive Haar measure. -/
+theorem integral_norm_abs_pow_finrank_smul_dilate {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
+    (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
+    ∫ x, ‖(|c ^ finrank ℝ E| • f.dilate hc) x‖ ∂μ = ∫ x, ‖f x‖ ∂μ := by
+  simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
+  rw [integral_const_mul, Measure.integral_comp_smul μ (fun x ↦ ‖f x‖) c, abs_inv, smul_eq_mul,
+    mul_inv_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
 
 /-- For `c ≠ 0`, the Fourier transform of the normalized dilate `x ↦ |c ^ dim E| • f (c • x)` is
 `y ↦ 𝓕 f (c⁻¹ • y)`. -/
