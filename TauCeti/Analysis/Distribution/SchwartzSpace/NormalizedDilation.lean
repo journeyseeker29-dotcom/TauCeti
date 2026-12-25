@@ -60,7 +60,8 @@ theorem fourier_abs_pow_finrank_smul_dilate_apply {E F : Type*} [NormedAddCommGr
 theorem support_dilate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
     Function.support (φ.dilate hc) = c⁻¹ • Function.support φ := by
-  rw [coe_dilate, ← inv_inv c]
+  have hfun : (fun x ↦ φ (c • x)) = fun x ↦ φ (c⁻¹⁻¹ • x) := by simp only [inv_inv]
+  rw [coe_dilate, hfun]
   exact support_comp_inv_smul₀ (inv_ne_zero hc) φ
 
 /-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its
