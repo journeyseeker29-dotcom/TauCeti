@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Enlargement
-public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
-public import TauCeti.MeasureTheory.Measure.Carleson.Tent
+public import TauCeti.MeasureTheory.Measure.Carleson.Area.Tent
 
 /-!
 # Stopping-time layers for the duality of tent spaces

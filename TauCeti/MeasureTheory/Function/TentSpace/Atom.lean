@@ -128,13 +128,9 @@ theorem IsDoubling.isTentAtom_of_carlesonBox {D : ℝ≥0} (hD : IsDoubling μ D
       (hsupp.mono fun p hp => (hp (notMem_empty p)).trans_le zero_le)
   refine ⟨hF, c, 2 * r, by positivity, hsupp.mono fun p hp hpT =>
     hp fun h => hpT (carlesonBox_subset_tent_ball c r h), ENNReal.le_inv_iff_mul_le.2 ?_⟩
-  calc (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * μ (ball c (2 * r))
-      ≤ (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * (D * μ (ball c r)) := by
-        gcongr
-        exact hD.measure_ball_two_mul_le c r
-    _ = D * (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * μ (ball c r) := by
-        rw [mul_left_comm, mul_assoc]
-    _ ≤ 1 := ENNReal.le_inv_iff_mul_le.1 hint
+  refine (mul_le_mul' le_rfl (hD.measure_ball_two_mul_le c r)).trans ?_
+  rw [mul_left_comm, ← mul_assoc]
+  exact ENNReal.le_inv_iff_mul_le.1 hint
 
 end Basic
 
@@ -252,21 +248,17 @@ theorem isTentAtom_indicator_ball_prod_Ioo [OpensMeasurableSpace X] [Topological
     exact isTentAtom_zero_iff.2 ⟨c⟩
   refine isTentAtom_indicator_const (c := c) (r := r) ?_
     (measurableSet_ball.prod measurableSet_Ioo) ?_
-  · refine Subset.trans ?_ ((carlesonBox_subset_tent_ball c (r / 2)).trans_eq ?_)
-    · rw [carlesonBox_def]
-      exact prod_mono_right (Ioo_subset_Ioo_left (by positivity))
-    · rw [mul_div_cancel₀ r two_ne_zero]
+  · have h := carlesonBox_subset_tent_ball c (r / 2)
+    rw [carlesonBox_def, mul_div_cancel₀ r two_ne_zero] at h
+    exact (prod_mono_right (Ioo_subset_Ioo_left (by positivity))).trans h
   · have hlog : ENNReal.ofReal (Real.log 2) ≤ 1 :=
       ENNReal.ofReal_le_one.2 ((Real.log_le_sub_one_of_pos two_pos).trans (by norm_num))
     rw [upperHalfSpaceMeasure_ball_prod_Ioo c r, sq, mul_assoc]
     refine (mul_le_of_le_one_right' ?_).trans he
-    calc ‖e‖ₑ * (μ (ball c (r / 2)) * ENNReal.ofReal (Real.log 2))
-        ≤ (μ (ball c r))⁻¹ * (μ (ball c r) * 1) := by
-          gcongr
-          exact half_le_self hr.le
-      _ ≤ 1 := by
-          rw [mul_one]
-          exact ENNReal.inv_mul_le_one _
+    refine (mul_le_mul' he (mul_le_mul'
+      (measure_mono (ball_subset_ball (half_le_self hr.le))) hlog)).trans ?_
+    rw [mul_one]
+    exact ENNReal.inv_mul_le_one _
 
 /-- **Nonzero atoms.** Let open subsets of `X` be measurable, let `B(c, r)` have finite measure,
 and let `B(c, r / 2)` have positive measure. Then there is a real-valued `T¹₂`-atom that is not
