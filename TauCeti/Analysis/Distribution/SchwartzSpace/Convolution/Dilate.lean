@@ -38,20 +38,24 @@ namespace SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The normalized dilate, read as the kernel in `convolution_dilation_eq_integral` at the
-positive scale `|c|⁻¹`, up to the reflection `z ↦ -z` when `c < 0`. -/
-private theorem abs_smul_dilate_eq_dilation (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
-    (fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) =
-      fun y ↦ ((|c|⁻¹) ^ finrank ℝ E)⁻¹ •
-        (fun z ↦ if 0 < c then φ z else φ (-z)) ((|c|⁻¹)⁻¹ • y) := by
-  funext y
-  simp only [smul_apply, dilate_apply, inv_inv]
-  rw [abs_pow, inv_pow, inv_inv]
-  split_ifs with hpos
-  · rw [abs_of_pos hpos]
-  · have hneg : c < 0 := lt_of_le_of_ne (le_of_not_gt hpos) hc
-    rw [abs_of_neg hneg, neg_smul, neg_neg]
+/-- The integral of the normalized dilate `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, equals `∫ φ`. -/
+private theorem integral_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
+    ∫ y, (|c ^ finrank ℝ E| • φ.dilate hc) y = ∫ y, φ y := by
+  simp only [smul_apply, dilate_apply]
+  rw [integral_smul, integral_comp_smul]
+  simp only [smul_smul]
+  rw [← abs_mul, abs_pow, ← abs_inv, ← mul_inv, mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)),
+    abs_one, one_smul]
+
+/-- The integral of the norm of the normalized dilate `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`,
+equals `∫ ‖φ‖`. -/
+private theorem integral_norm_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
+    ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ = ∫ y, ‖φ y‖ := by
+  simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
+  rw [integral_const_mul, integral_comp_smul]
+  simp only [smul_eq_mul]
+  rw [← mul_assoc, ← abs_mul, abs_pow, ← abs_inv, ← mul_inv,
+    mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)), abs_one, one_mul]
 
 /-- If `φ` has topological support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
 `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, with `g` has its support in `ball 0 (|c|⁻¹ * R + ρ)`. -/
@@ -65,7 +69,7 @@ theorem support_convolution_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : 𝓢
   have hsupp : a ∈ tsupport (|c ^ finrank ℝ E| • φ.dilate hc) := subset_tsupport _ ha
   have hdil : a ∈ tsupport (φ.dilate hc) :=
     tsupport_smul_subset_right (fun _ : E ↦ |c ^ finrank ℝ E|) _ hsupp
-  have h₁ := mem_ball_zero_iff.1 (tsupport_abs_smul_dilate_subset hφ hc hdil)
+  have h₁ := mem_ball_zero_iff.1 (tsupport_dilate_subset hφ hc hdil)
   have h₂ := mem_ball_zero_iff.1 (hg (subset_tsupport _ hb))
   exact mem_ball_zero_iff.2 ((norm_add_le a b).trans_lt (add_lt_add h₁ h₂))
 
@@ -76,56 +80,28 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
     (hφ : tsupport φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) {f : 𝓢(E, F)} {x : E} {a : F}
     (hf : ∀ y ∈ ball x (|c|⁻¹ * R), f y = a) :
     convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x = (∫ y, φ y) • a := by
-  by_cases hR : 0 < R
-  · have habs : 0 < |c| := abs_pos.2 hc
-    have hε : 0 < |c|⁻¹ := inv_pos.2 habs
-    rw [convolution_lsmul_apply]
-    change ((fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) ⋆[lsmul ℂ ℂ] f) x = _
-    rw [abs_smul_dilate_eq_dilation φ hc]
-    erw [MeasureTheory.convolution_dilation_eq_integral (μ := volume)
-      (k := fun z ↦ if 0 < c then φ z else φ (-z)) hε]
-    have hφsupp : Function.support φ ⊆ ball 0 R := (subset_tsupport _).trans hφ
-    by_cases hpos : 0 < c
-    · simp only [hpos, ↓reduceIte]
-      have hconst : ∀ z, φ z • f (x - |c|⁻¹ • z) = φ z • a := by
-        intro z
-        by_cases hz : φ z = 0
-        · simp [hz]
-        · have hzR : ‖z‖ < R := by
-            simpa [mem_ball_zero_iff] using hφsupp hz
-          have hmem : x - |c|⁻¹ • z ∈ ball x (|c|⁻¹ * R) := by
-            rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-              Real.norm_of_nonneg (inv_pos.2 habs).le]
-            have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
-              mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
-            simpa [mul_comm] using hz'
-          rw [hf _ hmem]
-      simp_rw [hconst]
-      rw [integral_smul_const]
-    · simp only [hpos, ↓reduceIte]
-      have hconst : ∀ z, φ (-z) • f (x - |c|⁻¹ • z) = φ (-z) • a := by
-        intro z
-        by_cases hz : φ (-z) = 0
-        · simp [hz]
-        · have hzR : ‖z‖ < R := by
-            have := hφsupp hz
-            simpa [mem_ball_zero_iff, norm_neg] using this
-          have hmem : x - |c|⁻¹ • z ∈ ball x (|c|⁻¹ * R) := by
-            rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, norm_smul,
-              Real.norm_of_nonneg (inv_pos.2 habs).le]
-            have hz' : |c|⁻¹ * ‖z‖ < |c|⁻¹ * R :=
-              mul_lt_mul_of_pos_left hzR (inv_pos.2 habs)
-            simpa [mul_comm] using hz'
-          rw [hf _ hmem]
-      simp_rw [hconst]
-      rw [integral_smul_const, integral_neg_eq_self (fun z ↦ φ z) volume]
-  · have hφ0 : φ = 0 := by
+  have hsupp : Function.support (fun t ↦ (|c ^ finrank ℝ E| • φ.dilate hc) t) ⊆
+      ball 0 (|c|⁻¹ * R) := by
+    intro t ht
+    have hts : t ∈ tsupport (|c ^ finrank ℝ E| • φ.dilate hc) := subset_tsupport _ ht
+    exact tsupport_dilate_subset hφ hc
+      (tsupport_smul_subset_right (fun _ : E ↦ |c ^ finrank ℝ E|) _ hts)
+  rw [convolution_lsmul_apply]
+  by_cases hball : x ∈ ball x (|c|⁻¹ * R)
+  · have hfx : f x = a := hf x hball
+    have hg : ∀ y ∈ ball x (|c|⁻¹ * R), f y = f x := fun y hy ↦ (hf y hy).trans hfx.symm
+    rw [convolution_eq_right' (L := lsmul ℂ ℂ) hsupp hg]
+    simp only [lsmul_apply]
+    rw [integral_smul_const, hfx, integral_abs_smul_dilate φ hc]
+  · have hrad : |c|⁻¹ * R ≤ 0 := by
+      simpa [mem_ball, dist_self] using hball
+    have hφ0 : φ = 0 := by
       ext y
       by_contra hy
-      exact hR (lt_of_le_of_lt dist_nonneg (mem_ball.1 (hφ (subset_tsupport _ hy))))
+      have hyR : ‖y‖ < R := mem_ball_zero_iff.1 (hφ (subset_tsupport _ hy))
+      have : 0 < R := (norm_nonneg y).trans_lt hyR
+      exact not_lt.2 hrad (mul_pos (inv_pos.2 (abs_pos.2 hc)) this)
     subst hφ0
-    have hz : (|c ^ finrank ℝ E| • (0 : 𝓢(E, ℂ)).dilate hc) = 0 := by ext y; simp
-    rw [hz, convolution_apply]
     simp
 
 /-- If `‖f‖ ≤ M`, the convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are
@@ -133,30 +109,21 @@ at most `(∫ ‖φ‖) * M`. -/
 theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
     {f : 𝓢(E, F)} {M : ℝ} (hf : ∀ y, ‖f y‖ ≤ M) (x : E) :
     ‖convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x‖ ≤ (∫ y, ‖φ y‖) * M := by
-  have habs : 0 < |c| := abs_pos.2 hc
-  have hε : 0 < |c|⁻¹ := inv_pos.2 habs
   rw [convolution_lsmul_apply]
-  change ‖((fun y ↦ (|c ^ finrank ℝ E| • φ.dilate hc) y) ⋆[lsmul ℂ ℂ] f) x‖ ≤ _
-  rw [abs_smul_dilate_eq_dilation φ hc]
-  erw [MeasureTheory.convolution_dilation_eq_integral (μ := volume)
-    (k := fun z ↦ if 0 < c then φ z else φ (-z)) hε]
-  have hbound : ∀ z, ‖(if 0 < c then φ z else φ (-z)) • f (x - |c|⁻¹ • z)‖ ≤
-      ‖if 0 < c then φ z else φ (-z)‖ * M := by
-    intro z
-    rw [norm_smul]
+  by_cases hF : CompleteSpace F
+  · have hM : ‖f.toLp ⊤‖ ≤ M := Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hf 0))
+      ((f.coeFn_toLp ENNReal.top_ne_zero volume).mono fun y hy ↦ by rw [hy]; exact hf y)
+    rw [convolution_congr (lsmul ℂ ℂ) (.refl _ _)
+      (f.coeFn_toLp ENNReal.top_ne_zero volume).symm]
+    refine (norm_convolution_lsmul_le_integral_norm_mul_norm
+      (|c ^ finrank ℝ E| • φ.dilate hc).integrable (f.toLp ⊤) x).trans ?_
+    rw [integral_norm_abs_smul_dilate φ hc]
     gcongr
-    exact hf _
-  have hint : Integrable (fun z ↦ ‖if 0 < c then φ z else φ (-z)‖ * M) volume := by
-    by_cases hpos : 0 < c
-    · simpa [hpos] using φ.integrable.norm.mul_const M
-    · simpa [hpos] using (φ.integrable.comp_neg).norm.mul_const M
-  refine (norm_integral_le_of_norm_le hint (.of_forall hbound)).trans_eq ?_
-  rw [integral_mul_const]
-  congr 1
-  by_cases hpos : 0 < c
-  · simp [hpos]
-  · simp only [hpos, ↓reduceIte]
-    exact integral_neg_eq_self (fun z ↦ ‖φ z‖) volume
+  · have h0 : convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x = 0 := by
+      rw [convolution_lsmul_apply]
+      simp [MeasureTheory.convolution_def, integral_of_not_completeSpace hF]
+    rw [h0, norm_zero]
+    exact mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) ((norm_nonneg _).trans (hf 0))
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `∫ g = 0`. Then the
 convolutions of `g` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most

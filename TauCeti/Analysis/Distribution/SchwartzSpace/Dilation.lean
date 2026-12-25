@@ -248,16 +248,23 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
   exact (g.seminorm_dilate_sub_le k n (hd a) ha').trans_lt ha
 
 
+/-- The topological support of the dilate `x ↦ φ (c x)`, `c ≠ 0`, is the image of the
+topological support of `φ` under `x ↦ c⁻¹ • x`. -/
+theorem tsupport_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
+    tsupport (φ.dilate hc) = c⁻¹ • tsupport φ := by
+  rw [coe_dilate]
+  change tsupport (⇑φ ∘ Homeomorph.smulOfNeZero c hc) = c⁻¹ • tsupport φ
+  rw [tsupport_comp_eq_preimage]
+  ext x
+  simp only [Set.mem_preimage, Homeomorph.smulOfNeZero_apply,
+    Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc), inv_inv]
+
 /-- If `φ` has topological support in `ball 0 R`, then the dilate `x ↦ φ (c x)`, `c ≠ 0`,
 has topological support in `ball 0 (|c|⁻¹ * R)`. -/
-theorem tsupport_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
+theorem tsupport_dilate_subset {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
     {c : ℝ} (hc : c ≠ 0) : tsupport (φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
-  rw [coe_dilate]
-  intro x hx
-  have h := hφ (tsupport_comp_subset_preimage φ (f := fun u : E ↦ c • u) (by fun_prop) hx)
-  rw [mem_ball_zero_iff, norm_smul, Real.norm_eq_abs] at h
-  rw [mem_ball_zero_iff]
-  rwa [lt_inv_mul_iff₀ (abs_pos.2 hc)]
+  rw [tsupport_dilate]
+  refine (Set.smul_set_mono hφ).trans_eq ?_
+  rw [smul_ball (inv_ne_zero hc), smul_zero, norm_inv, Real.norm_eq_abs]
 
 end SchwartzMap
