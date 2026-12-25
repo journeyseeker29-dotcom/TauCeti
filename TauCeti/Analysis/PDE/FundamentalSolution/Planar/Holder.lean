@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Potential
 public import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 
 /-!
