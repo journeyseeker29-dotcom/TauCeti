@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Group.Basic
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 -- Proof-only: an additive Haar measure is doubling.
