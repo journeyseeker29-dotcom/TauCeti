@@ -10,11 +10,8 @@ public import TauCeti.Algebra.Quaternion.Split
 public import TauCeti.Algebra.Quaternion.SymbolEquiv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-<<<<<<< f4d86a5ada6bf2f8ccef9ea25041e6aafa12a58b
-import TauCeti.Algebra.Ring.Invertible
-=======
 import TauCeti.Algebra.Field.Basic
->>>>>>> 38cb734693dae10d66d432f65f37a5c0a63ed3d2
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The splitting criterion for quaternion algebras
@@ -43,13 +40,6 @@ which is split by `TauCeti.QuaternionAlgebra.oneEquivMatrix`.
 
 ## Main results
 
-<<<<<<< f4d86a5ada6bf2f8ccef9ea25041e6aafa12a58b
-* `TauCeti.sq_sub_mul_sq_eq_zero_iff`: over a field, `x² - a y²` is anisotropic when `a` is not a
-  square.
-=======
-* `TauCeti.exists_eq_sq_sub_mul_sq_of_isSquare`: `x² - a y²` is universal when `a` is a square
-  unit.
->>>>>>> 38cb734693dae10d66d432f65f37a5c0a63ed3d2
 * `TauCeti.exists_eq_sq_sub_mul_sq_of_not_anisotropic`: an isotropic ternary form `⟨1, -a, -b⟩`
   exhibits `b` in the form `x² - a y²`.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_tfae`: the splitting criterion.
