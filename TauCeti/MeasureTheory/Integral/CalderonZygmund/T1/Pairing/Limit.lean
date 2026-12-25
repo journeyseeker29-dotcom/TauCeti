@@ -119,9 +119,7 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
   obtain ⟨x₁, hx₁⟩ := hb.exists
   have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
-  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
-    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hgρ) ht.ne'
-  rw [abs_of_pos ht] at hsupp
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset_of_pos hκ hgρ ht
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall 0 (t⁻¹ * 1 + ρ))
     fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero]]
   have hle (x : V) (hx : ‖b x‖ ≤ A) :
@@ -158,9 +156,8 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x =
       (∫ x, φ x) *
         ∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x := by
-  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
-    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hg) ht.ne'
-  rw [coe_convolution, abs_of_pos ht] at hsupp
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset_of_pos hκ hg ht
+  rw [coe_convolution] at hsupp
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [coe_convolution]
@@ -174,6 +171,21 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
       hf1, smul_eq_mul]
     ring
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero, mul_zero, mul_zero]
+
+omit [MeasurableSpace V] [BorelSpace V] in
+/-- Compactly supported Schwartz functions `F N`, at most `1` in norm and equal to `1` on
+`ball 0 (N + 1)`. -/
+private theorem exists_seq_cutoff_eq_one_on_ball :
+    ∃ F : ℕ → 𝓢(V, ℂ), (∀ N, HasCompactSupport (F N)) ∧ (∀ N y, ‖F N y‖ ≤ 1) ∧
+      ∀ N : ℕ, ∀ y ∈ ball (0 : V) (N + 1), F N y = 1 := by
+  let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hc : c.rIn = 1 := rfl
+  have hs (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
+  refine ⟨fun N ↦ c.cutoffAt 0 (hs N).ne', fun N ↦ c.hasCompactSupport_cutoffAt 0 _,
+    fun N ↦ c.norm_cutoffAt_le_one 0 _, fun N y hy ↦ ?_⟩
+  refine c.cutoffAt_eq_one_of_mem_closedBall (hs N) ?_
+  rw [hc, mul_one]
+  exact ball_subset_closedBall hy
 
 /-- **The pairing with `T1` for a sum over scales.** Let `φ` and `κ` have topological support in
 `ball 0 1`, let `‖b j‖ ≤ A` almost everywhere for all `j`, and write
@@ -198,14 +210,8 @@ theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V,
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
   obtain ⟨ρ, -, hgρ⟩ := hgc.isCompact.isBounded.subset_ball_lt 0 0
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
-  let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hs (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
-  set F : ℕ → 𝓢(V, ℂ) := fun N ↦ c.cutoffAt 0 (hs N).ne'
-  have hc : c.rIn = 1 := rfl
-  have hF1 (N : ℕ) : ∀ y ∈ ball (0 : V) (N + 1), F N y = 1 := fun y hy ↦
-    c.cutoffAt_eq_one_of_mem_closedBall (hs N) (by
-      rw [hc, mul_one]
-      exact ball_subset_closedBall hy)
+  -- `T N j` is the term `j` of `B (F N) g`, `a j` the term `j` of the claim.
+  obtain ⟨F, hFc, hFM, hF1⟩ := exists_seq_cutoff_eq_one_on_ball (V := V)
   obtain ⟨T, hT⟩ : ∃ T : ℕ → ℤ → ℂ, ∀ N j, T N j = ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • φ.dilate (zpow_ne_zero j two_ne_zero)) (F N) x *
         convolution (lsmul ℂ ℂ)
@@ -218,32 +224,34 @@ theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V,
   have hval {N : ℕ} {j : ℤ} (h : ρ + 2 * ((2 : ℝ) ^ j)⁻¹ ≤ N + 1) : T N j = a j := by
     rw [hT, ha]
     exact integral_mul_convolution_mul_convolution_eq hφ hκ hgρ (h2 j) h (hF1 N)
+  -- For large `N`, the terms with `j ≥ 0` are equal to `a j`.
+  have hpos : ∀ᶠ N in atTop, EqOn (T N) a (Ici 0) := by
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (ρ + 1)] with N hN j hj
+    have h := inv_le_one_of_one_le₀ (one_le_zpow₀ (one_le_two (α := ℝ)) (mem_Ici.1 hj))
+    exact hval (by linarith)
+  -- Every single term tends to `a j`, and those with `j < 0` are `O(2 ^ j)` uniformly in `N`.
+  have hlim (j : ℤ) : Tendsto (fun N ↦ T N j) atTop (𝓝 (a j)) := tendsto_const_nhds.congr' <| by
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (ρ + 2 * ((2 : ℝ) ^ j)⁻¹)]
+      with N hN using (hval (by linarith)).symm
   obtain ⟨D, hD⟩ := exists_norm_integral_mul_convolution_mul_convolution_le φ hκ hgc hg0 A
+  have hneg (N : ℕ) (j : ℤ) (hj : j ∉ Ici 0) : ‖T N j‖ ≤ D * (2 : ℝ) ^ (-|j|) := by
+    have hj0 : j ≤ 0 := (notMem_Ici.1 hj).le
+    rw [hT, abs_of_nonpos hj0, neg_neg]
+    exact hD (h2 j) (zpow_le_one_of_nonpos₀ one_le_two hj0) (hb j) (hFM N)
   have hgeo : Summable fun j : ℤ ↦ (2 : ℝ) ^ (-|j|) :=
     .of_nat_of_neg (summable_geometric_two.congr fun n ↦ by simp)
       (summable_geometric_two.congr fun n ↦ by simp)
+  -- So `B (F N) g` tends to the sum of the `a j`; it also tends to the pairing with `T1`.
   obtain ⟨hsa, hta⟩ := summable_norm_and_tendsto_tsum_of_eventually_eqOn (f := T) (a := a)
-    (s := Ici 0) (.of_forall fun N ↦ (hTs N).summable.norm)
-    (by
-      filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (ρ + 1)] with N hN j hj
-      have h := inv_le_one_of_one_le₀ (one_le_zpow₀ (one_le_two (α := ℝ)) (mem_Ici.1 hj))
-      exact hval (by linarith))
-    (fun j _ ↦ tendsto_const_nhds.congr' <| by
-      filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (ρ + 2 * ((2 : ℝ) ^ j)⁻¹)]
-        with N hN
-      exact (hval (by linarith)).symm)
-    (hgeo.mul_left D) (.of_forall fun N j hj ↦ by
-      have hj : j ≤ 0 := (notMem_Ici.1 hj).le
-      rw [hT, abs_of_nonpos hj, neg_neg]
-      exact hD (h2 j) (zpow_le_one_of_nonpos₀ one_le_two hj) (hb j) (c.norm_cutoffAt_le_one 0 _))
-  have hlim := hB.tendsto_apply_pairingOne (A := (volume (ball (0 : V) 1)).toNNReal) (M := 1) hK
-    volume.addHaar_closedBall_le_mul_ofReal_rpow hηc hη hg hg0 (l := atTop) (F := F)
-    (.of_forall fun N ↦ c.hasCompactSupport_cutoffAt 0 _)
-    (.of_forall fun N ↦ c.norm_cutoffAt_le_one 0 _) fun R ↦ by
+    (.of_forall fun N ↦ (hTs N).summable.norm) hpos (fun j _ ↦ hlim j) (hgeo.mul_left D)
+    (.of_forall hneg)
+  have hB1 := hB.tendsto_apply_pairingOne (A := (volume (ball (0 : V) 1)).toNNReal) (M := 1) hK
+    volume.addHaar_closedBall_le_mul_ofReal_rpow hηc hη hg hg0 (.of_forall hFc) (.of_forall hFM)
+    fun R ↦ by
       filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop R] with N hN y hy
       exact hF1 N y (ball_subset_ball (by linarith) hy)
   simp only [← ha]
-  rw [tendsto_nhds_unique hlim (hta.congr fun N ↦ (hTs N).tsum_eq)]
+  rw [tendsto_nhds_unique hB1 (hta.congr fun N ↦ (hTs N).tsum_eq)]
   exact hsa.of_norm.hasSum
 
 end TauCeti
