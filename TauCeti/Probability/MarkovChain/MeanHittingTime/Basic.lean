@@ -211,7 +211,7 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
 theorem meanHittingTime_eq_top_of_forall_pow_comp_eq_zero {ν : Measure S} (hν : ν ≠ 0)
     (h : ∀ n : ℕ, ((κ ^ n) ∘ₘ ν) A = 0) : κ.meanHittingTime ν A = ⊤ := by
   have hn (n : ℕ) : ∀ᵐ ω ∂markovChainLaw ν κ, ω n ∉ A := by
-    refine ae_of_ae_map (p := fun x => x ∉ A) (measurable_pi_apply n).aemeasurable
+    refine ae_of_ae_map (p := fun x : S => x ∉ A) (measurable_pi_apply n).aemeasurable
       (measure_eq_zero_iff_ae_notMem.1 ?_)
     rw [Measure.markovChainLaw_map_eval, h n]
   have hae : ∀ᵐ ω ∂markovChainLaw ν κ, ENat.toENNReal (Function.hittingAfter ω A 0) = ⊤ := by
@@ -220,7 +220,7 @@ theorem meanHittingTime_eq_top_of_forall_pow_comp_eq_zero {ν : Measure S} (hν 
     exact ENat.toENNReal_top
   have h0 : markovChainLaw ν κ ≠ 0 := fun h0 =>
     hν (by rw [← markovChainLaw_map_eval_zero ν κ, h0, Measure.map_zero])
-  rw [meanHittingTime_def, lintegral_congr_ae hae, lintegral_const,
+  rw [meanHittingTime_def, lintegral_congr_ae hae, MeasureTheory.lintegral_const,
     ENNReal.top_mul (Measure.measure_univ_ne_zero.2 h0)]
 
 /-- A state that is not reachable from `x` has infinite mean hitting time from `x`. -/
