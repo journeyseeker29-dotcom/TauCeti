@@ -206,7 +206,7 @@ theorem eq_zero_of_gradient_eq_zero [Nonempty ι] {u : ComplexW12 μ ⊤} (hu : 
     u = 0 := by
   have h : ‖W1p.gradient u.ofLp.re‖ ^ 2 + ‖W1p.gradient u.ofLp.im‖ ^ 2 = 0 := by
     rw [← norm_gradient_sq, hu, norm_zero, zero_pow two_ne_zero]
-  rw [add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff,
+  rw [add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff,
     norm_eq_zero, norm_eq_zero] at h
   rw [← norm_eq_zero, ← sq_eq_zero_iff, WithLp.complexification_norm_sq_eq,
     W1p.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top h.1,
