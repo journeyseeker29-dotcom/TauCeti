@@ -312,19 +312,6 @@ theorem le_closedFormOperator_iff (j : V →L[𝕜] H) (hj : Function.Injective 
   obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hab
   exact (mem_graph_closedFormOperator_iff j hj hdense q).2 (hrep x)
 
-/-- `closedFormOperator j hj hdense q` is the largest partial linear operator represented by `q`:
-its restrictions are exactly the `T` whose domain vectors `x` come from some `u : V` with `j u = x`
-and `q u v = ⟪T x, j v⟫_𝕜` for all `v`. -/
-theorem le_closedFormOperator_iff (j : V →L[𝕜] H) (hj : Function.Injective j)
-    (hdense : DenseRange j) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) {T : H →ₗ.[𝕜] H} :
-    T ≤ closedFormOperator j hj hdense q ↔
-      ∀ x : T.domain, ∃ u : V, j u = (x : H) ∧ ∀ v : V, q u v = ⟪T x, j v⟫_𝕜 := by
-  rw [← LinearPMap.le_graph_iff]
-  refine ⟨fun h x => (mem_graph_closedFormOperator_iff j hj hdense q).1 (h (T.mem_graph x)), ?_⟩
-  rintro hrep ⟨a, b⟩ hab
-  obtain ⟨x, rfl, rfl⟩ := T.mem_graph_iff.1 hab
-  exact (mem_graph_closedFormOperator_iff j hj hdense q).2 (hrep x)
-
 /-- **Maximality uniqueness of `closedFormOperator`.** Any self-adjoint partial linear operator `T`
 on a Hilbert space `H` whose domain vectors come from `V` via `j` and satisfy
 `q u v = ⟪T x, j v⟫_𝕜` is already equal to `closedFormOperator j hj hdense q` (without assuming
