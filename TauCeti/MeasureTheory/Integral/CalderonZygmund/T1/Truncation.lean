@@ -112,7 +112,7 @@ theorem exists_eNorm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) :
     (|((2 : ℝ) ^ j) ^ n| • θ.dilate (zpow_ne_zero j two_ne_zero)) (F j)
     (|((2 : ℝ) ^ k) ^ n| • θ'.dilate (zpow_ne_zero k two_ne_zero)) (G k)
   simp only [hτs, hval] at key
-  have hle := (B.eNorm_apply_sum_sum_le_tsum_tsum fun j _ k _ ↦ key j k).trans <|
+  have hle := (B.eNorm_apply_sum_sum_le_tsum_tsum (s := s) (t := t) fun j _ k _ ↦ key j k).trans <|
     hsum (p := 2) (q := 2) hB hK hW (hτ hθ) (hτ hθ') (hτ0 hθ0) (hτ0 hθ0') hηc hη
       (fun j x ↦ hasPairingOneBMO_zero_iff.1 hT (hηc j x) (hη j x) (hτ hθ' j x).tsupport_subset
         (hτ0 hθ0' j x))

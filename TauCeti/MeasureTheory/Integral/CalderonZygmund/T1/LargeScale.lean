@@ -175,7 +175,7 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
   -- The form at `φ` as a value of a tempered distribution.
   obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g := by
     refine ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ
-      (⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B g φ).symm⟩ : 𝓢(V, ℂ) →L[ℂ] ℂ),
+      (⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B φ g).symm⟩ : 𝓢(V, ℂ) →L[ℂ] ℂ),
       fun φ ↦ ?_⟩
     rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, ContinuousLinearMap.coe_mk',
       LinearMap.flip_apply]
