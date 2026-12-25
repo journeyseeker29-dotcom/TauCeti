@@ -21,7 +21,7 @@ property and with an off-diagonal kernel that is a standard kernel, and let `T1 
 file proves that `B` is bounded on `L²`
 (`TauCeti.exists_norm_apply_le_mul_eLpNorm_two_of_hasPairingOneBMO_zero`).
 
-The reproducing formula `SchwartzMap.sum_Ico_convolution_dilate_two_zpow_eq_sub` writes
+The reproducing formula `TauCeti.sum_Ico_convolution_dilate_two_zpow_eq_sub` writes
 `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum over the scales, on which
 `TauCeti.exists_norm_apply_sum_sum_convolution_le` bounds `B` uniformly in `J`. As `J → ∞` the first
 term tends to `f` in the Schwartz space, and the contribution of the second to `B` tends to `0`.

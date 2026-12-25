@@ -172,13 +172,6 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
   have hρ0 : 0 < ρ := one_pos.trans hρ
   obtain ⟨b, hb, hbΦ⟩ := Φ.exists_isNormalizedBump_inv_smul N hρ0 hΦρ
   obtain ⟨C, hC⟩ := hB.exists_norm_apply_le_mul_sqrt_pow hK hW hg
-  -- The form at `φ` as a value of a tempered distribution.
-  obtain ⟨v, hv⟩ : ∃ v : 𝓢(V, ℂ) →L[ℂ] ℂ, ∀ φ, v φ = B φ g :=
-    ⟨⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B φ g).symm⟩,
-      fun φ ↦ LinearMap.flip_apply B φ g⟩
-  obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g :=
-    ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ v,
-      fun φ ↦ by rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply]; exact hv φ⟩
   have hlim : Tendsto (fun a ↦ √|c a| ^ n * (b * C * √ρ ^ n) * ∫ x, ‖f x‖) l (𝓝 0) := by
     have h := ((((Real.continuous_sqrt.tendsto |0|).comp hcl.abs).pow n).mul_const
       (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)
@@ -201,9 +194,10 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
       _ = (|c a| / √|c a|) ^ n * (b * C * √ρ ^ n) := by
           rw [Real.sqrt_mul (by positivity), Real.sqrt_inv]; ring
       _ = _ := by rw [Real.div_sqrt]
-  rw [← hu, TemperedDistribution.apply_convolution_eq_integral_smul u, ← integral_const_mul]
+  rw [← LinearMap.flip_apply B, (B.flip g).apply_convolution_eq_integral_smul
+    (hBc.congr fun φ ↦ (LinearMap.flip_apply B φ g).symm), ← integral_const_mul]
   refine norm_integral_le_of_norm_le (f.integrable.norm.const_mul _) (.of_forall fun x ↦ ?_)
-  rw [hu, norm_smul, mul_comm]
+  rw [LinearMap.flip_apply, norm_smul, mul_comm]
   gcongr
   exact hle x
 
