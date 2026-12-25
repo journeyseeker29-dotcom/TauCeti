@@ -155,6 +155,27 @@ theorem carlesonNorm_prod_le_one (μ : Measure X) (ρ : Measure ℝ) [IsZeroOrPr
     (μ.prod ρ).carlesonNorm μ ≤ 1 :=
   (carlesonNorm_prod_le μ ρ).trans prob_le_one
 
+/-- The measure `μ` placed at the height `t > 0` has Carleson norm exactly `1`, if some ball of
+radius `r > t` has measure neither `0` nor `∞`. -/
+theorem carlesonNorm_prod_dirac {μ : Measure X} {t r : ℝ} {x : X} (ht : 0 < t) (htr : t < r)
+    (h₀ : μ (ball x r) ≠ 0) (htop : μ (ball x r) ≠ ∞) :
+    (μ.prod (dirac t)).carlesonNorm μ = 1 := by
+  refine (carlesonNorm_prod_le_one μ (dirac t)).antisymm ?_
+  calc 1 = (μ.prod (dirac t)) (carlesonBox x r) / μ (ball x r) := by
+        rw [carlesonBox_def, prod_prod, dirac_apply_of_mem (⟨ht, htr⟩ : t ∈ Ioo 0 r), mul_one,
+          ENNReal.div_self h₀ htop]
+    _ ≤ (μ.prod (dirac t)).carlesonNorm μ := measure_carlesonBox_div_le_carlesonNorm _ μ x r
+
+/-- The Carleson norm of `ν` is that of its restriction to the upper half-space `X × (0, ∞)`. -/
+@[simp]
+theorem carlesonNorm_restrict_univ_prod_Ioi (ν : Measure (X × ℝ)) (μ : Measure X) :
+    (ν.restrict (univ ×ˢ Ioi 0)).carlesonNorm μ = ν.carlesonNorm μ := by
+  have h (x : X) (r : ℝ) :
+      ν.restrict (univ ×ˢ Ioi 0) (carlesonBox x r) = ν (carlesonBox x r) := by
+    rw [carlesonBox_def]
+    exact restrict_eq_self ν (Set.prod_mono (subset_univ _) Ioo_subset_Ioi_self)
+  simp_rw [carlesonNorm_def, h]
+
 /-- `ν` is a **Carleson measure** with respect to `μ` if its Carleson norm is finite. -/
 def IsCarlesonMeasure (ν : Measure (X × ℝ)) (μ : Measure X) : Prop :=
   ν.carlesonNorm μ < ∞
