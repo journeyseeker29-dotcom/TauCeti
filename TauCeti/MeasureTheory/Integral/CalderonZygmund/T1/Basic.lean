@@ -759,7 +759,7 @@ theorem neg (h : HasPairingOneBMO B K μ A) : HasPairingOneBMO (-B) (-K) μ A :=
 /-- Negating a form and its kernel preserves the condition `T1 ∈ BMO` with the same constant. -/
 @[simp]
 theorem neg_iff : HasPairingOneBMO (-B) (-K) μ A ↔ HasPairingOneBMO B K μ A :=
-  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, neg⟩
+  ⟨fun h ↦ by have h := h.neg; rwa [neg_neg, neg_neg] at h, neg⟩
 
 /-- Scaling a form and its kernel by `c : ℂ` multiplies the constant in the condition `T1 ∈ BMO`
 by `‖c‖`. -/
@@ -799,7 +799,8 @@ theorem sub (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO
     (hK₁ : IsStandardKernel K₁ n C₁ δ₁) (hK₂ : IsStandardKernel K₂ n C₂ δ₂)
     (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
     HasPairingOneBMO (B₁ - B₂) (K₁ - K₂) μ (A₁ + A₂) := by
-  simpa only [sub_eq_add_neg] using h₁.add h₂.neg hK₁ hK₂.neg hμ
+  have h := h₁.add h₂.neg hK₁ hK₂.neg hμ
+  rwa [← sub_eq_add_neg, ← sub_eq_add_neg] at h
 
 end HasPairingOneBMO
 

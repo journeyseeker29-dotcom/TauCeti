@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.Analysis.Normed.Group.Continuity
 
 /-!
 # Bilinear maps at two finite sums
