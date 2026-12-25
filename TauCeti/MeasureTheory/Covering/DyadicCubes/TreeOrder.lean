@@ -235,7 +235,7 @@ theorem pairwiseDisjoint_cube (T : NetTree X δ) (k : ℤ) :
 /-- The cubes of one level are pairwise disjoint, as a family indexed by the centres. -/
 theorem pairwiseDisjoint_cube' (T : NetTree X δ) (k : ℤ) :
     (centers T k).PairwiseDisjoint (cube T k) := fun a ha b hb hab ↦
-  pairwiseDisjoint_cube T k (a := ⟨a, ha⟩) (b := ⟨b, hb⟩)
+  pairwiseDisjoint_cube T k (i := (⟨a, ha⟩ : centers T k)) (j := (⟨b, hb⟩ : centers T k))
     fun h ↦ hab (congrArg Subtype.val h)
 
 /-- The cubes of one level cover `X`. -/
