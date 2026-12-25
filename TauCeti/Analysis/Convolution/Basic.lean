@@ -100,7 +100,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
 * `MeasureTheory.norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero`:
-  if a continuous kernel `K` satisfies `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` and `∫ g = 0`, then
+  if an almost everywhere strongly measurable kernel `K` satisfies
+  `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` and `∫ g = 0`, then
   `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`.
 * `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
@@ -404,18 +405,19 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
   rw [hdiff]
   exact norm_convolution_lsmul_le_integral_norm_mul_norm ((hK.comp_add_right h).sub hK) g x
 
-/-- If a continuous kernel `K` satisfies `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for every `t`, and if `g`
-and `t ↦ ‖t‖ ‖g t‖` are integrable with `∫ g ∂μ = 0`, then
-`‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+/-- If an almost everywhere strongly measurable kernel `K` satisfies
+`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
+with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+omit [AddGroup G] in
 theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
-    [NormedAddCommGroup G] {K : G → 𝕜} (hKc : Continuous K) {g : G → F}
+    [NormedAddCommGroup G] {K : G → 𝕜} (hKm : AEStronglyMeasurable K μ) {g : G → F}
     (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
     (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
     (hK : ∀ t, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
   have hmeas : AEStronglyMeasurable (fun t ↦ K (x - t) • g t) μ :=
-    ((hKc.comp (continuous_const.sub continuous_id)).aestronglyMeasurable).smul
-      hg.aestronglyMeasurable
+    (hKm.comp_quasiMeasurePreserving
+      (μ.measurePreserving_sub_left x).quasiMeasurePreserving).smul hg.aestronglyMeasurable
   have hdom (t : G) : ‖K (x - t) • g t‖ ≤
       ‖K x‖ * ‖g t‖ + max Λ 0 * (‖t‖ * ‖g t‖) := by
     rw [norm_smul]
@@ -436,8 +438,10 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
   have h₂ : Integrable (fun t ↦ K x • g t) μ := hg.smul _
   have h : (K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x =
       ∫ t, (K (x - t) - K x) • g t ∂μ := by
-    rw [convolution_lsmul_swap]
-    simp only [sub_smul]
+    rw [convolution_def]
+    simp only [ContinuousLinearMap.lsmul_apply]
+    rw [← integral_sub_left_eq_self (fun t ↦ K (x - t) • g t) μ x]
+    simp only [sub_sub_cancel, sub_smul]
     rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
   rw [h]
   refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)

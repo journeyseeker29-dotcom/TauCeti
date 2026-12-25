@@ -119,7 +119,7 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : �
             ring
   refine (norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
     (K := ⇑(|c ^ finrank ℝ E| • φ.dilate hc))
-    (|c ^ finrank ℝ E| • φ.dilate hc).continuous hg hg1 hg0 x hle).trans_eq ?_
+    (|c ^ finrank ℝ E| • φ.dilate hc).continuous.aestronglyMeasurable hg hg1 hg0 x hle).trans_eq ?_
   ring
 
 end SchwartzMap
