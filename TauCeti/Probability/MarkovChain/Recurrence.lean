@@ -34,8 +34,8 @@ Every state reachable from a recurrent state is recurrent and hits the original 
 almost surely. Consequently a recurrent communicating class is closed. In an irreducible
 chain with a recurrent state, every state is hit almost surely from every initial law, and almost
 every path visits every state infinitely often; countability of the state space follows from
-irreducibility with measurable singletons. In an irreducible chain, almost every path started at a state that never
-returns to it leaves every finite set. These results
+irreducibility with measurable singletons. In an irreducible chain, almost every path
+started at a state that never returns to it leaves every finite set. These results
 supply the state-classification input to coupling arguments.
 
 On a finite nonempty state space some state is recurrent: the chain spends its infinitely many
