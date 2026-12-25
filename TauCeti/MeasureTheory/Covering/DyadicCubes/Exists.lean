@@ -87,7 +87,8 @@ private theorem measure_infEDist_compl_le {X : Type*} [PseudoMetricSpace X] [Mea
                   show Real.log (1 / 64) = -(2 * Real.log 8) by
                     rw [show (1 / 64 : ℝ) = (8 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
                     push_cast
-                    ring],
+                    ring,
+                  neg_div, div_neg],
               Real.rpow_logb (by norm_num) (by norm_num) hη_pos]
         _ ≤ (6 * t) ^ κ := Real.rpow_le_rpow (by positivity) hn' hκ_pos.le
     refine (measure_mono hsub).trans ((measure_boundaryLayer_two_mul_le T hD hz n).trans ?_)
