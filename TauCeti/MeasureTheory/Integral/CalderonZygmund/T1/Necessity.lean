@@ -90,6 +90,26 @@ private theorem integral_norm_le_sqrt_mul {A : ℝ≥0} {n : ℕ} {x : V} {r : �
   gcongr
   exact toReal_measure_closedBall_rpow_le hr hμ
 
+/-- If `μ (closedBall x (3 * r)) ≤ A * (3 * r) ^ n`, there is a Schwartz function `θ` with compact
+support, `θ = 1` on `ball x (2 * r)`, `‖1 - θ‖ ≤ 1` and `‖θ‖₂ ≤ √A * √(3 * r) ^ n`. -/
+private theorem exists_cutoff_eLpNorm_two_le [FiniteDimensional ℝ V] {A : ℝ≥0} {n : ℕ} {x : V}
+    {r : ℝ} (hr : 0 < r)
+    (hμ : μ (closedBall x (3 * r)) ≤ A * ENNReal.ofReal ((3 * r) ^ (n : ℝ))) :
+    ∃ θ : 𝓢(V, ℂ), HasCompactSupport θ ∧ (∀ y ∈ ball x (2 * r), θ y = 1) ∧
+      (∀ y, ‖1 - θ y‖ ≤ 1) ∧ (eLpNorm θ 2 μ).toReal ≤ √A * √(3 * r) ^ n := by
+  let b : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
+  refine ⟨b.cutoffAt x hr.ne', b.hasCompactSupport_cutoffAt x hr.ne', fun y hy ↦
+    b.cutoffAt_eq_one_of_mem_closedBall hr (by rw [mul_comm]; exact ball_subset_closedBall hy),
+    b.norm_one_sub_cutoffAt_le_one x hr.ne', ?_⟩
+  have h : eLpNorm (b.cutoffAt x hr.ne') 2 μ ≤ μ (closedBall x (3 * r)) ^ (2⁻¹ : ℝ) := by
+    simpa using eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (μ := μ) (p := 2) (C := 1)
+      (s := closedBall x (3 * r)) (b.cutoffAt x hr.ne').continuous.aestronglyMeasurable
+      (.of_forall fun y hy ↦ b.cutoffAt_eq_zero_of_notMem_closedBall hr
+        (by rw [mul_comm]; exact hy)) (.of_forall (b.norm_cutoffAt_le_one x hr.ne'))
+  exact (ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg (by norm_num)
+    (hμ.trans_lt (by finiteness)).ne) h).trans
+      (toReal_measure_closedBall_rpow_le (by positivity) hμ)
+
 /-- **Necessity of `T1 ∈ BMO`.** Let `n = dim V` and let `μ (closedBall x r) ≤ A * r ^ n` for all
 `x` and `r > 0`. Let the bilinear form `B f g = ⟨T f, g⟩` on Schwartz functions have the
 off-diagonal kernel `K`, a standard kernel with constant `C` and exponent `δ`, and let
@@ -119,34 +139,19 @@ theorem HasOffDiagKernel.hasPairingOneBMO_of_norm_le_mul_eLpNorm_two
   have hgc : HasCompactSupport g := .of_tsupport_subset_ball hg
   have hg0' (y : V) (hy : y ∉ ball x r) : g y = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hy (hg h)
-  -- The pairing does not depend on the cutoff. Take one of norm at most `1` that vanishes outside
-  -- `closedBall x (3 * r)`.
-  let b : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
-  set θ : 𝓢(V, ℂ) := b.cutoffAt x hr.ne'
-  have hθ1 (y : V) (hy : y ∈ ball x (2 * r)) : θ y = 1 :=
-    b.cutoffAt_eq_one_of_mem_closedBall hr (by rw [mul_comm]; exact ball_subset_closedBall hy)
-  have hθ : (eLpNorm θ 2 μ).toReal ≤ √A * √(3 * r) ^ finrank ℝ V := by
-    have h3 := hμ x (3 * r) (by positivity)
-    have h : eLpNorm θ 2 μ ≤ μ (closedBall x (3 * r)) ^ (2⁻¹ : ℝ) := by
-      simpa using eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (μ := μ) (p := 2) (C := 1)
-        (s := closedBall x (3 * r)) θ.continuous.aestronglyMeasurable
-        (.of_forall fun y hy ↦ b.cutoffAt_eq_zero_of_notMem_closedBall hr
-          (by rw [mul_comm]; exact hy)) (.of_forall (b.norm_cutoffAt_le_one x hr.ne'))
-    exact (ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg (by norm_num)
-      (h3.trans_lt (by finiteness)).ne) h).trans
-        (toReal_measure_closedBall_rpow_le (by positivity) h3)
+  -- The pairing does not depend on the cutoff. Take one with a bound for its `L²` seminorm.
+  obtain ⟨θ, hθc, hθ1, hθ2, hθ⟩ := exists_cutoff_eLpNorm_two_le hr (hμ x (3 * r) (by positivity))
   have hg1 := integral_norm_le_sqrt_mul hr.le (hμ x r hr)
     (g.continuous.memLp_of_hasCompactSupport (p := 2) hgc) hg0'
   have htail := hK.norm_integral_integral_sub_left_mul_mul_le (w := fun y ↦ 1 - θ y) (g := g)
     (H := 1) (ν := μ) le_rfl hK.exponent_pos (hμ x)
-    (.of_forall fun y ↦ by simpa using b.norm_one_sub_cutoffAt_le_one x hr.ne' y)
+    (.of_forall fun y ↦ by simpa using hθ2 y)
     (.of_forall fun y hy ↦ by simp [hθ1 y hy])
     (g.continuous.integrable_of_hasCompactSupport hgc) (.of_forall hg0')
   simp only [sub_zero, Real.rpow_zero, mul_one, NNReal.coe_one] at htail
   have hq : 0 ≤ (2 : ℝ) ^ (finrank ℝ V : ℝ) / (2 ^ δ - 1) := div_nonneg (by positivity)
     (sub_nonneg.2 (Real.one_le_rpow one_le_two hK.exponent_pos.le))
-  rw [hB.pairingOne_eq_pairingOne hK hμ hηc hη hg (b.hasCompactSupport_cutoffAt x hr.ne') hθ1 hg
-    hg0, pairingOne_def]
+  rw [hB.pairingOne_eq_pairingOne hK hμ hηc hη hg hθc hθ1 hg hg0, pairingOne_def]
   calc _ ≤ M * (√A * √(3 * r) ^ finrank ℝ V) * (eLpNorm g 2 μ).toReal +
         C * A * (2 ^ (finrank ℝ V : ℝ) / (2 ^ δ - 1)) *
           (√A * √r ^ finrank ℝ V * (eLpNorm g 2 μ).toReal) :=

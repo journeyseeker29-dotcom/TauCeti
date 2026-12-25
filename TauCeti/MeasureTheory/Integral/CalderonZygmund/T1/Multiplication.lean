@@ -60,12 +60,10 @@ theorem pairingOne_zero_eq_integral_mul (hB : ∀ f g, B f g = ∫ x, b x * f x 
   · simp only [hη x hx, mul_one]
   · simp only [image_eq_zero_of_notMem_tsupport hx, mul_zero]
 
-variable [BorelSpace V] [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
-
-/-- Multiplication by an essentially bounded function `b` is bounded on `L²` with constant
-`‖b‖_∞`. -/
-theorem norm_apply_le_of_eq_integral_mul (hb : MemLp b ∞ μ)
-    (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (f g : 𝓢(V, ℂ)) :
+/-- Multiplication by an essentially bounded function `b` is bounded on `L²` with constant `‖b‖_∞`,
+for every measure of temperate growth. -/
+theorem norm_apply_le_of_eq_integral_mul [OpensMeasurableSpace V] [μ.HasTemperateGrowth]
+    (hb : MemLp b ∞ μ) (hB : ∀ f g, B f g = ∫ x, b x * f x * g x ∂μ) (f g : 𝓢(V, ℂ)) :
     ‖B f g‖ ≤ (eLpNorm b ∞ μ).toReal * (eLpNorm f 2 μ).toReal * (eLpNorm g 2 μ).toReal := by
   have hf := f.memLp 2 two_ne_zero μ
   have hg := g.memLp 2 two_ne_zero μ
@@ -77,6 +75,8 @@ theorem norm_apply_le_of_eq_integral_mul (hb : MemLp b ∞ μ)
   rw [← toReal_eNorm, ← ENNReal.toReal_mul, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.mul_ne_top hb.eLpNorm_ne_top
     hf.eLpNorm_ne_top) hg.eLpNorm_ne_top) h
+
+variable [BorelSpace V] [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
 
 /-- Multiplication by an essentially bounded function `b` is weakly bounded, of every order `N`,
 with constant `‖b‖_∞ * μ (ball 0 1)`. -/
