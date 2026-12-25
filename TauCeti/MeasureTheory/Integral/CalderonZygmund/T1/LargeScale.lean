@@ -178,7 +178,7 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
       fun φ ↦ LinearMap.flip_apply B φ g⟩
   obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g :=
     ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ v,
-      fun φ ↦ (ContinuousLinearMap.toPointwiseConvergenceCLM_apply ..).trans (hv φ)⟩
+      fun φ ↦ by rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply]; exact hv φ⟩
   have hlim : Tendsto (fun a ↦ √|c a| ^ n * (b * C * √ρ ^ n) * ∫ x, ‖f x‖) l (𝓝 0) := by
     have h := ((((Real.continuous_sqrt.tendsto |0|).comp hcl.abs).pow n).mul_const
       (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)
