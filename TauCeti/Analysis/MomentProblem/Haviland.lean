@@ -99,8 +99,8 @@ theorem isMomentFunctional_empty_iff : IsMomentFunctional ∅ L ↔ L = 0 := by
   · rintro rfl
     exact ⟨0, by simp, fun p ↦ by simp⟩
 
-/-- Evaluation at a point `a` is a `K`-moment functional exactly when `a ∈ K`. In particular
-evaluation at `2` is not a `[-1, 1]`-moment functional. -/
+/-- For countably many variables, evaluation at a point `a` is a `K`-moment functional exactly when
+`a ∈ K`. In particular, in one variable, evaluation at `2` is not a `[-1, 1]`-moment functional. -/
 @[simp]
 theorem isMomentFunctional_aeval_iff [Countable ι] {a : ι → ℝ} :
     IsMomentFunctional K (aeval a : MvPolynomial ι ℝ →ₐ[ℝ] ℝ).toLinearMap ↔ a ∈ K := by
@@ -140,9 +140,9 @@ theorem isAdapted_range_toContinuousMapOnAlgHom [Finite ι] (hK : IsClosed K) :
   rw [Function.comp_apply, toContinuousMapOnAlgHom_apply]
   simp
 
-/-- **Haviland's theorem** (Schmüdgen, Theorem 1.12). For a closed set `K ⊆ ℝ^ι`, a linear
-functional on polynomials is nonnegative on every polynomial nonnegative on `K` exactly when it is
-integration against a measure carried by `K`. -/
+/-- **Haviland's theorem** (Schmüdgen, Theorem 1.12). For finite `ι` and a closed set `K ⊆ ℝ^ι`, a
+linear functional on the real polynomials in the variables `ι` is nonnegative on every polynomial
+nonnegative on `K` exactly when it is integration against a measure carried by `K`. -/
 theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ) :
     (∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) ↔ IsMomentFunctional K L := by
   refine ⟨fun hL ↦ ?_, fun h p hp ↦ h.nonneg hp⟩
