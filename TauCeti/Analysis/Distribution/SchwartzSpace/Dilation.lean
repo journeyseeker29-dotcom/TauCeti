@@ -58,6 +58,7 @@ vanishes on an open ball is seen to vanish on the closed ball.
 public noncomputable section
 
 open Filter Metric Module Topology
+open scoped Pointwise
 
 namespace SchwartzMap
 
