@@ -20,15 +20,15 @@ convolutions `φ_c ⋆ g` of `φ_c` with a function `g`, taken with respect to a
 measure `μ`: it locates the support of `φ_c ⋆ g`, computes `φ_c ⋆ f` at a point where `f` is
 constant, and bounds `φ_c ⋆ f` uniformly in the scale.
 
-* `SchwartzMap.support_convolution_abs_smul_dilate_subset`: if `φ` and `g` have support in
+* `SchwartzMap.support_convolution_abs_pow_finrank_smul_dilate_subset`: if `φ` and `g` have support in
   `ball 0 R` and `ball 0 ρ`, and `c ≠ 0`, then `φ_c ⋆ g` has its support in
   `ball 0 (|c|⁻¹ * R + ρ)`.
-* `SchwartzMap.convolution_abs_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has support in
+* `SchwartzMap.convolution_abs_pow_finrank_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has support in
   `ball 0 R`, `c ≠ 0` and `f = a` on `ball x (|c|⁻¹ * R)`, then `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
-* `SchwartzMap.norm_convolution_abs_smul_dilate_le`: if `f` is almost everywhere strongly
+* `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le`: if `f` is almost everywhere strongly
   measurable and `‖f‖ ≤ M` almost everywhere, then `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖ ∂μ) * M` for every
   `c ≠ 0` and `x`.
-* `SchwartzMap.exists_norm_convolution_abs_smul_dilate_le_mul_pow`: if `g` and `t ↦ ‖t‖ ‖g t‖`
+* `SchwartzMap.exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow`: if `g` and `t ↦ ‖t‖ ‖g t‖`
   are integrable and `∫ g ∂μ = 0`, then `‖(φ_c ⋆ g) x‖ ≤ C |c| ^ (n + 1)` for every `c ≠ 0` and
   `x`, with `C` independent of `c`. The bound is small as `c → 0`, that is, when the kernel `φ_c`
   is spread over a scale `|c|⁻¹ → ∞`.
@@ -48,21 +48,21 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- If `φ` has support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
 `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, with `g` has its support in `ball 0 (|c|⁻¹ * R + ρ)`. -/
-theorem support_convolution_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : E → F} {R ρ : ℝ}
+theorem support_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : E → F} {R ρ : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) (hg : Function.support g ⊆ ball 0 ρ) {c : ℝ}
     (hc : c ≠ 0) :
     Function.support (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] g) ⊆
       ball 0 (|c|⁻¹ * R + ρ) := by
   refine (support_convolution_subset _).trans ?_
   rintro _ ⟨a, ha, b, hb, rfl⟩
-  have h₁ := mem_ball_zero_iff.1 (support_abs_smul_dilate_subset hφ hc ha)
+  have h₁ := mem_ball_zero_iff.1 (support_abs_pow_finrank_smul_dilate_subset hφ hc ha)
   have h₂ := mem_ball_zero_iff.1 (hg hb)
   exact mem_ball_zero_iff.2 ((norm_add_le a b).trans_lt (add_lt_add h₁ h₂))
 
 /-- If `φ` has support in `ball 0 R` and `f` is the constant `a` on `ball x (|c|⁻¹ * R)`,
 `c ≠ 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value
 `(∫ φ ∂μ) • a` at `x`. -/
-theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, ℂ)} {R : ℝ}
+theorem convolution_abs_pow_finrank_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, ℂ)} {R : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) {f : E → F} {x : E} {a : F}
     (hf : ∀ y ∈ ball x (|c|⁻¹ * R), f y = a) :
     (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] f) x = (∫ y, φ y ∂μ) • a := by
@@ -79,7 +79,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
     rw [hz, zero_convolution]
     simp
   · have hrad : 0 < |c|⁻¹ * R := mul_pos (inv_pos.2 (abs_pos.2 hc)) hR
-    rw [convolution_eq_right' _ (support_abs_smul_dilate_subset hφ hc)
+    rw [convolution_eq_right' _ (support_abs_pow_finrank_smul_dilate_subset hφ hc)
       fun y hy ↦ (hf y hy).trans (hf x (mem_ball_self hrad)).symm]
     simp_rw [lsmul_apply, hf x (mem_ball_self hrad), integral_smul_const,
       integral_abs_pow_finrank_smul_dilate φ hc]
@@ -87,7 +87,7 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
 /-- If `f` is almost everywhere strongly measurable and `‖f‖ ≤ M` almost everywhere, the
 convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most
 `(∫ ‖φ‖ ∂μ) * M` in norm. -/
-theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) {f : E → F}
+theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) {f : E → F}
     (hf : AEStronglyMeasurable f μ) {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : E) :
     ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] f) x‖ ≤ (∫ y, ‖φ y‖ ∂μ) * M := by
   obtain ⟨y, hy⟩ := hM.exists
@@ -109,7 +109,7 @@ theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 
 dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most `C * |c| ^ (dim E + 1)` in norm, with `C`
 independent of `c`. The bound tends to `0` as `c → 0`, that is, when the kernel `φ_c` is spread
 over a scale `|c|⁻¹ → ∞`. -/
-theorem exists_norm_convolution_abs_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {g : E → F}
+theorem exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {g : E → F}
     (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ) (hg0 : ∫ x, g x ∂μ = 0) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {c : ℝ} (hc : c ≠ 0) (x : E),
       ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] g) x‖ ≤

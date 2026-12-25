@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-import Mathlib.Data.Set.Pointwise.Support
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
@@ -22,8 +21,7 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   additive Haar measure on `E`.
 * `SchwartzMap.fourier_abs_pow_finrank_smul_dilate_apply`: if `E` is an inner product space, its
   Fourier transform is `y ↦ 𝓕 f (c⁻¹ • y)`.
-* `SchwartzMap.support_dilate`: the support of a dilate is `c⁻¹ • support φ`.
-* `SchwartzMap.support_abs_smul_dilate_subset`: if `φ` has its support in `ball 0 R`, then
+* `SchwartzMap.support_abs_pow_finrank_smul_dilate_subset`: if `φ` has its support in `ball 0 R`, then
   `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its support in `ball 0 (|c|⁻¹ * R)`.
 -/
 
@@ -55,24 +53,13 @@ theorem fourier_abs_pow_finrank_smul_dilate_apply {E F : Type*} [NormedAddCommGr
   rw [FourierTransform.fourier_smul, smul_apply, fourier_dilate_apply,
     smul_inv_smul₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
 
-/-- The support of the dilate `x ↦ φ (c x)`, `c ≠ 0`, is the image of the support of `φ` under
-`x ↦ c⁻¹ • x`. -/
-theorem support_dilate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
-    Function.support (φ.dilate hc) = c⁻¹ • Function.support φ := by
-  have hfun : (fun x ↦ φ (c • x)) = fun x ↦ φ (c⁻¹⁻¹ • x) := by simp only [inv_inv]
-  rw [coe_dilate, hfun]
-  exact support_comp_inv_smul₀ (inv_ne_zero hc) φ
-
 /-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its
 support in `ball 0 (|c|⁻¹ * R)`. -/
-theorem support_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem support_abs_pow_finrank_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) :
     Function.support (|c ^ finrank ℝ E| • φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
-  have hcoe : ⇑(|c ^ finrank ℝ E| • φ.dilate hc) =
-      |c ^ finrank ℝ E| • ⇑(φ.dilate hc) := rfl
-  rw [hcoe, Function.support_const_smul_of_ne_zero _ _ (abs_ne_zero.2 (pow_ne_zero _ hc)),
+  rw [FunLike.coe_smul, Function.support_const_smul_of_ne_zero _ _ (abs_ne_zero.2 (pow_ne_zero _ hc)),
     support_dilate]
   refine (Set.smul_set_mono hφ).trans_eq ?_
   rw [smul_ball (inv_ne_zero hc), smul_zero, norm_inv, Real.norm_eq_abs]
