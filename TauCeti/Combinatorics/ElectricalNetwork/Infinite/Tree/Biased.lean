@@ -208,7 +208,7 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
   let e (y : {u // T.IsVertex u}) : Sym2 {u // T.IsVertex u} :=
     s(⟨y.val.dropLast, y.property.dropLast⟩, y)
   have hNW := ElectricalNetwork.tsum_inv_le_resistanceToInfty
-    (T.isLocallyFiniteNetwork_biasedNetwork lam) (connected_graph_biasedNetwork hlam).preconnected
+    (T.isLocallyFiniteNetwork_biasedNetwork lam) (connected_graph_biasedNetwork T hlam).preconnected
     (a := ⟨[], isVertex_nil⟩) (fun _ : Unit ↦ hfin.toFinset.image e)
     (fun _ _ h ↦ (h rfl).elim) fun _ p hp0 hinj hadj ↦ by
       have hray := isRay_of_injective hlam (congrArg Subtype.val hp0) hinj hadj
