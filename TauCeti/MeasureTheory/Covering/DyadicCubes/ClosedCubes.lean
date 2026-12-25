@@ -178,7 +178,8 @@ private theorem mem_closure_children_descendants (T : NetTree X scale) {k : ℤ}
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt (k + 1 + m) z
   have hanc : parentPt T k (ancestor T (k + 1) m v) = z := by
     rw [← ancestor_succ']
-    exact ancestor_eq_of_dist_lt T scale_pos (by rw [scale_eq]; norm_num) (T.mem_centers_add_succ.2 hvZ) hz
+    exact ancestor_eq_of_dist_lt T scale_pos (by rw [scale_eq]; norm_num)
+      (T.mem_centers_add_succ.2 hvZ) hz
       (by rw [dist_comm]; exact hvd.trans hmk)
   exact ⟨v, mem_biUnion ⟨ancestor_mem T (k + 1) m hvZ, hanc⟩
     (mem_iUnion.2 ⟨m, hvZ, rfl⟩), hvd.trans hmε⟩

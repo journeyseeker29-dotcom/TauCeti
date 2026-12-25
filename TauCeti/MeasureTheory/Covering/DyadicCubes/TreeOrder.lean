@@ -66,7 +66,7 @@ levels. -/
 private theorem treeGerm_eq_treeGerm_iff (T : NetTree X δ) (k k' : ℤ) (x y : X) :
     T.treeGerm k x = T.treeGerm k' y ↔ ∀ᶠ m : ℕ in atTop,
       ancestor T (-(m : ℤ)) (k + m).toNat x = ancestor T (-(m : ℤ)) (k' + m).toNat y :=
-  by rw [treeGerm_def, treeGerm_def, Germ.coe_eq]
+  by rw [treeGerm_def, treeGerm_def]; exact Germ.coe_eq
 
 /-- A point lies in the same tree as its parent. -/
 private theorem treeGerm_parentPt (T : NetTree X δ) (k : ℤ) (w : X) :
@@ -235,7 +235,8 @@ theorem pairwiseDisjoint_cube (T : NetTree X δ) (k : ℤ) :
 /-- The cubes of one level are pairwise disjoint, as a family indexed by the centres. -/
 theorem pairwiseDisjoint_cube' (T : NetTree X δ) (k : ℤ) :
     (centers T k).PairwiseDisjoint (cube T k) := fun a ha b hb hab ↦
-  pairwiseDisjoint_cube T k (x := ⟨a, ha⟩) (y := ⟨b, hb⟩) fun h ↦ hab (congrArg Subtype.val h)
+  pairwiseDisjoint_cube T k (z₁ := ⟨a, ha⟩) (z₂ := ⟨b, hb⟩)
+    fun h ↦ hab (congrArg Subtype.val h)
 
 /-- The cubes of one level cover `X`. -/
 theorem iUnion_cube (T : NetTree X scale) (k : ℤ) : (⋃ z : centers T k, T.cube k z.val) = univ := by
@@ -266,7 +267,7 @@ theorem mem_centers_of_mem_cube (T : NetTree X δ) {k : ℤ} {x z : X}
 theorem cube_subset_parentPt (T : NetTree X scale) (k : ℤ) (w : X) :
     T.cube (k + 1) w ⊆ T.cube k (parentPt T k w) := fun x hx ↦ by
   rw [mem_cube_iff] at hx ⊢
-  have hw : w ∈ centers T (k + 1) := T.mem_centers_of_mem_cube hx.1
+  have hw : w ∈ centers T (k + 1) := T.mem_centers_of_mem_closedCube hx.1
   refine ⟨?_, fun z' _ hlt hxz' ↦ ?_⟩
   · rw [closedCube_eq_biUnion_children]
     exact mem_biUnion ⟨hw, rfl⟩ hx.1
