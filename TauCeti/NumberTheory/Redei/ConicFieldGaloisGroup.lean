@@ -7,9 +7,6 @@ module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import TauCeti.NumberTheory.Redei.ConicField
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
@@ -276,7 +273,8 @@ theorem nonempty_dihedralGroup_mulEquiv [NeZero (2 : K)] (h : IsConicFieldOf a b
       fun τ ↦ hall (τ.restrictScalars K) (τ.commutes ⟨sa, mem_adjoin_simple_self K sa⟩)
     have hsbE : sb ∈ K⟮sa⟯ := by rw [← hm]; exact m.property
     have h4 := TauCeti.IntermediateField.finrank_adjoin_pair_eq_of_not_isSquare hsa hsb ha hb
-    rw [if_neg hab, Set.insert_eq, adjoin_union, sup_eq_left.mpr (adjoin_simple_le_iff.mpr hsbE),
+    rw [ite_eq_right hab, Set.insert_eq, adjoin_union,
+      sup_eq_left.mpr (adjoin_simple_le_iff.mpr hsbE),
       TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare hsa ha] at h4
     omega
   -- So `τ` and `τ σ` are involutions, and their product is `σ`.
