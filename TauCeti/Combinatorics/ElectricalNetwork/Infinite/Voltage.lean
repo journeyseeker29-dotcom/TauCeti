@@ -215,6 +215,6 @@ theorem iSup_wiredVoltage_self (a : V) :
     ⨆ S : Finset V, N.wiredVoltage S a a = (N.resistanceToInfty a).toReal := by
   simp_rw [wiredVoltage_self]
   rw [resistanceToInfty_def, ENNReal.toReal_iSup fun _ => ENNReal.ofReal_ne_top]
-  exact iSup_congr fun S => ENNReal.toReal_ofReal (N.wiredResistance_nonneg S a)
+  exact iSup_congr fun S => (ENNReal.toReal_ofReal (N.wiredResistance_nonneg S a)).symm
 
 end TauCeti.ElectricalNetwork
