@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
-import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -111,29 +111,28 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x‖ ≤ D * t := by
   set n := finrank ℝ V
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 0 0
-  set C := SchwartzMap.seminorm ℝ 0 1 κ * ∫ y, ‖y‖ * ‖g y‖ with hC
-  have : 0 ≤ C := mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
+  obtain ⟨C, hC0, hC⟩ :=
+    κ.exists_norm_schwartzMap_convolution_abs_pow_finrank_smul_dilate_le_mul_pow hg0
   set Φ₁ := ∫ y, ‖φ y‖
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
   obtain ⟨x₁, hx₁⟩ := hb.exists
   have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
-  simp only [coe_convolution]
-  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hκ hgρ ht.ne'
-  rw [coe_convolution, abs_of_pos ht] at hsupp
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
+    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hgρ) ht.ne'
+  rw [abs_of_pos ht] at hsupp
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall 0 (t⁻¹ * 1 + ρ))
     fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero]]
   have hle (x : V) (hx : ‖b x‖ ≤ A) :
-      ‖b x * (⇑(|t ^ n| • φ.dilate ht.ne') ⋆[lsmul ℂ ℂ] f) x *
-      (⇑(|t ^ n| • κ.dilate ht.ne') ⋆[lsmul ℂ ℂ] g) x‖ ≤
+      ‖b x * convolution (lsmul ℂ ℂ) (|t ^ n| • φ.dilate ht.ne') f x *
+        convolution (lsmul ℂ ℂ) (|t ^ n| • κ.dilate ht.ne') g x‖ ≤
         A * (Φ₁ * 1) * (C * t ^ (n + 1)) := by
     rw [norm_mul, norm_mul]
     gcongr
-    · exact φ.norm_convolution_abs_pow_finrank_smul_dilate_le ht.ne' (.of_forall hf) x
-    · exact (κ.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow g.integrable
-        (by simpa only [pow_one] using g.integrable_pow_mul volume 1) hg0 ht.ne' x).trans_eq
-          (by rw [abs_of_pos ht, hC])
+    · rw [coe_convolution]
+      exact φ.norm_convolution_abs_pow_finrank_smul_dilate_le ht.ne' (.of_forall hf) x
+    · exact (hC ht.ne' x).trans_eq (by rw [abs_of_pos ht])
   have key : t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n ≤ t * (ρ + 1) ^ n := by
     calc t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n = t * (t * (t⁻¹ * 1 + ρ)) ^ n := by
           rw [mul_pow, pow_succ']; ring
@@ -159,7 +158,8 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x =
       (∫ x, φ x) *
         ∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x := by
-  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hκ hg ht.ne'
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
+    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hg) ht.ne'
   rw [coe_convolution, abs_of_pos ht] at hsupp
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -201,8 +201,11 @@ theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V,
   let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
   have hs (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
   set F : ℕ → 𝓢(V, ℂ) := fun N ↦ c.cutoffAt 0 (hs N).ne'
+  have hc : c.rIn = 1 := rfl
   have hF1 (N : ℕ) : ∀ y ∈ ball (0 : V) (N + 1), F N y = 1 := fun y hy ↦
-    c.cutoffAt_eq_one_of_mem_closedBall (hs N) (by simpa [c] using ball_subset_closedBall hy)
+    c.cutoffAt_eq_one_of_mem_closedBall (hs N) (by
+      rw [hc, mul_one]
+      exact ball_subset_closedBall hy)
   obtain ⟨T, hT⟩ : ∃ T : ℕ → ℤ → ℂ, ∀ N j, T N j = ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • φ.dilate (zpow_ne_zero j two_ne_zero)) (F N) x *
         convolution (lsmul ℂ ℂ)
