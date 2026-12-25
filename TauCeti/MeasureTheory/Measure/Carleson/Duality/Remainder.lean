@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.Uncentered.Enlargement
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling.Basic
 
 /-!
 # What the stopping-time layers leave out
@@ -25,10 +26,9 @@ here say that these points do not matter.
   measurable open sets, then the integral of `‖F‖ₑ²` over the complement of the union of the `T_k`
   is zero.
 * `TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero`: if `μ` is a locally
-  finite doubling measure that is positive on nonempty open sets, the open sets of `X` are
-  measurable and `f` is a.e. measurable, then the intersection of the `T_k` is a null set for a
-  measure `ν` on `X × ℝ`, provided that the product of the Carleson norm of `ν` and `∫ f dμ` is
-  finite.
+  finite doubling measure, the open sets of `X` are measurable and `f` is a.e. measurable, then the
+  intersection of the `T_k` is a null set for a measure `ν` on `X × ℝ`, provided that the product of
+  the Carleson norm of `ν` and `∫ f dμ` is finite.
 
 ## References
 
@@ -95,16 +95,23 @@ theorem MeasureTheory.Measure.setLIntegral_enorm_sq_compl_iUnion_tent_eq_zero
     _ ≤ 2 * μ (ball p.1 p.2 ∩ {x | μ.areaFunctional 1 F x = 0}) :=
         mul_le_mul' le_rfl (measure_mono hsub)
 
-/-- **The part inside all tents.** Let `μ` be a locally finite doubling measure that is positive on
-nonempty open sets, on a space with measurable open sets, and let `f : X → ℝ≥0∞` be a.e. measurable.
-If the product of the Carleson norm of `ν` with respect to `μ` and the integral of `f` is finite,
-then the intersection of the tents over the maximal enlargements of the sets `{f > 2ᵏ}`, `k ∈ ℤ`,
-is a null set for `ν`. -/
+/-- **The part inside all tents.** Let `μ` be a locally finite doubling measure on a space with
+measurable open sets, and let `f : X → ℝ≥0∞` be a.e. measurable. If the product of the Carleson norm
+of `ν` with respect to `μ` and the integral of `f` is finite, then the intersection of the tents
+over the maximal enlargements of the sets `{f > 2ᵏ}`, `k ∈ ℤ`, is a null set for `ν`. -/
 theorem TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero
-    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {D : ℝ≥0} (hD : IsDoubling μ D)
+    [IsLocallyFiniteMeasure μ] {D : ℝ≥0} (hD : IsDoubling μ D)
     {ν : Measure (X × ℝ)} {f : X → ℝ≥0∞} (hf : AEMeasurable f μ)
     (hν : ν.carlesonNorm μ * ∫⁻ x, f x ∂μ ≠ ∞) :
     ν (⋂ k : ℤ, tent (maximalEnlargement μ {x | 2 ^ k < f x})) = 0 := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · -- For `μ = 0` the maximal function vanishes, so the enlargements are empty.
+    have hzero : IsDoubling (0 : Measure X) 0 := isDoubling_iff.2 fun _ _ => by simp
+    have hE (s : Set X) : maximalEnlargement (0 : Measure X) s = ∅ :=
+      eq_empty_of_forall_notMem fun x hx => by
+        simp [uncenteredMaximalFunction_eq_zero_of_isDoubling_zero hzero] at hx
+    simp [hE]
+  have : μ.IsOpenPosMeasure := hD.isOpenPosMeasure hμ
   have hC : (D : ℝ≥0∞) ^ 2 * (2 * D ^ 2) * (ν.carlesonNorm μ * ∫⁻ x, f x ∂μ) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
       (ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top))) hν

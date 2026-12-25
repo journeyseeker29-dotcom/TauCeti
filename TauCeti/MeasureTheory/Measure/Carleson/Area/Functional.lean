@@ -126,7 +126,7 @@ theorem areaFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAdd
   rw [ENNReal.rpow_two, ENNReal.rpow_two, ← h]
   exact (lintegral_mono fun p => pow_le_pow_left
     ((mul_le_mul' (eNorm_add_le (F p) (G p)) le_rfl).trans_eq (add_mul _ _ _)) 2).trans
-      (lintegral_add_sq_le_of_le (hG.mul hw.aemeasurable).restrict (h F).le (h G).le)
+      (TauCeti.lintegral_add_sq_le_of_le (hG.mul hw.aemeasurable).restrict (h F).le (h G).le)
 
 /-- **Homogeneity of the area functional.** `A_α(c • F)(x) = ‖c‖ₑ * A_α(F)(x)` for every scalar `c`
 with `‖c‖ₑ ≠ ∞` and every `F`, measurable or not. -/
