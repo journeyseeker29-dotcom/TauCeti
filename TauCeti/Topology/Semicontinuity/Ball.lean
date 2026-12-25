@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Semicontinuity.Defs
-import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
