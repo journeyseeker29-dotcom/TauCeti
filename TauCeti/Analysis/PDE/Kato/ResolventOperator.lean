@@ -333,7 +333,7 @@ theorem setIntegral_neumannResolventComplex_le_exp_neg_mul
 /-- **Off-diagonal estimate for `θ_t`.** Let `A` be uniformly elliptic on `Ω`, with constants
 `λ ≤ Λ`, let `c = √λ / (4 Λ)` and `t > 0`. If `G` vanishes almost everywhere off `F`, and the points
 of `E` have distance at least `d` from those of `F`, then `u = θ_t G` satisfies
-`∫_{E ∩ Ω} (‖u‖² + λ t² ‖∇u‖²) ≤ 3 Λ² / λ exp (-(2 c d / t)) ‖G‖²`. -/
+`∫_{E ∩ Ω} (‖u‖² + λ t² ‖∇u‖²) ≤ 3 (Λ² / λ) exp (-(2 c d / t)) ‖G‖²`. -/
 theorem setIntegral_neumannThetaComplex_le_exp_neg_mul
     (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : 0 < t)
     {G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)} {E F : Set (EuclideanSpace ℝ ι)} {d : ℝ}
