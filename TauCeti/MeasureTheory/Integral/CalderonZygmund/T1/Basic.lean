@@ -362,7 +362,7 @@ theorem _root_.Function.HasTemperateGrowth.hasOffDiagKernel_smulRight_integralCL
 omit [MeasurableSpace V] in
 /-- The integrand of an off-diagonal kernel representation is jointly continuous and compactly
 supported if the kernel is continuous off the diagonal. -/
-private theorem continuous_and_hasCompactSupport_integrand {f g : 𝓢(V, ℂ)}
+theorem _root_.ContinuousOn.continuous_and_hasCompactSupport_kernel_mul_mul {f g : 𝓢(V, ℂ)}
     (hK : ContinuousOn (Function.uncurry K) {p : V × V | p.1 ≠ p.2}) (hf : HasCompactSupport f)
     (hg : HasCompactSupport g) (hdisj : Disjoint (tsupport f) (tsupport g)) :
     Continuous (Function.uncurry fun x y ↦ K x y * f y * g x) ∧
@@ -387,7 +387,7 @@ theorem flip (h : HasOffDiagKernel B K μ)
     HasOffDiagKernel B.flip (fun x y ↦ K y x) μ := by
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.flip_apply, h.eq_integral g f hg hf hdisj.symm]
-  have hI := continuous_and_hasCompactSupport_integrand hK hg hf hdisj.symm
+  have hI := hK.continuous_and_hasCompactSupport_kernel_mul_mul hg hf hdisj.symm
   rw [integral_integral_swap_of_hasCompactSupport hI.1 hI.2]
   exact integral_congr_ae₂ (ae_of_all _ fun x ↦ ae_of_all _ fun y ↦ mul_right_comm _ _ _)
 
@@ -410,8 +410,8 @@ theorem add (h₁ : HasOffDiagKernel B₁ K₁ μ) (h₂ : HasOffDiagKernel B₂
   refine ⟨fun f g hf hg hdisj ↦ ?_⟩
   rw [LinearMap.add_apply, LinearMap.add_apply, h₁.eq_integral f g hf hg hdisj,
     h₂.eq_integral f g hf hg hdisj]
-  have hI₁ := continuous_and_hasCompactSupport_integrand hK₁ hf hg hdisj
-  have hI₂ := continuous_and_hasCompactSupport_integrand hK₂ hf hg hdisj
+  have hI₁ := hK₁.continuous_and_hasCompactSupport_kernel_mul_mul hf hg hdisj
+  have hI₂ := hK₂.continuous_and_hasCompactSupport_kernel_mul_mul hf hg hdisj
   rw [← integral_add (hI₁.1.integrable_integral_of_hasCompactSupport_uncurry hI₁.2)
     (hI₂.1.integrable_integral_of_hasCompactSupport_uncurry hI₂.2)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
