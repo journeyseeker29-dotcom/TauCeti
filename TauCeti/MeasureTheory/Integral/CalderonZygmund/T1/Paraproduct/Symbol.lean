@@ -43,20 +43,33 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
+/-- The function `ψ_j (· - x)`, where `ψ_j x = |(2 ^ j) ^ dim V| * ψ (2 ^ j x)`. -/
+private noncomputable abbrev dyadicTranslate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) : 𝓢(V, ℂ) :=
+  (|((2 : ℝ) ^ j) ^ finrank ℝ V| • ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x
+
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The function `ψ_j (· - x)` is supported in `ball x (2 ^ (-j))`. -/
-private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ : tsupport ψ ⊆ ball 0 1)
-    (j : ℤ) (x : V) : tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-      ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x (2 ^ (-j)) := by
+private theorem tsupport_dyadicTranslate_subset {ψ : 𝓢(V, ℂ)} (hψ : tsupport ψ ⊆ ball 0 1)
+    (j : ℤ) (x : V) : tsupport (dyadicTranslate ψ j x) ⊆ ball x (2 ^ (-j)) := by
   have hc : (0 : ℝ) < 2 ^ j := by positivity
   simpa only [mul_one, zpow_neg, abs_of_pos hc] using
     tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset ℂ hψ hc.ne' x
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The function `ψ_j (· - x)` depends continuously on `x`. -/
+private theorem continuous_dyadicTranslate (ψ : 𝓢(V, ℂ)) (j : ℤ) :
+    Continuous (dyadicTranslate ψ j) :=
+  continuous_compSubConstCLM (𝕜 := ℂ) _
+
+/-- If `∫ ψ = 0`, the integral of `ψ_j (· - x)` is zero. -/
+private theorem integral_dyadicTranslate {ψ : 𝓢(V, ℂ)} (hψ : ∫ x, ψ x = 0) (j : ℤ) (x : V) :
+    ∫ y, dyadicTranslate ψ j x y = 0 :=
+  (integral_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ ψ (zpow_ne_zero j two_ne_zero) x).trans hψ
+
 /-- The `L²` norm of `ψ_j (· - x)` is `(2 ^ (-j)) ^ (-n / 2) * ‖ψ‖₂`. -/
-private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) :
-    √((2 : ℝ) ^ (-j)) ^ finrank ℝ V * (eLpNorm ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-      ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) 2).toReal =
-        (eLpNorm ψ 2).toReal := by
+private theorem sqrt_pow_mul_eLpNorm_dyadicTranslate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) :
+    √((2 : ℝ) ^ (-j)) ^ finrank ℝ V * (eLpNorm (dyadicTranslate ψ j x) 2).toReal =
+      (eLpNorm ψ 2).toReal := by
   have hc : (0 : ℝ) < 2 ^ j := by positivity
   have hpow : √((2 : ℝ) ^ (-j)) ^ finrank ℝ V *
       ((2 : ℝ) ^ j) ^ ((finrank ℝ V : ℝ) - finrank ℝ V / 2) = 1 := by
@@ -77,34 +90,24 @@ private theorem exists_symbol_eq_pairingOne {ψ : 𝓢(V, ℂ)} (hψs : tsupport
     (hK : IsStandardKernel K (finrank ℝ V) C_K δ) :
     ∃ b : ℤ → V → ℂ,
       (∀ {j x x₀ r} {η : 𝓢(V, ℂ)},
-        letI g : 𝓢(V, ℂ) := (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-          ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x
-        HasCompactSupport η → (∀ u ∈ ball x₀ (2 * r), η u = 1) → tsupport g ⊆ ball x₀ r →
-          b j x = pairingOne B K volume x₀ η g) ∧
+        HasCompactSupport η → (∀ u ∈ ball x₀ (2 * r), η u = 1) →
+          tsupport (dyadicTranslate ψ j x) ⊆ ball x₀ r →
+            b j x = pairingOne B K volume x₀ η (dyadicTranslate ψ j x)) ∧
       ∀ (x₀ : V) {r : ℝ}, 0 < r → ∃ (η : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport η ∧
         (∀ y ∈ ball x₀ (2 * (3 * r)), η y = 1) ∧
         (∀ g : 𝓢(V, ℂ), tsupport g ⊆ ball x₀ (3 * r) → u g = pairingOne B K volume x₀ η g) ∧
-        ∀ j : ℤ, (2 : ℝ) ^ (-j) ≤ r → ∀ x ∈ ball x₀ r, b j x =
-          u ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-            ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) := by
-  have hs := tsupport_compSubConstCLM_dilate_subset hψs
-  have h0 (j : ℤ) (x : V) := (integral_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ (μ := volume) ψ
-    (zpow_ne_zero j (two_ne_zero (α := ℝ))) x).trans hψ
+        ∀ j : ℤ, (2 : ℝ) ^ (-j) ≤ r → ∀ x ∈ ball x₀ r,
+          b j x = u (dyadicTranslate ψ j x) := by
+  have hs := tsupport_dyadicTranslate_subset hψs
   have hμ := (volume : Measure V).addHaar_closedBall_le_mul_ofReal_rpow
-  have hφ (x : V) (r : ℝ) :
-      ∃ η : 𝓢(V, ℂ), HasCompactSupport η ∧ ∀ y ∈ ball x (2 * r), η y = 1 := by
-    obtain ⟨η, hηc, -, hη⟩ := (isCompact_closedBall x (2 * r)).exists_schwartzMap_cutoff
-      isOpen_univ (Set.subset_univ _)
-    exact ⟨η, hηc, fun y hy ↦ hη.self_of_nhdsSet y (ball_subset_closedBall hy)⟩
-  choose η hηc hη using hφ
+  choose η hηc _ hη using fun (x : V) (r : ℝ) ↦
+    SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball x (2 * r)
   obtain ⟨b, hb⟩ : ∃ b : ℤ → V → ℂ, ∀ {j x x₀ r} {η' : 𝓢(V, ℂ)}, HasCompactSupport η' →
-      (∀ u ∈ ball x₀ (2 * r), η' u = 1) → tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-        ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x₀ r →
-      b j x = pairingOne B K volume x₀ η' ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-        ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) :=
-    ⟨fun j x ↦ pairingOne B K volume x (η x (2 ^ (-j))) _, fun hc' h1 hs' ↦
-      hB.pairingOne_eq_pairingOne hK hμ (hηc _ _) (hη _ _) (hs _ _) hc' h1 hs'
-        (h0 _ _)⟩
+      (∀ u ∈ ball x₀ (2 * r), η' u = 1) → tsupport (dyadicTranslate ψ j x) ⊆ ball x₀ r →
+        b j x = pairingOne B K volume x₀ η' (dyadicTranslate ψ j x) :=
+    ⟨fun j x ↦ pairingOne B K volume x (η x (2 ^ (-j))) (dyadicTranslate ψ j x),
+      fun hc' h1 hs' ↦ hB.pairingOne_eq_pairingOne hK hμ (hηc _ _) (hη _ _) (hs _ _) hc' h1 hs'
+        (integral_dyadicTranslate hψ _ _)⟩
   refine ⟨b, hb, fun x₀ r hr ↦ ?_⟩
   obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hc (η x₀ (3 * r)))
     (hμ x₀) (hη x₀ _)
@@ -125,9 +128,8 @@ private theorem exists_sum_setLIntegral_apply_compSubConstCLM_sq_le {ψ : 𝓢(V
       (∀ g : 𝓢(V, ℂ), tsupport g ⊆ ball x₀ (3 * r) → ∫ x, g x = 0 →
         ‖u g‖ ≤ A * √(3 * r) ^ finrank ℝ V * (eLpNorm g 2).toReal) →
       ∀ s : Finset ℤ, (∀ j ∈ s, (2 : ℝ) ^ (-j) ≤ r) →
-        ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-          ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x)‖ₑ ^ 2 ≤
-            (S * A : ℝ≥0) ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V) := by
+        ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u (dyadicTranslate ψ j x)‖ₑ ^ 2 ≤
+          (S * A : ℝ≥0) ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V) := by
   obtain ⟨C, hC⟩ :=
     ψ.exists_sum_setIntegral_norm_apply_compSubConstCLM_abs_pow_finrank_smul_dilate_two_zpow_sq_le
       ((subset_tsupport ψ).trans (hψs.trans ball_subset_closedBall)) hψ
@@ -141,18 +143,15 @@ private theorem exists_sum_setLIntegral_apply_compSubConstCLM_sq_le {ψ : 𝓢(V
   have hsum := hC (u := w) (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
     rw [hw]
     exact (hu g hg hg0).trans_eq (by rw [Real.sqrt_mul (by positivity), mul_pow]; ring)) s hs
-  have hq := fun j : ℤ ↦ continuous_compSubConstCLM (𝕜 := ℂ) (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-    ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(V, ℂ))
-  obtain ⟨q, hqe⟩ : ∃ q : ℤ → V → 𝓢(V, ℂ), ∀ j x, (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-    ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x = q j x := ⟨_, fun _ _ ↦ rfl⟩
-  simp only [hw, hqe] at hsum hq ⊢
-  have hint (j : ℤ) : IntegrableOn (fun x ↦ ‖u (q j x)‖ ^ 2) (ball x₀ r) :=
-    (((u.continuous.comp (hq j)).norm.pow 2).continuousOn.integrableOn_compact
-      (isCompact_closedBall x₀ r)).mono_set ball_subset_closedBall
+  simp only [hw] at hsum
+  have hint (j : ℤ) : IntegrableOn (fun x ↦ ‖u (dyadicTranslate ψ j x)‖ ^ 2) (ball x₀ r) :=
+    (((u.continuous.comp
+      (continuous_dyadicTranslate ψ j)).norm.pow 2).continuousOn.integrableOn_compact
+        (isCompact_closedBall x₀ r)).mono_set ball_subset_closedBall
   have h3 : (√3 ^ finrank ℝ V) ^ 2 = 3 ^ finrank ℝ V := by
     rw [pow_right_comm, Real.sq_sqrt zero_le_three]
-  calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u (q j x)‖ₑ ^ 2
-    _ = ENNReal.ofReal (∑ j ∈ s, ∫ x in ball x₀ r, ‖u (q j x)‖ ^ 2) := by
+  calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u (dyadicTranslate ψ j x)‖ₑ ^ 2
+    _ = ENNReal.ofReal (∑ j ∈ s, ∫ x in ball x₀ r, ‖u (dyadicTranslate ψ j x)‖ ^ 2) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _]
       exact Finset.sum_congr rfl fun j _ ↦ by
         simp only [MeasureTheory.ofReal_setIntegral_norm_sq_eq (hint j), ENNReal.rpow_two]
@@ -195,31 +194,23 @@ theorem exists_dyadic_symbol_of_hasPairingOneBMO {ψ : 𝓢(V, ℂ)} (hψs : tsu
   refine ⟨S + M, fun {B K C_K A δ} hc hB hK hT ↦ ?_⟩
   rw [hasPairingOneBMO_iff] at hT
   obtain ⟨b, hb, hu⟩ := exists_symbol_eq_pairingOne hψs hψ hc hB hK
-  have hs := tsupport_compSubConstCLM_dilate_subset hψs
-  have h0 (j : ℤ) (x : V) := (integral_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ (μ := volume) ψ
-    (zpow_ne_zero j (two_ne_zero (α := ℝ))) x).trans hψ
-  have hn := sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate ψ
-  have hq := fun j : ℤ ↦ continuous_compSubConstCLM (𝕜 := ℂ) (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-    ψ.dilate (zpow_ne_zero j two_ne_zero) : 𝓢(V, ℂ))
-  obtain ⟨q, hqe⟩ : ∃ q : ℤ → V → 𝓢(V, ℂ), ∀ j x, (|((2 : ℝ) ^ j) ^ finrank ℝ V| •
-    ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x = q j x := ⟨_, fun _ _ ↦ rfl⟩
-  simp only [hqe] at hS hb hu hs h0 hn hq ⊢
+  have hs := tsupport_dyadicTranslate_subset hψs
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ (-j) := by positivity
   refine ⟨b, fun j ↦ continuous_iff_continuousAt.2 fun x₀ ↦ ?_, fun j x ↦ ?_,
     fun x₀ r hr s hsr ↦ ?_, hb⟩
   · obtain ⟨_, u, _, _, _, hbu⟩ := hu x₀ (h2 j)
-    exact (u.continuous.comp (hq j)).continuousAt.congr
+    exact (u.continuous.comp (continuous_dyadicTranslate ψ j)).continuousAt.congr
       (Filter.eventually_of_mem (ball_mem_nhds x₀ (h2 j)) fun x hx ↦ (hbu j le_rfl x hx).symm)
   · obtain ⟨η, u, hη, hη1, hup, hbu⟩ := hu x (h2 j)
     rw [hbu j le_rfl x (mem_ball_self (h2 j)),
       hup _ ((hs j x).trans (ball_subset_ball (by linarith [h2 j])))]
     refine (hT hη (fun v hv ↦ hη1 v (ball_subset_ball (by linarith [h2 j]) hv)) (hs j x)
-      (h0 j x)).trans ?_
-    rw [mul_assoc, hn, ← hM]
+      (integral_dyadicTranslate hψ j x)).trans ?_
+    rw [mul_assoc, sqrt_pow_mul_eLpNorm_dyadicTranslate, ← hM]
     push_cast; linarith [mul_nonneg S.coe_nonneg A.coe_nonneg]
   obtain ⟨η, u, hη, hη1, hup, hbu⟩ := hu x₀ hr
   calc ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖b j x‖ₑ ^ 2
-    _ = ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u (q j x)‖ₑ ^ 2 :=
+    _ = ∑ j ∈ s, ∫⁻ x in ball x₀ r, ‖u (dyadicTranslate ψ j x)‖ₑ ^ 2 :=
       Finset.sum_congr rfl fun j hj ↦ setLIntegral_congr_fun measurableSet_ball fun x hx ↦ by
         simp only [hbu j (hsr j hj) x hx]
     _ ≤ (S * A : ℝ≥0) ^ 2 * ENNReal.ofReal (r ^ finrank ℝ V) :=

@@ -16,7 +16,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Continuity
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.OneBMO
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Algebra.Support
 
@@ -78,13 +77,11 @@ private theorem exists_clm_apply_eq_pairingOne_zero (hBc : ∀ f, Continuous (B 
     ∃ (χ : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport χ ∧
       (∀ y ∈ ball (0 : V) (2 * R), χ y = 1) ∧
       ∀ h : 𝓢(V, ℂ), tsupport h ⊆ ball 0 R → u h = pairingOne B K volume 0 χ h := by
-  obtain ⟨χ, hχc, -, hχ⟩ := (isCompact_closedBall (0 : V) (2 * R)).exists_schwartzMap_cutoff
-    isOpen_univ (Set.subset_univ _)
-  have h1 (y : V) (hy : y ∈ ball (0 : V) (2 * R)) : χ y = 1 :=
-    hχ.self_of_nhdsSet y (ball_subset_closedBall hy)
+  obtain ⟨χ, hχc, -, hχ⟩ :=
+    SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball (0 : V) (2 * R)
   obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hBc χ)
-    (volume.addHaar_closedBall_le_mul_ofReal_rpow 0) h1
-  exact ⟨χ, u, hχc, h1, fun h hh ↦ hu h ((subset_tsupport h).trans hh)⟩
+    (volume.addHaar_closedBall_le_mul_ofReal_rpow 0) hχ
+  exact ⟨χ, u, hχc, hχ, fun h hh ↦ hu h ((subset_tsupport h).trans hh)⟩
 
 /-- The partial sums of `⟨Π1, g⟩` telescope. -/
 private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continuous (B f))
