@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.Module
+import TauCeti.Topology.Algebra.Support.Smul
 
 /-!
 # Dilation of Schwartz functions by a commutative group
@@ -48,6 +49,8 @@ vanishes on an open ball is seen to vanish on the closed ball.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
+* `SchwartzMap.tsupport_dilate`, `SchwartzMap.tsupport_dilate_subset`: the topological support of a
+  dilate is `c⁻¹ • tsupport φ`, and lies in `ball 0 (|c|⁻¹ * R)` when `tsupport φ ⊆ ball 0 R`.
 
 ## References
 
@@ -254,11 +257,7 @@ topological support of `φ` under `x ↦ c⁻¹ • x`. -/
 theorem tsupport_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
     tsupport (φ.dilate hc) = c⁻¹ • tsupport φ := by
   rw [coe_dilate]
-  change tsupport (⇑φ ∘ Homeomorph.smulOfNeZero c hc) = c⁻¹ • tsupport φ
-  rw [tsupport_comp_eq_preimage]
-  ext x
-  simp only [Set.mem_preimage, Homeomorph.smulOfNeZero_apply,
-    Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc), inv_inv]
+  exact TauCeti.tsupport_comp_smul₀ φ hc
 
 /-- If `φ` has topological support in `ball 0 R`, then the dilate `x ↦ φ (c x)`, `c ≠ 0`,
 has topological support in `ball 0 (|c|⁻¹ * R)`. -/
