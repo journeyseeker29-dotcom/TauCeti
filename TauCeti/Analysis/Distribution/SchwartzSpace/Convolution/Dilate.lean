@@ -72,7 +72,12 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
       by_contra hy
       have hy' := mem_ball_zero_iff.1 (hφ hy)
       linarith [norm_nonneg y]
-    simp [hφ0]
+    rw [hφ0]
+    have hz : ⇑(|c ^ finrank ℝ E| • (0 : 𝓢(E, ℂ)).dilate hc) = 0 := by
+      ext y
+      simp
+    rw [hz, zero_convolution]
+    simp
   · have hrad : 0 < |c|⁻¹ * R := mul_pos (inv_pos.2 (abs_pos.2 hc)) hR
     rw [convolution_eq_right' _ (support_abs_smul_dilate_subset hφ hc)
       fun y hy ↦ (hf y hy).trans (hf x (mem_ball_self hrad)).symm]
