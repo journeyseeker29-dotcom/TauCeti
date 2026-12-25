@@ -33,7 +33,7 @@ Schwartz function `ψ` with `∫ ψ = 0`; these `b j` are bounded by a multiple 
 `b`. If `V` is a real inner product space, `μ` is its volume, the `b j` satisfy a Carleson condition
 and `∫ θ = 0`, then `P` exists and is bounded on `L²`: this is
 `SchwartzMap.exists_linearMap_hasSum_paraproduct_and_norm_le`, in
-`TauCeti/Analysis/Fourier/LittlewoodPaley/Paraproduct.lean`.
+`TauCeti/MeasureTheory/Integral/CalderonZygmund/T1/Paraproduct/Basic.lean`.
 
 ## Main results
 
