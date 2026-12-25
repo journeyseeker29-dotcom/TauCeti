@@ -110,12 +110,9 @@ theorem norm_boxInner_le_prod_eLpNorm {F : (Fin k → Bool) → (∀ i, X i) →
 theorem boxNorm_le_eLpNorm {F : (∀ i, X i) → ℂ} (hF : MemLp F (2 ^ k) (Measure.pi μ)) :
     boxNorm μ F ≤ (eLpNorm F (2 ^ k) (Measure.pi μ)).toReal := by
   have h : boxNorm μ F ^ 2 ^ k ≤ (eLpNorm F (2 ^ k) (Measure.pi μ)).toReal ^ 2 ^ k := by
-    rw [boxNorm_pow_eq_re_boxInner, boxInner_def]
-    calc _ ≤ ‖∫ x : (∀ i, X i) × (∀ i, X i), ∏ ω, conjPow ω (F (select ω x.1 x.2))
-          ∂((Measure.pi μ).prod (Measure.pi μ))‖ := Complex.re_le_norm _
-      _ ≤ _ := norm_integral_le_integral_norm _
-      _ ≤ _ := (integral_norm_prod_conjPow_select_le (Fintype.card_fin k) fun _ ↦ hF).trans_eq
-          (by simp)
+    rw [boxNorm_pow_eq_re_boxInner]
+    exact (Complex.re_le_norm _).trans <|
+      (norm_boxInner_le_prod_eLpNorm μ fun _ ↦ hF).trans_eq (by simp)
   exact le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ENNReal.toReal_nonneg h
 
 /-- The box norm of an almost everywhere bounded function is at most the bound. -/
