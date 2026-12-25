@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
-public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
