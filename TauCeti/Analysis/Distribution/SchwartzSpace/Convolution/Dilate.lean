@@ -114,7 +114,7 @@ theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero (K : 
   rw [h]
   refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)
     (.of_forall fun t ↦ ?_)).trans_eq ?_
-  · rw [norm_smul]
+  · rw [norm_smul, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right (hK t) (norm_nonneg (g t))
   · rw [integral_const_mul]
 
