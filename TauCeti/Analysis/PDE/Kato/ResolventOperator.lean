@@ -139,7 +139,7 @@ theorem eq_neumannThetaComplex_iff
           t * ⟪Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) G,
             ComplexW12.gradient v⟫_ℂ := by
   refine (hA.eq_formSolutionMap_iff ht ((t : ℂ) • ComplexW12.gradient)).trans ?_
-  simp only [smul_apply, inner_smul_right]
+  simp only [smul_apply, inner_smul_right, ContinuousLinearMap.coe_coe]
 
 /-! ### The resolvent as an inverse -/
 
@@ -228,9 +228,8 @@ private theorem norm_sq_add_le_re (hA : IsUniformlyEllipticComplex (μ.restrict 
   linarith
 
 /-- Multiplication by a uniformly elliptic field increases the `L²` norm by at most `Λ`. -/
-private theorem norm_operatorMultiplication_le
-    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
-    (G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)) :
+private theorem norm_operatorMultiplication_le {ν : Measure (EuclideanSpace ℝ ι)}
+    (hA : IsUniformlyEllipticComplex ν A lam Lam) (G : Lp (EuclideanSpace ℂ ι) 2 ν) :
     ‖Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) G‖ ≤ Lam * ‖G‖ :=
   (Lp.norm_operatorMultiplication_apply_le _ _).trans
     (mul_le_mul_of_nonneg_right hA.norm_toLp_toEuclideanCLM_le (norm_nonneg _))
