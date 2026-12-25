@@ -101,69 +101,43 @@ private theorem ancestor_sub_succ (T : NetTree X δ) (k : ℤ) (n : ℕ) (w : X)
   rw [show k + 1 - ((n + 1 : ℕ) : ℤ) = k - (n : ℤ) by omega, ancestor_succ,
     show k - (n : ℤ) + (n : ℤ) = k by omega]
 
-/-- The key of the point `z` of level `k`: its tree, together with its sequence of ancestors. -/
-private noncomputable def treeKey (T : NetTree X δ) (k : ℤ) (z : X) :
-    Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X)) :=
-  toLex (T.treeGerm k z, toColex fun n : ℕ ↦ ancestor T (k - n) n z)
-
-/-- The order on the keys: the lexicographic order induced by the well-orders of the trees and of
-the points. The colexicographic order on `Colex (ℕ → X)` is a partial order, and it is the order
-`Pi.Lex (· > ·)` on the ancestor sequences. -/
-@[instance_reducible]
-private noncomputable def treeKeyOrder (X : Type*) :
-    Preorder (Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X))) :=
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
-  letI := IsWellOrder.linearOrder (WellOrderingRel (α := X))
-  inferInstance
+/-- The colexicographic comparison of ancestor sequences by a well-order of the points is a strict
+order. -/
+private theorem isStrictOrder_piLex (α : Type*) :
+    IsStrictOrder (ℕ → α) (Pi.Lex (· > ·) (fun {_} ↦ WellOrderingRel)) :=
+  letI := IsWellOrder.linearOrder (WellOrderingRel (α := α))
+  Pi.Colex.isStrictOrder (ι := ℕ) (β := fun _ ↦ α)
 
 /-- The tree order on the points of level `k`: points of different trees are compared by a
 well-order of the trees, and points of one tree by a well-order of their ancestors at the coarsest
-level at which these differ. It is the lexicographic order on the keys `treeKey T k`, whose second
-component carries the colexicographic order. -/
+level at which these differ. It is the lexicographic order on the pair of the tree and the sequence
+of ancestors, whose second component is compared colexicographically. -/
 def treeLT (T : NetTree X δ) (k : ℤ) (x y : X) : Prop :=
-  letI := treeKeyOrder X
-  T.treeKey k x < T.treeKey k y
+  Prod.Lex WellOrderingRel (Pi.Lex (· > ·) (fun {_} ↦ WellOrderingRel))
+    (T.treeGerm k x, fun n : ℕ ↦ ancestor T (k - n) n x)
+    (T.treeGerm k y, fun n : ℕ ↦ ancestor T (k - n) n y)
 
 /-- The tree order is a strict order. -/
 instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.treeLT k) :=
-  letI := treeKeyOrder X
-  { irrefl := fun x h ↦ lt_irrefl (T.treeKey k x) h
-    trans := fun _ _ _ hxy hyz ↦ lt_trans hxy hyz }
+  haveI := isStrictOrder_piLex X
+  { irrefl := fun x h ↦ irrefl_of (Prod.Lex _ _) _ h
+    trans := fun _ _ _ h₁ h₂ ↦ Prod.Lex.trans h₁ h₂ }
 
-/-- The comparison of two keys, in terms of trees and ancestors. -/
-private theorem treeKey_lt_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
-    letI := treeKeyOrder X
-    T.treeKey k x < T.treeKey k y ↔
+/-- The tree order, in terms of trees and ancestors. -/
+private theorem treeLT_iff (T : NetTree X δ) (k : ℤ) (x y : X) :
+    T.treeLT k x y ↔
       WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) ∨
         T.treeGerm k x = T.treeGerm k y ∧
           ∃ n : ℕ, (∀ m : ℕ, n < m → ancestor T (k - m) m x = ancestor T (k - m) m y) ∧
-            WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) := by
-  letI iG := IsWellOrder.linearOrder (WellOrderingRel (α := Germ (atTop : Filter ℕ) X))
-  letI iX := IsWellOrder.linearOrder (WellOrderingRel (α := X))
-  have hg (a b : Germ (atTop : Filter ℕ) X) :
-      @LT.lt _ iG.toLT a b ↔ WellOrderingRel a b := Iff.rfl
-  have hx (a b : X) : @LT.lt _ iX.toLT a b ↔ WellOrderingRel a b := Iff.rfl
-  let key : Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X)) →
-      Lex (Germ (atTop : Filter ℕ) X × Colex (ℕ → X)) → Prop :=
-    Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun a b : X ↦ @LT.lt X iX.toLT a b))
-  have hleft : T.treeKey k x < T.treeKey k y ↔
-      key (T.treeKey k x) (T.treeKey k y) := by
-    unfold treeKeyOrder key
-    rfl
-  refine hleft.trans ?_
-  change Prod.Lex (@LT.lt _ iG.toLT) (Pi.Lex (· > ·) (fun a b : X ↦ @LT.lt X iX.toLT a b))
-      (T.treeGerm k x, toColex fun n : ℕ ↦ ancestor T (k - n) n x)
-      (T.treeGerm k y, toColex fun n : ℕ ↦ ancestor T (k - n) n y) ↔ _
-  rw [Prod.lex_iff]
-  exact or_congr (hg _ _) (and_congr Iff.rfl (exists_congr fun n ↦
-    and_congr Iff.rfl (hx _ _)))
+            WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y) :=
+  Prod.lex_iff
 
 /-- The tree order is total: of two different points of a level, one precedes the other. -/
 theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x ≠ y) :
     T.treeLT k x y ∨ T.treeLT k y x := by
   unfold treeLT
   rcases trichotomous_of WellOrderingRel (T.treeGerm k x) (T.treeGerm k y) with h | h | h
-  · exact Or.inl ((T.treeKey_lt_iff k x y).2 (Or.inl h))
+  · exact Or.inl ((T.treeLT_iff k x y).2 (Or.inl h))
   · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
       (p := fun n : ℕ ↦ ancestor T (k - n) n x = ancestor T (k - n) n y)
       (by simpa using hne) (T.exists_ancestor_eq h)
@@ -171,11 +145,11 @@ theorem treeLT_or_treeLT_of_ne (T : NetTree X δ) (k : ℤ) {x y : X} (hne : x �
       T.ancestor_eq_of_le k (Nat.succ_le_iff.2 hm) hn'
     rcases trichotomous_of WellOrderingRel (ancestor T (k - n) n x) (ancestor T (k - n) n y)
       with h' | h' | h'
-    · exact Or.inl ((T.treeKey_lt_iff k x y).2 (Or.inr ⟨h, n, H, h'⟩))
+    · exact Or.inl ((T.treeLT_iff k x y).2 (Or.inr ⟨h, n, H, h'⟩))
     · exact absurd h' hn
-    · exact Or.inr ((T.treeKey_lt_iff k y x).2
+    · exact Or.inr ((T.treeLT_iff k y x).2
         (Or.inr ⟨h.symm, n, fun m hm ↦ (H m hm).symm, h'⟩))
-  · exact Or.inr ((T.treeKey_lt_iff k y x).2 (Or.inl h))
+  · exact Or.inr ((T.treeLT_iff k y x).2 (Or.inl h))
 
 /-- The tree order is a strict total order. -/
 instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
@@ -189,8 +163,8 @@ instance isStrictTotalOrder_treeLT (T : NetTree X δ) (k : ℤ) :
 theorem treeLT_of_parentPt (T : NetTree X δ) {k : ℤ} {w₁ w₂ : X}
     (h : T.treeLT k (parentPt T k w₁) (parentPt T k w₂)) : T.treeLT (k + 1) w₁ w₂ := by
   unfold treeLT at h ⊢
-  have h := (T.treeKey_lt_iff k (parentPt T k w₁) (parentPt T k w₂)).1 h
-  refine (T.treeKey_lt_iff (k + 1) w₁ w₂).2 ?_
+  have h := (T.treeLT_iff k (parentPt T k w₁) (parentPt T k w₂)).1 h
+  refine (T.treeLT_iff (k + 1) w₁ w₂).2 ?_
   rcases h with h | ⟨e, n, h, H⟩
   · refine Or.inl ?_
     rwa [treeGerm_parentPt, treeGerm_parentPt] at h
