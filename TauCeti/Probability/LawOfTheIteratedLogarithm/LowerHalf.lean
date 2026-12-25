@@ -54,7 +54,10 @@ Upper and lower limits are taken in `EReal`, where an unbounded sequence has upp
 * `TauCeti.Probability.ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib`: almost
   surely `liminf S n / a n ≤ -σ`;
 * `TauCeti.Probability.hartman_wintner`: **the Hartman–Wintner law of the iterated logarithm**,
-  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`.
+  almost surely `limsup S n / a n = σ` and `liminf S n / a n = -σ`;
+* `TauCeti.Probability.ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib`: if
+  `σ > 0`, then almost surely `limsup S n / √n = ⊤` and `liminf S n / √n = ⊥`, so the scale `√n` of
+  the central limit theorem does not bound the paths.
 
 ## References
 
@@ -451,5 +454,26 @@ theorem hartman_wintner (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : Mem
     ae_liminf_sum_div_sqrt_two_mul_log_log_le_neg_of_identDistrib hident hX hmean hindep]
     with ω h₁ h₂ h₃ h₄
   exact ⟨le_antisymm h₁ h₂, le_antisymm h₄ h₃⟩
+
+/-- **Partial sums are unbounded on the scale of the central limit theorem.** Let `X 0, X 1, …` be
+independent and identically distributed with `E[X 0] = 0` and `0 < E[X 0 ^ 2] < ∞`. Then almost
+surely the upper limit of `(∑ k < n, X k) / √n` is `⊤` and its lower limit is `⊥`, both taken in
+`EReal`, although these quotients converge in distribution. -/
+theorem ae_limsup_sum_div_sqrt_eq_top_and_liminf_eq_bot_of_identDistrib
+    (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : MemLp (X 0) 2 P)
+    (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) (hσ : 0 < ∫ ω, X 0 ω ^ 2 ∂P) :
+    ∀ᵐ ω ∂P,
+      limsup (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊤ ∧
+        liminf (fun n : ℕ ↦ (((∑ k ∈ range n, X k ω) / √n : ℝ) : EReal)) atTop = ⊥ := by
+  filter_upwards [hartman_wintner hident hX hmean hindep] with ω ⟨hsup, hinf⟩
+  have hσ' : (0 : EReal) < √(∫ ω, X 0 ω ^ 2 ∂P) := EReal.coe_pos.2 (sqrt_pos.2 hσ)
+  refine ⟨TauCeti.limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos (hsup ▸ hσ'), ?_⟩
+  -- The lower limit is minus the upper limit for `-S`.
+  have h := TauCeti.limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos
+    (S := fun n ↦ -∑ k ∈ range n, X k ω) (by
+      simp only [neg_div, EReal.coe_neg]
+      rwa [← Pi.neg_def, EReal.limsup_neg, hinf, neg_neg])
+  simp only [neg_div, EReal.coe_neg] at h
+  rwa [← Pi.neg_def, EReal.limsup_neg, EReal.neg_eq_top_iff] at h
 
 end TauCeti.Probability
