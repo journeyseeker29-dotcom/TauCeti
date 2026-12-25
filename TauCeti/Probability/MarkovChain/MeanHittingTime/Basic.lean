@@ -53,9 +53,8 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   `ProbabilityTheory.Kernel.meanHittingTime_eq_tsum` and
   `ProbabilityTheory.Kernel.meanHittingTime_eq_sum` are its forms on countable and finite state
   spaces;
-  `ProbabilityTheory.Kernel.meanHittingTime_uniformOn_univ`: if every `E_x τ_A` is a natural
-  number `f x`, the mean hitting time from the uniform law on a finite state space is the average
-  of the `f x`.
+  `ProbabilityTheory.Kernel.meanHittingTime_uniformOn_univ`: from the uniform law on a finite state
+  space it is `(#S)⁻¹ * ∑ x, E_x τ_A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_mem`: `E_x τ_A = 0` for `x ∈ A`;
   `ProbabilityTheory.Kernel.meanHittingTime_empty`: `E_ν τ_∅ = ⊤` for `ν ≠ 0`.
 * `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_one` and
@@ -186,25 +185,15 @@ theorem meanHittingTime_eq_sum [Fintype S] [MeasurableSingletonClass S] (ν : Me
     κ.meanHittingTime ν A = ∑ x, ν {x} * κ.meanHittingTime (Measure.dirac x) A := by
   rw [meanHittingTime_eq_tsum, tsum_fintype]
 
-/-- **Hitting from the uniform law.** On a finite state space with measurable singletons, if the
-mean hitting time of `A` from every state `x` is the natural number `f x`, then the mean hitting
-time of `A` from the uniform law on all states is the average `(#S)⁻¹ * ∑ x, f x`. -/
-theorem meanHittingTime_uniformOn_univ [Fintype S] [MeasurableSingletonClass S] {f : S → ℕ}
-    (hf : ∀ x, κ.meanHittingTime (Measure.dirac x) A = (f x : ℕ)) :
+/-- **Hitting from the uniform law.** On a finite state space with measurable singletons, the mean
+hitting time of `A` from the uniform law on all states is the average `(#S)⁻¹ * ∑ x, E_x τ_A` of the
+mean hitting times from the states. -/
+theorem meanHittingTime_uniformOn_univ [Fintype S] [MeasurableSingletonClass S] (A : Set S) :
     κ.meanHittingTime (uniformOn Set.univ) A =
-      ENNReal.ofReal ((Fintype.card S : ℝ)⁻¹ * ∑ x, (f x : ℝ)) := by
-  rw [meanHittingTime_eq_sum]
-  simp_rw [hf]
-  rcases isEmpty_or_nonempty S with hS | hS
-  · simp
-  · have hpos : (0 : ℝ) < Fintype.card S := Nat.cast_pos.2 Fintype.card_pos
-    have hterm (x : S) : uniformOn (Set.univ : Set S) {x} * ((f x : ℕ) : ℝ≥0∞) =
-        ENNReal.ofReal ((Fintype.card S : ℝ)⁻¹ * (f x : ℝ)) := by
-      rw [uniformOn_univ, Measure.count_singleton, ENNReal.div_eq_inv_mul, mul_one,
-        ENNReal.ofReal_mul (inv_nonneg.2 hpos.le), ENNReal.ofReal_inv_of_pos hpos,
-        ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-    rw [Finset.sum_congr rfl fun x _ => hterm x,
-      ← ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ← Finset.mul_sum]
+      (Fintype.card S : ℝ≥0∞)⁻¹ * ∑ x, κ.meanHittingTime (Measure.dirac x) A := by
+  rw [meanHittingTime_eq_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [uniformOn_univ, Measure.count_singleton, one_div]
 
 /-- A hitting time that is infinite with positive probability has infinite mean. -/
 theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : MeasurableSet A)
@@ -246,11 +235,8 @@ theorem meanHittingTime_dirac_eq_top_of_not_reaches [MeasurableSingletonClass S]
 `⊤`. -/
 @[simp]
 theorem meanHittingTime_empty {ν : Measure S} (hν : ν ≠ 0) :
-    κ.meanHittingTime ν ∅ = ⊤ := by
-  refine meanHittingTime_eq_top_of_measure_ne_zero MeasurableSet.empty ?_
-  simp only [Function.hittingAfter_empty, Set.ofPred_true, ne_eq, Measure.measure_univ_eq_zero]
-  intro h
-  exact hν (by rw [← markovChainLaw_map_eval_zero ν κ, h, Measure.map_zero])
+    κ.meanHittingTime ν ∅ = ⊤ :=
+  meanHittingTime_eq_top_of_forall_pow_comp_eq_zero hν MeasurableSet.empty fun _ => measure_empty
 
 /-- Started in `A`, the chain enters `A` at time zero, so the mean hitting time of `A` is `0`. -/
 @[simp]
@@ -387,9 +373,10 @@ the mean hitting time of every measurable set, from every initial law. -/
 @[simp]
 theorem meanHittingTime_lazyKernel (ν : Measure S) (hA : MeasurableSet A) :
     (lazyKernel κ).meanHittingTime ν A = 2 * κ.meanHittingTime ν A := by
-  have h2 (a : ℝ≥0∞) : 2⁻¹ * (2 * a) = a := by
-    rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-  have h2' (a : ℝ≥0∞) : 2 * (2⁻¹ * a) = a := by rw [mul_left_comm, h2]
+  have h2 (a : ℝ≥0∞) : 2⁻¹ * (2 * a) = a :=
+    ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top
+  have h2' (a : ℝ≥0∞) : 2 * (2⁻¹ * a) = a :=
+    ENNReal.mul_inv_cancel_left two_ne_zero ENNReal.ofNat_ne_top
   have hE := measurable_meanHittingTime_dirac (κ := κ) hA
   have hL := measurable_meanHittingTime_dirac (κ := lazyKernel κ) hA
   have key (x : S) : (lazyKernel κ).meanHittingTime (Measure.dirac x) A =
