@@ -285,19 +285,19 @@ theorem measurable_dyadicDifference [MeasurableSpace E]
   rw [h]
   exact (measurable_of_countable _).comp (measurable_dyadicIndex k)
 
-/-- If the averages of `b` over the dyadic cubes of one level `k` are nonzero, then `b` is
-integrable on every dyadic cube of level `k`, and so it is almost everywhere strongly measurable. -/
+/-- If the averages of `b` over the dyadic cubes of one level `k` are nonzero, then `b` is almost
+everywhere strongly measurable. -/
 theorem aestronglyMeasurable_of_dyadicExpectation_ne_zero (k : ℤ) {b : (ι → ℝ) → E}
     (hb : ∀ x, dyadicExpectation k b x ≠ 0) : AEStronglyMeasurable b volume := by
   have hunion : ⋃ m : ι → ℤ, dyadicCube k m = univ :=
     iUnion_eq_univ_iff.2 fun x ↦ ⟨_, mem_dyadicCube_dyadicIndex k x⟩
   rw [← Measure.restrict_univ (μ := volume), ← hunion, aestronglyMeasurable_iUnion_iff]
   intro m
+  -- A nonzero average means that `b` is integrable on the cube.
   obtain ⟨x, hx⟩ := dyadicCube_nonempty k m
-  by_contra h
-  refine hb x ?_
-  rw [dyadicExpectation_eq_setAverage hx, setAverage_eq,
-    integral_undef fun hint ↦ h hint.aestronglyMeasurable, smul_zero]
+  have h := hb x
+  rw [dyadicExpectation_eq_setAverage hx, setAverage_eq] at h
+  exact (Integrable.of_integral_ne_zero (right_ne_zero_of_smul h)).aestronglyMeasurable
 
 end DyadicAverage
 

@@ -15,10 +15,10 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Parseval
 # The square function of the adapted dyadic differences
 
 Let `b : (ι → ℝ) → 𝕜`, for `𝕜` such as `ℝ` or `ℂ`, be bounded by `M` almost everywhere, with dyadic
-averages `E_k b` of norm at least `δ > 0`; for `𝕜 = ℂ` this holds if `b` is almost
-everywhere strongly
-measurable with `δ ≤ (b x).re` almost everywhere. The adapted dyadic differences
-`D_k^b f` (`TauCeti.adaptedDyadicDifference`) then satisfy the square function bound
+averages `E_k b` of norm at least `δ > 0`; for `𝕜 = ℂ` this holds if `b` is almost everywhere
+strongly measurable with `δ ≤ (b x).re` almost everywhere. For almost everywhere strongly measurable
+`f`, the adapted dyadic differences `D_k^b f` (`TauCeti.adaptedDyadicDifference`) then satisfy the
+square function bound
 `∑_k ‖D_k^b f‖₂² ≤ (2 (M / δ) ^ 2 + 8 (M / δ) ^ 4) ‖f‖₂²`.
 
 The pointwise bound for `‖D_k^b f‖²` has two terms. The first is summed over `k` by the
@@ -29,8 +29,7 @@ satisfy the Carleson packing condition.
 ## Main results
 
 * `TauCeti.tsum_lintegral_eNorm_dyadicExpectation_sq_mul_eNorm_dyadicDifference_sq_le`:
-  the cross terms of
-  `g` and `b` sum to at most `4 M ^ 2 ‖g‖₂²`.
+  the cross terms of `g` and `b` sum to at most `4 M ^ 2 ‖g‖₂²`.
 * `TauCeti.tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le`: the square function bound for `b`
   with dyadic averages of norm at least `δ`.
 * `TauCeti.tsum_lintegral_eNorm_adaptedDyadicDifference_sq_le_of_accretive`: the square function
