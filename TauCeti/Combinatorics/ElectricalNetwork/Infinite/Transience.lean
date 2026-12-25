@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Current
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Dirichlet
@@ -30,6 +30,8 @@ a null event the walk leaves every finite `S` before it returns exactly when it 
   probability of never returning.
 * `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_resistanceToInfty_lt_top`:
   the walk is transient exactly when the resistance to infinity is finite.
+* `TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork.isTransient_walk_iff_exists_isUnitFlowToInfty`:
+  the walk is transient exactly when there is a unit flow to infinity of finite energy.
 
 ## References
 
@@ -101,5 +103,16 @@ theorem isTransient_walk_iff_resistanceToInfty_lt_top (hlf : N.IsLocallyFiniteNe
     ENNReal.inv_eq_zero] at hc
   rw [Kernel.isTransient_iff, Kernel.isRecurrent_iff, ← hc, ENNReal.mul_eq_top]
   simp [hw, lt_top_iff_ne_top]
+
+/-- **Lyons's criterion, flow form** (Lyons–Peres, Theorem 2.11). On a locally finite preconnected
+network with infinitely many vertices, the walk is transient at `a` exactly when there is a unit
+flow from `a` to infinity of finite energy. -/
+theorem isTransient_walk_iff_exists_isUnitFlowToInfty (hlf : N.IsLocallyFiniteNetwork)
+    (hN : N.graph.Preconnected) (a : V) :
+    N.walk.IsTransient a ↔ ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < ∞ := by
+  rw [isTransient_walk_iff_resistanceToInfty_lt_top hlf hN a]
+  refine ⟨fun hR => ⟨_, isUnitFlowToInfty_iSup_wiredVoltage hlf hN hR.ne, ?_⟩,
+    fun ⟨θ, hθ, hE⟩ => (resistanceToInfty_le_flowEnergyToInfty hlf hθ).trans_lt hE⟩
+  rwa [flowEnergyToInfty_iSup_wiredVoltage hlf hN hR.ne]
 
 end TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork
