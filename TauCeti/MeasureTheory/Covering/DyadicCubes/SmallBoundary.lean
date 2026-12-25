@@ -105,9 +105,8 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
 /-- For `D' > 0`, the factor `(D')⁻⁴` is the inverse of `(D') ^ 4` in `ℝ≥0∞`. -/
 private theorem ofReal_zpow_neg_four_eq_inv {D' : ℝ≥0} (hD' : (0 : ℝ) < D') :
     ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
-  rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD' 4), ENNReal.ofReal_pow hD'.le]
-  push_cast
-  rfl
+  rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD' 4), ENNReal.ofReal_pow hD'.le,
+    ENNReal.ofReal_coe_nnreal]
 
 /-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/
