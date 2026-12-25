@@ -279,7 +279,7 @@ theorem integral_abs_smul_dilate [MeasurableSpace E] [BorelSpace E] [FiniteDimen
     {μ : MeasureTheory.Measure E} [μ.IsAddHaarMeasure] (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
     ∫ y, (|c ^ finrank ℝ E| • φ.dilate hc) y ∂μ = ∫ y, φ y ∂μ := by
   simp only [smul_apply, dilate_apply]
-  rw [integral_smul, Measure.integral_comp_smul μ]
+  rw [MeasureTheory.integral_smul, Measure.integral_comp_smul μ]
   simp only [smul_smul]
   rw [← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one, one_smul]
 
