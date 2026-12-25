@@ -105,8 +105,11 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
       subset_iUnion_of_subset (n + 1) (by simp)
   have hcover : {x | t < 𝒟.dyadicMaximalFunction ν f x} ⊆ ⋃ N : ℕ, ⋃ n : ℕ, B (n - N) := by
     intro x hx
-    obtain ⟨k, hk⟩ := lt_iSup_iff.1 (𝒟.dyadicMaximalFunction_eq_iSup_centerOf ν f x ▸ hx)
-    exact mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, by rwa [Int.toNat_sub_toNat_neg]⟩
+    rw [mem_ofPred_eq, 𝒟.dyadicMaximalFunction_eq_iSup_centerOf] at hx
+    obtain ⟨k, hk⟩ := lt_iSup_iff.1 hx
+    refine mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, ?_⟩
+    rw [Int.toNat_sub_toNat_neg]
+    exact hk
   calc t * ν {x | t < 𝒟.dyadicMaximalFunction ν f x}
       ≤ t * ν (⋃ N : ℕ, ⋃ n : ℕ, B (n - N)) := by gcongr
     _ = ⨆ N : ℕ, t * ν (⋃ n : ℕ, B (n - N)) := by rw [hmono.measure_iUnion, ENNReal.mul_iSup]
