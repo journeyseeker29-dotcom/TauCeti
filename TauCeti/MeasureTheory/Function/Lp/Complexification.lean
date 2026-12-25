@@ -56,6 +56,8 @@ its extension `ContinuousLinearMap.complexifyLp` to `ℂⁿ`-valued functions
 * `MeasureTheory.Lp.complexificationEuclideanEquiv_apply` and
   `MeasureTheory.Lp.complexificationEuclideanEquiv_symm_apply`: it sends `f + i g` to `f + i g`, and
   its inverse takes the componentwise real and imaginary parts.
+* `MeasureTheory.Lp.coeFn_complexificationEuclideanEquiv`: the image of `f + i g` is the function
+  `x ↦ f x + i g x`, almost everywhere.
 * `MeasureTheory.Lp.reCLM_compLp_complexificationEuclideanEquiv` and
   `MeasureTheory.Lp.imCLM_compLp_complexificationEuclideanEquiv`: the componentwise real and
   imaginary parts of the image of `f + i g` are `f` and `g`.
@@ -264,10 +266,9 @@ private def reImₗᵢ : Lp (EuclideanSpace ℂ ι) 2 μ →ₗᵢ[ℂ]
       ContinuousLinearMap.imCLM_compLpL_smul, ofLp_smul, Complexification.smul_re,
       Complexification.smul_im, RingHom.id_apply]
   norm_map' F := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq]
-    conv_rhs => rw [← ContinuousLinearMap.ofRealCLM_compLpL_reCLM_add_I_smul F]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.compLpL_apply,
-      ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq]
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq,
+      ContinuousLinearMap.norm_sq_eq_norm_reCLM_compLp_sq_add_norm_imCLM_compLp_sq F]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.compLpL_apply]
 
 /-- The real and imaginary parts of `f + i g` are `f` and `g`. -/
 private theorem reImₗᵢ_ofRealCLM_compLp_add_I_smul
@@ -311,6 +312,15 @@ theorem complexificationEuclideanEquiv_symm_apply (F : Lp (EuclideanSpace ℂ ι
   simp only [reImₗᵢ, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
     ContinuousLinearMap.compLpL_apply]
 
+/-- The image of `f + i g` under `MeasureTheory.Lp.complexificationEuclideanEquiv` is the function
+`x ↦ f x + i g x`. -/
+theorem coeFn_complexificationEuclideanEquiv
+    (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ ι) 2 μ))) :
+    complexificationEuclideanEquiv μ z =ᵐ[μ] fun x ↦ EuclideanSpace.ofRealCLM (z.ofLp.re x) +
+      Complex.I • EuclideanSpace.ofRealCLM (z.ofLp.im x) := by
+  rw [complexificationEuclideanEquiv_apply]
+  exact ContinuousLinearMap.coeFn_ofRealCLM_compLp_add_I_smul z.ofLp.re z.ofLp.im
+
 /-- The componentwise real part of the image of `f + i g` under
 `MeasureTheory.Lp.complexificationEuclideanEquiv` is `f`. -/
 @[simp]
@@ -342,6 +352,7 @@ variable {ι κ α β : Type*} [Fintype ι] [Fintype κ] {_ : MeasurableSpace α
 complexification `ContinuousLinearMap.complexifyL2`, under the identification
 `MeasureTheory.Lp.complexificationEuclideanEquiv` of `L²(μ; ℂⁿ)` with the complexification of
 `L²(μ; ℝⁿ)`. -/
+@[simp]
 theorem complexifyLp_complexificationEuclideanEquiv
     (S : Lp (EuclideanSpace ℝ ι) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ κ) 2 ν)
     (z : WithLp 2 (Complexification (Lp (EuclideanSpace ℝ ι) 2 μ))) :
