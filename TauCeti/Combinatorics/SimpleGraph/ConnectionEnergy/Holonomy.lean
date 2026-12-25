@@ -181,47 +181,35 @@ theorem dartAntiTransport_apply (hA : G.IsLinkFamily A) (d : G.Dart)
 `SimpleGraph.Walk.dartProd_reverse`, the same holds along walks. -/
 @[simp]
 theorem dartAntiTransport_symm (hA : G.IsLinkFamily A) (d : G.Dart) :
-    hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ Subtype.ext ?_)
-  simpa [mul_apply_eq_comp, -dartTransport_symm, -map_neg] using hA.conj_swap_conj d.adj.symm X
+    hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ :=
+  -- The instance search of the generic `map_neg` times out on the Hermitian submodule.
+  LinearEquiv.ext fun X ↦ by
+    simpa [dartAntiTransport, -map_neg] using
+      ((hA.dartTransport d)⁻¹.toLinearMap.map_neg X).symm
 
 section Try
 
-variable (hA : G.IsLinkFamily A) (d : G.Dart) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜))
+variable (hA : G.IsLinkFamily A) (d : G.Dart)
 
-theorem try_a : hA.dartTransport d (-X) = -hA.dartTransport d X := map_neg _ _
-
-theorem try_b : hA.dartTransport d (-X) = -hA.dartTransport d X := by rw [map_neg]
-
-theorem try_c : hA.dartTransport d (-X) = -hA.dartTransport d X := by simp only [map_neg]
-
-theorem try_d : hA.dartTransport d (-X) = -hA.dartTransport d X := by simp
-
-theorem try_e : hA.dartTransport d (-X) = -hA.dartTransport d X :=
-  (hA.dartTransport d).toLinearMap.map_neg X
-
-theorem try_f : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+theorem try_a : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
   refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ ?_)
-  simp [mul_apply_eq_comp, map_neg (hA.dartTransport d)⁻¹, -map_neg]
+  simpa [mul_apply_eq_comp, -map_neg] using
+    (hA.dartTransport d)⁻¹.toLinearMap.map_neg (hA.dartTransport d X)
 
-theorem try_g : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ ?_)
-  simp only [mul_apply_eq_comp, dartAntiTransport_apply, map_neg, neg_neg, dartTransport_symm]
-  simp
+theorem try_b : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  ext1 X
+  rw [dartAntiTransport_apply, dartTransport_symm]
+  exact ((hA.dartTransport d)⁻¹.toLinearMap.map_neg X).symm
 
-theorem inv_trans_neg {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (e : M ≃ₗ[R] M) :
-    (e.trans (LinearEquiv.neg R))⁻¹ = e⁻¹.trans (LinearEquiv.neg R) :=
-  LinearEquiv.ext fun x ↦ by simp
+theorem try_c : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ Subtype.ext ?_)
+  simpa [mul_apply_eq_comp, -dartTransport_symm, -map_neg] using hA.conj_swap_conj d.adj.symm X
 
-theorem inv_trans_neg' {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (e : M ≃ₗ[R] M) :
-    (e.trans (LinearEquiv.neg R))⁻¹ = e⁻¹.trans (LinearEquiv.neg R) :=
-  inv_eq_of_mul_eq_one_left (LinearEquiv.ext fun x ↦ by simp [mul_apply_eq_comp])
-
-theorem try_h : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
-  rw [dartAntiTransport, dartAntiTransport, dartTransport_symm, inv_trans_neg]
-
-theorem try_i : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
-  simp [dartAntiTransport, inv_trans_neg]
+theorem try_d : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  refine LinearEquiv.ext fun X ↦ ?_
+  have h := (hA.dartTransport d)⁻¹.toLinearMap.map_neg X
+  simp [dartAntiTransport, -map_neg] at h ⊢
+  rw [h]
 
 end Try
 
@@ -243,7 +231,9 @@ theorem coe_dartProd_dartAntiTransport_apply (hA : G.IsLinkFamily A) {u v : V} (
       (-1 : ℤˣ) ^ p.length • (p.linkProd A * X * (p.linkProd A)ᴴ) := by
   induction p generalizing X with
   | nil => simp
-  | cons h p ih => simp [mul_apply_eq_comp, ih, pow_succ, Matrix.mul_assoc, -map_neg]
+  | cons h p ih =>
+    -- As above, the instance search of `map_neg` times out here.
+    simp [mul_apply_eq_comp, ih, pow_succ, Matrix.mul_assoc, -map_neg]
 
 /-- The parallel sections of the transport are the parallel fields. -/
 theorem mem_parallelSections_dartTransport_iff (hA : G.IsLinkFamily A)
