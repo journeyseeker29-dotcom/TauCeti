@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Triangular
+import TauCeti.Algebra.MvPolynomial.Units
+import TauCeti.Algebra.MvPolynomial.Variables
+import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 
 /-!
 # The triangular subgroup of the automorphism group of a polynomial ring
@@ -36,21 +39,19 @@ namespace MvPolynomial
 
 variable {σ R : Type*} [CommRing R] [Preorder σ]
 
-/-- An automorphism maps `R[X j : j < i]` into itself if its values on the variables `X j`,
+/-- An endomorphism maps `R[X j : j < i]` into itself if its values on the variables `X j`,
 `j < i`, are of triangular form. -/
 private theorem apply_mem_supported_Iio {φ : MvPolynomial σ R →ₐ[R] MvPolynomial σ R} {i : σ}
     (hφ : ∀ j < i, ∃ (u : Rˣ) (g : MvPolynomial σ R),
       g ∈ supported R (Set.Iio j) ∧ φ (X j) = C (u : R) * X j + g)
     {p : MvPolynomial σ R} (hp : p ∈ supported R (Set.Iio i)) : φ p ∈ supported R (Set.Iio i) := by
-  suffices h : supported R (Set.Iio i) ≤ (supported R (Set.Iio i)).comap φ from h hp
-  conv_lhs => rw [supported_eq_adjoin_X]
-  refine Algebra.adjoin_le ?_
-  rintro _ ⟨j, hj, rfl⟩
+  refine algHom_apply_mem_of_mem_supported (fun j hj ↦ ?_) hp
   obtain ⟨u, g, hg, h⟩ := hφ j hj
   have hX : (X j : MvPolynomial σ R) ∈ supported R (Set.Iio i) :=
     Algebra.subset_adjoin ⟨j, hj, rfl⟩
-  exact (Subalgebra.mem_comap _ _ _).2 <| h ▸ add_mem (mul_mem (Subalgebra.algebraMap_mem _ _) hX)
-    (supported_mono (Set.Iio_subset_Iio hj.le) hg)
+  rw [h]
+  exact add_mem (mul_mem (Subalgebra.algebraMap_mem _ _) hX)
+    (supported_mono (Set.Iio_subset_Iio (le_of_lt hj)) hg)
 
 variable (σ R) in
 /-- **The triangular subgroup** of the automorphism group of `R[X_σ]`, for a well-founded order on
@@ -61,29 +62,26 @@ def triangularSubgroup [WellFoundedLT σ] :
   carrier := {α | IsTriangular (· < ·) fun i ↦ α (X i)}
   one_mem' := isTriangular_X _
   mul_mem' {α β} hα hβ := by
-    simp only [Set.mem_ofPred_eq, isTriangular_iff_supported] at hα hβ ⊢
+    simp only [Set.mem_ofPred_eq, isTriangular_iff_supported, Set.Iio_def] at hα hβ ⊢
     intro i
     obtain ⟨u, g, hg, h⟩ := hβ i
     obtain ⟨u', g', hg', h'⟩ := hα i
     refine ⟨u * u', C (u : R) * g' + α g, add_mem (mul_mem (Subalgebra.algebraMap_mem _ _) hg')
       (apply_mem_supported_Iio (φ := α) (fun j _ ↦ hα j) hg), ?_⟩
-    have hC : α (C (u : R)) = C (u : R) := α.commutes _
-    rw [AlgEquiv.mul_apply, h, map_add, map_mul, h', hC, Units.val_mul, C_mul]
+    rw [AlgEquiv.mul_apply, h, map_add, map_mul, h', algEquiv_C, Units.val_mul, C_mul]
     ring
   inv_mem' {α} hα := by
-    simp only [Set.mem_ofPred_eq, isTriangular_iff_supported] at hα ⊢
+    simp only [Set.mem_ofPred_eq, isTriangular_iff_supported, Set.Iio_def] at hα ⊢
     intro i
     induction i using WellFoundedLT.induction with
     | ind i ih =>
       obtain ⟨u, g, hg, h⟩ := hα i
       refine ⟨u⁻¹, -(C ((u⁻¹ : Rˣ) : R) * α⁻¹ g), neg_mem (mul_mem (Subalgebra.algebraMap_mem _ _)
         (apply_mem_supported_Iio (φ := (α⁻¹ : _ ≃ₐ[R] _)) ih hg)), ?_⟩
-      have hC : α⁻¹ (C (u : R)) = C (u : R) := (α⁻¹).commutes _
       have h' : X i = C (u : R) * α⁻¹ (X i) + α⁻¹ g := by
-        rw [← hC, ← map_mul, ← map_add, ← h, AlgEquiv.aut_inv, α.symm_apply_apply]
-      have hu : (C ((u⁻¹ : Rˣ) : R) * C (u : R) : MvPolynomial σ R) = 1 := by
-        rw [← C_mul, Units.inv_mul, C_1]
-      linear_combination (-C ((u⁻¹ : Rˣ) : R)) * h' - α⁻¹ (X i) * hu
+        rw [← algEquiv_C α⁻¹ (u : R), ← map_mul, ← map_add, ← h, AlgEquiv.aut_inv,
+          α.symm_apply_apply]
+      linear_combination (-C ((u⁻¹ : Rˣ) : R)) * h' - α⁻¹ (X i) * C_inv_mul_C (σ := σ) u
 
 /-- An automorphism `α` is in the triangular subgroup when the family of the `α (X i)` is
 triangular for the order of the variables. -/
