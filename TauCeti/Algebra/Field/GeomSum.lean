@@ -29,9 +29,15 @@ partial sums.
 The file also telescopes the centred geometric sum `∑_{j=-n}^{n} z^j` over a symmetric integer
 interval, the form in which a root string `∑_{j=-n}^{n} e^{j α}` is evaluated at a character.
 
+It also gives the closed form of the geometric sum `∑ i < n, δ ^ (k + i)` that starts at an integer
+level `k`, for `δ ≠ 0` and `δ ≠ 1` in a division ring.
+
 ## Main results
 
 * `TauCeti.one_sub_mul_sum_Icc_zpow`: `(1 - z) ∑_{j=-n}^{n} z^j = z^{-n} - z^{n+1}` for `z ≠ 0`.
+* `TauCeti.geom_sum_zpow_add_eq`: for `δ ≠ 0`, `δ ≠ 1` in a division ring
+  and an integer starting level `k`,
+  `∑ i < n, δ ^ (k + i)` has the closed form `(1 - δ ^ n) / (1 - δ) * δ ^ k`.
 * `TauCeti.sum_Ico_smul_pow_eq`: for `z ≠ 1` and `m ≤ n`,
   `∑ j ∈ Ico m n, f j • z ^ j = f n • (z ^ n / (z - 1)) - f m • (z ^ m / (z - 1))
     + ∑ j ∈ Ico m n, (f j - f (j + 1)) • (z ^ (j + 1) / (z - 1))`.
@@ -94,5 +100,19 @@ theorem one_sub_mul_sum_Icc_zpow {𝕜 : Type*} [DivisionRing 𝕜] {z : 𝕜} (
         congr 2
         push_cast
         ring
+
+/-- The geometric sum `∑ i < n, δ ^ (k + i)` with an integer starting level `k`: for `δ ≠ 0` and
+`δ ≠ 1` it equals `(1 - δ ^ n) / (1 - δ) * δ ^ k`.
+For `δ = 0` the closed form fails when `-n < k < 0`, where the sum contains the term `0 ^ 0 = 1`. -/
+theorem geom_sum_zpow_add_eq {K : Type*} [DivisionRing K] {δ : K}
+    (hδ : δ ≠ 0) (hδ₁ : δ ≠ 1) {n : ℕ} (k : ℤ) :
+    ∑ i ∈ Finset.range n, δ ^ (k + (i : ℤ)) = (1 - δ ^ n) / (1 - δ) * δ ^ k := by
+  have hk : ∀ i : ℕ, δ ^ (k + (i : ℤ)) = δ ^ i * δ ^ k := fun i => by
+    rw [add_comm, zpow_add₀ hδ, zpow_natCast]
+  have hne : (1 : K) - δ ≠ 0 := sub_ne_zero.2 hδ₁.symm
+  have hsum : ∑ i ∈ Finset.range n, δ ^ i = (1 - δ ^ n) / (1 - δ) := by
+    rw [div_eq_mul_inv, eq_mul_inv_iff_mul_eq₀ hne]
+    exact geom_sum_mul_neg δ n
+  rw [Finset.sum_congr rfl fun i _ => hk i, ← Finset.sum_mul, hsum]
 
 end TauCeti
