@@ -129,12 +129,12 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
   rw [measure_sdiff hball_sub measurableSet_ball.nullMeasurableSet
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
   have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
-    have hinv : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
-      rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
-        ENNReal.ofReal_pow hD'pos.le, ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
-    rw [hinv]
-    exact (ENNReal.inv_mul_le_iff₀ (ENNReal.pow_pos (ENNReal.coe_pos.2 (by positivity)) 4).ne'
-      ENNReal.pow_ne_top ENNReal.coe_ne_top).2 hdoub
+    rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
+      ← ENNReal.div_eq_inv_mul,
+      ENNReal.div_le_iff_le_mul (Or.inl (ENNReal.ofReal_pos.2 (pow_pos hD'pos 4)).ne')
+        (Or.inl ENNReal.ofReal_ne_top), mul_comm, ← NNReal.coe_pow,
+      ENNReal.ofReal_coe_nnreal, ENNReal.coe_pow]
+    exact hdoub
   have hsum : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) +
       ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = 1 := by
     rw [← ENNReal.ofReal_add (one_sub_max_zpow_mem_Ioo D).1.le (zpow_nonneg hD'pos.le _),
