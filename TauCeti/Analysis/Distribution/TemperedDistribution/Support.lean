@@ -124,11 +124,8 @@ theorem isVanishingOn_of_frequently_smul_subset {T : 𝓢'(E, F)} {U S : Set E}
   rw [SchwartzMap.dilate_one] at ht
   refine tendsto_nhds_unique (((T : 𝓢(E, ℂ) →L[ℂ] F).continuous.tendsto g).comp ht)
     (tendsto_const_nhds.congr fun c ↦ (hT _ ?_).symm)
-  -- The dilate `g (c⁻¹ • ·)` is supported in `c • tsupport g ⊆ c • S ⊆ U`.
-  refine (closure_minimal (fun x hx ↦ ?_) ((isClosed_tsupport g).smul₀ (c : ℝ))).trans
-    ((Set.smul_set_mono hg).trans c.property.2)
-  rw [Function.mem_support, SchwartzMap.dilate_apply] at hx
-  exact ⟨(c : ℝ)⁻¹ • x, subset_tsupport g hx, smul_inv_smul₀ c.property.1 x⟩
+  rw [SchwartzMap.tsupport_dilate _ (inv_ne_zero c.property.1), inv_inv]
+  exact (Set.smul_set_mono hg).trans c.property.2
 
 /-- **Vanishing on an open ball gives vanishing on the closed ball.** A tempered distribution that
 vanishes on the open ball of radius `r > 0` about the origin vanishes on every test function
