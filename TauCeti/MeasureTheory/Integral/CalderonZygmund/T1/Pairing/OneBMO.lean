@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 
 /-!
 # The condition `T1 ∈ BMO` on bounded functions
@@ -20,7 +20,7 @@ constant times `R ^ n * M`, where `n` is the dimension of the space
 public section
 
 open MeasureTheory Metric Module
-open scoped ENNReal SchwartzMap
+open scoped SchwartzMap
 
 namespace TauCeti
 
@@ -37,30 +37,16 @@ theorem HasPairingOneBMO.norm_pairingOne_le (hT : HasPairingOneBMO B K μ A) (hR
     (hg : tsupport g ⊆ ball x₀ R) (hg0 : ∫ x, g x ∂μ = 0) (hM : ∀ x, ‖g x‖ ≤ M) :
     ‖pairingOne B K μ x₀ η g‖ ≤
       |A| * √(μ.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x₀)
+  have h2 : (eLpNorm g 2 μ).toReal ≤ M * √(μ.real (ball (0 : V) 1)) * √R ^ finrank ℝ V := by
+    have h := g.norm_toLp_two_le_of_support_subset_closedBall hR
+      ((subset_tsupport g).trans (hg.trans ball_subset_closedBall)) hM μ
+    rwa [SchwartzMap.norm_toLp, Real.rpow_div_two_eq_sqrt _ hR, Real.rpow_natCast] at h
   have hpow : √R ^ finrank ℝ V * √R ^ finrank ℝ V = R ^ finrank ℝ V := by
     rw [← mul_pow, Real.mul_self_sqrt hR]
-  have hsqrt : √(R ^ finrank ℝ V) = √R ^ finrank ℝ V := by
-    rw [← hpow, Real.sqrt_mul_self (by positivity)]
-  have hle := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := μ) (s := closedBall x₀ R)
-    g.continuous.aestronglyMeasurable (.of_forall fun x hx ↦ image_eq_zero_of_notMem_tsupport
-      fun h ↦ hx (ball_subset_closedBall (hg h))) (.of_forall hM)
-  have h2 : (eLpNorm g 2 μ).toReal ≤ √(μ.real (ball (0 : V) 1)) * (√R ^ finrank ℝ V * M) := by
-    calc
-      _ ≤ (μ (closedBall x₀ R) ^ (2 : ℝ≥0∞).toReal⁻¹ * ENNReal.ofReal M).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg
-          (inv_nonneg.2 ENNReal.toReal_nonneg) measure_closedBall_lt_top.ne)
-          ENNReal.ofReal_ne_top) hle
-      _ = √(μ.real (closedBall x₀ R)) * M := by
-        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM0,
-          Real.sqrt_eq_rpow, one_div, ENNReal.toReal_ofNat, measureReal_def]
-      _ = _ := by
-        rw [μ.addHaar_real_closedBall x₀ hR, Real.sqrt_mul (pow_nonneg hR _), hsqrt]
-        ring
   calc
     _ ≤ A * √R ^ finrank ℝ V * (eLpNorm g 2 μ).toReal :=
       hasPairingOneBMO_iff.1 hT hηc hη hg hg0
-    _ ≤ |A| * √R ^ finrank ℝ V * (√(μ.real (ball (0 : V) 1)) * (√R ^ finrank ℝ V * M)) :=
+    _ ≤ |A| * √R ^ finrank ℝ V * (M * √(μ.real (ball (0 : V) 1)) * √R ^ finrank ℝ V) :=
       mul_le_mul (mul_le_mul_of_nonneg_right (le_abs_self A) (by positivity)) h2
         ENNReal.toReal_nonneg (by positivity)
     _ = _ := by

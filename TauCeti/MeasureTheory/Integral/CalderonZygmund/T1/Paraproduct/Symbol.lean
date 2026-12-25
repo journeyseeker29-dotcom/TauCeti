@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Fourier.LittlewoodPaley.LocalSquareFunction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -100,21 +99,18 @@ private theorem exists_symbol_eq_pairingOne {ψ : 𝓢(V, ℂ)} (hψs : tsupport
           b j x = u (dyadicTranslate ψ j x) := by
   have hs := tsupport_dyadicTranslate_subset hψs
   have hμ := (volume : Measure V).addHaar_closedBall_le_mul_ofReal_rpow
-  choose η hηc _ hη using fun (x : V) (r : ℝ) ↦
-    SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball x (2 * r)
+  choose η u hηc hη hu using fun (x : V) (r : ℝ) ↦
+    hK.exists_cutoff_clm_apply_eq_pairingOne hc (hμ x) r
   obtain ⟨b, hb⟩ : ∃ b : ℤ → V → ℂ, ∀ {j x x₀ r} {η' : 𝓢(V, ℂ)}, HasCompactSupport η' →
       (∀ u ∈ ball x₀ (2 * r), η' u = 1) → tsupport (dyadicTranslate ψ j x) ⊆ ball x₀ r →
         b j x = pairingOne B K volume x₀ η' (dyadicTranslate ψ j x) :=
     ⟨fun j x ↦ pairingOne B K volume x (η x (2 ^ (-j))) (dyadicTranslate ψ j x),
       fun hc' h1 hs' ↦ hB.pairingOne_eq_pairingOne hK hμ (hηc _ _) (hη _ _) (hs _ _) hc' h1 hs'
         (integral_dyadicTranslate hψ _ _)⟩
-  refine ⟨b, hb, fun x₀ r hr ↦ ?_⟩
-  obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hc (η x₀ (3 * r)))
-    (hμ x₀) (hη x₀ _)
-  refine ⟨η x₀ (3 * r), u, hηc x₀ _, hη x₀ _,
-    fun g hg ↦ hu g ((subset_tsupport g).trans hg), fun j hj x hx ↦ ?_⟩
+  refine ⟨b, hb, fun x₀ r hr ↦
+    ⟨η x₀ (3 * r), u x₀ (3 * r), hηc x₀ _, hη x₀ _, hu x₀ _, fun j hj x hx ↦ ?_⟩⟩
   have hsx := (hs j x).trans (ball_subset_ball' (ε₂ := 3 * r) (by linarith [mem_ball.1 hx, hr]))
-  rw [hu _ ((subset_tsupport _).trans hsx)]
+  rw [hu x₀ _ _ hsx]
   exact hb (hηc x₀ _) (hη x₀ _) hsx
 
 /-- **The Carleson condition for a continuous functional.** Let `u` be a continuous linear
