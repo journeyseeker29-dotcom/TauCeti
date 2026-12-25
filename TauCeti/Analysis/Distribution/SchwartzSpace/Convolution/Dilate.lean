@@ -42,7 +42,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 private theorem integral_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     ∫ y, (|c ^ finrank ℝ E| • φ.dilate hc) y = ∫ y, φ y := by
   simp only [smul_apply, dilate_apply]
-  rw [integral_smul, integral_comp_smul]
+  rw [integral_smul, Measure.integral_comp_smul volume]
   simp only [smul_smul]
   rw [← abs_mul, abs_pow, ← abs_inv, ← mul_inv, mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)),
     abs_one, one_smul]
@@ -52,7 +52,7 @@ equals `∫ ‖φ‖`. -/
 private theorem integral_norm_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ = ∫ y, ‖φ y‖ := by
   simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
-  rw [integral_const_mul, integral_comp_smul]
+  rw [integral_const_mul, Measure.integral_comp_smul volume]
   simp only [smul_eq_mul]
   rw [← mul_assoc, ← abs_mul, abs_pow, ← abs_inv, ← mul_inv,
     mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)), abs_one, one_mul]
@@ -102,6 +102,8 @@ theorem convolution_abs_smul_dilate_apply_of_eq [CompleteSpace F] {φ : 𝓢(E, 
       have : 0 < R := (norm_nonneg y).trans_lt hyR
       exact not_lt.2 hrad (mul_pos (inv_pos.2 (abs_pos.2 hc)) this)
     subst hφ0
+    have hz : (|c ^ finrank ℝ E| • (0 : 𝓢(E, ℂ)).dilate hc) = 0 := by ext y; simp
+    rw [hz]
     simp
 
 /-- If `‖f‖ ≤ M`, the convolutions of `f` with the dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are
@@ -119,10 +121,7 @@ theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 
       (|c ^ finrank ℝ E| • φ.dilate hc).integrable (f.toLp ⊤) x).trans ?_
     rw [integral_norm_abs_smul_dilate φ hc]
     gcongr
-  · have h0 : convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc) f x = 0 := by
-      rw [convolution_lsmul_apply]
-      simp [MeasureTheory.convolution_def, integral_of_not_completeSpace hF]
-    rw [h0, norm_zero]
+  · simp [MeasureTheory.convolution_def, integral_of_not_completeSpace hF]
     exact mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) ((norm_nonneg _).trans (hf 0))
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `∫ g = 0`. Then the
