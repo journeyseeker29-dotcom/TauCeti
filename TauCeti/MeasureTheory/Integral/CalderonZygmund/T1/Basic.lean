@@ -800,7 +800,8 @@ theorem sub (h₁ : HasPairingOneBMO B₁ K₁ μ A₁) (h₂ : HasPairingOneBMO
     (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ D * ENNReal.ofReal (ρ ^ n)) :
     HasPairingOneBMO (B₁ - B₂) (K₁ - K₂) μ (A₁ + A₂) := by
   refine hasPairingOneBMO_iff.2 fun hηc hη hg hg0 ↦ ?_
-  simpa only [sub_eq_add_neg] using h₁.add h₂.neg hK₁ hK₂.neg hμ hηc hη hg hg0
+  simpa only [sub_eq_add_neg] using
+    hasPairingOneBMO_iff.1 (h₁.add h₂.neg hK₁ hK₂.neg hμ) hηc hη hg hg0
 
 end HasPairingOneBMO
 
