@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Fourier.LittlewoodPaley.LocalSquareFunction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Continuity
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -91,30 +91,28 @@ private theorem exists_symbol_eq_pairingOne {ψ : 𝓢(V, ℂ)} (hψs : tsupport
   have h0 (j : ℤ) (x : V) := (integral_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ (μ := volume) ψ
     (zpow_ne_zero j (two_ne_zero (α := ℝ))) x).trans hψ
   have hμ := (volume : Measure V).addHaar_closedBall_le_mul_ofReal_rpow
-  let φ : ContDiffBump (0 : V) := ⟨2, 3, two_pos, by norm_num⟩
-  have hφ (x : V) (r : ℝ) (hr : 0 < r) :
-      ∃ η : 𝓢(V, ℂ), HasCompactSupport η ∧ ∀ y ∈ ball x (2 * r), η y = 1 :=
-    ⟨φ.cutoffAt x hr.ne', φ.hasCompactSupport_cutoffAt x hr.ne', fun y hy ↦
-      φ.cutoffAt_eq_one_of_mem_closedBall hr (by rw [mul_comm]; exact ball_subset_closedBall hy)⟩
-  choose! η hηc hη using hφ
-  have h2 (j : ℤ) : (0 : ℝ) < 2 ^ (-j) := by positivity
+  have hφ (x : V) (r : ℝ) :
+      ∃ η : 𝓢(V, ℂ), HasCompactSupport η ∧ ∀ y ∈ ball x (2 * r), η y = 1 := by
+    obtain ⟨η, hηc, -, hη⟩ := (isCompact_closedBall x (2 * r)).exists_schwartzMap_cutoff
+      isOpen_univ (Set.subset_univ _)
+    exact ⟨η, hηc, fun y hy ↦ hη.self_of_nhdsSet y (ball_subset_closedBall hy)⟩
+  choose η hηc hη using hφ
   obtain ⟨b, hb⟩ : ∃ b : ℤ → V → ℂ, ∀ {j x x₀ r} {η' : 𝓢(V, ℂ)}, HasCompactSupport η' →
       (∀ u ∈ ball x₀ (2 * r), η' u = 1) → tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
         ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x₀ r →
       b j x = pairingOne B K volume x₀ η' ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
         ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) :=
     ⟨fun j x ↦ pairingOne B K volume x (η x (2 ^ (-j))) _, fun hc' h1 hs' ↦
-      hB.pairingOne_eq_pairingOne hK hμ (hηc _ _ (h2 _)) (hη _ _ (h2 _)) (hs _ _) hc' h1 hs'
+      hB.pairingOne_eq_pairingOne hK hμ (hηc _ _) (hη _ _) (hs _ _) hc' h1 hs'
         (h0 _ _)⟩
   refine ⟨b, hb, fun x₀ r hr ↦ ?_⟩
-  have hr3 : 0 < 3 * r := by positivity
   obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hc (η x₀ (3 * r)))
-    (hμ x₀) (hη x₀ _ hr3)
-  refine ⟨η x₀ (3 * r), u, hηc x₀ _ hr3, hη x₀ _ hr3,
+    (hμ x₀) (hη x₀ _)
+  refine ⟨η x₀ (3 * r), u, hηc x₀ _, hη x₀ _,
     fun g hg ↦ hu g ((subset_tsupport g).trans hg), fun j hj x hx ↦ ?_⟩
-  have hsx := (hs j x).trans (ball_subset_ball' (ε₂ := 3 * r) (by linarith [mem_ball.1 hx]))
+  have hsx := (hs j x).trans (ball_subset_ball' (ε₂ := 3 * r) (by linarith [mem_ball.1 hx, hr]))
   rw [hu _ ((subset_tsupport _).trans hsx)]
-  exact hb (hηc x₀ _ hr3) (hη x₀ _ hr3) hsx
+  exact hb (hηc x₀ _) (hη x₀ _) hsx
 
 /-- **The Carleson condition for a continuous functional.** Let `u` be a continuous linear
 functional on the Schwartz functions that satisfies the `BMO` bound with constant `A` on the

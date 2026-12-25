@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.PairingLimit
+public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Limit
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.PairingOneBMO
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Continuity
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.OneBMO
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Algebra.Support
@@ -73,18 +74,17 @@ theorem HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum (hPL : HasOffDiagKern
 /-- On the Schwartz functions with support in a given ball, the pairing with `T1` for one large
 cutoff is a continuous functional. -/
 private theorem exists_clm_apply_eq_pairingOne_zero (hBc : ∀ f, Continuous (B f))
-    (hK : IsStandardKernel K (finrank ℝ V) C_K δ) {R : ℝ} (hR : 0 < R) :
+    (hK : IsStandardKernel K (finrank ℝ V) C_K δ) (R : ℝ) :
     ∃ (χ : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport χ ∧
       (∀ y ∈ ball (0 : V) (2 * R), χ y = 1) ∧
       ∀ h : 𝓢(V, ℂ), tsupport h ⊆ ball 0 R → u h = pairingOne B K volume 0 χ h := by
-  let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hR2 : 0 < 2 * R := by positivity
-  have h1 (y : V) (hy : y ∈ ball (0 : V) (2 * R)) : c.cutoffAt 0 hR2.ne' y = 1 :=
-    c.cutoffAt_eq_one_of_mem_closedBall hR2 (by simpa [c] using ball_subset_closedBall hy)
-  obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (B := B)
-    (hBc (c.cutoffAt 0 hR2.ne')) (volume.addHaar_closedBall_le_mul_ofReal_rpow 0) h1
-  exact ⟨_, u, c.hasCompactSupport_cutoffAt 0 _, h1,
-    fun h hh ↦ hu h ((subset_tsupport h).trans hh)⟩
+  obtain ⟨χ, hχc, -, hχ⟩ := (isCompact_closedBall (0 : V) (2 * R)).exists_schwartzMap_cutoff
+    isOpen_univ (Set.subset_univ _)
+  have h1 (y : V) (hy : y ∈ ball (0 : V) (2 * R)) : χ y = 1 :=
+    hχ.self_of_nhdsSet y (ball_subset_closedBall hy)
+  obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hBc χ)
+    (volume.addHaar_closedBall_le_mul_ofReal_rpow 0) h1
+  exact ⟨χ, u, hχc, h1, fun h hh ↦ hu h ((subset_tsupport h).trans hh)⟩
 
 /-- The partial sums of `⟨Π1, g⟩` telescope. -/
 private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continuous (B f))
@@ -102,7 +102,7 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
         ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x₀ r →
       b j x = pairingOne B K volume x₀ η ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
         ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x))
-    {ρ : ℝ} (hρ : 0 < ρ) (hg : tsupport g ⊆ ball 0 ρ) (J : ℕ) :
+    {ρ : ℝ} (hg : tsupport g ⊆ ball 0 ρ) (J : ℕ) :
     ∃ χ : 𝓢(V, ℂ), HasCompactSupport χ ∧
       (∀ y ∈ ball (0 : V) (2 * (ρ + 1 + 2 * 2 ^ (J : ℤ))), χ y = 1) ∧
       ∑ j ∈ Finset.Ico (-J : ℤ) J, ∫ x, b j x * convolution (lsmul ℂ ℂ)
@@ -112,11 +112,12 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
       pairingOne B K volume 0 χ (convolution (lsmul ℂ ℂ) (|((2 : ℝ) ^ (-J : ℤ)) ^ finrank ℝ V| •
         Φ.dilate (zpow_ne_zero (-J : ℤ) two_ne_zero)) g) := by
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
+  have hΦs' := (subset_tsupport Φ).trans hΦs
   have hinv {j : ℤ} (hj : -J ≤ j) : ((2 : ℝ) ^ j)⁻¹ ≤ 2 ^ (J : ℤ) := by
     rw [← zpow_neg]
     exact zpow_le_zpow_right₀ one_le_two (by omega)
   obtain ⟨χ, u, hχc, hχ, hu⟩ := exists_clm_apply_eq_pairingOne_zero hBc hK
-    (R := ρ + 1 + 2 * 2 ^ (J : ℤ)) (by positivity)
+    (ρ + 1 + 2 * 2 ^ (J : ℤ))
   refine ⟨χ, hχc, hχ, ?_⟩
   obtain ⟨S, hS⟩ : ∃ S : ℤ → 𝓢(V, ℂ), ∀ j, S j = convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) g :=
@@ -124,8 +125,8 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
   have huS {j : ℤ} (hj : -J ≤ j) : pairingOne B K volume 0 χ (S j) = u (S j) := by
     refine (hu _ ?_).symm
     rw [hS]
-    exact (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hΦs hg
-      (h2 j).ne').trans (closedBall_subset_ball (by
+    exact (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hΦs'
+      ((subset_tsupport g).trans hg) (h2 j).ne').trans (closedBall_subset_ball (by
         rw [abs_of_pos (h2 j)]
         linarith [hinv hj, h2 J]))
   have hd {c d : ℝ} (hc : c ≠ 0) (hcd : c = d) : |c ^ finrank ℝ V| • Φ.dilate hc =
@@ -145,7 +146,8 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
     -- Only the points of the support of `θ_j ⋆ g` matter.
     refine mul_eq_mul_left_iff.2 (or_iff_not_imp_right.2 fun hx ↦ ?_)
     have hx' := mem_closedBall_zero_iff.1 <|
-      tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hθs hg (h2 j).ne'
+      tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
+        ((subset_tsupport θ).trans hθs) ((subset_tsupport g).trans hg) (h2 j).ne'
         (subset_tsupport _ (Function.mem_support.2 hx))
     rw [abs_of_pos (h2 j)] at hx'
     have hs := (tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset ℂ hψs (h2 j).ne'
@@ -168,8 +170,8 @@ private theorem exists_norm_pairingOne_convolution_le
       (∀ y ∈ ball (0 : V) (2 * (ρ + 1 + 2 * t⁻¹)), χ y = 1) →
       ‖pairingOne B K volume 0 χ (convolution (lsmul ℂ ℂ)
         (|t ^ finrank ℝ V| • Φ.dilate ht.ne') g)‖ ≤ D * t := by
-  set C := SchwartzMap.seminorm ℝ 0 1 Φ * ∫ y, ‖y‖ * ‖g y‖ with hC
-  have hC0 : 0 ≤ C := mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
+  obtain ⟨C, hC0, hC⟩ :=
+    Φ.exists_norm_schwartzMap_convolution_abs_pow_finrank_smul_dilate_le_mul_pow hg0
   refine ⟨|A| * √(volume.real (ball (0 : V) 1)) * ((ρ + 3) ^ finrank ℝ V * C),
     fun {t} ht ht1 {χ} hχc hχ ↦ ?_⟩
   have ht' : 0 < t⁻¹ := by positivity
@@ -178,16 +180,14 @@ private theorem exists_norm_pairingOne_convolution_le
     linarith [mul_le_of_le_one_right (by positivity : 0 ≤ ρ + 1) ht1]
   have hs : tsupport (convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • Φ.dilate ht.ne') g) ⊆
       ball 0 (ρ + 1 + 2 * t⁻¹) :=
-    (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hΦs hg ht.ne').trans
+    (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
+      ((subset_tsupport Φ).trans hΦs) ((subset_tsupport g).trans hg) ht.ne').trans
       (closedBall_subset_ball (by
         rw [abs_of_pos ht]
         linarith))
   have hM (x : V) : ‖convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • Φ.dilate ht.ne') g x‖ ≤
-      C * t ^ (finrank ℝ V + 1) := by
-    rw [coe_convolution]
-    exact (Φ.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow g.integrable
-      (by simpa only [pow_one] using g.integrable_pow_mul volume 1) hg0 ht.ne' x).trans_eq
-        (by rw [abs_of_pos ht, hC])
+      C * t ^ (finrank ℝ V + 1) :=
+    (hC ht.ne' x).trans_eq (by rw [abs_of_pos ht])
   refine (hT.norm_pairingOne_le (by positivity) hχc hχ hs
     ((SchwartzMap.integral_convolution _ _ g).trans (by rw [hg0, map_zero])) hM).trans ?_
   calc _ = |A| * √(volume.real (ball (0 : V) 1)) *
@@ -240,10 +240,9 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
         θ.dilate (zpow_ne_zero j two_ne_zero)) g x) atTop (𝓝 (pairingOne P L volume x₀ η g)) :=
     hsum.comp Finset.tendsto_Ico_neg
   choose χ hχc hχ hsub using
-    exists_sum_integral_mul_convolution_eq_sub hBc hK hΦs hψs hθs hrep hbT hρ hgρ
+    exists_sum_integral_mul_convolution_eq_sub hBc hK hΦs hψs hθs hrep hbT hgρ
   obtain ⟨D, hD⟩ := exists_norm_pairingOne_convolution_le hT hΦs hρ hgρ hg0
-  obtain ⟨χ₁, u, hχ₁c, hχ₁, hu⟩ := exists_clm_apply_eq_pairingOne_zero hBc hK
-    (R := ρ + 2) (by positivity)
+  obtain ⟨χ₁, u, hχ₁c, hχ₁, hu⟩ := exists_clm_apply_eq_pairingOne_zero hBc hK (ρ + 2)
   have hpow : Tendsto (fun J : ℕ ↦ (2 : ℝ) ^ (J : ℤ)) atTop atTop := by
     simpa using tendsto_pow_atTop_atTop_of_one_lt (one_lt_two (α := ℝ))
   -- The high frequencies: one functional and one cutoff serve all `J`.
@@ -269,7 +268,8 @@ theorem HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum (hPL : HasOffDiagKer
       Φ.dilate (zpow_ne_zero (J : ℤ) two_ne_zero)) g) ⊆
       closedBall 0 (((2 : ℝ) ^ (J : ℤ))⁻¹ + ρ) := by
     simpa only [abs_of_pos h2, mul_one] using
-      tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hΦs hgρ h2.ne'
+      tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset
+        ((subset_tsupport Φ).trans hΦs) ((subset_tsupport g).trans hgρ) h2.ne'
   have hs2 := hs.trans (closedBall_subset_ball (ε₂ := ρ + 2) (by linarith))
   rw [hsub J, Function.comp_apply, hu _ hs2]
   exact congrArg (· - _) (hBK.pairingOne_eq_pairingOne hK
