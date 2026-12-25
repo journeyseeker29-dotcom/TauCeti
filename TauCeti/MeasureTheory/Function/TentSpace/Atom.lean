@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Tent
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Atoms of the tent space `T¹₂`
@@ -79,7 +78,7 @@ theorem isTentAtom_iff :
       ∃ (c : X) (r : ℝ), 0 < r ∧
         (∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ tent (ball c r) → ‖F p‖ₑ = 0) ∧
           ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ (μ (ball c r))⁻¹ :=
-  ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.1, h.2⟩⟩
+  ⟨fun h => ⟨h.aestronglyMeasurable, h.exists_ball⟩, fun ⟨hF, hB⟩ => ⟨hF, hB⟩⟩
 
 /-- If `F` is a `T¹₂`-atom, `G` is a.e. strongly measurable, and `‖G ·‖ₑ ≤ ‖F ·‖ₑ` holds
 `μ.upperHalfSpaceMeasure`-almost everywhere, then `G` is a `T¹₂`-atom. The values of `F` and `G` may
@@ -186,7 +185,7 @@ theorem IsTentAtom.lintegral_enorm_mul_enorm_le [TopologicalSpace E] [Continuous
         rw [← lintegral_indicator hT]
         refine lintegral_congr_ae (hsupp.mono fun p hp => ?_)
         by_cases h : p ∈ tent (ball c r)
-        · exact (indicator_of_mem h _).symm
+        · simp only [indicator_of_mem h]
         · simp only [indicator_of_notMem h, hp h, zero_mul]
     _ ≤ ((μ (ball c r))⁻¹) ^ (1 / 2 : ℝ) * (D ^ 2 * N * μ (ball c r)) ^ (1 / 2 : ℝ) :=
         hcs.trans (mul_le_mul' (ENNReal.rpow_le_rpow hF2 h0) (ENNReal.rpow_le_rpow hG2 h0))
@@ -202,13 +201,11 @@ end Bounds
 
 section Example
 
-variable [OpensMeasurableSpace X]
-
 /-- Let `S` be a measurable subset of the tent over a ball `B(c, r)`, `r > 0`, and let `‖e‖ₑ²` times
 the `μ.upperHalfSpaceMeasure`-measure of `S` be at most `μ(B(c, r))⁻¹`. Then the function that is
 `e` on `S` and zero elsewhere is a `T¹₂`-atom. -/
 theorem isTentAtom_indicator_const [TopologicalSpace E] [ESeminormedAddMonoid E] {S : Set (X × ℝ)}
-    (hS : MeasurableSet S) {c : X} {r : ℝ} (hr : 0 < r) (hST : S ⊆ tent (ball c r)) {e : E}
+    {c : X} {r : ℝ} (hr : 0 < r) (hS : MeasurableSet S) (hST : S ⊆ tent (ball c r)) {e : E}
     (he : ‖e‖ₑ ^ 2 * μ.upperHalfSpaceMeasure S ≤ (μ (ball c r))⁻¹) :
     IsTentAtom (S.indicator fun _ => e) μ := by
   refine ⟨aestronglyMeasurable_const.indicator₀ hS.nullMeasurableSet, c, r, hr,
@@ -218,7 +215,6 @@ theorem isTentAtom_indicator_const [TopologicalSpace E] [ESeminormedAddMonoid E]
     by_cases hp : p ∈ S <;> simp [hp]
   rwa [h, lintegral_indicator_const hS]
 
-omit [OpensMeasurableSpace X] in
 private lemma upperHalfSpaceMeasure_ball_prod_Ioo (c : X) {r : ℝ} (hr : 0 < r) :
     μ.upperHalfSpaceMeasure (ball c (r / 2) ×ˢ Ioo (r / 4) (r / 2)) =
       μ (ball c (r / 2)) * ENNReal.ofReal (Real.log 2) := by
@@ -230,10 +226,10 @@ private lemma upperHalfSpaceMeasure_ball_prod_Ioo (c : X) {r : ℝ} (hr : 0 < r)
 
 /-- Let open subsets of `X` be measurable, let `r > 0`, and let `‖e‖ₑ ≤ μ(B(c, r))⁻¹`. Then the
 function that is `e` on `B(c, r / 2) × (r / 4, r / 2)` and zero elsewhere is a `T¹₂`-atom. -/
-theorem isTentAtom_indicator_ball_prod_Ioo [TopologicalSpace E] [ESeminormedAddMonoid E] {c : X}
-    {r : ℝ} (hr : 0 < r) {e : E} (he : ‖e‖ₑ ≤ (μ (ball c r))⁻¹) :
+theorem isTentAtom_indicator_ball_prod_Ioo [OpensMeasurableSpace X] [TopologicalSpace E]
+    [ESeminormedAddMonoid E] {c : X} {r : ℝ} (hr : 0 < r) {e : E} (he : ‖e‖ₑ ≤ (μ (ball c r))⁻¹) :
     IsTentAtom ((ball c (r / 2) ×ˢ Ioo (r / 4) (r / 2)).indicator fun _ => e) μ := by
-  refine isTentAtom_indicator_const (measurableSet_ball.prod measurableSet_Ioo) hr ?_ ?_
+  refine isTentAtom_indicator_const (c := c) hr (measurableSet_ball.prod measurableSet_Ioo) ?_ ?_
   · refine Subset.trans ?_ ((carlesonBox_subset_tent_ball c (r / 2)).trans_eq ?_)
     · rw [carlesonBox_def]
       exact prod_mono_right (Ioo_subset_Ioo_left (by positivity))
@@ -253,14 +249,15 @@ theorem isTentAtom_indicator_ball_prod_Ioo [TopologicalSpace E] [ESeminormedAddM
 /-- **Nonzero atoms.** Let open subsets of `X` be measurable, let `r > 0`, let `B(c, r)` have finite
 measure, and let `B(c, r / 2)` have positive measure. Then there is a real-valued `T¹₂`-atom that is
 not `μ.upperHalfSpaceMeasure`-almost everywhere zero. -/
-theorem exists_isTentAtom_not_ae_eq_zero {c : X} {r : ℝ} (hr : 0 < r)
+theorem exists_isTentAtom_not_ae_eq_zero [OpensMeasurableSpace X] {c : X} {r : ℝ} (hr : 0 < r)
     (hpos : μ (ball c (r / 2)) ≠ 0) (hfin : μ (ball c r) ≠ ∞) :
     ∃ F : X × ℝ → ℝ, IsTentAtom F μ ∧ ¬ F =ᵐ[μ.upperHalfSpaceMeasure] 0 := by
   have hr0 : μ (ball c r) ≠ 0 := fun h =>
     hpos (measure_mono_null (ball_subset_ball (half_le_self hr.le)) h)
   have he : ((μ (ball c r))⁻¹).toReal ≠ 0 :=
     ENNReal.toReal_ne_zero.2 ⟨ENNReal.inv_ne_zero.2 hfin, ENNReal.inv_ne_top.2 hr0⟩
-  refine ⟨_, isTentAtom_indicator_ball_prod_Ioo hr (e := ((μ (ball c r))⁻¹).toReal) ?_, ?_⟩
+  refine ⟨_, isTentAtom_indicator_ball_prod_Ioo (c := c) hr
+    (e := ((μ (ball c r))⁻¹).toReal) ?_, ?_⟩
   · rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg]
     exact ENNReal.ofReal_toReal_le
   · rw [indicator_ae_eq_zero, Function.support_const he, inter_univ,

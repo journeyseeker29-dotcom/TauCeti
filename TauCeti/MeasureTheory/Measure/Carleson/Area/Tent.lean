@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Functional
-public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
-public import TauCeti.MeasureTheory.Measure.Doubling
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
