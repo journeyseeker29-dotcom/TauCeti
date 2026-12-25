@@ -104,7 +104,7 @@ theorem exists_eq_comp_dickson_comp_of_map_eq {u v : L[X]} {a : L} (hu : u.natDe
       p = u'.comp ((dickson 1 e m).comp v') := by
   rcases lt_or_ge m 3 with hm | hm
   · -- for `m = 1, 2`, the polynomial `D_m(X, a)` is `X ^ m` up to a translation
-    obtain ⟨c, hc⟩ : ∃ c, dickson 1 a m = (X - C c).comp (X ^ m) := by
+    obtain ⟨c, hc⟩ : ∃ c, dickson 1 a m = (X - C c : L[X]).comp (X ^ m) := by
       interval_cases m
       · simp at hmF
       · exact ⟨0, by simp⟩
