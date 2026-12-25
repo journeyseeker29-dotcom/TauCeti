@@ -9,14 +9,18 @@ public import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 
 /-!
-# Convolutions with scalar Schwartz functions
+# Identities for convolutions of Schwartz functions
 
 For complex-valued Schwartz functions `f` and `g` and a Schwartz function `h` with values in a
 complex normed space:
 
 * `SchwartzMap.coe_convolution_lsmul`: `f ⋆ h` is the convolution of the functions `f` and `h`.
 * `SchwartzMap.convolution_left_comm`: `f ⋆ (g ⋆ h) = g ⋆ (f ⋆ h)`.
-* `SchwartzMap.integral_convolution_lsmul`: `∫ f ⋆ h = (∫ f) • ∫ h`.
+
+For Schwartz functions `f` and `g` with values in complex normed spaces and a continuous bilinear
+map `B` into a complex Banach space:
+
+* `SchwartzMap.integral_convolution`: the integral of the convolution is `B (∫ f) (∫ g)`.
 -/
 
 public section
@@ -53,13 +57,20 @@ theorem convolution_left_comm (f g : 𝓢(E, ℂ)) (h : 𝓢(E, F)) :
     lsmul_apply]
   exact smul_comm _ _ _
 
-/-- The integral of the convolution of a complex-valued Schwartz function `f` with a Schwartz
-function `g` is `(∫ f) • ∫ g`. -/
-theorem integral_convolution_lsmul (f : 𝓢(E, ℂ)) (g : 𝓢(E, F)) :
-    ∫ x, convolution (lsmul ℂ ℂ) f g x = (∫ x, f x) • ∫ x, g x := by
-  by_cases hF : CompleteSpace F
-  · simp only [coe_convolution_lsmul]
-    rw [MeasureTheory.integral_convolution _ f.integrable g.integrable, lsmul_apply]
-  · rw [integral_of_not_completeSpace hF, integral_of_not_completeSpace hF, smul_zero]
+/-- **The integral of a convolution of Schwartz functions.** For a continuous bilinear map `B`, it
+is `B (∫ f) (∫ g)`. Only the target space has to be complete: if one of the other two spaces is not
+complete, both sides are `0`. -/
+theorem integral_convolution {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [NormedAddCommGroup F₃] [NormedSpace ℂ F₃]
+    [CompleteSpace F₃] (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂)) :
+    ∫ x, convolution B f g x = B (∫ x, f x) (∫ x, g x) := by
+  by_cases h₁ : CompleteSpace F₁
+  swap
+  · simp [convolution_eq_zero_of_not_completeSpace_left B h₁, integral_of_not_completeSpace h₁]
+  by_cases h₂ : CompleteSpace F₂
+  swap
+  · simp [convolution_eq_zero_of_not_completeSpace_right B h₂, integral_of_not_completeSpace h₂]
+  simp only [convolution_apply]
+  exact MeasureTheory.integral_convolution B f.integrable g.integrable
 
 end SchwartzMap

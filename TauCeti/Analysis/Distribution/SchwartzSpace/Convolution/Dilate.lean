@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
-public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 
 /-!
 # Convolutions with the dilates of a Schwartz function
@@ -27,6 +28,9 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
   `ball 0 (|c|⁻¹ * R + ρ)`, and
   `SchwartzMap.tsupport_convolution_abs_pow_finrank_smul_dilate_subset`: its topological support is
   in the closed ball.
+* `SchwartzMap.tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset`: the same for
+  `SchwartzMap.convolution` of Schwartz functions with topological supports in open balls and
+  `c > 0`.
 * `SchwartzMap.convolution_abs_pow_finrank_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has
   support in `ball 0 R`, `c ≠ 0` and `f = a` on `ball x (|c|⁻¹ * R)`, then
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
@@ -74,6 +78,20 @@ theorem tsupport_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, �
       closedBall 0 (|c|⁻¹ * R + ρ) :=
   (closure_mono (support_convolution_abs_pow_finrank_smul_dilate_subset hφ hg hc)).trans
     closure_ball_subset_closedBall
+
+/-- If the Schwartz functions `φ` and `g` have topological support in `ball 0 R` and in `ball 0 ρ`,
+the Schwartz function that is the convolution of `x ↦ |c ^ dim V| φ (c x)`, `c > 0`, with `g` has
+its topological support in `closedBall 0 (c⁻¹ * R + ρ)`. -/
+theorem tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset {V W : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
+    [BorelSpace V] [NormedAddCommGroup W] [NormedSpace ℂ W] {φ : 𝓢(V, ℂ)} {g : 𝓢(V, W)}
+    {R ρ c : ℝ} (hφ : tsupport φ ⊆ ball 0 R) (hg : tsupport g ⊆ ball 0 ρ) (hc : 0 < c) :
+    tsupport (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • φ.dilate hc.ne') g) ⊆
+      closedBall 0 (c⁻¹ * R + ρ) := by
+  rw [coe_convolution_lsmul]
+  simpa only [abs_of_pos hc] using
+    tsupport_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
+      ((subset_tsupport φ).trans hφ) ((subset_tsupport g).trans hg) hc.ne'
 
 /-- If `φ` has support in `ball 0 R` and `f` is the constant `a` on `ball x (|c|⁻¹ * R)`,
 `c ≠ 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value

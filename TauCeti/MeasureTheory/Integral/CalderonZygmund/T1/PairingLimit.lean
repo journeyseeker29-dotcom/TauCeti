@@ -119,11 +119,10 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
   have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
   simp only [coe_convolution_lsmul]
-  have hsupp := support_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
-    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hgρ) ht.ne'
-  rw [abs_of_pos ht] at hsupp
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball 0 (t⁻¹ * 1 + ρ)) fun x hx ↦ by
-    rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero]]
+  have hsupp := tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset hκ hgρ ht
+  rw [coe_convolution_lsmul] at hsupp
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall 0 (t⁻¹ * 1 + ρ))
+    fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero]]
   have hle (x : V) (hx : ‖b x‖ ≤ A) :
       ‖b x * (⇑(|t ^ n| • φ.dilate ht.ne') ⋆[lsmul ℂ ℂ] f) x *
       (⇑(|t ^ n| • κ.dilate ht.ne') ⋆[lsmul ℂ ℂ] g) x‖ ≤
@@ -139,11 +138,11 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
           rw [mul_one, mul_add, mul_inv_cancel₀ ht.ne', add_comm]
           gcongr
           exact mul_le_of_le_one_left hρ.le ht1
-  calc _ ≤ A * (Φ₁ * 1) * (C * t ^ (n + 1)) * volume.real (ball (0 : V) (t⁻¹ * 1 + ρ)) :=
-        norm_setIntegral_le_of_norm_le_const_ae' measure_ball_lt_top
+  calc _ ≤ A * (Φ₁ * 1) * (C * t ^ (n + 1)) * volume.real (closedBall (0 : V) (t⁻¹ * 1 + ρ)) :=
+        norm_setIntegral_le_of_norm_le_const_ae' measure_closedBall_lt_top
           (hb.mono fun x hx _ ↦ hle x hx)
     _ = A * Φ₁ * C * β * (t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n) := by
-        rw [volume.addHaar_real_ball_of_pos 0 (by positivity)]; ring
+        rw [volume.addHaar_real_closedBall 0 (by positivity)]; ring
     _ ≤ A * Φ₁ * C * β * (t * (ρ + 1) ^ n) := by gcongr
     _ = _ := by ring
 
@@ -157,21 +156,21 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x =
       (∫ x, φ x) *
         ∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x := by
-  have hsupp := support_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
-    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hg) ht.ne'
-  rw [abs_of_pos ht] at hsupp
+  have hsupp := tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset hκ hg ht
+  rw [coe_convolution_lsmul] at hsupp
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [coe_convolution_lsmul]
-  by_cases hx : x ∈ ball (0 : V) (t⁻¹ * 1 + ρ)
+  by_cases hx : x ∈ closedBall (0 : V) (t⁻¹ * 1 + ρ)
   · have hf1 (y : V) (hy : y ∈ ball x (|t|⁻¹ * 1)) : f y = 1 := hf y <| by
       rw [abs_of_pos ht] at hy
-      rw [mem_ball_zero_iff] at hx ⊢
+      rw [mem_closedBall_zero_iff] at hx
+      rw [mem_ball_zero_iff]
       linarith [mem_ball_iff_norm.1 hy, norm_sub_norm_le y x]
     rw [convolution_abs_pow_finrank_smul_dilate_apply_of_eq ((subset_tsupport φ).trans hφ) ht.ne'
       hf1, smul_eq_mul]
     ring
-  · rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero, mul_zero, mul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero, mul_zero, mul_zero]
 
 /-- **The pairing with `T1` for a sum over scales.** Let `φ` and `κ` have topological support in
 `ball 0 1`, let `‖b j‖ ≤ A` almost everywhere for all `j`, and write
