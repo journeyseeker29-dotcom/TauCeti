@@ -175,10 +175,10 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
   -- The form at `φ` as a value of a tempered distribution.
   obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g := by
     refine ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ
-      (⟨B.flip g, hBc⟩ : 𝓢(V, ℂ) →L[ℂ] ℂ), fun φ ↦ ?_⟩
-    rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply]
-    -- Both sides are `B φ g` by the definitions of the bundled map and of `LinearMap.flip`.
-    rfl
+      (⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B g φ).symm⟩ : 𝓢(V, ℂ) →L[ℂ] ℂ),
+      fun φ ↦ ?_⟩
+    rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, ContinuousLinearMap.coe_mk',
+      LinearMap.flip_apply]
   have hlim : Tendsto (fun a ↦ √|c a| ^ n * (b * C * √ρ ^ n) * ∫ x, ‖f x‖) l (𝓝 0) := by
     have h := ((((Real.continuous_sqrt.tendsto |0|).comp hcl.abs).pow n).mul_const
       (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)

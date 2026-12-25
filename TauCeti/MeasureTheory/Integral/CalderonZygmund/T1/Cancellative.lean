@@ -18,7 +18,8 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Truncation
 
 Let `B` be a separately continuous bilinear form on Schwartz functions with the weak boundedness
 property and with an off-diagonal kernel that is a standard kernel, and let `T1 = T*1 = 0`. This
-file proves that `B` is bounded on `L²` (`TauCeti.exists_norm_apply_le_mul_eLpNorm_two`).
+file proves that `B` is bounded on `L²`
+(`TauCeti.exists_norm_apply_le_mul_eLpNorm_two_of_hasPairingOneBMO_zero`).
 
 The reproducing formula `SchwartzMap.sum_Ico_convolution_dilate_two_zpow_eq_sub` writes
 `Φ_{2 ^ J} ⋆ f - Φ_{2 ^ (-J)} ⋆ f` as a finite sum over the scales, on which
@@ -102,22 +103,20 @@ private theorem norm_apply_le_of_forall_norm_apply_sub_le [Nontrivial V] {K : V 
 `n ≥ 1`. There is `D`, depending on `V`, `δ` and `N`, with the following property. Let the bilinear
 form `B` be continuous in each variable, have the off-diagonal kernel `K`, a standard kernel with
 constant `C_K` and exponent `δ`, and be weakly bounded of order `N` with constant `C_W`. Suppose
-that `T1 = 0` and `T*1 = 0`, that is `TauCeti.PairingOneBMO` with the constant `0`. Then
+that `T1 = 0` and `T*1 = 0`, that is `TauCeti.HasPairingOneBMO` with the constant `0`. Then
 `‖B f g‖ ≤ D (C_K + C_W) ‖f‖₂ ‖g‖₂` for all Schwartz functions `f` and `g`. -/
-theorem exists_norm_apply_le_mul_eLpNorm_two [Nontrivial V] (δ : ℝ) (N : ℕ) :
+theorem exists_norm_apply_le_mul_eLpNorm_two_of_hasPairingOneBMO_zero [Nontrivial V] (δ : ℝ)
+    (N : ℕ) :
     ∃ D : ℝ≥0, ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {C_K : ℝ≥0} {C_W : ℝ},
       (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
+      HasPairingOneBMO B K volume 0 → HasPairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       ∀ f g : 𝓢(V, ℂ),
         ‖B f g‖ ≤ D * (C_K + C_W) * (eLpNorm f 2).toReal * (eLpNorm g 2).toReal := by
   obtain ⟨Φ, ψ, θ, hΦs, hΦ, hψ, hθ0, hθ, hsum⟩ := exists_sum_convolution_eq_sub (V := V) (max N 1)
   obtain ⟨D, hD⟩ := exists_norm_apply_sum_sum_convolution_le δ N hψ hψ
   refine ⟨D, fun {B K C_K C_W} hc₁ hc₂ hB hK hW hT hT' f g ↦ ?_⟩
-  have hsub {a b : 𝓢(V, ℂ)} (ha : HasCompactSupport a) (hb : HasCompactSupport b) :
-      HasCompactSupport (a - b : 𝓢(V, ℂ)) := by
-    simpa [sub_eq_add_neg] using ha.add hb.neg
   have hΦc (j : ℤ) {h : 𝓢(V, ℂ)} (hh : HasCompactSupport h) :
       HasCompactSupport (SchwartzMap.convolution (lsmul ℂ ℂ)
         (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) h) := by
@@ -129,7 +128,7 @@ theorem exists_norm_apply_le_mul_eLpNorm_two [Nontrivial V] (δ : ℝ) (N : ℕ)
     refine norm_apply_le_of_forall_norm_apply_sub_le hB hK.norm_le hW (hc₁ g) hΦ hΦs hg fun J ↦ ?_
     rw [← LinearMap.flip_apply B]
     refine norm_apply_le_of_forall_norm_apply_sub_le (hB.flip hK.continuousOn_uncurry)
-      hK.swap.norm_le hW.flip (hc₂ _) hΦ hΦs (hsub (hΦc J hf) (hΦc (-J) hf)) fun I ↦ ?_
+      hK.swap.norm_le hW.flip (hc₂ _) hΦ hΦs ((hΦc J hf).sub (hΦc (-J) hf)) fun I ↦ ?_
     have h := hD hc₁ hc₂ hB hK hW hT hT' hθ hθ hθ0 hθ0 (Finset.Ico (-J : ℤ) J)
       (Finset.Ico (-I : ℤ) I) f g
     simp only [hsum] at h

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
+import TauCeti.Analysis.Normed.Group.BilinearSum
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.AlmostOrthogonality
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 
@@ -17,8 +18,8 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 # The truncated `T(1)` theorem
 
 Let `B` be a separately continuous bilinear form on Schwartz functions that satisfies the hypotheses
-of the `T(1)` theorem, with `T1 = T*1 = 0` (`TauCeti.PairingOneBMO` with constant `0`). Let `θ` and
-`θ'` be normalized bumps of integral zero and write `g_j x = 2 ^ (j n) g (2 ^ j x)`, `n` the
+of the `T(1)` theorem, with `T1 = T*1 = 0` (`TauCeti.HasPairingOneBMO` with constant `0`). Let `θ`
+and `θ'` be normalized bumps of integral zero and write `g_j x = 2 ^ (j n) g (2 ^ j x)`, `n` the
 dimension. This file bounds `B` on finite sums over the scales, for any families `F` and `G` of
 Schwartz functions (`TauCeti.exists_eNorm_apply_sum_sum_convolution_le`):
 
@@ -47,18 +48,6 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- If `‖B (a j) (b k)‖ ≤ I j k` for all `j` and `k`, the value of `B` at two finite sums of the
-`a j` and the `b k` is at most `∑' j, ∑' k, I j k`. -/
-private theorem eNorm_apply_sum_sum_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {a b : ℤ → 𝓢(V, ℂ)} {I : ℤ → ℤ → ℝ≥0∞}
-    (h : ∀ j k, ‖B (a j) (b k)‖ₑ ≤ I j k) (s t : Finset ℤ) :
-    ‖B (∑ j ∈ s, a j) (∑ k ∈ t, b k)‖ₑ ≤ ∑' j, ∑' k, I j k := by
-  rw [map_sum B, LinearMap.sum_apply]
-  refine (eNorm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ ?_).trans (sum_le_tsum s))
-  rw [map_sum]
-  exact (eNorm_sum_le _ _).trans
-    ((Finset.sum_le_sum fun k _ ↦ h j k).trans (sum_le_tsum t))
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
@@ -66,7 +55,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 of dimension `n`. There is `D`, depending on `V`, `δ` and `N`, with the following property. Let the
 bilinear form `B` be continuous in each variable, have the off-diagonal kernel `K`, a standard
 kernel with constant `C_K` and exponent `δ`, and be weakly bounded of order `N` with constant `C_W`.
-Suppose that `T1 = 0` and `T*1 = 0`, that is `TauCeti.PairingOneBMO` with the constant `0`. Let
+Suppose that `T1 = 0` and `T*1 = 0`, that is `TauCeti.HasPairingOneBMO` with the constant `0`. Let
 `θ` and `θ'` be normalized bumps of order `max N 1` at `0` of scale `1`, with `∫ θ = ∫ θ' = 0`.
 Then, with `θ_j x = |(2 ^ j) ^ n| θ (2 ^ j x)`, the value of `B` at `∑ j ∈ s, θ_j ⋆ F j` and
 `∑ k ∈ t, θ'_k ⋆ G k` is at most `D (C_K + C_W)` times the `ℓ²(L²)` norms of `F` and `G`, for all
@@ -76,7 +65,7 @@ theorem exists_eNorm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) :
       {θ θ' : 𝓢(V, ℂ)}, (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
+      HasPairingOneBMO B K volume 0 → HasPairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       IsNormalizedBump θ (max N 1) 0 1 → IsNormalizedBump θ' (max N 1) 0 1 → ∫ x, θ x = 0 →
       ∫ x, θ' x = 0 → ∀ (s t : Finset ℤ) (F G : ℤ → 𝓢(V, ℂ)),
       ‖B (∑ j ∈ s, convolution (lsmul ℂ ℂ)
@@ -123,11 +112,11 @@ theorem exists_eNorm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) :
     (|((2 : ℝ) ^ j) ^ n| • θ.dilate (zpow_ne_zero j two_ne_zero)) (F j)
     (|((2 : ℝ) ^ k) ^ n| • θ'.dilate (zpow_ne_zero k two_ne_zero)) (G k)
   simp only [hτs, hval] at key
-  have hle := (eNorm_apply_sum_sum_le key s t).trans <|
+  have hle := (B.eNorm_apply_sum_sum_le_tsum_tsum fun j _ k _ ↦ key j k).trans <|
     hsum (p := 2) (q := 2) hB hK hW (hτ hθ) (hτ hθ') (hτ0 hθ0) (hτ0 hθ0') hηc hη
-      (fun j x ↦ pairingOneBMO_zero_iff.1 hT (hηc j x) (hη j x) (hτ hθ' j x).tsupport_subset
+      (fun j x ↦ hasPairingOneBMO_zero_iff.1 hT (hηc j x) (hη j x) (hτ hθ' j x).tsupport_subset
         (hτ0 hθ0' j x))
-      (fun j x ↦ pairingOneBMO_zero_iff.1 hT' (hηc j x) (hη j x) (hτ hθ j x).tsupport_subset
+      (fun j x ↦ hasPairingOneBMO_zero_iff.1 hT' (hηc j x) (hη j x) (hτ hθ j x).tsupport_subset
         (hτ0 hθ0 j x))
       (fun j x ↦ ‖F j x‖ₑ) (fun k y ↦ ‖G k y‖ₑ)
   have hnorm (f : 𝓢(V, ℂ)) : eLpNorm (fun x ↦ ‖f x‖ₑ) 2 volume = eLpNorm f 2 volume :=
@@ -146,7 +135,7 @@ theorem exists_norm_apply_sum_sum_convolution_le (δ : ℝ) (N : ℕ) {ψ ψ' : 
       {θ θ' : 𝓢(V, ℂ)}, (∀ g, Continuous fun f ↦ B f g) → (∀ f, Continuous (B f)) →
       HasOffDiagKernel B K volume → IsStandardKernel K (finrank ℝ V) C_K δ →
       HasWeakBoundedness B N C_W →
-      PairingOneBMO B K volume 0 → PairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
+      HasPairingOneBMO B K volume 0 → HasPairingOneBMO B.flip (fun u v ↦ K v u) volume 0 →
       IsNormalizedBump θ (max N 1) 0 1 → IsNormalizedBump θ' (max N 1) 0 1 → ∫ x, θ x = 0 →
       ∫ x, θ' x = 0 → ∀ (s t : Finset ℤ) (f g : 𝓢(V, ℂ)),
       letI P (θ ψ : 𝓢(V, ℂ)) (j : ℤ) (h : 𝓢(V, ℂ)) : 𝓢(V, ℂ) := convolution (lsmul ℂ ℂ)
