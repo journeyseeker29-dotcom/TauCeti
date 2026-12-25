@@ -82,6 +82,9 @@ of the fields `K[X] ⧸ (p)`.
 * `Polynomial.pairwiseDisjoint_aroots_primeFactors`,
   `Polynomial.aroots_eq_sum_primeFactors`: distinct prime factors have no common root, and the
   roots of a squarefree polynomial are the roots of its prime factors.
+* `Polynomial.pairwise_isCoprime_span_pow_count_primeFactors` and
+  `Polynomial.iInf_span_pow_count_primeFactors`: the ideal `(P)` of a nonzero `P` is the
+  intersection of the pairwise coprime ideals `(q ^ e)` of the prime powers exactly dividing `P`.
 * `Polynomial.exists_forall_map_dvd_sub_primeFactors`: Chinese remainder theorem for the prime
   factors of `P` after base change along `f : K →+* S`.
 * `Polynomial.aeval_eq_of_forall_map_dvd_sub_primeFactors`: two polynomials in `S[X]` congruent
@@ -492,6 +495,28 @@ theorem exists_forall_map_dvd_sub_primeFactors (f : K →+* S) (P : K[X])
       (Subtype.coe_injective.ne hne)
   obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal hcop x
   exact ⟨r, fun q ↦ Ideal.mem_span_singleton.mp (hr q)⟩
+
+open scoped Function in
+/-- The powers `q ^ e` of the distinct prime factors `q` of `P : K[X]`, with `e` the multiplicity of
+`q` in `P`, generate pairwise coprime ideals. -/
+theorem pairwise_isCoprime_span_pow_count_primeFactors (P : K[X]) :
+    Pairwise (IsCoprime on fun q : primeFactors P ↦
+      Ideal.span {(q : K[X]) ^ (normalizedFactors P).count (q : K[X])}) := fun q q' hne ↦
+  (Ideal.isCoprime_span_singleton_iff _ _).2
+    (pairwise_primeFactors_isRelPrime q.property q'.property
+      (Subtype.coe_injective.ne hne)).isCoprime.pow
+
+/-- **The prime-power decomposition of a principal ideal of `K[X]`.** For `P ≠ 0`, the ideal `(P)`
+is the intersection of the ideals `(q ^ e)`, where `q` runs over the distinct prime factors of `P`
+and `e` is the multiplicity of `q` in `P`. -/
+theorem iInf_span_pow_count_primeFactors {P : K[X]} (hP : P ≠ 0) :
+    ⨅ q : primeFactors P, Ideal.span {(q : K[X]) ^ (normalizedFactors P).count (q : K[X])} =
+      Ideal.span {P} := by
+  rw [Ideal.iInf_span_singleton fun q q' hne ↦ (Ideal.isCoprime_span_singleton_iff _ _).1
+      (pairwise_isCoprime_span_pow_count_primeFactors P hne),
+    Finset.prod_coe_sort (primeFactors P) fun q ↦ q ^ (normalizedFactors P).count q,
+    ← toFinset_normalizedFactors, ← Finset.prod_multiset_count]
+  exact Ideal.span_singleton_eq_span_singleton.2 (prod_normalizedFactors hP)
 
 /-- Two polynomials `g, g' : S[X]` that are congruent modulo `q.map f` for every prime factor `q`
 of `P : K[X]` have the same evaluation at any element `a` of an `S`-algebra annihilated by

@@ -14,9 +14,13 @@ Over a finite field `K` with `q` elements, the polynomial `X ^ q - X` is monic o
 has every element of `K` as a simple root (`FiniteField.roots_X_pow_card_sub_X`), so it is the
 product of the linear factors `X - a` over all `a : K`.
 
+Substituting a polynomial `h` for `X` gives `∏ a : K, (h - a) = h ^ q - h`, the identity behind
+Berlekamp's factorization algorithm.
+
 ## Main results
 
 * `TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`: `∏ a : K, (X - a) = X ^ q - X`.
+* `Polynomial.prod_sub_C_eq_pow_card_sub`: `∏ a : K, (h - a) = h ^ q - h` for every `h : K[X]`.
 -/
 
 public section
@@ -39,3 +43,16 @@ theorem prod_X_sub_C_eq_X_pow_card_sub_X :
   rwa [hroots] at h
 
 end TauCeti.FiniteField
+
+namespace Polynomial
+
+variable {K : Type*} [Field K] [Fintype K]
+
+/-- `∏_{a ∈ K} (h - a) = h ^ q - h`: the factorization `∏_{a ∈ K} (X - a) = X ^ q - X` with `h`
+substituted for `X`. -/
+theorem prod_sub_C_eq_pow_card_sub (h : K[X]) :
+    ∏ a : K, (h - C a) = h ^ Fintype.card K - h := by
+  simpa [prod_comp] using
+    congrArg (fun P : K[X] ↦ P.comp h) (TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X K)
+
+end Polynomial
