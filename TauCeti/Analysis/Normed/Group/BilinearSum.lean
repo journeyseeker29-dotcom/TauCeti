@@ -32,7 +32,7 @@ theorem LinearMap.eNorm_apply_sum_sum_le_tsum_tsum {R M N E ι κ : Type*} [Comm
     ‖B (∑ j ∈ s, a j) (∑ k ∈ t, b k)‖ₑ ≤ ∑' j, ∑' k, I j k := by
   rw [_root_.map_sum B, LinearMap.sum_apply]
   refine (eNorm_sum_le _ _).trans
-    ((Finset.sum_le_sum fun j hj ↦ ?_).trans (ENNReal.sum_le_tsum s))
+    ((Finset.sum_le_sum fun j hj ↦ ?_).trans (sum_le_tsum s))
   rw [_root_.map_sum]
   exact (eNorm_sum_le _ _).trans
-    ((Finset.sum_le_sum fun k hk ↦ h j hj k hk).trans (ENNReal.sum_le_tsum t))
+    ((Finset.sum_le_sum fun k hk ↦ h j hj k hk).trans (sum_le_tsum t))
