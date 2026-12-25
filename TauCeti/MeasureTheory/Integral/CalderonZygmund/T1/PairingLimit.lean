@@ -111,16 +111,17 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x‖ ≤ D * t := by
   set n := finrank ℝ V
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 0 0
-  obtain ⟨C, hC0, hC⟩ := κ.exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow hg0
+  set C := SchwartzMap.seminorm ℝ 0 1 κ * ∫ y, ‖y‖ * ‖g y‖ with hC
+  have hC0 : 0 ≤ C := mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
   set Φ₁ := ∫ y, ‖φ y‖
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
   obtain ⟨x₁, hx₁⟩ := hb.exists
   have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
-  simp only [coe_convolution_lsmul]
-  have hsupp := tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset hκ hgρ ht
-  rw [coe_convolution_lsmul] at hsupp
+  simp only [coe_convolution]
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hκ hgρ ht.ne'
+  rw [coe_convolution, abs_of_pos ht] at hsupp
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := closedBall 0 (t⁻¹ * 1 + ρ))
     fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero]]
   have hle (x : V) (hx : ‖b x‖ ≤ A) :
@@ -130,7 +131,9 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
     rw [norm_mul, norm_mul]
     gcongr
     · exact φ.norm_convolution_abs_pow_finrank_smul_dilate_le ht.ne' (.of_forall hf) x
-    · exact (hC ht.ne' x).trans_eq (by rw [abs_of_pos ht])
+    · exact (κ.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow g.integrable
+        (by simpa only [pow_one] using g.integrable_pow_mul volume 1) hg0 ht.ne' x).trans_eq
+          (by rw [abs_of_pos ht, hC])
   have key : t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n ≤ t * (ρ + 1) ^ n := by
     calc t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n = t * (t * (t⁻¹ * 1 + ρ)) ^ n := by
           rw [mul_pow, pow_succ']; ring
@@ -156,11 +159,11 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x =
       (∫ x, φ x) *
         ∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x := by
-  have hsupp := tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset hκ hg ht
-  rw [coe_convolution_lsmul] at hsupp
+  have hsupp := tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset hκ hg ht.ne'
+  rw [coe_convolution, abs_of_pos ht] at hsupp
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [coe_convolution_lsmul]
+  simp only [coe_convolution]
   by_cases hx : x ∈ closedBall (0 : V) (t⁻¹ * 1 + ρ)
   · have hf1 (y : V) (hy : y ∈ ball x (|t|⁻¹ * 1)) : f y = 1 := hf y <| by
       rw [abs_of_pos ht] at hy

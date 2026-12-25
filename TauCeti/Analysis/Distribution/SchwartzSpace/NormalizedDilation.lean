@@ -194,8 +194,8 @@ theorem tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset {E F : Type*
     tsupport ((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) ⊆
       ball x (|c|⁻¹ * R) := fun u hu ↦ by
   have hs : Function.support ((|c ^ finrank ℝ E| • f.dilate hc).compSubConstCLM 𝕜 x) ⊆
-      Function.support fun y : E ↦ f (c • (y - x)) := fun y hy (h0 : f (c • (y - x)) = 0) ↦
-    Function.mem_support.1 hy (by
+      Function.support fun y : E ↦ f (c • (y - x)) := fun y hy ↦
+    Function.mem_support.2 fun h0 ↦ Function.mem_support.1 hy (by
       rw [compSubConstCLM_apply, smul_apply, dilate_apply, h0, smul_zero])
   have h := mem_ball_zero_iff.1 (hf (tsupport_comp_subset_preimage f
     (f := fun y : E ↦ c • (y - x)) (by fun_prop) (closure_mono hs hu)))

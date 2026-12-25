@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.Distribution.SchwartzSpace.Integral
+import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 
 /-!
 # The pairing with `T1` is locally a continuous functional
@@ -73,16 +73,20 @@ theorem IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset
       (.of_forall fun y hy ↦ by simp [hη y hy]) hχi (.of_forall hχ0)
   obtain ⟨v, hv⟩ : ∃ v : 𝓢(V, ℂ) →L[ℂ] ℂ, ∀ g, v g = B η g :=
     ⟨⟨B η, hB⟩, congrFun (ContinuousLinearMap.coe_mk' (B η) hB)⟩
-  refine ⟨v + integralSMulCLM hF.integral_prod_left, fun g hg ↦ ?_⟩
-  rw [add_apply, hv, integralSMulCLM_apply, pairingOne_def]
+  let M : ℂ →L[ℂ] ℂ →L[ℂ] ℂ := (ContinuousLinearMap.lsmul ℂ ℂ).flip
+  refine ⟨v + (M.boundedContinuousFunctionIntegralCLM hF.integral_prod_left).comp
+    (toBoundedContinuousFunctionCLM ℂ V ℂ), fun g hg ↦ ?_⟩
+  rw [add_apply, hv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.boundedContinuousFunctionIntegralCLM_apply, pairingOne_def]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   have hχ : χ x * g x = g x := by
     by_cases hx : x ∈ ball x₀ r
     · rw [hχ1 x hx, one_mul]
     · rw [support_subset_iff'.1 hg x hx, mul_zero]
-  beta_reduce
-  rw [smul_eq_mul, ← integral_mul_const]
+  simp only [M, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
+    toBoundedContinuousFunctionCLM_apply, smul_eq_mul]
+  rw [← integral_mul_const]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [mul_assoc, hχ]
 
