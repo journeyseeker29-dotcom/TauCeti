@@ -101,6 +101,8 @@ inequality of arithmetic and geometric means.
   `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
+* `ENNReal.tsum_mul_le_sqrt_mul_of_tsum_sq_le`: the case `p = q = 2`, the Cauchy–Schwarz
+  inequality, with the sums of squares bounded by `B * F ^ 2` and `D * G ^ 2`.
 * `TauCeti.sq_tsum_le_tsum_inv_mul_tsum_mul_sq`: the weighted Cauchy–Schwarz inequality
   `(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2` for weights `w i ≠ 0, ∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
@@ -485,6 +487,25 @@ theorem inner_le_Lp_mul_Lq_tsum {ι : Type*} (f g : ι → ℝ≥0∞) {p q : �
   · exact _root_.sum_le_tsum s
   · exact one_div_nonneg.2 hpq.symm.nonneg
   · exact _root_.sum_le_tsum s
+
+/-- **The Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`, with bounds of the two sums
+of squares: if `∑' i, x i ^ 2 ≤ B * F ^ 2` and `∑' i, y i ^ 2 ≤ D * G ^ 2`, then
+`∑' i, x i * y i ≤ √(B * D) * F * G`. -/
+theorem tsum_mul_le_sqrt_mul_of_tsum_sq_le {ι : Type*} {x y : ι → ℝ≥0∞} {B D : NNReal} {F G : ℝ≥0∞}
+    (hx : ∑' i, x i ^ 2 ≤ B * F ^ 2) (hy : ∑' i, y i ^ 2 ≤ D * G ^ 2) :
+    ∑' i, x i * y i ≤ NNReal.sqrt (B * D) * F * G := by
+  calc ∑' i, x i * y i
+      ≤ (∑' i, x i ^ 2) ^ (1 / 2 : ℝ) * (∑' i, y i ^ 2) ^ (1 / 2 : ℝ) := by
+        simpa only [rpow_two] using
+          inner_le_Lp_mul_Lq_tsum x y Real.HolderConjugate.two_two
+    _ ≤ (B * F ^ 2) ^ (1 / 2 : ℝ) * (D * G ^ 2) ^ (1 / 2 : ℝ) := by gcongr
+    _ = ((NNReal.sqrt (B * D) * F * G) ^ 2) ^ (1 / 2 : ℝ) := by
+        rw [← mul_rpow_of_nonneg _ _ (by positivity), _root_.mul_pow, _root_.mul_pow, ← coe_pow,
+          NNReal.sq_sqrt, coe_mul]
+        congr 1
+        ring
+    _ = NNReal.sqrt (B * D) * F * G := by
+        rw [one_div, ← rpow_two, rpow_rpow_inv two_ne_zero]
 
 end ENNReal
 
