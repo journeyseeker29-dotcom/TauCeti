@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.Analysis.Convolution.Holder
 
 /-!
 # Convolution existence and continuous linear maps
@@ -98,6 +99,9 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
+* `MeasureTheory.norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero`:
+  if a continuous kernel `K` satisfies `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` and `∫ g = 0`, then
+  `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`.
 * `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
@@ -363,23 +367,9 @@ bounded everywhere by `‖K‖₁ * M`. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
     {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
-  refine (norm_convolution_le_integral_norm_mul_of_ae_norm_le
-    (ContinuousLinearMap.lsmul 𝕜 𝕜) hK hM x).trans ?_
-  have _hI : 0 ≤ ∫ y, ‖K y‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
-  by_cases hM0 : 0 ≤ M
-  · calc
-      ‖ContinuousLinearMap.lsmul 𝕜 𝕜 (E := F)‖ * (∫ y, ‖K y‖ ∂μ) * M
-          ≤ 1 * (∫ y, ‖K y‖ ∂μ) * M := by
-            gcongr
-            exact ContinuousLinearMap.opNorm_lsmul_le
-      _ = (∫ y, ‖K y‖ ∂μ) * M := by ring
-  · have huniv : μ Set.univ = 0 := by
-      have hae : ∀ᵐ _ : G ∂μ, False :=
-        hM.mono fun y hy ↦ hM0 ((norm_nonneg _).trans hy)
-      simpa using ae_iff.1 hae
-    have hI0 : ∫ y, ‖K y‖ ∂μ = 0 := by
-      simp [Measure.measure_univ_eq_zero.mp huniv]
-    simp [hI0]
+  simpa only [convolution_def, ContinuousLinearMap.lsmul_apply] using
+    TauCeti.norm_integral_kernel_smul_sub_le hK
+      ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended
@@ -413,6 +403,49 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
     simp only [ContinuousLinearMap.lsmul_apply, sub_smul]
   rw [hdiff]
   exact norm_convolution_lsmul_le_integral_norm_mul_norm ((hK.comp_add_right h).sub hK) g x
+
+/-- If a continuous kernel `K` satisfies `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for every `t`, and if `g`
+and `t ↦ ‖t‖ ‖g t‖` are integrable with `∫ g ∂μ = 0`, then
+`‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
+    [NormedAddCommGroup G] {K : G → 𝕜} (hKc : Continuous K) {g : G → F}
+    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
+    (hK : ∀ t, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+  have hmeas : AEStronglyMeasurable (fun t ↦ K (x - t) • g t) μ :=
+    ((hKc.comp (continuous_const.sub continuous_id)).aestronglyMeasurable).smul
+      hg.aestronglyMeasurable
+  have hdom (t : G) : ‖K (x - t) • g t‖ ≤
+      ‖K x‖ * ‖g t‖ + max Λ 0 * (‖t‖ * ‖g t‖) := by
+    rw [norm_smul]
+    have hnorm : ‖K (x - t)‖ ≤ ‖K x‖ + max Λ 0 * ‖t‖ := by
+      calc
+        ‖K (x - t)‖ = ‖(K (x - t) - K x) + K x‖ := by rw [sub_add_cancel]
+        _ ≤ ‖K (x - t) - K x‖ + ‖K x‖ := norm_add_le _ _
+        _ ≤ max Λ 0 * ‖t‖ + ‖K x‖ := by
+          gcongr
+          exact (hK t).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+        _ = ‖K x‖ + max Λ 0 * ‖t‖ := by ring
+    calc
+      ‖K (x - t)‖ * ‖g t‖ ≤ (‖K x‖ + max Λ 0 * ‖t‖) * ‖g t‖ :=
+        mul_le_mul_of_nonneg_right hnorm (norm_nonneg _)
+      _ = ‖K x‖ * ‖g t‖ + max Λ 0 * (‖t‖ * ‖g t‖) := by ring
+  have h₁ : Integrable (fun t ↦ K (x - t) • g t) μ :=
+    ((hg.norm.const_mul ‖K x‖).add (hg1.const_mul (max Λ 0))).mono' hmeas (.of_forall hdom)
+  have h₂ : Integrable (fun t ↦ K x • g t) μ := hg.smul _
+  have h : (K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x =
+      ∫ t, (K (x - t) - K x) • g t ∂μ := by
+    rw [convolution_lsmul_swap]
+    simp only [sub_smul]
+    rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
+  rw [h]
+  refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)
+    (.of_forall fun t ↦ ?_)).trans_eq ?_
+  · rw [norm_smul, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (hK t) (norm_nonneg (g t))
+  · rw [integral_const_mul]
+
 
 end Bounded
 
