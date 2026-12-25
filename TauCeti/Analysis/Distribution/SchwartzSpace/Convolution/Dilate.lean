@@ -92,6 +92,8 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, 𝕜)) {c 
   (norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le
     (|c ^ finrank ℝ E| • φ.dilate hc).integrable hM x).trans_eq
     (by
+      rw [mul_comm _ M, mul_comm (∫ y, ‖φ y‖ ∂μ) M]
+      congr 1
       simpa [smul_apply, dilate_apply, norm_smul, abs_pow, inv_pow, inv_inv] using
         TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ) (⇑φ)
           (inv_ne_zero hc))
