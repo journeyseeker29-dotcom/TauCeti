@@ -26,6 +26,7 @@ condition on `‖F ·‖ₑ²`.
 
 * `MeasureTheory.Measure.areaFunctional_mono_ae`, `MeasureTheory.Measure.areaFunctional_congr_ae`:
   the area functional is monotone in `‖F ·‖ₑ`, and it depends on `‖F ·‖ₑ` only up to null sets.
+* `MeasureTheory.Measure.areaFunctional_of_nonpos`: `A_α(F) = 0` for `α ≤ 0`.
 * `MeasureTheory.Measure.areaFunctional_add_le`, `MeasureTheory.Measure.areaFunctional_const_smul`:
   `A_α(F + G) ≤ A_α(F) + A_α(G)` if `‖F ·‖ₑ` and `‖G ·‖ₑ` are a.e. measurable, `μ` is s-finite and
   the distance is measurable, and `A_α(c • F) = ‖c‖ₑ * A_α(F)` for scalars `c` with `‖c‖ₑ ≠ ∞`.
@@ -86,6 +87,18 @@ theorem areaFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMo
     (μ : Measure X) (α : ℝ) : μ.areaFunctional α (0 : X × ℝ → E') = 0 := by
   ext x
   simp [areaFunctional_def]
+
+/-- The area functional of aperture `α ≤ 0` is zero, since no point of positive height lies in a
+cone of such an aperture. -/
+theorem areaFunctional_of_nonpos (μ : Measure X) {α : ℝ} (hα : α ≤ 0) (F : X × ℝ → E) :
+    μ.areaFunctional α F = 0 := by
+  ext x
+  have h : μ.upperHalfSpaceMeasure (coneAt α x) = 0 :=
+    measure_mono_null (fun p hp => not_lt.1 fun hp0 => (dist_nonneg.trans_lt
+      (mem_coneAt.1 hp)).not_ge (mul_nonpos_of_nonpos_of_nonneg hα hp0.le))
+      (upperHalfSpaceMeasure_snd_nonpos μ)
+  rw [areaFunctional_def, setLIntegral_measure_zero _ _ h, ENNReal.zero_rpow_of_pos (by norm_num),
+    Pi.zero_apply]
 
 /-- **Monotonicity of the area functional.** If `‖F ·‖ₑ ≤ ‖G ·‖ₑ` holds
 `μ.upperHalfSpaceMeasure`-almost everywhere, then `A_α(F) ≤ A_α(G)` holds everywhere. The values of
