@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdenti
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
-import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.CutoffPairing
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
