@@ -41,29 +41,6 @@ public section
 open Filter MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal Topology
 
-namespace ProbabilityTheory.Kernel
-
-variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {κ : Kernel α α}
-  [IsMarkovKernel κ]
-
-/-- For an irreducible Markov kernel, almost every path started at `a` that never returns to `a`
-leaves every finite set: the hitting time of the complement of every finite set is finite. -/
-theorem ae_forall_hittingAfter_compl_ne_top_of_hittingAfter_one_eq_top
-    [Kernel.IsIrreducible Measure.count κ] (a : α) :
-    ∀ᵐ ω ∂markovChainLaw (Measure.dirac a) κ, Function.hittingAfter ω {a} 1 = ⊤ →
-      ∀ S : Finset α, Function.hittingAfter ω (S : Set α)ᶜ 0 ≠ ⊤ := by
-  have := Kernel.countable_of_isIrreducible_count (κ := κ)
-  by_cases ha : κ.IsRecurrent a
-  · filter_upwards [ha.ae_hittingAfter_one_ne_top] with ω hω h using absurd h hω
-  have htr (y : α) := Kernel.isTransient_iff_return_probability_lt_one.1
-    ((Kernel.isTransient_iff_isTransient a y).1 (Kernel.isTransient_iff.2 ha))
-  filter_upwards [ae_all_iff.2 fun S : Finset α => Measure.ae_finite_setOf_mem_markovChainLaw
-    (Measure.dirac a) κ S.finite_toSet fun y _ => htr y] with ω hω _ S htop
-  refine Set.infinite_univ ((hω S).subset fun n _ => ?_)
-  simpa using Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n)
-
-end ProbabilityTheory.Kernel
-
 namespace TauCeti.ElectricalNetwork.IsLocallyFiniteNetwork
 
 variable {V : Type*} [MeasurableSpace V] [DiscreteMeasurableSpace V] [Infinite V]
