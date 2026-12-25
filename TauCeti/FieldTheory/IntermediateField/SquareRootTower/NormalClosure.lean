@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Normal.Closure
 public import TauCeti.FieldTheory.IntermediateField.SquareRootTower.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.SquareRootTower.Galois
 import TauCeti.FieldTheory.Normal.Closure
 
