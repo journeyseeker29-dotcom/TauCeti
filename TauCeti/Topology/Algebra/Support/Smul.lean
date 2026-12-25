@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.Topology.Algebra.Support
 
 /-!
 # Topological support of a scalar dilation

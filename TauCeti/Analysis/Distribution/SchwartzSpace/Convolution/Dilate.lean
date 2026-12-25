@@ -21,7 +21,8 @@ cutoff with dilated kernels used for identities such as `Π_b 1 = b` for parapro
 
 * `SchwartzMap.support_convolution_abs_smul_dilate_subset`: if `φ` and `f` have topological support
   in `ball 0 R` and `ball 0 ρ`, then `φ_c ⋆ f` has its support in `ball 0 (|c|⁻¹ * R + ρ)`.
-* `SchwartzMap.norm_convolution_abs_smul_dilate_le`: `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖) * M` for every `c ≠ 0` and `x` if `‖f‖ ≤ M`.
+* `SchwartzMap.norm_convolution_abs_smul_dilate_le`: `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖) * M`
+  for every `c ≠ 0` and `x` if `‖f‖ ≤ M`.
 * `SchwartzMap.convolution_abs_smul_dilate_apply_of_eq`: `(φ_c ⋆ f) x = (∫ φ) a` if `φ` has
   topological support in `ball 0 R` and `f = a` on `ball x (|c|⁻¹ * R)`.
 * `SchwartzMap.exists_norm_convolution_abs_smul_dilate_le_mul_pow`: if `∫ f = 0`, then
@@ -48,6 +49,7 @@ theorem integral_abs_smul_dilate {F : Type*} [NormedAddCommGroup F] [NormedSpace
   simp only [smul_smul]
   rw [← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one, one_smul]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- If `φ` has topological support in `ball 0 R`, then `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, has
 topological support in `ball 0 (|c|⁻¹ * R)`. -/
 private theorem tsupport_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {R : ℝ}
