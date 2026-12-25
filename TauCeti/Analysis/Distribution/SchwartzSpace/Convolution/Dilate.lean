@@ -24,7 +24,9 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
 
 * `SchwartzMap.support_convolution_abs_pow_finrank_smul_dilate_subset`: if `φ` and `g` have
   support in `ball 0 R` and `ball 0 ρ`, and `c ≠ 0`, then `φ_c ⋆ g` has its support in
-  `ball 0 (|c|⁻¹ * R + ρ)`.
+  `ball 0 (|c|⁻¹ * R + ρ)`, and
+  `SchwartzMap.tsupport_convolution_abs_pow_finrank_smul_dilate_subset`: its topological support is
+  in the closed ball.
 * `SchwartzMap.convolution_abs_pow_finrank_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has
   support in `ball 0 R`, `c ≠ 0` and `f = a` on `ball x (|c|⁻¹ * R)`, then
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
@@ -57,6 +59,18 @@ theorem support_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, �
     Function.support (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] g) ⊆
       ball 0 (|c|⁻¹ * R + ρ) :=
   support_convolution_subset_ball _ (support_abs_pow_finrank_smul_dilate_subset hφ hc) hg
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
+/-- If `φ` has support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
+`x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, with `g` has its topological support in
+`closedBall 0 (|c|⁻¹ * R + ρ)`. -/
+theorem tsupport_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, 𝕜)} {g : E → F}
+    {R ρ : ℝ} (hφ : Function.support φ ⊆ ball 0 R) (hg : Function.support g ⊆ ball 0 ρ) {c : ℝ}
+    (hc : c ≠ 0) :
+    tsupport (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] g) ⊆
+      closedBall 0 (|c|⁻¹ * R + ρ) :=
+  (closure_mono (support_convolution_abs_pow_finrank_smul_dilate_subset hφ hg hc)).trans
+    closure_ball_subset_closedBall
 
 /-- If `φ` has support in `ball 0 R` and `f` is the constant `a` on `ball x (|c|⁻¹ * R)`,
 `c ≠ 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value
