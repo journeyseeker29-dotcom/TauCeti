@@ -47,8 +47,9 @@ omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 private theorem tsupport_compSubConstCLM_dilate_subset {ψ : 𝓢(V, ℂ)} (hψ : tsupport ψ ⊆ ball 0 1)
     (j : ℤ) (x : V) : tsupport ((|((2 : ℝ) ^ j) ^ finrank ℝ V| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)).compSubConstCLM ℂ x) ⊆ ball x (2 ^ (-j)) := by
-  simpa only [mul_one, zpow_neg] using
-    tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset ℂ hψ (zpow_pos two_pos j) x
+  have hc : (0 : ℝ) < 2 ^ j := by positivity
+  simpa only [mul_one, zpow_neg, abs_of_pos hc] using
+    tsupport_compSubConstCLM_abs_pow_finrank_smul_dilate_subset ℂ hψ hc.ne' x
 
 /-- The `L²` norm of `ψ_j (· - x)` is `(2 ^ (-j)) ^ (-n / 2) * ‖ψ‖₂`. -/
 private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) (j : ℤ) (x : V) :
@@ -62,8 +63,8 @@ private theorem sqrt_pow_mul_eLpNorm_compSubConstCLM_dilate (ψ : 𝓢(V, ℂ)) 
       Real.inv_rpow hc.le, ← Real.rpow_neg hc.le, ← Real.rpow_add hc]
     convert Real.rpow_zero ((2 : ℝ) ^ j) using 2
     ring
-  rw [eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ ψ hc x 2, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
+  rw [eLpNorm_compSubConstCLM_abs_pow_finrank_smul_dilate ℂ ψ hc.ne' x 2, abs_of_pos hc,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat]
   linear_combination (eLpNorm ψ 2).toReal * hpow
 
 /-- The pairings `b j x = ⟨T1, ψ_j (· - x)⟩` do not depend on the centre and the cutoff. On every
@@ -192,7 +193,9 @@ theorem exists_dyadic_symbol_of_hasPairingOneBMO {ψ : 𝓢(V, ℂ)} (hψs : tsu
     push_cast; linarith [mul_nonneg S.coe_nonneg A.coe_nonneg]
   obtain ⟨η, u, hη, hη1, hup, hbu⟩ := hu x₀ hr
   obtain ⟨w, hw⟩ : ∃ w : 𝓢'(V, ℂ), ∀ g, w g = u g :=
-    ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u, fun _ ↦ rfl⟩
+    ⟨toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ u, fun g ↦ by
+      rewrite [toPointwiseConvergenceCLM_apply]
+      exact congrFun (ContinuousLinearMap.coe_coe u) g⟩
   have hsum := hC (u := w) (A := A * √3 ^ finrank ℝ V) hr (fun g hg hg0 ↦ by
     rw [hw, hup g hg]
     exact (hT hη hη1 hg hg0).trans_eq (by rw [Real.sqrt_mul (by positivity), mul_pow]; ring)) s hsr

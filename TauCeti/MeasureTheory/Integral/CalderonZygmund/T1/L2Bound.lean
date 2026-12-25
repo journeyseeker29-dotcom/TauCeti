@@ -9,8 +9,8 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp.Continuity
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
-import TauCeti.Analysis.Fourier.LittlewoodPaley.Paraproduct
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Cancellative
+import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Basic
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Kernel
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.One
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Symbol

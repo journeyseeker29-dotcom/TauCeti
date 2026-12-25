@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -36,7 +37,7 @@ For a form `B f g = ∑' j, ∫ b_j (φ_j ⋆ f) (κ_j ⋆ g)` given by a sum ov
 public section
 
 open ContinuousLinearMap Filter MeasureTheory Metric Module SchwartzMap Set
-open scoped NNReal Topology
+open scoped Convolution NNReal Topology
 
 namespace TauCeti
 
@@ -110,23 +111,33 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x‖ ≤ D * t := by
   set n := finrank ℝ V
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 0 0
-  obtain ⟨C, hC0, hC⟩ := κ.exists_norm_convolution_abs_smul_dilate_le_mul_pow hg0
+  have hg1 : Integrable fun y ↦ ‖y‖ * ‖g y‖ := by
+    simpa only [pow_one] using g.integrable_pow_mul volume 1
+  obtain ⟨C, hC⟩ : ∃ C, C = SchwartzMap.seminorm ℝ 0 1 κ * ∫ y, ‖y‖ * ‖g y‖ := ⟨_, rfl⟩
+  have hC0 : 0 ≤ C := by
+    rw [hC]
+    exact mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
   set Φ₁ := ∫ y, ‖φ y‖
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
   obtain ⟨x₁, hx₁⟩ := hb.exists
   have hA : 0 ≤ A := (norm_nonneg _).trans hx₁
   have : 0 ≤ Φ₁ := integral_nonneg fun _ ↦ norm_nonneg _
-  have hsupp := support_convolution_abs_smul_dilate_subset hκ hgρ ht
+  simp only [coe_convolution_lsmul]
+  have hsupp := support_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
+    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hgρ) ht.ne'
+  rw [abs_of_pos ht] at hsupp
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball 0 (t⁻¹ * 1 + ρ)) fun x hx ↦ by
     rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero]]
   have hle (x : V) (hx : ‖b x‖ ≤ A) :
-      ‖b x * convolution (lsmul ℂ ℂ) (|t ^ n| • φ.dilate ht.ne') f x *
-      convolution (lsmul ℂ ℂ) (|t ^ n| • κ.dilate ht.ne') g x‖ ≤
+      ‖b x * (⇑(|t ^ n| • φ.dilate ht.ne') ⋆[lsmul ℂ ℂ] f) x *
+      (⇑(|t ^ n| • κ.dilate ht.ne') ⋆[lsmul ℂ ℂ] g) x‖ ≤
         A * (Φ₁ * 1) * (C * t ^ (n + 1)) := by
     rw [norm_mul, norm_mul]
     gcongr
-    exacts [φ.norm_convolution_abs_smul_dilate_le ht.ne' hf x, hC ht x]
+    · exact φ.norm_convolution_abs_pow_finrank_smul_dilate_le ht.ne' (.of_forall hf) x
+    · exact (κ.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow g.integrable hg1 hg0
+        ht.ne' x).trans_eq (by rw [hC, abs_of_pos ht])
   have key : t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n ≤ t * (ρ + 1) ^ n := by
     calc t ^ (n + 1) * (t⁻¹ * 1 + ρ) ^ n = t * (t * (t⁻¹ * 1 + ρ)) ^ n := by
           rw [mul_pow, pow_succ']; ring
@@ -152,16 +163,20 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
         convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x =
       (∫ x, φ x) *
         ∫ x, b x * convolution (lsmul ℂ ℂ) (|t ^ finrank ℝ V| • κ.dilate ht.ne') g x := by
-  have hsupp := support_convolution_abs_smul_dilate_subset hκ hg ht
+  have hsupp := support_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
+    ((subset_tsupport κ).trans hκ) ((subset_tsupport g).trans hg) ht.ne'
+  rw [abs_of_pos ht] at hsupp
   rw [← integral_const_mul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  beta_reduce
+  simp only [coe_convolution_lsmul]
   by_cases hx : x ∈ ball (0 : V) (t⁻¹ * 1 + ρ)
-  · rw [convolution_abs_smul_dilate_apply_of_eq hφ ht (a := 1) fun y hy ↦ hf y ?_,
-      smul_eq_mul]
-    · ring
-    · rw [mem_ball_zero_iff] at hx ⊢
+  · have hf1 (y : V) (hy : y ∈ ball x (|t|⁻¹ * 1)) : f y = 1 := hf y <| by
+      rw [abs_of_pos ht] at hy
+      rw [mem_ball_zero_iff] at hx ⊢
       linarith [mem_ball_iff_norm.1 hy, norm_sub_norm_le y x]
+    rw [convolution_abs_pow_finrank_smul_dilate_apply_of_eq ((subset_tsupport φ).trans hφ) ht.ne'
+      hf1, smul_eq_mul]
+    ring
   · rw [Function.notMem_support.1 fun h ↦ hx (hsupp h), mul_zero, mul_zero, mul_zero]
 
 /-- Dominated convergence for a double sequence whose terms `j ≥ 0` are eventually constant, all
