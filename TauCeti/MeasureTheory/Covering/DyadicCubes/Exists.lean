@@ -43,58 +43,6 @@ namespace TauCeti
 
 open DyadicSystem.Construction DyadicSystem.Construction.NetTree
 
-/-- **Christ's small-boundary estimate** for the cubes of a net tree: the points of `cube T k z`
-within distance `t * scale ^ k` of the complement have measure at most a constant times `t ^ κ`
-times the measure of the cube. -/
-private theorem measure_infEDist_compl_le {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] {μ : Measure X} {D : ℝ≥0} [IsLocallyFiniteMeasure μ]
-    (T : NetTree X scale)
-    (hD : IsDoubling μ D) {k : ℤ} {z : X} (hz : z ∈ centers T k) {η κ : ℝ}
-    (hη : η = 1 - ((max D 2 : ℝ≥0) : ℝ) ^ (-4 : ℤ)) (hκ : κ = -Real.log η / (2 * Real.log 8))
-    {t : ℝ} (ht : 0 < t) :
-    μ {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ≤
-      ENNReal.ofReal (6 ^ κ * η⁻¹ * t ^ κ) * μ (cube T k z) := by
-  obtain ⟨hη_pos, hη_lt⟩ : 0 < η ∧ η < 1 := by rw [hη]; exact one_sub_max_zpow_mem_Ioo D
-  have hκ_pos : 0 < κ := by
-    rw [hκ]
-    exact div_pos (neg_pos.2 (Real.log_neg hη_pos hη_lt))
-      (mul_pos two_pos (Real.log_pos (by norm_num)))
-  rw [show (6 : ℝ) ^ κ * η⁻¹ * t ^ κ = (6 * t) ^ κ * η⁻¹ by
-    rw [Real.mul_rpow (by norm_num) ht.le]; ring]
-  rcases le_or_gt 1 (6 * t) with h6 | h6
-  · refine (measure_mono (sep_subset _ _)).trans (le_mul_of_one_le_left bot_le ?_)
-    exact ENNReal.one_le_ofReal.2 (one_le_mul_of_one_le_of_one_le
-      (Real.one_le_rpow h6 hκ_pos.le) ((one_le_inv₀ hη_pos).2 hη_lt.le))
-  · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-      (p := fun n : ℕ ↦ (1 / 64 : ℝ) ^ n ≤ 6 * t) (by simpa using h6)
-      ((exists_pow_lt_of_lt_one (by positivity : 0 < 6 * t)
-        (by norm_num : (1 / 64 : ℝ) < 1)).imp fun _ h ↦ h.le)
-    have hsub : {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ⊆
-        boundaryLayer T k z (2 * n) := fun x hx ↦ by
-      refine (mem_boundaryLayer_iff T k z _ x).2 ⟨hx.1, hx.2.trans_lt ?_⟩
-      have hpow : scale ^ (k + ((2 * n : ℕ) : ℤ)) = (1 / 64 : ℝ) ^ n * scale ^ k := by
-        rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_mul,
-          show scale ^ 2 = 1 / 64 by rw [scale_eq]; norm_num, mul_comm]
-      rw [hpow, ENNReal.ofReal_lt_ofReal_iff
-        (mul_pos (by norm_num) (mul_pos (by positivity) (zpow_pos scale_pos k))), ← mul_assoc]
-      exact mul_lt_mul_of_pos_right (by linarith [not_le.1 hn]) (zpow_pos scale_pos k)
-    have hpow_le : η ^ n ≤ (6 * t) ^ κ * η⁻¹ := by
-      rw [← div_eq_mul_inv, le_div_iff₀ hη_pos, ← pow_succ]
-      calc η ^ (n + 1) = ((1 / 64 : ℝ) ^ (n + 1)) ^ κ := by
-            rw [← Real.rpow_pow_comm (by norm_num), hκ,
-              show -Real.log η / (2 * Real.log 8) = Real.logb (1 / 64) η by
-                rw [← Real.log_div_log,
-                  show Real.log (1 / 64) = -(2 * Real.log 8) by
-                    rw [show (1 / 64 : ℝ) = (8 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
-                    push_cast
-                    ring,
-                  neg_div, div_neg],
-              Real.rpow_logb (by norm_num) (by norm_num) hη_pos]
-        _ ≤ (6 * t) ^ κ := Real.rpow_le_rpow (by positivity) hn' hκ_pos.le
-    refine (measure_mono hsub).trans ((measure_boundaryLayer_two_mul_le T hD hz n).trans ?_)
-    rw [← hη, ← ENNReal.ofReal_pow hη_pos.le]
-    gcongr
-
 /-- **Existence of a dyadic system on a space of homogeneous type** (Christ 1990, Theorem 11;
 Hytönen–Kairema 2012, Theorem 2.2). Every pseudometric space whose σ-algebra contains the open
 sets, with a locally finite doubling
@@ -116,6 +64,14 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     rw [hκ]
     exact div_pos (neg_pos.2 (Real.log_neg hη_pos hη_lt))
       (mul_pos two_pos (Real.log_pos (by norm_num)))
+  have hlog : Real.log (1 / 64 : ℝ) = -(2 * Real.log 8) := by
+    rw [show (1 / 64 : ℝ) = (8 ^ 2)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
+    push_cast
+    ring
+  have hη' : (1 / 64 : ℝ) ^ κ = η := by
+    rw [hκ, show -Real.log η / (2 * Real.log 8) = Real.logb (1 / 64) η by
+      rw [← Real.log_div_log, hlog, neg_div, div_neg]]
+    exact Real.rpow_logb (by norm_num) (by norm_num) hη_pos
   let T : NetTree X scale := netTree scale_pos fun r x R S hr hS hSR ↦
     hD.finite_of_le_dist_of_subset_closedBall (f := id) hr hS hSR
   refine ⟨{
@@ -141,7 +97,8 @@ theorem exists_dyadicSystem {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X
     parent := fun k w ↦ ⟨parentPt T k w.val, parentPt_mem T k w.property⟩
     cube_subset_parent := fun k w ↦ cube_subset_parentPt T k w.val
     small_boundary := fun _ z _ ht _ ↦
-      measure_infEDist_compl_le T hD z.property hη hκ ht
+      measure_infEDist_compl_le T hκ_pos hη'
+        (fun n ↦ by rw [hη]; exact measure_boundaryLayer_two_mul_le T hD z.property n) ht
   }, scale_eq, rfl, rfl, hκ.trans (congrArg (fun x : ℝ ↦ -Real.log x / (2 * Real.log 8)) hη),
     congrArg (fun x : ℝ ↦ (6 : ℝ) ^ κ * x⁻¹) hη⟩
 

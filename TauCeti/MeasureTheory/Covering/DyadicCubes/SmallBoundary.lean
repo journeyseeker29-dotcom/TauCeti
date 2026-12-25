@@ -22,6 +22,10 @@ depth `j`, while the layer of depth `j + 2` misses a ball around its centre.
 
 * `TauCeti.DyadicSystem.Construction.NetTree.measure_boundaryLayer_two_mul_le`:
   `μ (boundaryLayer T k z (2 * n)) ≤ (1 - (max D 2)⁻⁴) ^ n * μ (cube T k z)`.
+* `TauCeti.DyadicSystem.Construction.NetTree.measure_infEDist_compl_le`: if the measure of the
+  layers of depth `2 * n` decays like `η ^ n` with `η = (1 / 64) ^ κ`, then the points of the cube
+  within distance `t * scale ^ k` of the complement have measure at most
+  `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube.
 
 ## References
 
@@ -102,12 +106,6 @@ private theorem subcube_subset_boundaryLayer (T : NetTree X scale) {k : ℤ} {z 
   linarith [dist_triangle u w x, dist_comm x w, dist_triangle u x y,
     zpow_pos scale_pos (k + (j : ℤ))]
 
-/-- For `D' > 0`, the factor `(D')⁻⁴` is the inverse of `(D') ^ 4` in `ℝ≥0∞`. -/
-private theorem ofReal_zpow_neg_four_eq_inv {D' : ℝ≥0} (hD' : (0 : ℝ) < D') :
-    ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
-  rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD' 4), ENNReal.ofReal_pow hD'.le,
-    ENNReal.ofReal_coe_nnreal]
-
 /-- Removing the inner ball `ball w ((1 / 6) * scale ^ l)` from `cube T l w` reduces its measure
 by at least a factor `1 - (max D 2)⁻⁴`. -/
 private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace X]
@@ -136,7 +134,10 @@ private theorem measure_cube_diff_ball_le (T : NetTree X scale) [MeasurableSpace
     (ne_top_of_le_ne_top hfin (measure_mono hball_sub))]
   have hlb : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) * μ (cube T l w) ≤ μ (ball w r) := by
     have hD'0 : (D' : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_pos.1 hD'pos).ne'
-    rw [ofReal_zpow_neg_four_eq_inv hD'pos]
+    have hofReal : ENNReal.ofReal ((D' : ℝ) ^ (-4 : ℤ)) = ((D' : ℝ≥0∞) ^ 4)⁻¹ := by
+      rw [zpow_neg, zpow_ofNat, ENNReal.ofReal_inv_of_pos (pow_pos hD'pos 4),
+        ENNReal.ofReal_pow hD'pos.le, ENNReal.ofReal_coe_nnreal]
+    rw [hofReal]
     exact (ENNReal.inv_mul_le_iff (pow_ne_zero 4 hD'0) (ENNReal.pow_ne_top ENNReal.coe_ne_top)).2
       hdoub
   have hsum : ENNReal.ofReal (1 - (D' : ℝ) ^ (-4 : ℤ)) +
@@ -172,11 +173,14 @@ private theorem measure_boundaryLayer_add_two_le (T : NetTree X scale) [Measurab
     have heq : ancestor T k (j + 2) w.val = z := by
       by_contra hne
       exact Set.disjoint_left.1
-        (pairwiseDisjoint_cube' T k (ancestor_mem T k _ w.property) hz hne) (hsub_anc hxw) hx.1
+        ((Set.pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T k)
+          (ancestor_mem T k _ w.property) hz hne) (hsub_anc hxw) hx.1
     have hsub : cube T l w.val ⊆ cube T k z := heq ▸ hsub_anc
     exact mem_biUnion ⟨w.property, hsub, ⟨x, hxw, hx⟩⟩
       ⟨hxw, Set.disjoint_right.1 (disjoint_ball_boundaryLayer T w.property hsub) hx⟩
-  have hdisj : W.PairwiseDisjoint (cube T l) := (pairwiseDisjoint_cube' T l).subset fun _ h ↦ h.1
+  have hdisj : W.PairwiseDisjoint (cube T l) :=
+    ((Set.pairwise_subtype_iff_pairwise_set _ _).1 (pairwiseDisjoint_cube T l)).subset
+      fun _ h ↦ h.1
   have hW_sub : (⋃ w ∈ W, cube T l w) ⊆ boundaryLayer T k z j :=
     iUnion₂_subset fun _ hw ↦ subcube_subset_boundaryLayer T hw.2.1 hw.2.2
   have : Countable W := hW_count.to_subtype
@@ -207,6 +211,45 @@ theorem measure_boundaryLayer_two_mul_le (T : NetTree X scale) [MeasurableSpace 
   | succ n ih =>
     rw [mul_add, mul_one, pow_succ', mul_assoc]
     exact (measure_boundaryLayer_add_two_le T hD hz (2 * n)).trans (by gcongr)
+
+/-- If the measure of the layers of depth `2 * n` decays like `η ^ n` with `η = (1 / 64) ^ κ`,
+then the points of the cube within distance `t * scale ^ k` of the complement have measure at
+most `6 ^ κ * η⁻¹ * t ^ κ` times that of the cube. -/
+theorem measure_infEDist_compl_le (T : NetTree X scale) [MeasurableSpace X] {μ : Measure X}
+    {k : ℤ} {z : X} {η κ : ℝ} (hκ : 0 < κ) (hη : (1 / 64 : ℝ) ^ κ = η)
+    (hlayer : ∀ n : ℕ, μ (boundaryLayer T k z (2 * n)) ≤ ENNReal.ofReal η ^ n * μ (cube T k z))
+    {t : ℝ} (ht : 0 < t) :
+    μ {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ≤
+      ENNReal.ofReal (6 ^ κ * η⁻¹ * t ^ κ) * μ (cube T k z) := by
+  have hη_pos : 0 < η := hη ▸ Real.rpow_pos_of_pos (by norm_num) κ
+  have hη_lt : η < 1 := hη ▸ Real.rpow_lt_one (by norm_num) (by norm_num) hκ
+  rw [show (6 : ℝ) ^ κ * η⁻¹ * t ^ κ = (6 * t) ^ κ * η⁻¹ by
+    rw [Real.mul_rpow (by norm_num) ht.le]; ring]
+  rcases le_or_gt 1 (6 * t) with h6 | h6
+  · refine (measure_mono (sep_subset _ _)).trans (le_mul_of_one_le_left bot_le ?_)
+    exact ENNReal.one_le_ofReal.2 (one_le_mul_of_one_le_of_one_le
+      (Real.one_le_rpow h6 hκ.le) ((one_le_inv₀ hη_pos).2 hη_lt.le))
+  · obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+      (p := fun n : ℕ ↦ (1 / 64 : ℝ) ^ n ≤ 6 * t) (by simpa using h6)
+      ((exists_pow_lt_of_lt_one (by positivity : 0 < 6 * t)
+        (by norm_num : (1 / 64 : ℝ) < 1)).imp fun _ h ↦ h.le)
+    have hsub : {x ∈ cube T k z | infEDist x (cube T k z)ᶜ ≤ ENNReal.ofReal (t * scale ^ k)} ⊆
+        boundaryLayer T k z (2 * n) := fun x hx ↦ by
+      refine (mem_boundaryLayer_iff T k z _ x).2 ⟨hx.1, hx.2.trans_lt ?_⟩
+      have hpow : scale ^ (k + ((2 * n : ℕ) : ℤ)) = (1 / 64 : ℝ) ^ n * scale ^ k := by
+        rw [zpow_add₀ scale_pos.ne', zpow_natCast, pow_mul,
+          show scale ^ 2 = 1 / 64 by rw [scale_eq]; norm_num, mul_comm]
+      rw [hpow, ENNReal.ofReal_lt_ofReal_iff
+        (mul_pos (by norm_num) (mul_pos (by positivity) (zpow_pos scale_pos k))), ← mul_assoc]
+      exact mul_lt_mul_of_pos_right (by linarith [not_le.1 hn]) (zpow_pos scale_pos k)
+    have hpow_le : η ^ n ≤ (6 * t) ^ κ * η⁻¹ := by
+      rw [← div_eq_mul_inv, le_div_iff₀ hη_pos, ← pow_succ]
+      calc η ^ (n + 1) = ((1 / 64 : ℝ) ^ (n + 1)) ^ κ := by
+            rw [← hη, Real.rpow_pow_comm (by norm_num)]
+        _ ≤ (6 * t) ^ κ := Real.rpow_le_rpow (by positivity) hn' hκ.le
+    refine (measure_mono hsub).trans ((hlayer n).trans ?_)
+    rw [← ENNReal.ofReal_pow hη_pos.le]
+    gcongr
 
 end NetTree
 

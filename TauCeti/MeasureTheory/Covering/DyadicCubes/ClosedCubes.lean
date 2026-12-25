@@ -132,11 +132,7 @@ theorem finite_mem_closedCube (T : NetTree X scale) (k : ℤ) (x : X) :
 theorem exists_mem_closedCube (T : NetTree X scale) (k : ℤ) (x : X) :
     ∃ z ∈ centers T k, x ∈ closedCube T k z := by
   classical
-  let w : ℕ → X := fun n ↦ (T.exists_mem_dist_lt (k + n) x).choose
-  have hwZ : ∀ n : ℕ, w n ∈ centers T (k + (n : ℤ)) :=
-    fun n ↦ (T.exists_mem_dist_lt (k + n) x).choose_spec.1
-  have hwd : ∀ n : ℕ, dist x (w n) < scale ^ (k + (n : ℤ)) :=
-    fun n ↦ (T.exists_mem_dist_lt (k + n) x).choose_spec.2
+  choose w hwZ hwd using fun n : ℕ ↦ T.exists_mem_dist_lt (k + n) x
   let a : ℕ → X := fun n ↦ ancestor T k n (w n)
   have ha_sub : ∀ n, a n ∈ centers T k ∩ ball x (3 * scale ^ k) := fun n ↦ by
     refine ⟨ancestor_mem T k n (hwZ n), ?_⟩
