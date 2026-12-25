@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Group.Tannery
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.Algebra.Support
 
@@ -172,21 +171,6 @@ private theorem integral_mul_convolution_mul_convolution_eq {φ κ f g : 𝓢(V,
     ring
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hsupp h), mul_zero, mul_zero, mul_zero]
 
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- Compactly supported Schwartz functions `F N`, at most `1` in norm and equal to `1` on
-`ball 0 (N + 1)`. -/
-private theorem exists_seq_cutoff_eq_one_on_ball :
-    ∃ F : ℕ → 𝓢(V, ℂ), (∀ N, HasCompactSupport (F N)) ∧ (∀ N y, ‖F N y‖ ≤ 1) ∧
-      ∀ N : ℕ, ∀ y ∈ ball (0 : V) (N + 1), F N y = 1 := by
-  let c : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hc : c.rIn = 1 := rfl
-  have hs (N : ℕ) : (0 : ℝ) < N + 1 := by positivity
-  refine ⟨fun N ↦ c.cutoffAt 0 (hs N).ne', fun N ↦ c.hasCompactSupport_cutoffAt 0 _,
-    fun N ↦ c.norm_cutoffAt_le_one 0 _, fun N y hy ↦ ?_⟩
-  refine c.cutoffAt_eq_one_of_mem_closedBall (hs N) ?_
-  rw [hc, mul_one]
-  exact ball_subset_closedBall hy
-
 /-- **The pairing with `T1` for a sum over scales.** Let `φ` and `κ` have topological support in
 `ball 0 1`, let `‖b j‖ ≤ A` almost everywhere for all `j`, and write
 `h_j x = |(2 ^ j) ^ dim V| h (2 ^ j x)`. Let the bilinear form `B` be
@@ -211,7 +195,8 @@ theorem HasOffDiagKernel.hasSum_pairingOne {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V,
   obtain ⟨ρ, -, hgρ⟩ := hgc.isCompact.isBounded.subset_ball_lt 0 0
   have h2 (j : ℤ) : (0 : ℝ) < 2 ^ j := by positivity
   -- `T N j` is the term `j` of `B (F N) g`, `a j` the term `j` of the claim.
-  obtain ⟨F, hFc, hFM, hF1⟩ := exists_seq_cutoff_eq_one_on_ball (V := V)
+  choose F hFc hFM hF1 using fun N : ℕ ↦
+    SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball (0 : V) (N + 1)
   obtain ⟨T, hT⟩ : ∃ T : ℕ → ℤ → ℂ, ∀ N j, T N j = ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • φ.dilate (zpow_ne_zero j two_ne_zero)) (F N) x *
         convolution (lsmul ℂ ℂ)
