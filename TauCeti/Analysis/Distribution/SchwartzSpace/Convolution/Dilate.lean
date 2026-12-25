@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 public import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
 
 /-!
@@ -28,9 +29,8 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
   `ball 0 (|c|⁻¹ * R + ρ)`, and
   `SchwartzMap.tsupport_convolution_abs_pow_finrank_smul_dilate_subset`: its topological support is
   in the closed ball.
-* `SchwartzMap.tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset`: the same for
-  `SchwartzMap.convolution` of Schwartz functions with topological supports in open balls and
-  `c > 0`.
+* `SchwartzMap.tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset`: the same for
+  `SchwartzMap.convolution` of Schwartz functions with topological supports in open balls.
 * `SchwartzMap.convolution_abs_pow_finrank_smul_dilate_apply_of_eq`: if `F` is complete, `φ` has
   support in `ball 0 R`, `c ≠ 0` and `f = a` on `ball x (|c|⁻¹ * R)`, then
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
@@ -41,9 +41,6 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
   `‖(φ_c ⋆ g) x‖ ≤ seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (n + 1)`
   for every `c ≠ 0` and `x`. The bound is small as `c → 0`, that is, when the kernel `φ_c`
   is spread over a scale `|c|⁻¹ → ∞`.
-* `SchwartzMap.exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow`: for a Schwartz
-  function `g` with `∫ g ∂μ = 0` there is `C ≥ 0` with `‖(φ_c ⋆ g) x‖ ≤ C * |c| ^ (n + 1)` for
-  every `c ≠ 0` and `x`.
 -/
 
 public section
@@ -80,18 +77,23 @@ theorem tsupport_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, �
     closure_ball_subset_closedBall
 
 /-- If the Schwartz functions `φ` and `g` have topological support in `ball 0 R` and in `ball 0 ρ`,
-the Schwartz function that is the convolution of `x ↦ |c ^ dim V| φ (c x)`, `c > 0`, with `g` has
-its topological support in `closedBall 0 (c⁻¹ * R + ρ)`. -/
-theorem tsupport_convolution_lsmul_abs_pow_finrank_smul_dilate_subset {V W : Type*}
+the Schwartz function that is the convolution of `x ↦ |c ^ dim V| φ (c x)`, `c ≠ 0`, with `g` has
+its topological support in `closedBall 0 (|c|⁻¹ * R + ρ)`. -/
+theorem tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset {V W : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
     [BorelSpace V] [NormedAddCommGroup W] [NormedSpace ℂ W] {φ : 𝓢(V, ℂ)} {g : 𝓢(V, W)}
-    {R ρ c : ℝ} (hφ : tsupport φ ⊆ ball 0 R) (hg : tsupport g ⊆ ball 0 ρ) (hc : 0 < c) :
-    tsupport (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • φ.dilate hc.ne') g) ⊆
-      closedBall 0 (c⁻¹ * R + ρ) := by
-  rw [coe_convolution_lsmul]
-  simpa only [abs_of_pos hc] using
-    tsupport_convolution_abs_pow_finrank_smul_dilate_subset (μ := volume)
-      ((subset_tsupport φ).trans hφ) ((subset_tsupport g).trans hg) hc.ne'
+    {R ρ : ℝ} (hφ : tsupport φ ⊆ ball 0 R) (hg : tsupport g ⊆ ball 0 ρ) {c : ℝ}
+    (hc : c ≠ 0) :
+    tsupport (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ V| • φ.dilate hc) g) ⊆
+      closedBall 0 (|c|⁻¹ * R + ρ) := by
+  by_cases hW : CompleteSpace W
+  swap
+  · rw [convolution_eq_zero_of_not_completeSpace_target _ hW,
+      tsupport_eq_empty_iff.2 FunLike.coe_zero]
+    exact Set.empty_subset _
+  rw [coe_convolution]
+  exact tsupport_convolution_abs_pow_finrank_smul_dilate_subset ((subset_tsupport φ).trans hφ)
+    ((subset_tsupport g).trans hg) hc
 
 /-- If `φ` has support in `ball 0 R` and `f` is the constant `a` on `ball x (|c|⁻¹ * R)`,
 `c ≠ 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value
@@ -158,17 +160,5 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : �
     (K := ⇑(|c ^ finrank ℝ E| • φ.dilate hc))
     hg hg1 hg0 x hle).trans_eq ?_
   ring
-
-/-- For Schwartz functions `φ` and `g` with `∫ g ∂μ = 0`, the convolutions of `g` with the dilates
-`x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most `C * |c| ^ (dim E + 1)` in norm, with a constant
-`C ≥ 0` that depends only on `φ`, `g` and `μ`. -/
-theorem exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow (φ : 𝓢(E, 𝕜)) {g : 𝓢(E, F)}
-    (hg0 : ∫ x, g x ∂μ = 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {c : ℝ} (hc : c ≠ 0) (x : E),
-      ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] ⇑g) x‖ ≤ C * |c| ^ (finrank ℝ E + 1) :=
-  ⟨SchwartzMap.seminorm ℝ 0 1 φ * ∫ y, ‖y‖ * ‖g y‖ ∂μ,
-    mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity), fun hc x ↦
-      φ.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow g.integrable
-        (by simpa only [pow_one] using g.integrable_pow_mul μ 1) hg0 hc x⟩
 
 end SchwartzMap

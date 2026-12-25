@@ -11,16 +11,17 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 /-!
 # Identities for convolutions of Schwartz functions
 
+For Schwartz functions `f` and `g` with values in complex normed spaces and a continuous bilinear
+map `B`:
+
+* `SchwartzMap.coe_convolution`: the convolution of `f` and `g` as Schwartz functions is their
+  convolution as functions.
+* `SchwartzMap.integral_convolution`: the integral of the convolution is `B (∫ f) (∫ g)`.
+
 For complex-valued Schwartz functions `f` and `g` and a Schwartz function `h` with values in a
 complex normed space:
 
-* `SchwartzMap.coe_convolution_lsmul`: `f ⋆ h` is the convolution of the functions `f` and `h`.
 * `SchwartzMap.convolution_left_comm`: `f ⋆ (g ⋆ h) = g ⋆ (f ⋆ h)`.
-
-For Schwartz functions `f` and `g` with values in complex normed spaces and a continuous bilinear
-map `B` into a complex Banach space:
-
-* `SchwartzMap.integral_convolution`: the integral of the convolution is `B (∫ f) (∫ g)`.
 -/
 
 public section
@@ -33,13 +34,16 @@ namespace SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- The convolution of a complex-valued Schwartz function `f` with a Schwartz function `g` is the
-convolution of functions. It is `SchwartzMap.convolution_apply` without completeness: if `F` is not
-complete, both sides are `0`. -/
-theorem coe_convolution_lsmul (f : 𝓢(E, ℂ)) (g : 𝓢(E, F)) :
-    ⇑(convolution (lsmul ℂ ℂ) f g) = f ⋆[lsmul ℂ ℂ] g := by
+/-- The convolution of Schwartz functions is the convolution of functions. It is
+`SchwartzMap.convolution_apply` without completeness of the target space: if that space is not
+complete, both sides are `0`. The spaces of values of `f` and `g` have to be complete, since
+otherwise only the left side is `0` in general. -/
+theorem coe_convolution {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
+    [CompleteSpace F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [CompleteSpace F₂]
+    [NormedAddCommGroup F₃] [NormedSpace ℂ F₃] (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
+    (g : 𝓢(E, F₂)) : ⇑(convolution B f g) = f ⋆[B] g := by
   funext x
-  by_cases hF : CompleteSpace F
+  by_cases hF : CompleteSpace F₃
   · exact convolution_apply _ f g x
   · simp [convolution_eq_zero_of_not_completeSpace_target _ hF, MeasureTheory.convolution_def,
       integral_of_not_completeSpace hF]
