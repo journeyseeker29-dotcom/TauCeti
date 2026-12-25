@@ -81,20 +81,17 @@ section Real
 
 variable [NormedAddCommGroup H] [NormedSpace ℝ H]
 
-/-- A Schwartz function on a finite-dimensional real normed space that is bounded by `M` and
-vanishes outside `closedBall x₀ t` has `L²` norm at most `M √μ(B(0, 1)) t ^ (n/2)` for every
-additive Haar measure `μ`. -/
-theorem norm_toLp_two_le_of_support_subset_closedBall {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] (f : 𝓢(V, H))
-    {x₀ : V} {t M : ℝ} (ht : 0 ≤ t) (hf : support f ⊆ closedBall x₀ t) (hfM : ∀ ξ, ‖f ξ‖ ≤ M)
-    (μ : Measure V := by volume_tac) [μ.IsAddHaarMeasure] :
-    ‖f.toLp 2 μ‖ ≤ M * √(μ.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2) := by
+/-- A Schwartz function bounded by `M` and vanishing outside `closedBall 0 t` has `L²` norm at
+most `M √|B(0, 1)| t ^ (n/2)`. -/
+theorem norm_toLp_two_le_of_support_subset_closedBall (f : 𝓢(V, H)) {t M : ℝ} (ht : 0 ≤ t)
+    (hf : support f ⊆ closedBall 0 t) (hfM : ∀ ξ, ‖f ξ‖ ≤ M) :
+    ‖f.toLp 2‖ ≤ M * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2) := by
   have hM : 0 ≤ M := (norm_nonneg _).trans (hfM 0)
-  have hvol : μ (closedBall x₀ t) =
-      ENNReal.ofReal (t ^ finrank ℝ V * μ.real (ball (0 : V) 1)) := by
+  have hvol : volume (closedBall (0 : V) t) =
+      ENNReal.ofReal (t ^ finrank ℝ V * volume.real (ball (0 : V) 1)) := by
     rw [Measure.addHaar_closedBall _ _ ht, ← ofReal_measureReal,
       ← ENNReal.ofReal_mul (by positivity)]
-  have hle := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := μ)
+  have hle := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume)
     f.continuous.aestronglyMeasurable (.of_forall (support_subset_iff'.1 hf)) (.of_forall hfM)
   rw [hvol, ENNReal.toReal_ofNat,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
@@ -129,9 +126,8 @@ private theorem norm_toLp_smulLeftCLM_clm_le (σ : 𝓢(V, H)) {t M : ℝ} (ht :
     (hσ : tsupport σ ⊆ closedBall 0 t) (hσM : ∀ ξ, ‖σ ξ‖ ≤ M) (L : V →L[ℝ] ℝ) :
     ‖(smulLeftCLM H L σ).toLp 2‖ ≤
       t * ‖L‖ * M * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2) := by
-  refine norm_toLp_two_le_of_support_subset_closedBall (smulLeftCLM H L σ) ht
-    ((subset_tsupport _).trans
-      ((tsupport_smulLeftCLM_subset _ σ).trans (Set.inter_subset_left.trans hσ))) fun ξ ↦ ?_
+  refine norm_toLp_two_le_of_support_subset_closedBall _ ht ((subset_tsupport _).trans
+    ((tsupport_smulLeftCLM_subset _ σ).trans (Set.inter_subset_left.trans hσ))) fun ξ ↦ ?_
   rw [smulLeftCLM_apply_apply L.hasTemperateGrowth]
   refine (L.norm_apply_smul_le_of_support_subset_closedBall
     ((subset_tsupport _).trans hσ) ξ).trans ?_
