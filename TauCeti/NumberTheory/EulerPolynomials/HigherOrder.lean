@@ -227,8 +227,7 @@ theorem monic_higherOrderEuler (a : K) (n : ℕ) : (higherOrderEuler K a n).Moni
 @[simp]
 theorem natDegree_higherOrderEuler [Nontrivial K] (a : K) (n : ℕ) :
     (higherOrderEuler K a n).natDegree = n :=
-  natDegree_appellPolynomial
-    (constantCoeff_binomialPow (constantCoeff_eulerZeroPowerSeries K) a) n
+  natDegree_appellPolynomial (by simp) n
 
 /-- The Euler polynomial of index `0` is `1` at every order. -/
 @[simp]

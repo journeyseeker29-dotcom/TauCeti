@@ -34,8 +34,8 @@ between power series over `R`.
 * `PowerSeries.coeff_appellPolynomial_eq_eval_zero`,
   `PowerSeries.appellPolynomial_eq_sum_eval_zero`: the coefficients and the expansion in terms of
   the values at `0`.
-* `PowerSeries.monic_appellPolynomial`, `PowerSeries.natDegree_appellPolynomial`: if `f₀ = 1`, the
-  polynomial `Pₙ` is monic of degree `n`.
+* `PowerSeries.monic_appellPolynomial`, `PowerSeries.natDegree_appellPolynomial`: `Pₙ` is monic if
+  `f₀ = 1`, and has degree `n` if `f₀ ≠ 0`.
 * `PowerSeries.derivative_appellPolynomial`: `Pₙ' = n Pₙ₋₁`.
 * `PowerSeries.aeval_add_appellPolynomial_mul`: the addition formula for the polynomials of `f g`
   at `x + y`.
@@ -157,11 +157,11 @@ theorem monic_appellPolynomial {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : �
   Polynomial.monic_of_natDegree_le_of_coeff_eq_one n (natDegree_appellPolynomial_le f n)
     (by simp [coeff_appellPolynomial, hf])
 
-/-- The `n`-th Appell polynomial of a series with constant coefficient `1` has degree `n`. -/
-theorem natDegree_appellPolynomial [Nontrivial R] {f : R⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
+/-- The `n`-th Appell polynomial of a series with nonzero constant coefficient has degree `n`. -/
+theorem natDegree_appellPolynomial {f : R⟦X⟧} (hf : constantCoeff f ≠ 0) (n : ℕ) :
     (f.appellPolynomial n).natDegree = n :=
   Polynomial.natDegree_eq_of_le_of_coeff_ne_zero (natDegree_appellPolynomial_le f n)
-    (by simp [coeff_appellPolynomial, hf])
+    (by simpa [coeff_appellPolynomial] using hf)
 
 /-- **Derivative of the Appell polynomials**: `Pₙ' = n Pₙ₋₁`. At `n = 0` both sides are `0`. -/
 theorem derivative_appellPolynomial (f : R⟦X⟧) (n : ℕ) :
