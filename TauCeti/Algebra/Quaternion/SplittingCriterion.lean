@@ -10,7 +10,11 @@ public import TauCeti.Algebra.Quaternion.Split
 public import TauCeti.Algebra.Quaternion.SymbolEquiv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+<<<<<<< f4d86a5ada6bf2f8ccef9ea25041e6aafa12a58b
 import TauCeti.Algebra.Ring.Invertible
+=======
+import TauCeti.Algebra.Field.Basic
+>>>>>>> 38cb734693dae10d66d432f65f37a5c0a63ed3d2
 
 /-!
 # The splitting criterion for quaternion algebras
@@ -39,8 +43,13 @@ which is split by `TauCeti.QuaternionAlgebra.oneEquivMatrix`.
 
 ## Main results
 
+<<<<<<< f4d86a5ada6bf2f8ccef9ea25041e6aafa12a58b
 * `TauCeti.sq_sub_mul_sq_eq_zero_iff`: over a field, `x² - a y²` is anisotropic when `a` is not a
   square.
+=======
+* `TauCeti.exists_eq_sq_sub_mul_sq_of_isSquare`: `x² - a y²` is universal when `a` is a square
+  unit.
+>>>>>>> 38cb734693dae10d66d432f65f37a5c0a63ed3d2
 * `TauCeti.exists_eq_sq_sub_mul_sq_of_not_anisotropic`: an isotropic ternary form `⟨1, -a, -b⟩`
   exhibits `b` in the form `x² - a y²`.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_tfae`: the splitting criterion.
@@ -68,15 +77,6 @@ namespace TauCeti
 section Field
 
 variable {K : Type*} [Field K]
-
-/-- Over a field, `p² - a q²` vanishes only at `p = q = 0` when `a` is not a square. -/
-theorem sq_sub_mul_sq_eq_zero_iff {a : K} (ha : ¬IsSquare a) {p q : K} :
-    p ^ 2 - a * q ^ 2 = 0 ↔ p = 0 ∧ q = 0 := by
-  refine ⟨fun h => ?_, fun ⟨hp, hq⟩ => by simp [hp, hq]⟩
-  by_cases hq : q = 0
-  · subst hq
-    exact ⟨by simpa using h, rfl⟩
-  · exact (ha ⟨p / q, by field_simp; linear_combination -h⟩).elim
 
 variable [Invertible (2 : K)]
 
