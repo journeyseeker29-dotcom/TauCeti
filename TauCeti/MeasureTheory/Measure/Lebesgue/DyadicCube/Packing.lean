@@ -64,7 +64,7 @@ theorem tsum_dyadicCube_subset_setLIntegral_eNorm_dyadicDifference_sq_le (K : �
               (fun m ↦ ∫⁻ x in dyadicCube (k + 1) m, ‖dyadicDifference k b x‖ₑ ^ 2) m :=
             tsum_congr fun m ↦ by
               by_cases hm : dyadicCube (k + 1) m ⊆ dyadicCube K m₀ <;>
-                simp [indicator_apply, S, a, hm]
+                simp [S, a, hm]
         _ = F k := (tsum_subtype _ _).symm.trans
             (setLIntegral_dyadicCube_eq_tsum_dyadicCube_subset (Int.add_one_le_iff.2 hk) m₀ _).symm
     · have hS (m : ι → ℤ) : ¬ dyadicCube (k + 1) m ⊆ dyadicCube K m₀ := fun h ↦
