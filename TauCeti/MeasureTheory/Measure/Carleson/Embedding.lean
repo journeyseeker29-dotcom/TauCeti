@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Carleson.Cone
 public import TauCeti.MeasureTheory.Measure.Carleson.Tent
 import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.Topology.Semicontinuity.Ball
 
 /-!
 # Carleson's embedding

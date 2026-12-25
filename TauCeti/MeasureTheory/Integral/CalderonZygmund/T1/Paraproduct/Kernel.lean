@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
+import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
 
@@ -56,32 +57,6 @@ open scoped Convolution NNReal
 
 namespace TauCeti
 
-/-- Decay in `r` gives decay in `d ≤ 2 * (r + a)`, with a factor growing in `a`. -/
-private theorem inv_one_add_pow_le {a r d : ℝ} (N : ℕ) (ha : 0 ≤ a) (hr : 0 ≤ r) (hd : 0 ≤ d)
-    (h : d ≤ 2 * (r + a)) :
-    ((1 + r) ^ N)⁻¹ ≤ 2 ^ N * ((1 + d) ^ N)⁻¹ * (1 + a) ^ N := by
-  have hle : 1 + d ≤ 2 * ((1 + r) * (1 + a)) := by nlinarith [mul_nonneg hr ha]
-  have hpow := pow_le_pow_left₀ (by positivity) hle N
-  rw [mul_pow, mul_pow] at hpow
-  have hD : (0 : ℝ) < (1 + d) ^ N := by positivity
-  rw [inv_eq_one_div, div_le_iff₀ (by positivity)]
-  calc (1 : ℝ) = (1 + d) ^ N * ((1 + d) ^ N)⁻¹ := (mul_inv_cancel₀ hD.ne').symm
-    _ ≤ 2 ^ N * ((1 + r) ^ N * (1 + a) ^ N) * ((1 + d) ^ N)⁻¹ :=
-        mul_le_mul_of_nonneg_right hpow (by positivity)
-    _ = _ := by ring
-
-/-- If `‖b‖ ≤ A` almost everywhere and `‖h‖ ≤ M w`, then `∫ b h k` is at most `A M ∫ w ‖k‖`. -/
-private theorem norm_integral_mul_mul_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {b h k : X → ℂ} {w : X → ℝ} {A M : ℝ} (hb : ∀ᵐ x ∂μ, ‖b x‖ ≤ A) (hh : ∀ x, ‖h x‖ ≤ M * w x)
-    (hk : Integrable (fun x ↦ w x * ‖k x‖) μ) :
-    ‖∫ x, b x * h x * k x ∂μ‖ ≤ A * M * ∫ x, w x * ‖k x‖ ∂μ := by
-  rw [← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hk.const_mul _) (hb.mono fun x hx ↦ ?_)
-  rw [norm_mul, norm_mul]
-  calc ‖b x‖ * ‖h x‖ * ‖k x‖ ≤ A * (M * w x) * ‖k x‖ := mul_le_mul_of_nonneg_right
-        (mul_le_mul hx (hh x) (norm_nonneg _) ((norm_nonneg _).trans hx)) (norm_nonneg _)
-    _ = _ := by ring
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Size and smoothness of `φ x = |c ^ dim V| * Φ (c x)`, `c > 0`, at `x - y`, as decay in the
@@ -93,16 +68,16 @@ private theorem exists_norm_dilate_sub_le (Φ : 𝓢(V, ℂ)) (N : ℕ) :
           S * c ^ finrank ℝ V * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N ∧
         ∀ y', 2 * dist y y' < dist z y → ‖φ (x - y) - φ (x - y')‖ ≤ S * dist y y' *
           c ^ (finrank ℝ V + 1) * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N := by
-  obtain ⟨S₁, h₁⟩ := Φ.exists_one_add_mul_norm_pow_mul_norm_abs_smul_dilate_le N
-  obtain ⟨S₂, h₂⟩ := Φ.exists_norm_abs_smul_dilate_sub_le N
+  obtain ⟨S₁, h₁⟩ := Φ.exists_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate_le N
+  obtain ⟨S₂, h₂⟩ := Φ.exists_norm_abs_pow_finrank_smul_dilate_sub_le N
   have hS₁ : (S₁ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_left _ _)
   have hS₂ : (S₂ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_right _ _)
   refine ⟨2 ^ N * max S₁ S₂, fun {c} hc x y z ↦ ?_⟩
   have hcn : 0 < c ^ finrank ℝ V := pow_pos hc _
   have key {r : ℝ} (hr : 0 ≤ r) (h : dist z y ≤ 2 * (r + dist x z)) : ((1 + c * r) ^ N)⁻¹ ≤
       2 ^ N * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N :=
-    inv_one_add_pow_le N (mul_nonneg hc.le dist_nonneg) (mul_nonneg hc.le hr)
-      (mul_nonneg hc.le dist_nonneg)
+    inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two (mul_nonneg hc.le dist_nonneg)
+      (mul_nonneg hc.le hr) (mul_nonneg hc.le dist_nonneg)
       (by linarith [mul_le_mul_of_nonneg_left h hc.le, mul_add c r (dist x z)])
   have htri := dist_triangle_left z y x
   refine ⟨?_, fun y' hy ↦ ?_⟩
@@ -149,18 +124,25 @@ private theorem exists_norm_integral_mul_dilate_le (μ : Measure V) [μ.IsAddHaa
   have hI0 : 0 ≤ ∫ x, (1 + ‖x‖) ^ N * ‖θ x‖ ∂μ := integral_nonneg fun _ ↦ by positivity
   refine ⟨S * (∫ x, (1 + ‖x‖) ^ N * ‖θ x‖ ∂μ).toNNReal, fun {b A} hbm hb {c} hc z y ↦ ?_⟩
   -- The integral of the weight against `θ_c` depends neither on `c` nor on `z`.
-  have hi := (θ.integrable_one_add_mul_norm_pow_mul_norm_abs_smul_dilate (μ := μ) N
+  have hi := (θ.integrable_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate (μ := μ) N
     hc.ne').comp_sub_right z
   have hI := (integral_sub_right_eq_self (μ := μ) (fun u ↦ (1 + |c| * ‖u‖) ^ N *
     ‖(|c ^ finrank ℝ V| • θ.dilate hc.ne' : 𝓢(V, ℂ)) u‖) z).trans
-      (θ.integral_one_add_mul_norm_pow_mul_norm_abs_smul_dilate N hc.ne')
+      (θ.integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate N hc.ne')
   simp only [abs_of_pos hc, ← dist_eq_norm] at hi hI
   have h := fun x ↦ hS hc x y z
   set φ : 𝓢(V, ℂ) := |c ^ finrank ℝ V| • Φ.dilate hc.ne'
   set τ : 𝓢(V, ℂ) := |c ^ finrank ℝ V| • θ.dilate hc.ne'
-  refine ⟨(norm_integral_mul_mul_le hb (fun x ↦ (h x).1) hi).trans_eq ?_, fun y' hy ↦ ?_⟩
-  · rw [hI]
-    push_cast
+  -- A bound of the first factor by the weight passes to the integral.
+  have hle {g : V → ℂ} {M : ℝ} (hg : ∀ x, ‖g x‖ ≤ M * (1 + c * dist x z) ^ N) :
+      ‖∫ x, b x * g x * τ (x - z) ∂μ‖ ≤ A * M * ∫ x, (1 + ‖x‖) ^ N * ‖θ x‖ ∂μ := by
+    rw [← hI, ← integral_const_mul]
+    refine norm_integral_le_of_norm_le (hi.const_mul _) (hb.mono fun x hx ↦ ?_)
+    rw [norm_mul, norm_mul, ← mul_assoc, mul_assoc (A : ℝ) M]
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul hx (hg x) (norm_nonneg _) A.coe_nonneg) (norm_nonneg _)
+  refine ⟨(hle fun x ↦ (h x).1).trans_eq ?_, fun y' hy ↦ ?_⟩
+  · push_cast
     rw [Real.coe_toNNReal _ hI0]
     ring
   have hint (p : V) : Integrable (fun x ↦ b x * φ (x - p) * τ (x - z)) μ :=
@@ -170,8 +152,7 @@ private theorem exists_norm_integral_mul_dilate_le (μ : Measure V) [μ.IsAddHaa
         (mul_le_mul hx (φ.norm_le_seminorm ℝ _) (norm_nonneg _) A.coe_nonneg))
   rw [← integral_sub (hint y) (hint y')]
   simp only [← sub_mul, ← mul_sub]
-  refine (norm_integral_mul_mul_le hb (fun x ↦ (h x).2 y' hy) hi).trans_eq ?_
-  rw [hI]
+  refine (hle fun x ↦ (h x).2 y' hy).trans_eq ?_
   push_cast
   rw [Real.coe_toNNReal _ hI0]
   ring

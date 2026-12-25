@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.MaximalFunction
 import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
-import TauCeti.Analysis.MeanInequalities.Holder
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.Duality.Series
 
 /-!
@@ -106,8 +106,8 @@ private theorem exists_tsum_lintegral_mul_eNorm_convolution_sq_le (Φ : 𝓢(V, 
       ∀ f : 𝓢(V, ℂ), ∑' j : ℤ, ∫⁻ x, ‖b j x‖ₑ ^ 2 * ‖convolution (lsmul ℂ ℂ)
         (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) f x‖ₑ ^ 2 ≤
           C * A ^ 2 * eLpNorm f 2 volume ^ 2 := by
-  obtain ⟨C, hC⟩ := exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le.{_, _, _, 0}
-    (F := ℂ) volume Φ one_lt_two
+  obtain ⟨C, hC⟩ := exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le
+    (ι := ℤ) (F := ℂ) volume Φ one_lt_two
   have hv0 : volume (ball (0 : V) 1) ≠ 0 := (measure_ball_pos _ _ one_pos).ne'
   refine ⟨C * (volume (ball (0 : V) 1))⁻¹.toNNReal, fun {b A} hb hA f ↦ ?_⟩
   have h := hC (c := fun j : ℤ ↦ (2 : ℝ) ^ j) (fun j ↦ zpow_ne_zero j two_ne_zero)

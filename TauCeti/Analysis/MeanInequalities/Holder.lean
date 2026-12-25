@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Basic.Real.ConjExponents
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
-import TauCeti.Analysis.MeanInequalities
+import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -30,9 +30,6 @@ is the supremum of such finite sums with the terms truncated at finite heights
 (`ENNReal.tsum_rpow_eq_iSup_sum_min_rpow`). Hölder's inequality for a finite sum whose second factor
 carries the power `p - 1` reads `∑ᵢ xᵢ yᵢ ^ (p - 1) ≤ ‖x‖ₚ ‖y‖ₚ ^ (p - 1)`, including `p = 1`
 (`ENNReal.sum_mul_rpow_sub_one_le`).
-
-For `p = q = 2` and unconditional sums, `ENNReal.tsum_mul_le_sqrt_mul_of_tsum_sq_le` is the
-Cauchy–Schwarz inequality with the sums of squares bounded by `B * F ^ 2` and `D * G ^ 2`.
 -/
 
 public section
@@ -196,24 +193,5 @@ theorem tsum_rpow_eq_iSup_sum_min_rpow {ι : Type*} (f : ι → ℝ≥0∞) {p :
   rw [← finsetSum_iSup_of_monotone fun i M N hMN ↦ by dsimp only; gcongr]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← iSup_rpow_of_pos hp, ← inf_iSup_eq, iSup_natCast, inf_top_eq]
-
-/-- **The Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`, with bounds of the two sums
-of squares: if `∑' i, x i ^ 2 ≤ B * F ^ 2` and `∑' i, y i ^ 2 ≤ D * G ^ 2`, then
-`∑' i, x i * y i ≤ √(B * D) * F * G`. -/
-theorem tsum_mul_le_sqrt_mul_of_tsum_sq_le {ι : Type*} {x y : ι → ℝ≥0∞} {B D : NNReal} {F G : ℝ≥0∞}
-    (hx : ∑' i, x i ^ 2 ≤ B * F ^ 2) (hy : ∑' i, y i ^ 2 ≤ D * G ^ 2) :
-    ∑' i, x i * y i ≤ NNReal.sqrt (B * D) * F * G := by
-  calc ∑' i, x i * y i
-      ≤ (∑' i, x i ^ 2) ^ (1 / 2 : ℝ) * (∑' i, y i ^ 2) ^ (1 / 2 : ℝ) := by
-        simpa only [rpow_two] using
-          inner_le_Lp_mul_Lq_tsum x y Real.HolderConjugate.two_two
-    _ ≤ (B * F ^ 2) ^ (1 / 2 : ℝ) * (D * G ^ 2) ^ (1 / 2 : ℝ) := by gcongr
-    _ = ((NNReal.sqrt (B * D) * F * G) ^ 2) ^ (1 / 2 : ℝ) := by
-        rw [← mul_rpow_of_nonneg _ _ (by positivity), _root_.mul_pow, _root_.mul_pow, ← coe_pow,
-          NNReal.sq_sqrt, coe_mul]
-        congr 1
-        ring
-    _ = NNReal.sqrt (B * D) * F * G := by
-        rw [one_div, ← rpow_two, rpow_rpow_inv two_ne_zero]
 
 end ENNReal

@@ -27,8 +27,8 @@ where `j` runs over any finite set of integers with `2 ^ (-j) ≤ r`, and `C` de
 
 * `TemperedDistribution.sum_setIntegral_norm_apply_compSubConstCLM_sq_le`: the local square
   function bound for a finite family of such kernels.
-* `SchwartzMap.exists_sum_setIntegral_norm_apply_compSubConstCLM_abs_smul_dilate_two_zpow_sq_le`:
-  the bound for the `ψ_j`.
+* `exists_sum_setIntegral_norm_apply_compSubConstCLM_abs_pow_finrank_smul_dilate_two_zpow_sq_le`
+  in the namespace `SchwartzMap`: the bound for the `ψ_j`.
 
 ## References
 
@@ -145,9 +145,8 @@ every tempered distribution `u` with `‖u g‖ ≤ A √r ^ n ‖g‖₂` for a
 integral zero with topological support in `ball x₀ (3 r)`, `r > 0`,
 `∑ j ∈ s, ∫_{ball x₀ r} ‖u (ψ_j (· - x))‖ ^ 2 dx ≤ C A ^ 2 r ^ n` for every finite set `s` of
 integers `j` with `2 ^ (-j) ≤ r`. -/
-theorem exists_sum_setIntegral_norm_apply_compSubConstCLM_abs_smul_dilate_two_zpow_sq_le
-    (ψ : 𝓢(E, ℂ))
-    (hψs : support ψ ⊆ closedBall 0 1) (hψ : ∫ x, ψ x = 0) :
+theorem exists_sum_setIntegral_norm_apply_compSubConstCLM_abs_pow_finrank_smul_dilate_two_zpow_sq_le
+    (ψ : 𝓢(E, ℂ)) (hψs : support ψ ⊆ closedBall 0 1) (hψ : ∫ x, ψ x = 0) :
     ∃ C : ℝ≥0, ∀ {u : 𝓢'(E, ℂ)} {A : ℝ} {x₀ : E} {r : ℝ}, 0 < r →
       (∀ g : 𝓢(E, ℂ), tsupport g ⊆ ball x₀ (3 * r) → ∫ x, g x = 0 →
         ‖u g‖ ≤ A * √r ^ finrank ℝ E * (eLpNorm g 2).toReal) →

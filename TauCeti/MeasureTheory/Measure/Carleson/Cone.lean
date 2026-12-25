@@ -35,8 +35,6 @@ This is the cone of aperture `α` over a point of a pseudometric space, distinct
   are open and measurable.
 * `TauCeti.Carleson.lowerSemicontinuous_biSup_coneAt`: for every aperture `α` and every `f` with
   values in a complete linear order, `x ↦ ⨆ p ∈ Γ_α(x), f p` is lower semicontinuous.
-* `TauCeti.Carleson.upperSemicontinuous_biInf_ball`: for every `H` with values in a complete linear
-  order, `(x, t) ↦ ⨅ y ∈ B(x, t), H y` is upper semicontinuous.
 
 ## References
 
@@ -128,22 +126,5 @@ theorem lowerSemicontinuous_biSup_coneAt (α : ℝ) (f : X × ℝ → β) :
       mem_coneAt_iff_mem_ball, and_comm]
   rw [hEq]
   exact isOpen_iUnion fun p => isOpen_iUnion fun _ => isOpen_ball
-
-variable {β : Type*} [CompleteLinearOrder β] in
-/-- For every `H : X → β` with values in a complete linear order, `(x, t) ↦ ⨅ y ∈ B(x, t), H y` is
-upper semicontinuous on `X × ℝ`. It is the largest function `f` with `f p ≤ H y` for all `p` in the
-cone of aperture `1` with vertex `y`. -/
-theorem upperSemicontinuous_biInf_ball (H : X → β) :
-    UpperSemicontinuous fun p : X × ℝ => ⨅ y ∈ ball p.1 p.2, H y := by
-  rw [upperSemicontinuous_iff_isOpen_preimage]
-  intro s
-  have hEq : (fun p : X × ℝ => ⨅ y ∈ ball p.1 p.2, H y) ⁻¹' Set.Iio s =
-      ⋃ (y : X) (_ : H y < s), {p : X × ℝ | dist y p.1 < p.2} := by
-    ext p
-    simp only [Set.mem_preimage, Set.mem_Iio, iInf_lt_iff, Set.mem_iUnion, exists_prop, mem_ball,
-      Set.mem_ofPred_eq, and_comm]
-  rw [hEq]
-  exact isOpen_iUnion fun y => isOpen_iUnion fun _ =>
-    isOpen_lt (continuous_const.dist continuous_fst) continuous_snd
 
 end TauCeti.Carleson

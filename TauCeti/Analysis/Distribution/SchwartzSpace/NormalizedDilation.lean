@@ -21,10 +21,11 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   additive Haar measure on `E`.
 * `SchwartzMap.fourier_abs_pow_finrank_smul_dilate_apply`: if `E` is an inner product space, its
   Fourier transform is `y ↦ 𝓕 f (c⁻¹ • y)`.
-* `SchwartzMap.exists_one_add_mul_norm_pow_mul_norm_abs_smul_dilate_le`,
-  `SchwartzMap.exists_norm_abs_smul_dilate_sub_le`: its size `|c| ^ n` and its smoothness at the
-  scale `|c|⁻¹`, with decay of every order and constants that do not depend on `c`.
-* `SchwartzMap.integral_one_add_mul_norm_pow_mul_norm_abs_smul_dilate`: the integral of
+* `SchwartzMap.exists_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate_le`,
+  `SchwartzMap.exists_norm_abs_pow_finrank_smul_dilate_sub_le`: its size `|c| ^ n` and its
+  smoothness at the scale `|c|⁻¹`, with decay of every order and constants that do not depend on
+  `c`.
+* `SchwartzMap.integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate`: the integral of
   `(1 + |c| * ‖x‖) ^ N` times its norm does not depend on `c`.
 -/
 
@@ -57,7 +58,7 @@ theorem fourier_abs_pow_finrank_smul_dilate_apply {E F : Type*} [NormedAddCommGr
 
 /-- The norm of the normalized dilate at `x`, weighted at the scale `|c|⁻¹`, is `|c ^ dim E|` times
 that of `f` at `c • x`, weighted at the scale `1`. -/
-private theorem one_add_mul_norm_pow_mul_norm_abs_smul_dilate {E F : Type*}
+private theorem one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : 𝓢(E, F)) (N : ℕ) {c : ℝ} (hc : c ≠ 0) (x : E) :
     (1 + |c| * ‖x‖) ^ N * ‖(|c ^ finrank ℝ E| • f.dilate hc) x‖ =
@@ -68,7 +69,7 @@ private theorem one_add_mul_norm_pow_mul_norm_abs_smul_dilate {E F : Type*}
 /-- **Size of the normalized dilates, with decay.** For every `N` there is a constant `S` such that
 the normalized dilates `f_c x = |c ^ dim E| • f (c • x)` satisfy
 `(1 + |c| * ‖x‖) ^ N * ‖f_c x‖ ≤ S * |c| ^ dim E` for all `c ≠ 0` and all `x`. -/
-theorem exists_one_add_mul_norm_pow_mul_norm_abs_smul_dilate_le {E F : Type*}
+theorem exists_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate_le {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : 𝓢(E, F)) (N : ℕ) :
     ∃ S : ℝ≥0, ∀ {c : ℝ} (hc : c ≠ 0) (x : E),
@@ -78,15 +79,15 @@ theorem exists_one_add_mul_norm_pow_mul_norm_abs_smul_dilate_le {E F : Type*}
       (Real.le_coe_toNNReal _)⟩
   simp only [norm_iteratedFDeriv_zero] at hS
   refine ⟨S, fun {c} hc x ↦ ?_⟩
-  rw [one_add_mul_norm_pow_mul_norm_abs_smul_dilate, abs_pow]
+  rw [one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate, abs_pow]
   exact (mul_le_mul_of_nonneg_left (hS (c • x)) (by positivity)).trans_eq (mul_comm _ _)
 
 /-- **Smoothness of the normalized dilates, with decay.** For every `N` there is a constant `S` such
 that the normalized dilates `f_c x = |c ^ dim E| • f (c • x)` satisfy
 `‖f_c x - f_c y‖ ≤ S * ‖x - y‖ * |c| ^ (dim E + 1) * (1 + |c| * r) ^ (-N)` for all `c ≠ 0` and all
 `x`, `y`, if the segment from `x` to `y` has distance at least `r ≥ 0` from the origin. -/
-theorem exists_norm_abs_smul_dilate_sub_le {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (f : 𝓢(E, F)) (N : ℕ) :
+theorem exists_norm_abs_pow_finrank_smul_dilate_sub_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (f : 𝓢(E, F)) (N : ℕ) :
     ∃ S : ℝ≥0, ∀ {c : ℝ} (hc : c ≠ 0) {x y : E} {r : ℝ}, 0 ≤ r →
       (∀ z ∈ segment ℝ x y, r ≤ ‖z‖) →
       ‖(|c ^ finrank ℝ E| • f.dilate hc) x - (|c ^ finrank ℝ E| • f.dilate hc) y‖ ≤
@@ -117,7 +118,7 @@ theorem exists_norm_abs_smul_dilate_sub_le {E F : Type*} [NormedAddCommGroup E] 
 
 /-- For `c ≠ 0`, the norm of the normalized dilate `x ↦ |c ^ dim E| • f (c • x)` times
 `(1 + |c| * ‖x‖) ^ N` is integrable for every additive Haar measure. -/
-theorem integrable_one_add_mul_norm_pow_mul_norm_abs_smul_dilate {E F : Type*}
+theorem integrable_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
     (f : 𝓢(E, F)) (N : ℕ) {c : ℝ} (hc : c ≠ 0) :
@@ -132,17 +133,17 @@ theorem integrable_one_add_mul_norm_pow_mul_norm_abs_smul_dilate {E F : Type*}
     simp only [Pi.add_apply, one_pow]
     ring
   exact ((hi.comp_smul hc).const_mul |c ^ finrank ℝ E|).congr
-    (.of_forall fun x ↦ (one_add_mul_norm_pow_mul_norm_abs_smul_dilate f N hc x).symm)
+    (.of_forall fun x ↦ (one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate f N hc x).symm)
 
 /-- For `c ≠ 0`, the integral of `(1 + |c| * ‖x‖) ^ N` times the norm of the normalized dilate
 `x ↦ |c ^ dim E| • f (c • x)` does not depend on `c`, for every additive Haar measure. -/
-theorem integral_one_add_mul_norm_pow_mul_norm_abs_smul_dilate {E F : Type*}
+theorem integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
     (f : 𝓢(E, F)) (N : ℕ) {c : ℝ} (hc : c ≠ 0) :
     ∫ x, (1 + |c| * ‖x‖) ^ N * ‖(|c ^ finrank ℝ E| • f.dilate hc) x‖ ∂μ =
       ∫ x, (1 + ‖x‖) ^ N * ‖f x‖ ∂μ := by
-  simp only [one_add_mul_norm_pow_mul_norm_abs_smul_dilate]
+  simp only [one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate]
   rw [integral_const_mul, Measure.integral_comp_smul μ (fun x ↦ (1 + ‖x‖) ^ N * ‖f x‖) c,
     smul_eq_mul, abs_inv, mul_inv_cancel_left₀ (abs_ne_zero.2 (pow_ne_zero _ hc))]
 

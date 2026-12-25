@@ -114,8 +114,9 @@ any index set, and let `a i : E → [0, ∞]` be a.e. measurable with
 with `|c i|⁻¹ < r`. Then, for every `f : E → F` with a.e. measurable norm,
 `∑ i, ∫ a i * ‖Φ_i ⋆ f‖ᵖ dμ ≤ C * A * ∫ ‖f‖ᵖ dμ`, where `Φ_i z = |(c i)ⁿ| Φ(c i z)`. -/
 theorem exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le [NormedSpace ℝ 𝕜]
-    [NormedSpace ℝ F] (μ : Measure E) [μ.IsAddHaarMeasure] (Φ : 𝓢(E, 𝕜)) {p : ℝ} (hp : 1 < p) :
-    ∃ C : ℝ≥0, ∀ {ι : Type*} {c : ι → ℝ} (hc : ∀ i, c i ≠ 0) {a : ι → E → ℝ≥0∞} {A : ℝ≥0∞},
+    [NormedSpace ℝ F] {ι : Type*} (μ : Measure E) [μ.IsAddHaarMeasure] (Φ : 𝓢(E, 𝕜)) {p : ℝ}
+    (hp : 1 < p) :
+    ∃ C : ℝ≥0, ∀ {c : ι → ℝ} (hc : ∀ i, c i ≠ 0) {a : ι → E → ℝ≥0∞} {A : ℝ≥0∞},
       (∀ i, AEMeasurable (a i) μ) →
       (∀ (x : E) (r : ℝ) (s : Finset ι), (∀ i ∈ s, |c i|⁻¹ < r) →
         ∑ i ∈ s, ∫⁻ y in ball x r, a i y ∂μ ≤ A * μ (ball x r)) →
@@ -125,7 +126,7 @@ theorem exists_tsum_lintegral_mul_eNorm_convolution_dilate_rpow_le [NormedSpace 
   obtain ⟨C, hC⟩ := Φ.exists_eNorm_convolution_dilate_le_mul_maximalFunction (F := F) μ 1
   have hp0 : 0 ≤ p := zero_le_one.trans hp.le
   refine ⟨(2 ^ finrank ℝ E) ^ 2 * (C ^ p * (maximalFunctionConst (finrank ℝ E) p).toNNReal),
-    fun {ι c} hc {a A} ha hA {f} hf ↦ ?_⟩
+    fun {c} hc {a A} ha hA {f} hf ↦ ?_⟩
   refine (μ.isDoubling_two_pow_finrank.tsum_lintegral_mul_le_of_forall_sum_setLIntegral_ball_le
     (t := fun i ↦ |c i|⁻¹) (H := fun x ↦ (C * maximalFunction μ f x) ^ p)
     (fun i ↦ inv_pos.2 (abs_pos.2 (hc i))) ha hA fun i x y hxy ↦ ENNReal.rpow_le_rpow
