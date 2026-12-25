@@ -211,9 +211,9 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
 theorem meanHittingTime_eq_top_of_forall_pow_comp_eq_zero {ν : Measure S} (hν : ν ≠ 0)
     (h : ∀ n : ℕ, ((κ ^ n) ∘ₘ ν) A = 0) : κ.meanHittingTime ν A = ⊤ := by
   have hn (n : ℕ) : ∀ᵐ ω ∂markovChainLaw ν κ, ω n ∉ A := by
-    refine ae_of_ae_map (p := fun x : S => x ∉ A) (measurable_pi_apply n).aemeasurable
-      (measure_eq_zero_iff_ae_notMem.1 ?_)
-    rw [Measure.markovChainLaw_map_eval, h n]
+    have hmap : ∀ᵐ x ∂(markovChainLaw ν κ).map (fun ω => ω n), x ∉ A := by
+      rw [← measure_eq_zero_iff_ae_notMem, Measure.markovChainLaw_map_eval, h n]
+    exact ae_of_ae_map (measurable_pi_apply n).aemeasurable hmap
   have hae : ∀ᵐ ω ∂markovChainLaw ν κ, ENat.toENNReal (Function.hittingAfter ω A 0) = ⊤ := by
     filter_upwards [ae_all_iff.2 hn] with ω hω
     rw [Function.hittingAfter_eq_top_iff.2 fun j _ => hω j]

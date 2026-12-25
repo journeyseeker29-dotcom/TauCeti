@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Posterior
 public import TauCeti.Probability.MarkovChain.Coupling.Coalescing
 public import TauCeti.Probability.MarkovChain.Coupling.Mixing
@@ -16,7 +15,6 @@ public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.MeanHittingTime.LinearSystem
 
 /-!

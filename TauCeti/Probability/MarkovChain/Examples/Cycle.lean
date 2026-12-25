@@ -15,7 +15,6 @@ public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
 public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Algebra.BigOperators.Field
-import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # A deterministic finite-cycle chain

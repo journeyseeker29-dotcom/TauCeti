@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
-public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Kernel.Matrix.Transition
 
 /-!
 # The real linear system for mean hitting times
