@@ -431,10 +431,11 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
   have h : (K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x =
       ∫ t, (K (x - t) - K x) • g t ∂μ := by
-    rw [convolution_lsmul_swap,
-      ← integral_sub_eq_left_of_integral_eq_zero (fun t ↦ K (x - t) • g t) (hg.smul (K x))
-        (by rw [integral_smul, hg0, smul_zero])]
-    simp only [← sub_smul]
+    have h0 : ∫ t, K x • g t ∂μ = 0 := by rw [integral_smul, hg0, smul_zero]
+    simp only [sub_smul]
+    rw [convolution_lsmul_swap]
+    exact (integral_sub_eq_left_of_integral_eq_zero (g := fun t ↦ K x • g t)
+      (fun t ↦ K (x - t) • g t) (hg.smul (K x)) h0).symm
   rw [h]
   refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)
     (.of_forall fun t ↦ ?_)).trans_eq ?_
