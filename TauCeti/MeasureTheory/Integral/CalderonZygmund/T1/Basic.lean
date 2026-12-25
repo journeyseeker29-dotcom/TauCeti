@@ -593,7 +593,7 @@ private theorem HasOffDiagKernel.integrable_and_apply_eq_integral_prod [FiniteDi
   have hdisj : Disjoint (tsupport φ) (tsupport g) := by
     refine disjoint_right.2 fun x hx ↦ notMem_tsupport_iff_eventuallyEq.2 ?_
     filter_upwards [hU.mem_nhds (hgU hx)] with y hy using hφU y hy
-  have hG' := continuous_and_hasCompactSupport_integrand hK.continuousOn_uncurry hφ hg hdisj
+  have hG' := hK.continuousOn_uncurry.continuous_and_hasCompactSupport_kernel_mul_mul hφ hg hdisj
   have hG : Integrable (fun p : V × V ↦ K p.1 p.2 * φ p.2 * g p.1) (μ.prod μ) :=
     hG'.1.integrable_of_hasCompactSupport hG'.2
   exact ⟨hG, by rw [hB.eq_integral φ g hφ hg hdisj, integral_prod _ hG]⟩
