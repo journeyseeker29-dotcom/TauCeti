@@ -168,8 +168,8 @@ theorem exists_hasOffDiagKernel_zero_not_hasWeakBoundedness :
     exact integral_congr_ae (.of_forall fun x ↦ mul_right_comm _ _ _)
   · obtain ⟨D, hD⟩ := exists_ae_norm_le_of_hasWeakBoundedness (volume : Measure ℝ) N
     have h := hD Complex.continuous_ofReal.locallyIntegrable hB hW
-    have h0 := measure_mono_null (fun x (hx : D * C < x) ↦ by
-      simpa using hx.trans_le (le_abs_self x)) (ae_iff.1 h)
-    exact ENNReal.top_ne_zero (Real.volume_Ioi.symm.trans h0)
+    have hsub : Set.Ioi (D * C) ⊆ {x : ℝ | ¬ ‖(x : ℂ)‖ ≤ D * C} := fun x hx ↦ by
+      simpa using (Set.mem_Ioi.1 hx).trans_le (le_abs_self x)
+    exact ENNReal.top_ne_zero (Real.volume_Ioi.symm.trans (measure_mono_null hsub (ae_iff.1 h)))
 
 end TauCeti.Examples.CoordinateMultiplication

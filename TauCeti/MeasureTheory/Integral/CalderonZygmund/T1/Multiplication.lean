@@ -18,9 +18,12 @@ import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Bump
 Multiplication by a function `b` gives the bilinear form `B f g = ∫ x, b x * f x * g x` on Schwartz
 functions. Its off-diagonal kernel is `0` (`TauCeti.HasOffDiagKernel.of_forall_eq_integral_mul`),
 whatever `b` is, so the kernel says nothing about the form. This file computes the other data of the
-`T(1)` theorem, for an additive Haar measure on a finite-dimensional real normed space.
+`T(1)` theorem. The results on weak boundedness are for an additive Haar measure on a
+finite-dimensional real normed space.
 
 * `TauCeti.pairingOne_zero_eq_integral_mul`: `T1 = b`.
+* `TauCeti.norm_apply_le_of_eq_integral_mul`: for essentially bounded `b`, the form is bounded on
+  `L²` with constant `‖b‖_∞`.
 * `TauCeti.exists_ae_norm_le_of_hasWeakBoundedness`: if `b` is locally integrable and the form is
   weakly bounded with constant `C`, then `‖b x‖ ≤ D * C` almost everywhere, where `D` does not
   depend on `b`.
