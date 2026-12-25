@@ -123,7 +123,10 @@ theorem negOnLinearEquiv_apply (R : Type*) [Semiring R] [AddCommGroup M] [Module
 @[simp]
 theorem negOnLinearEquiv_symm (R : Type*) [Semiring R] [AddCommGroup M] [Module R M]
     (c : G.Coloring Bool) :
-    (c.negOnLinearEquiv R : (V → M) ≃ₗ[R] (V → M)).symm = c.negOnLinearEquiv R := (rfl)
+    (c.negOnLinearEquiv R : (V → M) ≃ₗ[R] (V → M)).symm = c.negOnLinearEquiv R := by
+  refine LinearEquiv.ext fun D ↦ ?_
+  rw [LinearEquiv.symm_apply_eq]
+  simp only [negOnLinearEquiv_apply, negOn_negOn]
 
 omit [Fintype n] in
 /-- Negating a field of matrices on one colour class does not change which of its values are
