@@ -126,7 +126,7 @@ theorem setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq [OpensMeasur
     fun p => S.indicator (fun q => ‖F q‖ₑ ^ 2) p / μ (ball p.1 (α * p.2))
   have hball (p : X × ℝ) : g p * μ (ball p.1 (α * p.2) ∩ univ) ≤
       g p * (c • μ) (ball p.1 (α * p.2) ∩ T) := by
-    rw [inter_univ, Measure.smul_apply, smul_eq_mul]
+    rw [inter_univ, smul_apply, smul_eq_mul]
     by_cases hpS : p ∈ S
     · rcases lt_or_ge 0 p.2 with ht | ht
       · gcongr
