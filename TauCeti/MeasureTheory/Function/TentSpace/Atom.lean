@@ -14,13 +14,14 @@ Let `X` be a pseudometric space with a measure `μ`. A function `F` on `X × ℝ
 (`TauCeti.IsTentAtom`) if it is a.e. strongly measurable for `dμ dt / t` on the upper half-space
 `X × (0, ∞)` (`MeasureTheory.Measure.upperHalfSpaceMeasure`), and there is a ball `B` such that `F`
 vanishes a.e. outside the tent `T(B) = {(y, t) | 0 < t ∧ B(y, t) ⊆ B}` (`Set.tent`) and
-`∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`. This is the definition of Coifman, Meyer and Stein.
+`∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`.
 
 The tent space `T¹₂` consists of the measurable functions `F` whose area functional `A(F)`
 (`MeasureTheory.Measure.areaFunctional`) is integrable. The area functional of an atom has integral
-at most `1`, so atoms lie in `T¹₂`; this needs no doubling condition. Some authors take the Carleson
-box `B × (0, r)` over `B = B(c, r)` in place of the tent `T(B)`. Then the integral is at most
-`D^(1/2)`, if `μ` is doubling with constant `D`.
+at most `1`, so atoms lie in `T¹₂`; this needs no doubling condition. Another convention takes the
+Carleson box `B × (0, r)` over `B = B(c, r)` in place of the tent `T(B)`. If `μ` is doubling with
+constant `D`, then the area functional of such a function has integral at most `D^(1/2)`, and the
+function is an atom in the sense of this file as soon as `D ∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`.
 
 ## Main definition
 
@@ -35,6 +36,8 @@ box `B × (0, r)` over `B = B(c, r)` in place of the tent `T(B)`. Then the integ
 * `TauCeti.IsTentAtom.memLp_areaFunctional`: it lies in `L¹`, that is, atoms lie in `T¹₂`.
 * `TauCeti.IsDoubling.lintegral_areaFunctional_le_rpow_of_carlesonBox`: the bound `D^(1/2)` for the
   normalization by Carleson boxes.
+* `TauCeti.IsDoubling.isTentAtom_of_carlesonBox`: a function supported in the Carleson box over
+  `B(c, r)` with `D ∫ ‖F‖ₑ² dμ dt / t ≤ μ(B(c, r))⁻¹` is an atom.
 * `TauCeti.IsTentAtom.lintegral_enorm_mul_enorm_le`: the pairing of an atom with a function `G` is
   at most `D * ‖ν_G‖_C^(1/2)`, where `‖ν_G‖_C` is the Carleson norm of `‖G‖ₑ² dμ dt / t`.
 * `TauCeti.isTentAtom_indicator_ball_prod_Ioo`: the constant `e` on `B(c, r / 2) × (r / 4, r / 2)`,
@@ -106,6 +109,25 @@ theorem isTentAtom_zero_iff {E : Type*} [TopologicalSpace E] [ESeminormedAddMono
   ⟨fun h => let ⟨c, _⟩ := h.exists_ball; ⟨c⟩,
     fun ⟨c⟩ => ⟨aestronglyMeasurable_zero, c, 1, one_pos, by simp, by simp⟩⟩
 
+/-- **Atoms from Carleson boxes.** Let `μ` be a doubling measure with constant `D`, and let `F` be
+a.e. strongly measurable for `μ.upperHalfSpaceMeasure`. If `‖F ·‖ₑ` vanishes a.e. outside the
+Carleson box over `B(c, r)`, `r > 0`, and `D` times the integral of `‖F ·‖ₑ²` is at most
+`μ(B(c, r))⁻¹`, then `F` is a `T¹₂`-atom, with the ball `B(c, 2 * r)`. -/
+theorem IsDoubling.isTentAtom_of_carlesonBox {D : ℝ≥0} (hD : IsDoubling μ D)
+    (hF : AEStronglyMeasurable F μ.upperHalfSpaceMeasure) {c : X} {r : ℝ} (hr : 0 < r)
+    (hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ carlesonBox c r → ‖F p‖ₑ = 0)
+    (hint : (D : ℝ≥0∞) * ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ (μ (ball c r))⁻¹) :
+    IsTentAtom F μ := by
+  refine ⟨hF, c, 2 * r, by positivity, hsupp.mono fun p hp hpT =>
+    hp fun h => hpT (carlesonBox_subset_tent_ball c r h), ENNReal.le_inv_iff_mul_le.2 ?_⟩
+  calc (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * μ (ball c (2 * r))
+      ≤ (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * (D * μ (ball c r)) := by
+        gcongr
+        exact hD.measure_ball_two_mul_le c r
+    _ = D * (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * μ (ball c r) := by
+        rw [mul_left_comm, mul_assoc]
+    _ ≤ 1 := ENNReal.le_inv_iff_mul_le.1 hint
+
 end Basic
 
 section Bounds
@@ -123,7 +145,7 @@ theorem IsTentAtom.lintegral_areaFunctional_le_one [TopologicalSpace E] [ENorm E
   have h0 : (0 : ℝ) ≤ 1 / 2 := by norm_num
   refine (Measure.lintegral_areaFunctional_le_mul_measure_rpow hfin hα0 hα hsupp).trans ?_
   rw [← ENNReal.mul_rpow_of_nonneg _ _ h0]
-  exact ENNReal.rpow_le_one ((mul_le_mul_left hint _).trans (ENNReal.inv_mul_le_one _)) h0
+  exact ENNReal.rpow_le_one (ENNReal.le_inv_iff_mul_le.1 hint) h0
 
 /-- **Atoms lie in `T¹₂`.** Let `X` be second countable with measurable open sets, let `μ` be finite
 on balls, and let `0 < α ≤ 1`. Then the area functional of aperture `α` of every `T¹₂`-atom lies in
@@ -153,7 +175,7 @@ theorem IsDoubling.lintegral_areaFunctional_le_rpow_of_carlesonBox [ENorm E]
   refine (hD.lintegral_areaFunctional_le_of_carlesonBox hα0 hα hsupp).trans
     (mul_le_of_le_one_right' ?_)
   rw [← ENNReal.mul_rpow_of_nonneg _ _ h0]
-  exact ENNReal.rpow_le_one ((mul_le_mul_left hint _).trans (ENNReal.inv_mul_le_one _)) h0
+  exact ENNReal.rpow_le_one (ENNReal.le_inv_iff_mul_le.1 hint) h0
 
 /-- **The pairing of an atom with a function in `T^∞₂`.** Let open subsets of `X` be measurable, and
 let `μ` be a locally finite doubling measure with constant `D` that is positive on nonempty open
@@ -210,9 +232,8 @@ theorem isTentAtom_indicator_const [TopologicalSpace E] [ESeminormedAddMonoid E]
     IsTentAtom (S.indicator fun _ => e) μ := by
   refine ⟨aestronglyMeasurable_const.indicator₀ hS.nullMeasurableSet, c, r, hr,
     ae_of_all _ fun p hp => by rw [indicator_of_notMem fun h => hp (hST h), eNorm_zero], ?_⟩
-  have h : (fun p => ‖S.indicator (fun _ => e) p‖ₑ ^ 2) = S.indicator fun _ => ‖e‖ₑ ^ 2 := by
-    ext p
-    by_cases hp : p ∈ S <;> simp [hp]
+  have h : (fun p => ‖S.indicator (fun _ => e) p‖ₑ ^ 2) = S.indicator fun _ => ‖e‖ₑ ^ 2 :=
+    comp_indicator_const e (fun y => ‖y‖ₑ ^ 2) (by simp)
   rwa [h, lintegral_indicator_const hS]
 
 private lemma upperHalfSpaceMeasure_ball_prod_Ioo (c : X) {r : ℝ} (hr : 0 < r) :
