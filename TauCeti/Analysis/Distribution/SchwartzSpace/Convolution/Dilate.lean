@@ -44,18 +44,16 @@ private theorem integral_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c �
   simp only [smul_apply, dilate_apply]
   rw [integral_smul, Measure.integral_comp_smul volume]
   simp only [smul_smul]
-  rw [← abs_mul, abs_pow, ← abs_inv, ← mul_inv, mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)),
-    abs_one, one_smul]
+  rw [← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one, one_smul]
 
 /-- The integral of the norm of the normalized dilate `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`,
 equals `∫ ‖φ‖`. -/
 private theorem integral_norm_abs_smul_dilate (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0) :
     ∫ y, ‖(|c ^ finrank ℝ E| • φ.dilate hc) y‖ = ∫ y, ‖φ y‖ := by
   simp only [smul_apply, dilate_apply, norm_smul, Real.norm_eq_abs, abs_abs]
-  rw [integral_const_mul, Measure.integral_comp_smul volume]
+  rw [integral_const_mul, Measure.integral_comp_smul volume (fun y ↦ ‖φ y‖) c]
   simp only [smul_eq_mul]
-  rw [← mul_assoc, ← abs_mul, abs_pow, ← abs_inv, ← mul_inv,
-    mul_inv_cancel₀ (pow_ne_zero _ (abs_ne_zero.2 hc)), abs_one, one_mul]
+  rw [← mul_assoc, ← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one, one_mul]
 
 /-- If `φ` has topological support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
 `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, with `g` has its support in `ball 0 (|c|⁻¹ * R + ρ)`. -/
@@ -121,7 +119,7 @@ theorem norm_convolution_abs_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : 
       (|c ^ finrank ℝ E| • φ.dilate hc).integrable (f.toLp ⊤) x).trans ?_
     rw [integral_norm_abs_smul_dilate φ hc]
     gcongr
-  · simp [MeasureTheory.convolution_def, integral_of_not_completeSpace hF]
+  · simp only [MeasureTheory.convolution_def, integral_of_not_completeSpace hF, norm_zero]
     exact mul_nonneg (integral_nonneg fun _ ↦ norm_nonneg _) ((norm_nonneg _).trans (hf 0))
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `∫ g = 0`. Then the
