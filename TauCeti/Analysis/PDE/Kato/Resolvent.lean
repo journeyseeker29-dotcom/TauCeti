@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Complex
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Calculus.Gradient.Lipschitz
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
 import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
@@ -54,13 +54,12 @@ namespace TauCeti.PDE
 
 variable {ι : Type*} [Fintype ι] {lam Lam : ℝ}
 
-/-- For a `1`-Lipschitz function `φ` with `|φ| ≤ M`, the exponential weight `exp (k φ)` and the norm
-of its gradient are at most `(1 + |k|) exp (|k| M)`. -/
+/-- One bound for the weight `exp (k φ)` and for the norm of its gradient, as
+`ComplexW12.contDiffSMulL` needs it, for a `1`-Lipschitz function `φ` with `|φ| ≤ M`. -/
 private theorem exp_weight_bounds {φ : EuclideanSpace ℝ ι → ℝ} (hφL : LipschitzWith 1 φ) {M : ℝ}
     (hφM : ∀ x, |φ x| ≤ M) (k : ℝ) (x : EuclideanSpace ℝ ι) :
     |Real.exp (k * φ x)| ≤ (1 + |k|) * Real.exp (|k| * M) ∧
       ‖∇ (fun y ↦ Real.exp (k * φ y)) x‖ ≤ (1 + |k|) * Real.exp (|k| * M) := by
-  have hgrad : ‖∇ φ x‖ ≤ 1 := (norm_gradient_le_of_lipschitz hφL x).trans_eq NNReal.coe_one
   have hexp : Real.exp (k * φ x) ≤ Real.exp (|k| * M) := by
     refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
     rw [abs_mul]
@@ -68,9 +67,9 @@ private theorem exp_weight_bounds {φ : EuclideanSpace ℝ ι → ℝ} (hφL : L
   refine ⟨?_, ?_⟩
   · rw [Real.abs_exp]
     nlinarith [abs_nonneg k, Real.exp_nonneg (|k| * M)]
-  · rw [norm_gradient_exp_const_mul]
-    calc |k| * Real.exp (k * φ x) * ‖∇ φ x‖ ≤ |k| * Real.exp (|k| * M) * 1 := by gcongr
-      _ ≤ (1 + |k|) * Real.exp (|k| * M) := by nlinarith [Real.exp_nonneg (|k| * M)]
+  · refine (norm_gradient_exp_const_mul_le hφL (hφM x) k).trans ?_
+    rw [NNReal.coe_one]
+    nlinarith [Real.exp_nonneg (|k| * M)]
 
 /-- Pointwise bound of the forcing terms `f` and `t div G`, tested against `ψ u`. -/
 private theorem re_inner_sub_le (hlam : 0 < lam) (hle : lam ≤ Lam) {t ψ : ℝ} (hψ : 0 ≤ ψ)

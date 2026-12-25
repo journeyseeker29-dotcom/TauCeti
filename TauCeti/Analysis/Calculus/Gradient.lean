@@ -49,6 +49,8 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `TauCeti.norm_gradient_le_of_lipschitz`: the gradient of a `C`-Lipschitz function has norm at most
+  `C`.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
@@ -154,6 +156,12 @@ variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpac
 isometry. -/
 theorem norm_gradient_eq_norm_fderiv (f : F → 𝕜) (x : F) : ‖∇ f x‖ = ‖fderiv 𝕜 f x‖ :=
   (toDual 𝕜 F).symm.norm_map _
+
+/-- The gradient of a `C`-Lipschitz function has norm at most `C` at every point. No
+differentiability is assumed: where the function is not differentiable, its gradient is `0`. -/
+theorem norm_gradient_le_of_lipschitz {C : NNReal} (hf : LipschitzWith C f) (x : F) :
+    ‖∇ f x‖ ≤ C :=
+  (norm_gradient_eq_norm_fderiv f x).trans_le (norm_fderiv_le_of_lipschitz 𝕜 hf)
 
 /-- Differences of gradients have the same norm as differences of the corresponding Fréchet
 derivatives, with no differentiability assumptions. -/
