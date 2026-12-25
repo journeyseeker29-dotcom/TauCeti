@@ -97,7 +97,7 @@ private theorem ofReal_mul_enorm_setAverage_ball_sub_le {b : E → F}
   have hchain : ‖(⨍ y in ball c s, b y ∂μ) - ⨍ y in ball c (2 ^ (j + 1) * s), b y ∂μ‖ₑ ≤
       (j + 1) * 2 ^ n * η := by
     rw [eNorm_sub_rev]
-    refine (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus c hs (j + 1)).trans ?_
+    refine (enorm_setAverage_ball_sub_setAverage_ball_le_vmoModulus c s (j + 1)).trans ?_
     push_cast
     gcongr
     exact monotone_vmoModulus b μ hρ8
