@@ -405,12 +405,19 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
   rw [hdiff]
   exact norm_convolution_lsmul_le_integral_norm_mul_norm ((hK.comp_add_right h).sub hK) g x
 
+end Bounded
+
+section MeanZero
+
+variable {𝕜 G F : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
+  [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+
 /-- If an almost everywhere strongly measurable kernel `K` satisfies
 `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
 with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
-omit [AddGroup G] in
 theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
-    [NormedAddCommGroup G] {K : G → 𝕜} (hKm : AEStronglyMeasurable K μ) {g : G → F}
+    {K : G → 𝕜} (hKm : AEStronglyMeasurable K μ) {g : G → F}
     (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
     (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
     (hK : ∀ t, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
@@ -451,7 +458,7 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
   · rw [integral_const_mul]
 
 
-end Bounded
+end MeanZero
 
 section MeasurePreserving
 
