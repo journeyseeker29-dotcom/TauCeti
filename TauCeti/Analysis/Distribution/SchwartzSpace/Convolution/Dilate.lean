@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 public import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Convolution.Basic
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Convolutions with the dilates of a Schwartz function
@@ -90,7 +91,10 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, 𝕜)) {c 
     ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖φ y‖ ∂μ) * M :=
   (norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le
     (|c ^ finrank ℝ E| • φ.dilate hc).integrable hM x).trans_eq
-    (by rw [integral_norm_abs_pow_finrank_smul_dilate φ hc])
+    (by
+      simpa [smul_apply, dilate_apply, norm_smul, abs_pow, inv_pow, inv_inv] using
+        TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ) (⇑φ)
+          (inv_ne_zero hc))
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `g` and
 `t ↦ ‖t‖ ‖g t‖` be integrable, and let `∫ g ∂μ = 0`. Then the convolutions of `g` with the
