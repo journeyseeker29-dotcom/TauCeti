@@ -60,11 +60,12 @@ theorem support_dilate {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
     Function.support (φ.dilate hc) = c⁻¹ • Function.support φ := by
   rw [coe_dilate, ← inv_inv c]
-  exact Function.support_comp_inv_smul₀ (inv_ne_zero hc) φ
+  exact support_comp_inv_smul₀ (inv_ne_zero hc) φ
 
 /-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its
 support in `ball 0 (|c|⁻¹ * R)`. -/
-theorem support_abs_smul_dilate_subset {φ : 𝓢(E, F)} {R : ℝ}
+theorem support_abs_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) :
     Function.support (|c ^ finrank ℝ E| • φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
   rw [Function.support_const_smul_of_ne_zero _ _ (abs_ne_zero.2 (pow_ne_zero _ hc)),
