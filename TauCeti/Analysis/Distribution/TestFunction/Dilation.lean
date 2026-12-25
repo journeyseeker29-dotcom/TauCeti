@@ -45,11 +45,8 @@ def dilateTestFunction (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω)
     by
       intro y hy
       have hy' : r⁻¹ • y ∈ tsupport (φ : E → F) := by
-        have hycomp : y ∈ (r • tsupport (φ : E → F) : Set E) := by
-          rwa [show tsupport (dilateTestFunction hr hVO φ : E → F) =
-            tsupport (fun y ↦ (φ : E → F) (r⁻¹ • y)) from rfl,
-            tsupport_comp_smul₀ _ (inv_ne_zero hr), inv_inv] at hy
-        rwa [Set.mem_smul_set_iff_inv_smul_mem₀ hr] at hycomp
+        rw [tsupport_comp_smul₀ _ (inv_ne_zero hr), inv_inv] at hy
+        simpa [Set.mem_smul_set_iff_inv_smul_mem₀ hr] using hy
       simpa only [smul_inv_smul₀ hr] using hVO (φ.tsupport_subset hy')⟩
 
 /-- Evaluation of a test function whose support has been dilated. -/
