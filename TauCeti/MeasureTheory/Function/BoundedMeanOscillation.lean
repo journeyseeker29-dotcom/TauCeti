@@ -76,6 +76,8 @@ easy half of Sarason's characterization.
   holds whenever all balls have finite measure
   (`TauCeti.bmoSeminorm_eq_zero_iff_of_measure_ball_ne_top`), in particular for a locally finite
   doubling measure (`TauCeti.IsDoubling.bmoSeminorm_eq_zero_iff`).
+* `TauCeti.ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero`: for a vanishing BMO seminorm,
+  `f = f_B` almost everywhere on every ball `B` of finite measure.
 * `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
   BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
@@ -329,6 +331,14 @@ theorem _root_.MeasureTheory.MemLp.memBMO [IsLocallyFiniteMeasure μ] (hf : MemL
 
 /-! ### Functions with vanishing BMO seminorm -/
 
+/-- If the BMO seminorm of `f` vanishes, then on every ball of finite measure on which `f` is a.e.
+strongly measurable, `f` agrees almost everywhere with its average over that ball. -/
+theorem ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero {c : X} {r : ℝ}
+    (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0)
+    (htop : μ (ball c r) ≠ ∞) : ∀ᵐ x ∂μ.restrict (ball c r), f x = ⨍ y in ball c r, f y ∂μ :=
+  ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
+    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+
 /-- If all balls have finite measure, the BMO seminorm of an a.e. strongly measurable function
 vanishes exactly when the function is a.e. constant. -/
 theorem bmoSeminorm_eq_zero_iff_of_measure_ball_ne_top [CompleteSpace F]
@@ -336,8 +346,7 @@ theorem bmoSeminorm_eq_zero_iff_of_measure_ball_ne_top [CompleteSpace F]
     bmoSeminorm f μ = 0 ↔ ∃ b : F, f =ᵐ[μ] fun _ => b := by
   refine ⟨fun h => ?_, fun ⟨b, hb⟩ => by rw [bmoSeminorm_congr_ae hb, bmoSeminorm_const]⟩
   have hball (c : X) (r : ℝ) :=
-    ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf.restrict (hμ c r)
-      (le_antisymm (h ▸ setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r) zero_le)
+    ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero hf.restrict h (hμ c r)
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
   · exact ⟨0, .of_forall fun x => isEmptyElim x⟩
   by_cases hpos : ∃ m : ℕ, μ (ball x₀ m) ≠ 0
@@ -387,8 +396,7 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero {c
     (hf : AEStronglyMeasurable f (μ.restrict (ball c r))) (h : bmoSeminorm f μ = 0) (ε : ℝ)
     (h0 : μ (ball c r) ≠ 0) (htop : μ (ball c r) ≠ ∞) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ = 1 := by
-  have hae := ae_restrict_eq_setAverage_of_setLAverage_enorm_sub_setAverage_eq_zero hf htop
-    (le_antisymm ((setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r).trans h.le) zero_le)
+  have hae := ae_restrict_ball_eq_setAverage_of_bmoSeminorm_eq_zero hf h htop
   rw [setLAverage_eq, lintegral_congr_ae (g := fun _ => 1) (hae.mono fun x hx => by simp [hx]),
     lintegral_one, Measure.restrict_apply_univ, ENNReal.div_self h0 htop]
 
