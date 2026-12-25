@@ -156,7 +156,7 @@ private theorem exists_sum_setLIntegral_apply_compSubConstCLM_sq_le {ψ : 𝓢(V
     _ = ENNReal.ofReal (∑ j ∈ s, ∫ x in ball x₀ r, ‖u (q j x)‖ ^ 2) := by
       rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _]
       exact Finset.sum_congr rfl fun j _ ↦ by
-        simp only [ofReal_setIntegral_norm_sq_eq (hint j), ENNReal.rpow_two]
+        simp only [MeasureTheory.ofReal_setIntegral_norm_sq_eq (hint j), ENNReal.rpow_two]
     _ ≤ ENNReal.ofReal (((S * A : ℝ≥0) : ℝ) ^ 2 * r ^ finrank ℝ V) := by
       refine ENNReal.ofReal_le_ofReal (hsum.trans_eq ?_)
       rw [NNReal.coe_mul]
