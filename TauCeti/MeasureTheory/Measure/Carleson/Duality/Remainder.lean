@@ -110,7 +110,7 @@ theorem TauCeti.IsDoubling.measure_iInter_tent_maximalEnlargement_eq_zero
     have hE (s : Set X) : maximalEnlargement (0 : Measure X) s = ∅ :=
       eq_empty_of_forall_notMem fun x hx => by
         simp [uncenteredMaximalFunction_eq_zero_of_isDoubling_zero hzero] at hx
-    simp [hE]
+    exact measure_mono_null (iInter_subset _ 0) (by simp [hE])
   have : μ.IsOpenPosMeasure := hD.isOpenPosMeasure hμ
   have hC : (D : ℝ≥0∞) ^ 2 * (2 * D ^ 2) * (ν.carlesonNorm μ * ∫⁻ x, f x ∂μ) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.coe_ne_top)
