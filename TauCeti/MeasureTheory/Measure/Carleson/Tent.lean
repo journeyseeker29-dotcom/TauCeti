@@ -7,7 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Doubling
+public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
 import Mathlib.MeasureTheory.Covering.Vitali
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Tents over sets
@@ -39,6 +41,12 @@ maximal function of `F`, and they are the regions on which the atoms of tent spa
 * `TauCeti.IsDoubling.measure_tent_le_carlesonNorm_mul`: the tent bound with the Carleson norm of
   `ν`, for a locally finite doubling measure `μ` that is positive on nonempty open sets, on a space
   whose open sets are measurable.
+* `TauCeti.IsDoubling.setLIntegral_enorm_mul_enorm_le_of_subset_tent`: under the same conditions on
+  `μ`, the integral of `‖F‖ₑ * ‖G‖ₑ` with respect to `dμ dt / t` over a part `R` of the tent over
+  `U` is at most `(∫_R ‖F‖ₑ²)^(1/2) * (D * ‖ν_G‖_C^(1/2) * μ(U)^(1/2))`, if `‖F ·‖ₑ` and `‖G ·‖ₑ`
+  are a.e. measurable on `R`; `‖ν_G‖_C` is the Carleson norm of `‖G‖ₑ² dμ dt / t`.
+* `TauCeti.IsDoubling.lintegral_enorm_mul_enorm_le_of_tent`: the bound for the integral over
+  `X × ℝ`, if `‖F ·‖ₑ` vanishes a.e. outside the tent.
 
 ## References
 
@@ -247,5 +255,58 @@ theorem measure_tent_le_carlesonNorm_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenP
   hD.measure_tent_le_of_forall_measure_carlesonBox_le (fun x _ hr =>
     ν.measure_carlesonBox_le_carlesonNorm_mul μ (measure_ball_pos μ x hr).ne'
       (hD.measure_ball_ne_top x _)) O
+
+variable {E E' : Type*} [ENorm E] [ENorm E'] {F : X × ℝ → E} {G : X × ℝ → E'}
+
+/-- **The Cauchy–Schwarz inequality on a part of a tent.** Let open subsets of `X` be measurable,
+and let `μ` be a locally finite doubling measure with constant `D` that is positive on nonempty open
+sets. Let `R` be a subset of the tent over `U`, and let `‖F ·‖ₑ` and `‖G ·‖ₑ` be a.e. measurable for
+the restriction of `μ.upperHalfSpaceMeasure` to `R`. Then the integral of `‖F ·‖ₑ * ‖G ·‖ₑ` over `R`
+is at most `(∫_R ‖F‖ₑ²)^(1/2) * (D * ‖ν_G‖_C^(1/2) * μ(U)^(1/2))`, where `‖ν_G‖_C` is the Carleson
+norm of the measure `μ.squareFunctionMeasure G` with density `‖G ·‖ₑ²`. Neither `R` nor `U` needs to
+be measurable. -/
+theorem setLIntegral_enorm_mul_enorm_le_of_subset_tent [IsLocallyFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {R : Set (X × ℝ)} {U : Set X} (hRU : R ⊆ U.tent)
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) (μ.upperHalfSpaceMeasure.restrict R))
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) (μ.upperHalfSpaceMeasure.restrict R)) :
+    ∫⁻ p in R, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure ≤
+      (∫⁻ p in R, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) *
+        (D * (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ) * μ U ^ (1 / 2 : ℝ)) := by
+  have h0 : (0 : ℝ) ≤ 1 / 2 := by norm_num
+  have hG2 : ∫⁻ p in R, ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
+      D ^ 2 * (μ.squareFunctionMeasure G).carlesonNorm μ * μ U := by
+    refine (lintegral_mono_set hRU).trans ?_
+    rw [← Measure.squareFunctionMeasure_apply μ G (measurableSet_tent U).nullMeasurableSet]
+    exact hD.measure_tent_le_carlesonNorm_mul _ U
+  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.upperHalfSpaceMeasure.restrict R)
+    Real.HolderConjugate.two_two hF hG
+  simp only [Pi.mul_apply, ENNReal.rpow_two] at hcs
+  refine hcs.trans (mul_le_mul' le_rfl ((ENNReal.rpow_le_rpow hG2 h0).trans_eq ?_))
+  rw [ENNReal.mul_rpow_of_nonneg _ _ h0, ENNReal.mul_rpow_of_nonneg _ _ h0, one_div,
+    ← ENNReal.rpow_two, ENNReal.rpow_rpow_inv two_ne_zero]
+
+/-- **The pairing with a function supported in a tent.** Let open subsets of `X` be measurable, and
+let `μ` be a locally finite doubling measure with constant `D` that is positive on nonempty open
+sets. Let `‖F ·‖ₑ` and `‖G ·‖ₑ` be a.e. measurable for `μ.upperHalfSpaceMeasure`, and let `‖F ·‖ₑ`
+vanish a.e. outside the tent over `O`. Then the integral of `‖F ·‖ₑ * ‖G ·‖ₑ` is at most
+`(∫ ‖F‖ₑ²)^(1/2) * (D * ‖ν_G‖_C^(1/2) * μ(O)^(1/2))`, where `‖ν_G‖_C` is the Carleson norm of the
+measure `μ.squareFunctionMeasure G` with density `‖G ·‖ₑ²`. The set `O` need not be measurable. -/
+theorem lintegral_enorm_mul_enorm_le_of_tent [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    (hD : IsDoubling μ D) (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) {O : Set X}
+    (hsupp : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ O.tent → ‖F p‖ₑ = 0) :
+    ∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure ≤
+      (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) *
+        (D * (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ) * μ O ^ (1 / 2 : ℝ)) := by
+  calc ∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure
+      = ∫⁻ p in O.tent, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure := by
+        rw [← lintegral_indicator (measurableSet_tent O)]
+        refine lintegral_congr_ae (hsupp.mono fun p hp => ?_)
+        by_cases h : p ∈ O.tent
+        · simp only [indicator_of_mem h]
+        · simp only [indicator_of_notMem h, hp h, zero_mul]
+    _ ≤ _ := hD.setLIntegral_enorm_mul_enorm_le_of_subset_tent Subset.rfl hF.restrict hG.restrict
+    _ ≤ _ := mul_le_mul'
+        (ENNReal.rpow_le_rpow (setLIntegral_le_lintegral _ _) (by norm_num)) le_rfl
 
 end TauCeti.IsDoubling

@@ -16,12 +16,15 @@ Let `X` be a pseudometric space with a measure `μ`. A function `F` on `X × ℝ
 vanishes a.e. outside the tent `T(B) = {(y, t) | 0 < t ∧ B(y, t) ⊆ B}` (`Set.tent`) and
 `∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`.
 
-The tent space `T¹₂` consists of the measurable functions `F` whose area functional `A(F)`
-(`MeasureTheory.Measure.areaFunctional`) is integrable. The area functional of an atom has integral
-at most `1`, so atoms lie in `T¹₂`; this needs no doubling condition. Another convention takes the
-Carleson box `B × (0, r)` over `B = B(c, r)` in place of the tent `T(B)`. If `μ` is doubling with
-constant `D`, then the area functional of such a function has integral at most `D^(1/2)`, and the
-function is an atom in the sense of this file as soon as `D ∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`.
+The tent space `T¹₂` consists of the measurable functions `F` whose area functional `A(F)` of
+aperture `1` (`MeasureTheory.Measure.areaFunctional`) is integrable. The area functional `A_α(F)` of
+aperture `α ≤ 1` of an atom has integral at most `1` if `μ` is finite on balls and `X` is second
+countable with measurable open sets, so atoms lie in `T¹₂`; this needs no doubling condition.
+Another convention takes the Carleson box `B × (0, r)` over `B = B(c, r)` in place of the tent
+`T(B)`. If moreover `μ` is doubling with constant `D`, then for `α ≤ 1` the area functional `A_α(F)`
+of such a function has integral at most `D^(1/2)`. For every doubling measure an a.e. strongly
+measurable function supported in the box is an atom in the sense of this file as soon as
+`D ∫ ‖F‖ₑ² dμ dt / t ≤ μ(B)⁻¹`.
 
 ## Main definition
 
@@ -195,34 +198,17 @@ theorem IsTentAtom.lintegral_enorm_mul_enorm_le [TopologicalSpace E] [Continuous
       D * (μ.squareFunctionMeasure G).carlesonNorm μ ^ (1 / 2 : ℝ) := by
   obtain ⟨hFm, c, r, -, hsupp, hint⟩ := hF
   set N := (μ.squareFunctionMeasure G).carlesonNorm μ
-  have hT : MeasurableSet (tent (ball c r)) := measurableSet_tent _
   have h0 : (0 : ℝ) ≤ 1 / 2 := by norm_num
-  have hF2 : ∫⁻ p in tent (ball c r), ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤ (μ (ball c r))⁻¹ :=
-    (setLIntegral_le_lintegral _ _).trans hint
-  have hG2 : ∫⁻ p in tent (ball c r), ‖G p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure ≤
-      D ^ 2 * N * μ (ball c r) := by
-    rw [← Measure.squareFunctionMeasure_apply μ G hT.nullMeasurableSet]
-    exact hD.measure_tent_le_carlesonNorm_mul _ _
-  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq
-    (μ.upperHalfSpaceMeasure.restrict (tent (ball c r))) Real.HolderConjugate.two_two
-    hFm.eNorm.restrict hG.restrict
-  simp only [Pi.mul_apply, ENNReal.rpow_two] at hcs
   calc ∫⁻ p, ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure
-      = ∫⁻ p in tent (ball c r), ‖F p‖ₑ * ‖G p‖ₑ ∂μ.upperHalfSpaceMeasure := by
-        rw [← lintegral_indicator hT]
-        refine lintegral_congr_ae (hsupp.mono fun p hp => ?_)
-        by_cases h : p ∈ tent (ball c r)
-        · simp only [indicator_of_mem h]
-        · simp only [indicator_of_notMem h, hp h, zero_mul]
-    _ ≤ ((μ (ball c r))⁻¹) ^ (1 / 2 : ℝ) * (D ^ 2 * N * μ (ball c r)) ^ (1 / 2 : ℝ) :=
-        hcs.trans (mul_le_mul' (ENNReal.rpow_le_rpow hF2 h0) (ENNReal.rpow_le_rpow hG2 h0))
-    _ = (D ^ 2 * N * ((μ (ball c r))⁻¹ * μ (ball c r))) ^ (1 / 2 : ℝ) := by
-        rw [← ENNReal.mul_rpow_of_nonneg _ _ h0, mul_left_comm (μ (ball c r))⁻¹]
-    _ ≤ (D ^ 2 * N) ^ (1 / 2 : ℝ) :=
-        ENNReal.rpow_le_rpow (mul_le_of_le_one_right' (ENNReal.inv_mul_le_one _)) h0
-    _ = D * N ^ (1 / 2 : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ h0, one_div, ← ENNReal.rpow_two,
-          ENNReal.rpow_rpow_inv two_ne_zero]
+      ≤ (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) *
+          (D * N ^ (1 / 2 : ℝ) * μ (ball c r) ^ (1 / 2 : ℝ)) :=
+        hD.lintegral_enorm_mul_enorm_le_of_tent hFm.eNorm hG hsupp
+    _ = D * N ^ (1 / 2 : ℝ) *
+          ((∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) * μ (ball c r)) ^ (1 / 2 : ℝ) := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ h0]
+        ring
+    _ ≤ D * N ^ (1 / 2 : ℝ) := mul_le_of_le_one_right'
+        (ENNReal.rpow_le_one (ENNReal.le_inv_iff_mul_le.1 hint) h0)
 
 end Bounds
 
@@ -232,7 +218,7 @@ section Example
 the `μ.upperHalfSpaceMeasure`-measure of `S` be at most `μ(B(c, r))⁻¹`. Then the function that is
 `e` on `S` and zero elsewhere is a `T¹₂`-atom. -/
 theorem isTentAtom_indicator_const [TopologicalSpace E] [ESeminormedAddMonoid E] {S : Set (X × ℝ)}
-    {c : X} {r : ℝ} (hS : MeasurableSet S) (hST : S ⊆ tent (ball c r)) {e : E}
+    {c : X} {r : ℝ} (hST : S ⊆ tent (ball c r)) (hS : MeasurableSet S) {e : E}
     (he : ‖e‖ₑ ^ 2 * μ.upperHalfSpaceMeasure S ≤ (μ (ball c r))⁻¹) :
     IsTentAtom (S.indicator fun _ => e) μ := by
   rcases le_or_gt r 0 with hr | hr
@@ -264,8 +250,8 @@ theorem isTentAtom_indicator_ball_prod_Ioo [OpensMeasurableSpace X] [Topological
   rcases le_or_gt r 0 with hr | hr
   · rw [ball_eq_empty.2 (show r / 2 ≤ 0 by linarith), empty_prod, indicator_empty']
     exact isTentAtom_zero_iff.2 ⟨c⟩
-  refine isTentAtom_indicator_const (c := c) (r := r)
-    (measurableSet_ball.prod measurableSet_Ioo) ?_ ?_
+  refine isTentAtom_indicator_const (c := c) (r := r) ?_
+    (measurableSet_ball.prod measurableSet_Ioo) ?_
   · refine Subset.trans ?_ ((carlesonBox_subset_tent_ball c (r / 2)).trans_eq ?_)
     · rw [carlesonBox_def]
       exact prod_mono_right (Ioo_subset_Ioo_left (by positivity))
