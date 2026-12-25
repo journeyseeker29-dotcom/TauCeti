@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.FundamentalMatrix
 public import TauCeti.Probability.MarkovChain.Mixing
-public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.Probability.MarkovChain.FundamentalMatrix.Series
 import TauCeti.Probability.MarkovChain.RelaxationTime

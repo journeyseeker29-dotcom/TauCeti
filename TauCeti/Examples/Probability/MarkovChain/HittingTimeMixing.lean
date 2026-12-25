@@ -45,6 +45,57 @@ namespace TauCeti.Examples.HittingTimeMixing
 
 /-! ### The lazy walk on the cycle of length four -/
 
+-- V0
+example : (0 : ZMod 4) ∉ ({1, 2, 3} : Finset (ZMod 4)) := by simp +decide only
+
+-- V1
+example : (1 : ZMod 4) ≠ 0 := by simp +decide only
+
+-- V2
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
+  simp +decide
+  trace_state
+  norm_num
+
+-- V3
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  have hsum (f : ZMod 4 → ℝ) : ∑ k, f k = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
+  rw [hsum]
+  norm_num +decide
+
+-- V4
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
+  norm_num +decide [Finset.sum_insert]
+
+-- V5
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  change 2⁻¹ * ∑ k : Fin 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if 3 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4
+  norm_num [Fin.sum_univ_four]
+
+-- V6
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
+  rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+    Finset.sum_singleton]
+  norm_num +decide
+
+-- V7
+example : 2⁻¹ * ∑ k : ZMod 4, |((if k = 0 then (1 / 2 : ℝ) else 0) + (if 1 = k then 1 / 4 else 0) +
+    (if -1 = k then 1 / 4 else 0)) + -(1 / 4)| ≤ 1 / 4 := by
+  have hsum (f : ZMod 4 → ℝ) : ∑ k, f k = f 0 + f 1 + f 2 + f 3 := Fin.sum_univ_four f
+  rw [hsum]
+  simp +decide only [↓reduceIte]
+  trace_state
+  norm_num
+
 section Square
 
 variable {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
@@ -81,7 +132,10 @@ theorem mixingTime_cycleWalk_four :
     simp only [Equiv.coe_addLeft, left_eq_add, add_right_inj, sub_eq_add_neg]
     -- At `x + k` for `k = 0, 1, 2, 3` the summand is `1/4`, `0`, `1/4`, `0`.
     rw [show (Finset.univ : Finset (ZMod 4)) = {0, 1, 2, 3} by decide]
-    simp +decide only [Finset.sum_insert, Finset.sum_singleton, ↓reduceIte]
+    rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_insert (by decide),
+      Finset.sum_singleton]
+    trace_state
+    simp +decide only [↓reduceIte]
     norm_num
   · have h0 : (cycleWalk 4 p).mixingTime (uniformOn Set.univ) (1 / 4) ≤ (0 : ℕ) := by
       rw [h, Nat.cast_zero]
