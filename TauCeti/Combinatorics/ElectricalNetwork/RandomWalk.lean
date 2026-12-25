@@ -254,7 +254,7 @@ theorem walk_induce {S : Set V} [DiscreteMeasurableSpace S]
         ∑' y, ENNReal.ofReal (N.cond x y) := by
       simp only [induce_cond]
       exact tsum_subtype_eq_of_support_subset (f := fun y => ENNReal.ofReal (N.cond x y))
-        fun y hy => hS x x.2 y (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hy))
+        fun y hy => hS x x.property y (ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 hy))
     by_cases h0 : ∑' y, ENNReal.ofReal (N.cond x y) = 0
     · rw [walkPMF_of_tsum_eq_zero _ (hsum.trans h0), walkPMF_of_tsum_eq_zero _ h0, PMF.pure_map]
     by_cases htop : ∑' y, ENNReal.ofReal (N.cond x y) = ∞
@@ -262,12 +262,14 @@ theorem walk_induce {S : Set V} [DiscreteMeasurableSpace S]
     ext y
     rw [PMF.map_apply, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
     by_cases hy : y ∈ S
-    · rw [tsum_eq_single ⟨y, hy⟩ fun z hz => if_neg fun h => hz (Subtype.ext h.symm), if_pos rfl,
+    · rw [tsum_eq_single ⟨y, hy⟩ fun z hz => ite_eq_right fun h => hz (Subtype.ext h.symm),
+        ite_eq_left rfl,
         walkPMF_apply_of_tsum_ne_zero_of_ne_top _ (hsum.trans_ne h0) (hsum.trans_ne htop), hsum,
         induce_cond]
-    · have hc : N.cond x y = 0 := (not_lt.1 fun h => hy (hS x x.2 y h)).antisymm (N.nonneg x y)
+    · have hc : N.cond x y = 0 :=
+        (not_lt.1 fun h => hy (hS x x.property y h)).antisymm (N.nonneg x y)
       rw [hc, ENNReal.ofReal_zero, zero_mul]
-      exact ENNReal.tsum_eq_zero.2 fun z => if_neg fun h => hy (h ▸ z.2)
+      exact tsum_eq_zero_iff.2 fun z => ite_eq_right fun h : y = z => hy (h ▸ z.property)
   refine Kernel.ext fun x => ?_
   rw [Kernel.subtype_apply, walk_apply, walk_apply, ← hmap x,
     ← PMF.toMeasure_map _ _ measurable_subtypeVal,
