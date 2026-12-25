@@ -31,7 +31,9 @@ resistance to infinity is the infimum of their energies, so they support Thomson
 minimization for the resistance to infinity. `resistanceToInfty_le_flowEnergyToInfty` is the bound,
 on every locally finite network. On a locally finite network with finite resistance to infinity, at
 most one unit flow to infinity has energy at most this resistance
-(`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is also preconnected and has
+(`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). On a set of vertices that no edge leaves, such as
+a connected component, the induced network has the same energies of unit flows to infinity
+(`exists_isUnitFlowToInfty_induce_iff`). If the network is also preconnected and has
 infinitely many vertices, `exists_currentToInfty` gives this flow, the current to infinity: it is
 driven by the limit of the voltages of the wired networks (`isUnitFlowToInfty_iSup_wiredVoltage`),
 has energy equal to the resistance to infinity, so the infimum is attained, and the wired currents
@@ -218,6 +220,64 @@ theorem IsUnitFlowToInfty.flowEnergyToInfty_pos {N : ElectricalNetwork V} {a : V
   refine pos_iff_ne_zero.2 fun h0 => ?_
   have hθ0 : θ = 0 := (flowEnergyToInfty_eq_zero_iff hθ.support).1 h0
   simpa [hθ0] using hθ.strength
+
+/-- If no edge of positive conductance leaves the set of vertices `S`, then for `a ∈ S` the induced
+network `N.induce S` has a unit flow from `a` to infinity of energy less than `E` exactly when `N`
+has one: restrict a flow to `S`, or extend it by `0`. -/
+theorem exists_isUnitFlowToInfty_induce_iff {S : Set V}
+    (hS : ∀ x ∈ S, ∀ y, 0 < N.cond x y → y ∈ S) (a : S) (E : ℝ≥0∞) :
+    (∃ η, (N.induce S).IsUnitFlowToInfty a η ∧ (N.induce S).flowEnergyToInfty η < E) ↔
+      ∃ θ, N.IsUnitFlowToInfty a θ ∧ N.flowEnergyToInfty θ < E := by
+  classical
+  constructor
+  · rintro ⟨η, hη, hE⟩
+    -- Extend the flow by `0`.
+    obtain ⟨θ, hθ, hout⟩ : ∃ θ : V → V → ℝ, (∀ x y : S, θ x y = η x y) ∧
+        ∀ x y, ¬(x ∈ S ∧ y ∈ S) → θ x y = 0 :=
+      ⟨fun x y => if h : x ∈ S ∧ y ∈ S then η ⟨x, h.1⟩ ⟨y, h.2⟩ else 0,
+        fun x y => dif_pos ⟨x.2, y.2⟩, fun x y h => dif_neg h⟩
+    have hrow (x : S) : ∑ᶠ y, θ x y = ∑ᶠ y, η x y :=
+      (TauCeti.finsum_comp_eq_of_injective Subtype.val_injective (θ x) fun y hy =>
+        hout x y fun h => hy ⟨⟨y, h.2⟩, rfl⟩).symm.trans (finsum_congr (hθ x))
+    have h0 (x y : V) (h : ¬(x ∈ S ∧ y ∈ S)) : ENNReal.ofReal (θ x y ^ 2 / N.cond x y) = 0 := by
+      simp [hout x y h]
+    refine ⟨θ, ⟨fun x y => ?_, fun x y hc => ?_, fun x hx => ?_, (hrow a).trans hη.strength⟩, ?_⟩
+    · by_cases h : x ∈ S ∧ y ∈ S
+      · rw [hθ ⟨x, h.1⟩ ⟨y, h.2⟩, hθ ⟨y, h.2⟩ ⟨x, h.1⟩, hη.antisymm]
+      · rw [hout x y h, hout y x (mt And.symm h), neg_zero]
+    · by_cases h : x ∈ S ∧ y ∈ S
+      · rw [hθ ⟨x, h.1⟩ ⟨y, h.2⟩, hη.support _ _ (by rw [induce_cond, hc])]
+      · exact hout x y h
+    · by_cases h : x ∈ S
+      · exact (hrow ⟨x, h⟩).trans (hη.node _ fun h' => hx (congrArg Subtype.val h'))
+      · exact finsum_eq_zero_of_forall_eq_zero fun y => hout x y fun h' => h h'.1
+    · refine lt_of_eq_of_lt ?_ hE
+      rw [flowEnergyToInfty_def, flowEnergyToInfty_def]
+      congr 1
+      rw [← tsum_subtype_eq_of_support_subset (s := S)
+        (f := fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y)) fun x hx =>
+          by_contra fun h => hx (tsum_eq_zero_iff.2 fun y => h0 x y fun h' => h h'.1)]
+      refine tsum_congr fun x => ?_
+      rw [← tsum_subtype_eq_of_support_subset (s := S)
+        (f := fun y => ENNReal.ofReal (θ x y ^ 2 / N.cond x y)) fun y hy =>
+          by_contra fun h => hy (h0 x y fun h' => h h'.2)]
+      simp only [hθ, induce_cond]
+  · rintro ⟨θ, hθ, hE⟩
+    -- Restrict the flow to `S`: no flow leaves `S`.
+    have hrow (x : S) : ∑ᶠ y : S, θ x y = ∑ᶠ y, θ x y :=
+      TauCeti.finsum_comp_eq_of_injective Subtype.val_injective (θ x) fun y hy =>
+        hθ.support x y <| (not_lt.1 fun h => hy ⟨⟨y, hS x x.2 y h⟩, rfl⟩).antisymm (N.nonneg x y)
+    refine ⟨fun x y => θ x y, ⟨fun x y => hθ.antisymm x y, fun x y hc => hθ.support x y ?_,
+      fun x hx => (hrow x).trans (hθ.node x fun h => hx (Subtype.ext h)),
+      (hrow a).trans hθ.strength⟩, lt_of_le_of_lt ?_ hE⟩
+    · rwa [induce_cond] at hc
+    · rw [flowEnergyToInfty_def, flowEnergyToInfty_def]
+      refine ENNReal.div_le_div_right ?_ 2
+      simp only [induce_cond]
+      exact (tsum_le_tsum fun x : S => tsum_comp_le_tsum_of_injective Subtype.val_injective
+        fun y => ENNReal.ofReal (θ x y ^ 2 / N.cond x y)).trans
+        (tsum_comp_le_tsum_of_injective Subtype.val_injective
+          fun x => ∑' y, ENNReal.ofReal (θ x y ^ 2 / N.cond x y))
 
 /-! ### Thomson's bound at infinity -/
 
