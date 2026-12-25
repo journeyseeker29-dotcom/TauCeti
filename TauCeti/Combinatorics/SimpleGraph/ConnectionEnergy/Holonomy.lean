@@ -182,8 +182,48 @@ theorem dartAntiTransport_apply (hA : G.IsLinkFamily A) (d : G.Dart)
 @[simp]
 theorem dartAntiTransport_symm (hA : G.IsLinkFamily A) (d : G.Dart) :
     hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ Subtype.ext ?_)
+  simpa [mul_apply_eq_comp, -dartTransport_symm, -map_neg] using hA.conj_swap_conj d.adj.symm X
+
+section Try
+
+variable (hA : G.IsLinkFamily A) (d : G.Dart) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜))
+
+theorem try_a : hA.dartTransport d (-X) = -hA.dartTransport d X := map_neg _ _
+
+theorem try_b : hA.dartTransport d (-X) = -hA.dartTransport d X := by rw [map_neg]
+
+theorem try_c : hA.dartTransport d (-X) = -hA.dartTransport d X := by simp only [map_neg]
+
+theorem try_d : hA.dartTransport d (-X) = -hA.dartTransport d X := by simp
+
+theorem try_e : hA.dartTransport d (-X) = -hA.dartTransport d X :=
+  (hA.dartTransport d).toLinearMap.map_neg X
+
+theorem try_f : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
   refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ ?_)
-  simp [mul_apply_eq_comp]
+  simp [mul_apply_eq_comp, map_neg (hA.dartTransport d)⁻¹, -map_neg]
+
+theorem try_g : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_left (LinearEquiv.ext fun X ↦ ?_)
+  simp only [mul_apply_eq_comp, dartAntiTransport_apply, map_neg, neg_neg, dartTransport_symm]
+  simp
+
+theorem inv_trans_neg {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (e : M ≃ₗ[R] M) :
+    (e.trans (LinearEquiv.neg R))⁻¹ = e⁻¹.trans (LinearEquiv.neg R) :=
+  LinearEquiv.ext fun x ↦ by simp
+
+theorem inv_trans_neg' {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (e : M ≃ₗ[R] M) :
+    (e.trans (LinearEquiv.neg R))⁻¹ = e⁻¹.trans (LinearEquiv.neg R) :=
+  inv_eq_of_mul_eq_one_left (LinearEquiv.ext fun x ↦ by simp [mul_apply_eq_comp])
+
+theorem try_h : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  rw [dartAntiTransport, dartAntiTransport, dartTransport_symm, inv_trans_neg]
+
+theorem try_i : hA.dartAntiTransport d.symm = (hA.dartAntiTransport d)⁻¹ := by
+  simp [dartAntiTransport, inv_trans_neg]
+
+end Try
 
 /-- Transport along a walk conjugates by its walk product. -/
 @[simp]
@@ -203,7 +243,7 @@ theorem coe_dartProd_dartAntiTransport_apply (hA : G.IsLinkFamily A) {u v : V} (
       (-1 : ℤˣ) ^ p.length • (p.linkProd A * X * (p.linkProd A)ᴴ) := by
   induction p generalizing X with
   | nil => simp
-  | cons h p ih => simp [mul_apply_eq_comp, ih, pow_succ, Matrix.mul_assoc]
+  | cons h p ih => simp [mul_apply_eq_comp, ih, pow_succ, Matrix.mul_assoc, -map_neg]
 
 /-- The parallel sections of the transport are the parallel fields. -/
 theorem mem_parallelSections_dartTransport_iff (hA : G.IsLinkFamily A)
