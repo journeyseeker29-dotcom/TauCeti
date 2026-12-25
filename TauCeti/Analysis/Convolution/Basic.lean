@@ -447,7 +447,7 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
       ∫ t, (K (x - t) - K x) • g t ∂μ := by
     rw [convolution_def]
     simp only [ContinuousLinearMap.lsmul_apply]
-    rw [← integral_sub_left_eq_self (fun t ↦ K (x - t) • g t) μ x]
+    rw [integral_sub_left_eq_self (fun t ↦ K (x - t) • g t) μ x]
     simp only [sub_sub_cancel, sub_smul]
     rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
   rw [h]
