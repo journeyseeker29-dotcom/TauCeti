@@ -98,6 +98,12 @@ theorem observed_eq_append_of_mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} 
     observed h X ω (r * w.length + w.length) = observed h X ω (r * w.length) ++ w := by
   rw [observed_add, funext (mem_blockSpells.1 hω), List.ofFn_getElem]
 
+/-- If the `r`-th block spells `w`, then `w` is a suffix of the word seen at the end of that
+block. -/
+private theorem isSuffix_observed_of_mem_blockSpells {w : List α} {r : ℕ} {ω : Ω} (h : List α)
+    (hω : ω ∈ blockSpells X w r) : w <:+ observed h X ω (r * w.length + w.length) :=
+  ⟨_, (observed_eq_append_of_mem_blockSpells h hω).symm⟩
+
 section Race
 
 variable {A : ι → List α} {h : List α} {i : ι}
@@ -108,7 +114,7 @@ private theorem raceTime_le_of_mem_blockSpells (hne : A i ≠ []) {r : ℕ} {ω 
     (hω : ω ∈ blockSpells X (A i) r) :
     raceTime A h X ω ≤ (r * (A i).length + (A i).length : ℕ) :=
   raceTime_le (Nat.le_add_left _ _ |>.trans' (List.length_pos_iff.2 hne))
-    (observed_eq_append_of_mem_blockSpells h hω ▸ List.suffix_append _ _)
+    (isSuffix_observed_of_mem_blockSpells h hω)
 
 /-- If the race lasts more than `j` blocks of `(A i).length` draws, none of the first `j` blocks
 spells `A i`. -/
