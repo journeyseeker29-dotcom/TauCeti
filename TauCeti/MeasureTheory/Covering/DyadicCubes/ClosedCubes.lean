@@ -127,7 +127,7 @@ theorem exists_mem_closedCube (T : NetTree X δ) (hδ₁ : δ < 1) (k : ℤ) (x 
     (fun n _ ↦ ha_sub n) (finite_inter_ball T k x (δ ^ k + δ ^ k / (1 - δ)))
   refine ⟨z, hzZ, Metric.mem_closure_iff.2 fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀ hδ₁ k).eventually_lt_const hε)
+    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀.le hδ₁ k).eventually_lt_const hε)
   obtain ⟨n, ⟨-, hn_mem⟩, hnN⟩ := hinf.exists_gt N
   refine ⟨w n, mem_iUnion.2 ⟨n, hwZ n, hn_mem⟩, (hwd n).trans ?_⟩
   exact hN n hnN.le
@@ -151,7 +151,7 @@ private theorem mem_closure_biUnion_children (T : NetTree X δ) (hδ₇ : δ ≤
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   have hmin : 0 < min ε ((1 / 3) * δ ^ k) := lt_min hε (by linarith [zpow_pos hδ₀ k])
   obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
-    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀ (by linarith)
+    ((tendsto_zpow_add_natCast_atTop_nhds_zero_of_lt_one hδ₀.le (by linarith)
       (k + 1)).eventually_lt_const hmin)
   obtain ⟨hmε, hmk⟩ := lt_min_iff.1 (hm m le_rfl)
   obtain ⟨v, hvZ, hvd⟩ := T.exists_mem_dist_lt (k + 1 + m) z
