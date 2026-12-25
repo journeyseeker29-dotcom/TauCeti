@@ -30,7 +30,10 @@ nonzero square root (`exists_sq_mem_range_apply_eq_self_iff_of_index_eq_two`).
 Two square roots of nonzero radicands generate the same simple extension exactly when the
 radicands lie in the same square class (`isSquare_mul_of_adjoin_simple_eq`, which needs `2 ≠ 0`,
 and its converse `adjoin_simple_eq_of_isSquare_mul`), and a square root lying in `K(x)` but not in
-`K` is then a `K`-multiple of `x` (`exists_algebraMap_mul_eq_of_mem_adjoin_simple`).
+`K` is then a `K`-multiple of `x` (`exists_algebraMap_mul_eq_of_mem_adjoin_simple`). So a square
+root of `c` lies in `K(√a)` exactly when `c` or `a c` is a square
+(`mem_adjoin_simple_iff_isSquare_or_isSquare_mul`), which decides the degree of `K(√a, √c)`
+(`finrank_adjoin_simple_sup_adjoin_simple`).
 The finrank lemmas live here because they combine the normal form with intermediate-field
 scalar restriction for one quadratic tower step.
 Iterating the degree doubling, `Finset.finrank_adjoin_eq_two_pow_card` shows that a finite set of
@@ -249,33 +252,6 @@ theorem exists_algebraMap_mul_eq_of_mem_adjoin_simple [NeZero (2 : K)] {a c : K}
   · exact ⟨q₀, (zero_add _).symm⟩
   · exact (hyb (by rw [hq0, zero_mul, add_zero]; exact hp)).elim
 
-/-- **Same square class from a shared simple quadratic field.** Let `x` and `y` be square roots of
-`a` and `c` in a field extension `L / K` with `2 ≠ 0`. If the simple extensions `K(x)` and `K(y)`
-coincide, then `a · c` is a square in `K`: two square roots generate the same quadratic subfield
-only when their radicands lie in the same square class. If `x ∈ K`, both radicands are squares. -/
-theorem isSquare_mul_of_adjoin_simple_eq [NeZero (2 : K)] {a c : K} {x y : L}
-    (hx : x ^ 2 = algebraMap K L a) (hy : y ^ 2 = algebraMap K L c)
-    (hxy : IntermediateField.adjoin K {x} = IntermediateField.adjoin K {y}) :
-    IsSquare (a * c) := by
-  by_cases hxb : x ∈ (⊥ : IntermediateField K L)
-  · -- Then `y ∈ K` too, and both radicands are squares of constants.
-    have hyb : y ∈ (⊥ : IntermediateField K L) :=
-      IntermediateField.adjoin_simple_eq_bot_iff.mp
-        (hxy.symm.trans (IntermediateField.adjoin_simple_eq_bot_iff.mpr hxb))
-    obtain ⟨x₀, hx₀⟩ := IntermediateField.mem_bot.mp hxb
-    obtain ⟨y₀, hy₀⟩ := IntermediateField.mem_bot.mp hyb
-    refine ⟨x₀ * y₀, FaithfulSMul.algebraMap_injective K L ?_⟩
-    rw [map_mul, map_mul, map_mul, hx₀, hy₀, ← hx, ← hy]
-    ring
-  -- Otherwise `y ∉ K` lies in `K(x)`, so `y = q₀ x`, `c = q₀² a` and `a · c = (q₀ a)²`.
-  have hyb : y ∉ (⊥ : IntermediateField K L) := fun hyb ↦ hxb
-    (IntermediateField.adjoin_simple_eq_bot_iff.mp
-      (hxy.trans (IntermediateField.adjoin_simple_eq_bot_iff.mpr hyb)))
-  obtain ⟨q₀, rfl⟩ := exists_algebraMap_mul_eq_of_mem_adjoin_simple hx hy
-    (hxy ▸ IntermediateField.mem_adjoin_simple_self K y) hyb
-  rw [mul_pow, hx, ← map_pow, ← map_mul] at hy
-  exact ⟨q₀ * a, by rw [← FaithfulSMul.algebraMap_injective K L hy]; ring⟩
-
 /-- **A square root in a shared square class lies in the other simple field.** Let `x` and `y` be
 square roots of `a` and `c` in a field extension `L / K`. If `a` is nonzero and `a · c` is a square
 `t²` in `K`, then `y ∈ K(x)`, since `y = ± (t / a) x`. -/
@@ -294,6 +270,70 @@ theorem mem_adjoin_simple_of_isSquare_mul {a c : K} {x y : L}
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h | h
   · exact h ▸ hmem
   · exact h ▸ neg_mem hmem
+
+/-- **The square roots in a simple quadratic field.** Let `x` and `y` be square roots of `a ≠ 0`
+and `c` in a field extension `L / K` with `2 ≠ 0`. Then `y ∈ K(x)` exactly when `c` or `a · c` is a
+square in `K`. -/
+theorem mem_adjoin_simple_iff_isSquare_or_isSquare_mul [NeZero (2 : K)] {a c : K} {x y : L}
+    (hx : x ^ 2 = algebraMap K L a) (hy : y ^ 2 = algebraMap K L c) (ha : a ≠ 0) :
+    y ∈ IntermediateField.adjoin K {x} ↔ IsSquare c ∨ IsSquare (a * c) := by
+  refine ⟨fun hyx ↦ or_iff_not_imp_left.mpr fun hc ↦ ?_, ?_⟩
+  · -- `y = q x` gives `c = q² a`, so `a c = (q a)²`.
+    obtain ⟨q, rfl⟩ := exists_algebraMap_mul_eq_of_mem_adjoin_simple hx hy hyx (by
+      rwa [← IntermediateField.adjoin_simple_eq_bot_iff, adjoin_simple_eq_bot_iff_isSquare hy])
+    rw [mul_pow, hx, ← map_pow, ← map_mul] at hy
+    exact ⟨q * a, by rw [← (algebraMap K L).injective hy]; ring⟩
+  · rintro (hc | hac)
+    · rw [← adjoin_simple_eq_bot_iff_isSquare hy, IntermediateField.adjoin_simple_eq_bot_iff] at hc
+      exact bot_le (a := IntermediateField.adjoin K {x}) hc
+    · exact mem_adjoin_simple_of_isSquare_mul hx hy ha hac
+
+/-- **Same square class from a shared simple quadratic field.** Let `x` and `y` be square roots of
+`a` and `c` in a field extension `L / K` with `2 ≠ 0`. If the simple extensions `K(x)` and `K(y)`
+coincide, then `a · c` is a square in `K`: two square roots generate the same quadratic subfield
+only when their radicands lie in the same square class. If `x ∈ K`, both radicands are squares. -/
+theorem isSquare_mul_of_adjoin_simple_eq [NeZero (2 : K)] {a c : K} {x y : L}
+    (hx : x ^ 2 = algebraMap K L a) (hy : y ^ 2 = algebraMap K L c)
+    (hxy : IntermediateField.adjoin K {x} = IntermediateField.adjoin K {y}) :
+    IsSquare (a * c) := by
+  by_cases hxb : x ∈ (⊥ : IntermediateField K L)
+  · -- Then `y ∈ K` too, and both radicands are squares of constants.
+    have hyb : y ∈ (⊥ : IntermediateField K L) :=
+      IntermediateField.adjoin_simple_eq_bot_iff.mp
+        (hxy.symm.trans (IntermediateField.adjoin_simple_eq_bot_iff.mpr hxb))
+    obtain ⟨x₀, hx₀⟩ := IntermediateField.mem_bot.mp hxb
+    obtain ⟨y₀, hy₀⟩ := IntermediateField.mem_bot.mp hyb
+    refine ⟨x₀ * y₀, FaithfulSMul.algebraMap_injective K L ?_⟩
+    rw [map_mul, map_mul, map_mul, hx₀, hy₀, ← hx, ← hy]
+    ring
+  -- Otherwise `y ∉ K` lies in `K(x)`, so `c` is not a square and hence `a · c` is.
+  have hyb : y ∉ (⊥ : IntermediateField K L) := fun hyb ↦ hxb
+    (IntermediateField.adjoin_simple_eq_bot_iff.mp
+      (hxy.trans (IntermediateField.adjoin_simple_eq_bot_iff.mpr hyb)))
+  have ha : a ≠ 0 := by
+    rintro rfl
+    rw [map_zero, pow_eq_zero_iff two_ne_zero] at hx
+    exact hxb (by rw [hx]; exact zero_mem _)
+  refine ((mem_adjoin_simple_iff_isSquare_or_isSquare_mul hx hy ha).mp
+    (hxy ▸ IntermediateField.mem_adjoin_simple_self K y)).resolve_left ?_
+  rwa [← adjoin_simple_eq_bot_iff_isSquare hy, IntermediateField.adjoin_simple_eq_bot_iff]
+
+/-- **The degree of a field generated by two square roots.** Let `x` and `y` be square roots of
+`a` and `c` in a field extension `L / K` with `2 ≠ 0`, where `a` is not a square. Then `K(x, y)` has
+degree `2` over `K` if `c` or `a · c` is a square in `K`, and degree `4` otherwise. -/
+theorem finrank_adjoin_simple_sup_adjoin_simple [NeZero (2 : K)] {a c : K}
+    [Decidable (IsSquare c ∨ IsSquare (a * c))] {x y : L} (hx : x ^ 2 = algebraMap K L a)
+    (hy : y ^ 2 = algebraMap K L c) (ha : ¬IsSquare a) :
+    Module.finrank K
+        ↥(IntermediateField.adjoin K {x} ⊔ IntermediateField.adjoin K {y} : IntermediateField K L) =
+      if IsSquare c ∨ IsSquare (a * c) then 2 else 4 := by
+  have ha0 : a ≠ 0 := by rintro rfl; exact ha IsSquare.zero
+  have hmem := mem_adjoin_simple_iff_isSquare_or_isSquare_mul hx hy ha0
+  have hfin := finrank_adjoin_simple_eq_two_of_not_isSquare hx ha
+  split_ifs with hc
+  · rwa [sup_eq_left.mpr (adjoin_simple_le_iff.mpr (hmem.mpr hc))]
+  · rw [finrank_sup_adjoin_simple_eq_mul_two _ (hy ▸ IntermediateField.algebraMap_mem _ _)
+      (mt hmem.mp hc), hfin]
 
 /-- **Same simple quadratic field from a shared square class.** Let `x` and `y` be square roots of
 nonzero `a` and `c` in a field extension `L / K`. If `a · c` is a square in `K`, then the simple
