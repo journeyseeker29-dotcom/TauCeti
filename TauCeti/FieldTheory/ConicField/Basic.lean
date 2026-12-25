@@ -37,7 +37,7 @@ non-squares, a conic field is Galois of degree `4` or `8` over `K` and cyclic of
 * `TauCeti.IsConicFieldOf.z_ne_zero` and `TauCeti.IsConicFieldOf.y_ne_zero`: for non-square `a`,
   respectively `b`, the point has `z ≠ 0`, respectively `y ≠ 0`.
 * `TauCeti.IsConicFieldOf.add_mul_sub` and `TauCeti.IsConicFieldOf.add_mul_ne_zero`: the product
-  `(x + y √a) (x - y √a)` is `(z √b) ²`, and `x + y √a ≠ 0` when `a, b` are non-squares.
+  `(x + y √a) (x - y √a)` is `(z √b) ²`, and `x + y √a ≠ 0` when `a` is a non-square and `b ≠ 0`.
 
 ## References
 
@@ -127,14 +127,16 @@ theorem add_mul_sub (h : IsConicFieldOf a b x y z F) {sa sb : F}
   simp only [map_sub, map_mul, map_pow, map_zero] at hc
   linear_combination hc - algebraMap K F y ^ 2 * hsa - algebraMap K F z ^ 2 * hsb
 
-/-- If `a` and `b` are not squares, the element `x + y √a` is not zero. -/
-theorem add_mul_ne_zero (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) (hb : ¬IsSquare b)
+/-- If `a` is not a square and `b ≠ 0`, the element `x + y √a` is not zero. -/
+theorem add_mul_ne_zero (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) (hb : b ≠ 0)
     {sa : F} (hsa : sa ^ 2 = algebraMap K F a) :
-    algebraMap K F x + algebraMap K F y * sa ≠ 0 := fun h0 ↦
-  have hsaK := notMem_range_algebraMap_of_sq_eq_of_not_isSquare ha hsa
-  h.y_ne_zero hb (LinearIndependent.pair_iff.mp
-    ((linearIndependent_one_iff_notMem_range_algebraMap K F).mpr hsaK) x y
-    (by simpa [Algebra.smul_def] using h0)).2
+    algebraMap K F x + algebraMap K F y * sa ≠ 0 := by
+  intro h0
+  -- Otherwise `x = y = 0`, and the equation of the conic becomes `b z² = 0`.
+  obtain ⟨hx, hy⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff
+    (notMem_range_algebraMap_of_sq_eq_of_not_isSquare ha hsa)).mp h0
+  exact mul_ne_zero hb (pow_ne_zero 2 (h.z_ne_zero ha))
+    (by linear_combination -h.conic + x * hx - a * y * hy)
 
 end IsConicFieldOf
 

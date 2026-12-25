@@ -18,9 +18,6 @@ import Mathlib.Algebra.Ring.Commute
 import Mathlib.Data.Fintype.Pi
 import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.Galois.Basic
-import TauCeti.FieldTheory.Separable.PrimeDegree
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.IntervalCases
 
@@ -31,13 +28,15 @@ An automorphism `σ` of a commutative `F`-algebra `L` without zero divisors send
 of an element of `F` to another square root of it, so `σ x = x` or `σ x = -x`. An algebra tower
 also allows the radicands to come from a smaller semiring. Consequently an automorphism is
 known on such roots once its signs on them are, and a group of automorphisms in which only the
-identity fixes each of `n` square roots has at most `2ⁿ` elements. Conversely, a square root
-generating a quadratic extension is negated by an automorphism, and in a normal extension with
-`2 ≠ 0` a square root fixed by every automorphism lies in the base field.
+identity fixes each of `n` square roots has at most `2ⁿ` elements. Conversely, in a normal extension
+a square root outside the base field is negated by an automorphism, and with `2 ≠ 0` a square root
+fixed by every automorphism lies in the base field.
 
 ## Main results
 
 * `AlgEquiv.apply_eq_or_eq_neg_of_sq_eq`: `σ x = ± x` when `x ^ 2` comes from the base.
+* `TauCeti.exists_algEquiv_apply_eq_neg_of_sq_eq_of_notMem_range`: in a normal extension, some
+  automorphism negates a given square root outside the base field.
 * `TauCeti.exists_algEquiv_apply_eq_neg_of_sq_eq`: some automorphism negates a square root
   `y` generating a quadratic extension `K⟮y⟯ / K`.
 * `TauCeti.two_ne_zero_of_sq_eq`: a separable square root outside the base field
@@ -70,27 +69,6 @@ theorem apply_eq_or_eq_neg_of_sq_eq (σ : L ≃ₐ[F] L) {x : L} {c : R}
 end AlgEquiv
 
 namespace TauCeti
-
-/-- **A square root generating a quadratic extension is negated by an automorphism**:
-if `L = K⟮y⟯` is an extension of degree two and `y ^ 2 ∈ K`, then some `K`-automorphism
-of `L` sends `y` to `-y`. In characteristic `2` the identity does it; otherwise the extension is
-separable. -/
-theorem exists_algEquiv_apply_eq_neg_of_sq_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
-    (hL : Module.finrank K L = 2) {y : L} (hgen : K⟮y⟯ = ⊤) {c : K}
-    (hy : y ^ 2 = algebraMap K L c) : ∃ σ : L ≃ₐ[K] L, σ y = -y := by
-  by_cases h2 : (2 : K) = 0
-  · refine ⟨.refl, ?_⟩
-    have h2L : (2 : L) = 0 := by rw [← map_ofNat (algebraMap K L) 2, h2, map_zero]
-    rw [AlgEquiv.coe_refl, id_eq]
-    exact eq_neg_of_add_eq_zero_left (by rw [← two_mul, h2L, zero_mul])
-  have : Algebra.IsSeparable K L := Algebra.isSeparable_of_finrank_eq_two h2 hL
-  have : Algebra.IsQuadraticExtension K L := ⟨hL⟩
-  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
-  refine ⟨σ, (σ.apply_eq_or_eq_neg_of_sq_eq hy).resolve_left fun h ↦ hσ ?_⟩
-  apply IntermediateField.algEquiv_eq_one_of_adjoin_eq_top hgen
-  intro x hx
-  obtain rfl := Set.mem_singleton_iff.mp hx
-  exact h
 
 /-- A separable square root outside the base field forces the characteristic
 to differ from `2`: in characteristic `2`, separability of `α` gives `K⟮α⟯ = K⟮α ^ 2⟯`, and
@@ -128,6 +106,37 @@ theorem mem_range_algebraMap_of_sq_eq_of_forall_apply_eq {K L : Type*} [Field K]
     ⟨mem_separableClosure_iff.mpr hsep, mem_perfectClosure_iff_fixed.mpr hfix⟩
   rw [separableClosure_inf_perfectClosure] at hmem
   exact IntermediateField.mem_bot.mp hmem
+
+/-- **A square root outside the base field is negated by an automorphism.** In a normal extension
+`L/K`, if `y ∉ K` is a square root of an element of `R`, where `R` maps to `K`, then some
+`K`-automorphism of `L` sends `y` to `-y`. In characteristic `2` the identity does it. -/
+theorem exists_algEquiv_apply_eq_neg_of_sq_eq_of_notMem_range {R K L : Type*} [CommSemiring R]
+    [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L] [IsScalarTower R K L]
+    [Normal K L] {y : L} {c : R} (hy : y ^ 2 = algebraMap R L c)
+    (hyK : y ∉ Set.range (algebraMap K L)) : ∃ σ : L ≃ₐ[K] L, σ y = -y := by
+  by_cases h2 : (2 : K) = 0
+  · refine ⟨.refl, ?_⟩
+    have h2L : (2 : L) = 0 := by rw [← map_ofNat (algebraMap K L) 2, h2, map_zero]
+    rw [AlgEquiv.coe_refl, id_eq]
+    exact eq_neg_of_add_eq_zero_left (by rw [← two_mul, h2L, zero_mul])
+  by_contra! h
+  exact hyK (mem_range_algebraMap_of_sq_eq_of_forall_apply_eq
+    (hy.trans (IsScalarTower.algebraMap_apply R K L c)) h2
+    fun σ ↦ (σ.apply_eq_or_eq_neg_of_sq_eq hy).resolve_right (h σ))
+
+/-- **A square root generating a quadratic extension is negated by an automorphism**:
+if `L = K⟮y⟯` is an extension of degree two and `y ^ 2 ∈ K`, then some `K`-automorphism
+of `L` sends `y` to `-y`. -/
+theorem exists_algEquiv_apply_eq_neg_of_sq_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (hL : Module.finrank K L = 2) {y : L} (hgen : K⟮y⟯ = ⊤) {c : K}
+    (hy : y ^ 2 = algebraMap K L c) : ∃ σ : L ≃ₐ[K] L, σ y = -y := by
+  have : Algebra.IsQuadraticExtension K L := ⟨hL⟩
+  refine exists_algEquiv_apply_eq_neg_of_sq_eq_of_notMem_range hy fun hyK ↦ ?_
+  -- If `y ∈ K`, then `L = K⟮y⟯ = K` has degree one.
+  have hbot : K⟮y⟯ = ⊥ :=
+    IntermediateField.adjoin_simple_eq_bot_iff.mpr (IntermediateField.mem_bot.mpr hyK)
+  have h1 := IntermediateField.bot_eq_top_iff_finrank_eq_one.mp (hbot.symm.trans hgen)
+  omega
 
 end TauCeti
 
