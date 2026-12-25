@@ -149,9 +149,10 @@ theorem setLIntegral_enorm_integral_euclideanPoissonKernel_smul_rpow_le {F : Typ
   · -- The kernel is continuous and positive, so no integrand is measurable and `P_t * f = 0`.
     have h₀ (q : EuclideanSpace ℝ (Fin n) × ℝ) (hq : q ∈ univ ×ˢ Ioi (0 : ℝ)) :
         ‖∫ z, euclideanPoissonKernel q.2 (q.1 - z) • f z‖ₑ ^ p = 0 := by
+      have hk : Continuous fun z => euclideanPoissonKernel q.2 (q.1 - z) :=
+        (continuous_euclideanPoissonKernel q.2).comp (continuous_sub_left q.1)
       rw [integral_non_aestronglyMeasurable fun hi => hf <| (aestronglyMeasurable_fun_smul_iff₀
-        (((continuous_euclideanPoissonKernel q.2).comp
-          (continuous_const.sub continuous_id)).aestronglyMeasurable)
+        hk.aestronglyMeasurable
         (ae_of_all _ fun z => (euclideanPoissonKernel_pos hq.2 (q.1 - z)).ne')).1 hi,
         eNorm_zero, ENNReal.zero_rpow_of_pos hp₀]
     rw [setLIntegral_congr_fun (g := fun _ => 0) (MeasurableSet.univ.prod measurableSet_Ioi)
@@ -203,7 +204,7 @@ theorem isCarlesonMeasure_iff_exists_forall_memLp_setLIntegral_euclideanPoissonK
       ν.carlesonNorm volume to ℝ≥0 using by finiteness with C hC
     exact ⟨C, fun f _ => hC ▸
       setLIntegral_enorm_integral_euclideanPoissonKernel_smul_rpow_le ν f (mod_cast hp)⟩
-  · rw [isCarlesonMeasure_iff, ← carlesonNorm_restrict_univ_prod_Ioi]
+  · rw [isCarlesonMeasure_iff, ← carlesonNorm_restrict_univ_prod_Ioi, ← isCarlesonMeasure_iff]
     exact isCarlesonMeasure_of_forall_memLp_lintegral_euclideanPoissonKernel_le
       (one_pos.trans hp).ne' ENNReal.coe_ne_top hC
 
