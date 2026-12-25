@@ -21,7 +21,8 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   additive Haar measure on `E`.
 * `SchwartzMap.fourier_abs_pow_finrank_smul_dilate_apply`: if `E` is an inner product space, its
   Fourier transform is `y ↦ 𝓕 f (c⁻¹ • y)`.
-* `SchwartzMap.support_abs_pow_finrank_smul_dilate_subset`: if `φ` has its support in `ball 0 R`, then
+* `SchwartzMap.support_abs_pow_finrank_smul_dilate_subset`: if `φ` has its support in
+  `ball 0 R`, then
   `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its support in `ball 0 (|c|⁻¹ * R)`.
 -/
 
@@ -55,11 +56,13 @@ theorem fourier_abs_pow_finrank_smul_dilate_apply {E F : Type*} [NormedAddCommGr
 
 /-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its
 support in `ball 0 (|c|⁻¹ * R)`. -/
-theorem support_abs_pow_finrank_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem support_abs_pow_finrank_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) :
     Function.support (|c ^ finrank ℝ E| • φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
-  rw [FunLike.coe_smul, Function.support_const_smul_of_ne_zero _ _ (abs_ne_zero.2 (pow_ne_zero _ hc)),
+  rw [FunLike.coe_smul,
+    Function.support_const_smul_of_ne_zero _ _ (abs_ne_zero.2 (pow_ne_zero _ hc)),
     support_dilate]
   refine (Set.smul_set_mono hφ).trans_eq ?_
   rw [smul_ball (inv_ne_zero hc), smul_zero, norm_inv, Real.norm_eq_abs]
