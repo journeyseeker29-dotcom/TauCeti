@@ -15,7 +15,8 @@ Let `A` be a uniformly elliptic field of complex matrices on an open set `Ω ⊆
 `λ ≤ Λ`, let `J(u, v) = ∫_Ω ⟪A ∇u, ∇v⟫` be its form on `W^{1,2}(Ω; ℂ)`
 (`TauCeti.PDE.energyFormComplexW12L`) and `L = -div A∇` the operator of this form in `L²(Ω; ℂ)`
 (`TauCeti.PDE.neumannOperatorComplex`). For real `t ≠ 0` the form `⟪u, v⟫ + t² J(u, v)` is coercive
-on `W^{1,2}(Ω; ℂ)`, so the Lax–Milgram theorem gives two bounded operators:
+on `W^{1,2}(Ω; ℂ)`. It is `t²` times the shifted form `J(u, v) + t⁻² ⟪u, v⟫` of `L + t⁻²`, for which
+the Lax–Milgram theorem gives two bounded operators:
 
 * the resolvent `(1 + t² L)⁻¹`, defined on `L²(Ω; ℂ)`;
 * the operator `θ_t = -(1 + t² L)⁻¹ t div A`, defined on `L²(Ω; ℂ^ι)`, where the divergence is taken
@@ -65,48 +66,48 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ : Measure (EuclideanSpac
 
 /-! ### The two operators -/
 
-/-- For `t ≠ 0`, the form `t² J(u, v) + ⟪u, v⟫` is invertible on `W^{1,2}(Ω; ℂ)`. -/
-private theorem isUnit_scaledForm (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
+/-- For `t ≠ 0`, the form `J(u, v) + t⁻² ⟪u, v⟫` is invertible on `W^{1,2}(Ω; ℂ)`. -/
+private theorem isUnit_shiftedForm (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
     (ht : t ≠ 0) :
     IsUnit (InnerProductSpace.continuousLinearMapOfBilin (ContinuousLinearMap.scalarShiftedForm
-      ComplexW12.value ((t : ℂ) ^ 2 • energyFormComplexW12L hA.memLp_top_toEuclideanCLM) 1)) := by
-  have hre (u : ComplexW12 μ Ω) :
-      RCLike.re (((t : ℂ) ^ 2 • energyFormComplexW12L hA.memLp_top_toEuclideanCLM) u u) =
-        t ^ 2 * (energyFormComplexW12L hA.memLp_top_toEuclideanCLM u u).re := by
-    rw [smul_apply, smul_apply, smul_eq_mul, ← Complex.ofReal_pow, RCLike.re_eq_complex_re,
-      Complex.re_ofReal_mul]
-  have hc : 0 < t ^ 2 * lam := mul_pos (by positivity) hA.pos
+      ComplexW12.value (energyFormComplexW12L hA.memLp_top_toEuclideanCLM) ((t : ℂ) ^ 2)⁻¹)) := by
   refine ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re _
-    (ω := t ^ 2 * lam) (γ := 0) hc (fun u => ?_) (fun u => ?_) (by simp)
-  · rw [hre, mul_assoc, mul_assoc, ← mul_add]
-    exact mul_le_mul_of_nonneg_left
-      (hA.mul_norm_sq_le_re_energyFormComplexW12L_self_add_mul_norm_value_sq u) (sq_nonneg t)
-  · rw [hre, zero_mul]
-    exact mul_nonneg (sq_nonneg t) (hA.re_energyFormComplexW12L_self_nonneg u)
+    (γ := 0) hA.pos hA.mul_norm_sq_le_re_energyFormComplexW12L_self_add_mul_norm_value_sq
+    (fun u => (zero_mul _).trans_le (hA.re_energyFormComplexW12L_self_nonneg u)) ?_
+  rw [neg_zero, ← Complex.ofReal_pow, ← Complex.ofReal_inv, RCLike.re_eq_complex_re,
+    Complex.ofReal_re]
+  positivity
 
-/-- The weak equation of the solution map of `⟪u, v⟫ + t² J(u, v)` along `j`. -/
-private theorem eq_formSolutionMap_iff {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
-    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0)
+/-- The weak equation of `t⁻²` times the solution map of `J(u, v) + t⁻² ⟪u, v⟫` along `j`. -/
+private theorem eq_smul_formSolutionMap_iff {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0)
     (j : ComplexW12 μ Ω →L[ℂ] K) {h : K} {u : ComplexW12 μ Ω} :
-    u = InnerProductSpace.formSolutionMap _ (hA.isUnit_scaledForm ht) j h ↔
+    u = ((t : ℂ) ^ 2)⁻¹ • InnerProductSpace.formSolutionMap _ (hA.isUnit_shiftedForm ht) j h ↔
       ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
         (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v = ⟪h, j v⟫_ℂ := by
+  have ht' : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 ht)
   have hB (u v : ComplexW12 μ Ω) : ContinuousLinearMap.scalarShiftedForm ComplexW12.value
-      ((t : ℂ) ^ 2 • energyFormComplexW12L hA.memLp_top_toEuclideanCLM) 1 u v =
-        ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
-          (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v := by
-    rw [ContinuousLinearMap.scalarShiftedForm_apply, one_smul, add_comm, smul_apply, smul_apply,
-      smul_eq_mul]
-  refine ⟨?_, fun hu => InnerProductSpace.eq_formSolutionMap _ _ j fun v => (hB u v).trans (hu v)⟩
+      (energyFormComplexW12L hA.memLp_top_toEuclideanCLM) ((t : ℂ) ^ 2)⁻¹ u v =
+        ((t : ℂ) ^ 2)⁻¹ * (⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
+          (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v) := by
+    rw [ContinuousLinearMap.scalarShiftedForm_apply, inner_smul_left, map_inv₀, map_pow,
+      Complex.conj_ofReal, mul_add, inv_mul_cancel_left₀ ht', add_comm]
+  have hh (v : ComplexW12 μ Ω) :
+      ⟪((t : ℂ) ^ 2)⁻¹ • h, j v⟫_ℂ = ((t : ℂ) ^ 2)⁻¹ * ⟪h, j v⟫_ℂ := by
+    rw [inner_smul_left, map_inv₀, map_pow, Complex.conj_ofReal]
+  rw [← map_smul]
+  refine ⟨?_, fun hu => InnerProductSpace.eq_formSolutionMap _ _ j fun v => by rw [hB, hh, hu v]⟩
   rintro rfl v
-  rw [← hB, InnerProductSpace.apply_formSolutionMap]
+  refine mul_left_cancel₀ (inv_ne_zero ht') ?_
+  rw [← hB, ← hh, InnerProductSpace.apply_formSolutionMap]
 
 /-- The **resolvent** `(1 + t² L)⁻¹` of `L = -div A∇`, for `A` uniformly elliptic on `Ω` and
 `t ≠ 0`, as a bounded operator from `L²(Ω; ℂ)` to `W^{1,2}(Ω; ℂ)`: it sends `f` to the unique `u`
 with `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫` for all `v ∈ W^{1,2}(Ω; ℂ)`. -/
 def neumannResolventComplex (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
     (ht : t ≠ 0) : Lp ℂ 2 (μ.restrict Ω) →L[ℂ] ComplexW12 μ Ω :=
-  InnerProductSpace.formSolutionMap _ (hA.isUnit_scaledForm ht) ComplexW12.value
+  ((t : ℂ) ^ 2)⁻¹ •
+    InnerProductSpace.formSolutionMap _ (hA.isUnit_shiftedForm ht) ComplexW12.value
 
 /-- The operator **`θ_t = -(1 + t² L)⁻¹ t div A`** of the Kato square root problem for
 `L = -div A∇`, for `A` uniformly elliptic on `Ω` and `t ≠ 0`, as a bounded operator from
@@ -114,8 +115,10 @@ def neumannResolventComplex (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A 
 `⟪u, v⟫ + t² J(u, v) = t ⟪A G, ∇v⟫` for all `v ∈ W^{1,2}(Ω; ℂ)`. -/
 def neumannThetaComplex (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam)
     (ht : t ≠ 0) : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω) →L[ℂ] ComplexW12 μ Ω :=
-  InnerProductSpace.formSolutionMap _ (hA.isUnit_scaledForm ht) ((t : ℂ) • ComplexW12.gradient) ∘L
-    Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _)
+  ((t : ℂ) ^ 2)⁻¹ •
+    InnerProductSpace.formSolutionMap _ (hA.isUnit_shiftedForm ht)
+      ((t : ℂ) • ComplexW12.gradient) ∘L
+        Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _)
 
 /-- **Weak equation of the resolvent.** For `A` uniformly elliptic on `Ω` and `t ≠ 0`,
 `u = (1 + t² L)⁻¹ f` exactly when `⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫` for all `v ∈ W^{1,2}(Ω; ℂ)`. -/
@@ -126,7 +129,7 @@ theorem eq_neumannResolventComplex_iff
       ∀ v : ComplexW12 μ Ω, ⟪ComplexW12.value u, ComplexW12.value v⟫_ℂ +
         (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v =
           ⟪f, ComplexW12.value v⟫_ℂ :=
-  hA.eq_formSolutionMap_iff ht _
+  hA.eq_smul_formSolutionMap_iff ht _
 
 /-- **Weak equation of `θ_t`.** For `A` uniformly elliptic on `Ω` and `t ≠ 0`, `u = θ_t G` exactly
 when `⟪u, v⟫ + t² J(u, v) = t ⟪A G, ∇v⟫` for all `v ∈ W^{1,2}(Ω; ℂ)`. -/
@@ -138,10 +141,26 @@ theorem eq_neumannThetaComplex_iff
         (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v =
           t * ⟪Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) G,
             ComplexW12.gradient v⟫_ℂ := by
-  refine (hA.eq_formSolutionMap_iff ht ((t : ℂ) • ComplexW12.gradient)).trans ?_
+  refine (hA.eq_smul_formSolutionMap_iff ht ((t : ℂ) • ComplexW12.gradient)).trans ?_
   simp only [smul_apply, inner_smul_right, ContinuousLinearMap.coe_coe]
 
 /-! ### The resolvent as an inverse -/
+
+/-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the number `-t⁻²` lies in the resolvent set of
+`L = -div A∇`, and `(-t⁻² - L)⁻¹ = -t² (1 + t² L)⁻¹`. -/
+theorem isResolventAt_neumannOperatorComplex
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0) :
+    (neumannOperatorComplex (Ω := Ω) hA.memLp_top_toEuclideanCLM).IsResolventAt
+      (-((t : ℂ) ^ 2)⁻¹)
+      (-(t : ℂ) ^ 2 • (ComplexW12.value ∘L hA.neumannResolventComplex ht)) := by
+  have ht' : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 ht)
+  have h : -(t : ℂ) ^ 2 • (ComplexW12.value ∘L hA.neumannResolventComplex ht) =
+      -InnerProductSpace.formSolutionOperator _ (hA.isUnit_shiftedForm ht) ComplexW12.value := by
+    ext1 f
+    rw [neumannResolventComplex, smul_apply, ContinuousLinearMap.comp_apply, smul_apply, map_smul,
+      neg_smul, smul_inv_smul₀ ht', _root_.neg_apply, InnerProductSpace.formSolutionOperator_apply]
+  rw [h, neumannOperatorComplex_eq_closedFormOperator]
+  exact ContinuousLinearMap.isResolventAt_closedFormOperator_neg _ _ _ _ _
 
 /-- **The resolvent inverts `1 + t² L`.** For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the
 function `(1 + t² L)⁻¹ f` in `L²(Ω; ℂ)` is the only `x` in the domain of `L = -div A∇` with
@@ -154,45 +173,22 @@ theorem value_neumannResolventComplex_eq_iff
         x + (t : ℂ) ^ 2 • neumannOperatorComplex (Ω := Ω) hA.memLp_top_toEuclideanCLM ⟨x, hx⟩ =
           f := by
   have ht' : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 ht)
+  have h := hA.isResolventAt_neumannOperatorComplex ht
+  have hf (g : Lp ℂ 2 (μ.restrict Ω)) : ComplexW12.value (hA.neumannResolventComplex ht g) =
+      (-(t : ℂ) ^ 2 • (ComplexW12.value ∘L hA.neumannResolventComplex ht))
+        (-((t : ℂ) ^ 2)⁻¹ • g) := by
+    rw [map_smul, smul_apply, ContinuousLinearMap.comp_apply, smul_smul, neg_mul_neg,
+      inv_mul_cancel₀ ht', one_smul]
+  have hsub (a b : Lp ℂ 2 (μ.restrict Ω)) :
+      a + (t : ℂ) ^ 2 • (-((t : ℂ) ^ 2)⁻¹ • a - -((t : ℂ) ^ 2)⁻¹ • b) = b := by
+    rw [← smul_sub, neg_smul, smul_neg, smul_inv_smul₀ ht', neg_sub, add_sub_cancel]
+  rw [hf]
   constructor
   · rintro rfl
-    have hu (v : ComplexW12 μ Ω) : energyFormComplexW12L hA.memLp_top_toEuclideanCLM
-        (hA.neumannResolventComplex ht f) v = ⟪((t : ℂ) ^ 2)⁻¹ •
-          (f - ComplexW12.value (hA.neumannResolventComplex ht f)), ComplexW12.value v⟫_ℂ := by
-      rw [inner_smul_left, inner_sub_left,
-        ← (hA.eq_neumannResolventComplex_iff ht (f := f)).1 rfl v,
-        add_sub_cancel_left, map_inv₀, map_pow, Complex.conj_ofReal, inv_mul_cancel_left₀ ht']
-    refine ⟨value_mem_domain_neumannOperatorComplex _ hu, ?_⟩
-    rw [neumannOperatorComplex_apply_eq _ rfl hu, smul_inv_smul₀ ht', add_sub_cancel]
+    exact ⟨h.mem_domain _, by rw [h.apply_eq_smul_sub, hsub]⟩
   · rintro ⟨hx, rfl⟩
-    obtain ⟨u, hu, -⟩ := (mem_domain_neumannOperatorComplex_iff _).1 hx
-    refine (congrArg ComplexW12.value ?_).trans hu
-    refine ((hA.eq_neumannResolventComplex_iff ht).2 fun v => ?_).symm
-    rw [inner_add_left, inner_smul_left, inner_neumannOperatorComplex _ hu v, hu, map_pow,
-      Complex.conj_ofReal]
-
-/-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the number `-t⁻²` lies in the resolvent set of
-`L = -div A∇`, and `(-t⁻² - L)⁻¹ = -t² (1 + t² L)⁻¹`. -/
-theorem isResolventAt_neumannOperatorComplex
-    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0) :
-    (neumannOperatorComplex (Ω := Ω) hA.memLp_top_toEuclideanCLM).IsResolventAt
-      (-((t : ℂ) ^ 2)⁻¹)
-      (-(t : ℂ) ^ 2 • (ComplexW12.value ∘L hA.neumannResolventComplex ht)) := by
-  have ht' : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (Complex.ofReal_ne_zero.2 ht)
-  refine LinearPMap.isResolventAt_iff_forall_mem_graph.2 ⟨fun f => ?_, fun p hp => ?_⟩
-  · obtain ⟨hx, hf⟩ := (hA.value_neumannResolventComplex_eq_iff ht (f := f)).1 rfl
-    convert Submodule.smul_mem _ (-(t : ℂ) ^ 2) (LinearPMap.mem_graph _ ⟨_, hx⟩) using 1
-    refine Prod.ext rfl ?_
-    dsimp only
-    rw [smul_apply, ContinuousLinearMap.comp_apply, smul_smul, neg_mul_neg, inv_mul_cancel₀ ht',
-      one_smul, Prod.smul_snd, neg_smul, sub_eq_iff_eq_add, eq_neg_add_iff_add_eq, add_comm]
-    exact hf
-  · obtain ⟨x, hx, hLx⟩ := (LinearPMap.mem_graph_iff _).1 hp
-    rw [smul_apply, ContinuousLinearMap.comp_apply, ← map_smul ComplexW12.value,
-      ← map_smul (hA.neumannResolventComplex ht), ← hx, ← hLx,
-      hA.value_neumannResolventComplex_eq_iff ht]
-    refine ⟨x.property, ?_⟩
-    rw [smul_sub, smul_smul, neg_mul_neg, mul_inv_cancel₀ ht', one_smul, neg_smul, sub_neg_eq_add]
+    rw [smul_add, neg_smul _ ((t : ℂ) ^ 2 • _), inv_smul_smul₀ ht', ← sub_eq_add_neg]
+    exact h.apply_smul_sub ⟨x, hx⟩
 
 /-! ### The reduction identity -/
 
@@ -245,7 +241,7 @@ theorem norm_sq_neumannResolventComplex_add_le
         ‖f‖ ^ 2 := by
   have h := hA.norm_sq_add_le_re t (hA.neumannResolventComplex ht f)
   rw [(hA.eq_neumannResolventComplex_iff ht).1 rfl] at h
-  have hf := h.trans ((Complex.re_le_norm _).trans (norm_inner_le_norm _ _))
+  have hf := h.trans (re_inner_le_norm (𝕜 := ℂ) _ _)
   linarith [two_mul_le_add_sq ‖f‖ ‖ComplexW12.value (hA.neumannResolventComplex ht f)‖]
 
 /-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the resolvent `(1 + t² L)⁻¹` is a contraction of
@@ -306,8 +302,8 @@ theorem norm_value_comp_neumannThetaComplex_le
   refine (sq_le_sq₀ (by positivity) (by positivity)).1 ?_
   rw [mul_pow, mul_pow (2 : ℝ), Real.sq_sqrt hlam.le]
   have h := mul_le_mul_of_nonneg_left (hA.norm_sq_neumannThetaComplex_add_le_mul ht G) hlam.le
-  linarith [sq_nonneg (Lam * ‖G‖ -
-    2 * (lam * (|t| * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖)))]
+  linarith [two_mul_le_add_sq (Lam * ‖G‖)
+    (2 * (lam * (|t| * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖)))]
 
 /-! ### Off-diagonal estimates -/
 
