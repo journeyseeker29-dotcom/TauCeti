@@ -29,13 +29,13 @@ combinations hold on locally finite networks. These objects are the competitors 
 principle at infinity: on a locally finite connected network with an infinite vertex type, the
 resistance to infinity is the infimum of their energies, so they support Thomson's bound and energy
 minimization for the resistance to infinity. `resistanceToInfty_le_flowEnergyToInfty` is the bound,
-on every locally finite network; that the infimum equals the resistance is not proved here. On a
-locally finite network with finite resistance to infinity, at most one unit flow to infinity has
-energy at most this resistance (`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is
-also preconnected and has infinitely many vertices, `exists_currentToInfty` gives this flow, the
-current to infinity: it is
+on every locally finite network. On a locally finite network with finite resistance to infinity, at
+most one unit flow to infinity has energy at most this resistance
+(`IsUnitFlowToInfty.eq_of_flowEnergyToInfty_le`). If the network is also preconnected and has
+infinitely many vertices, `exists_currentToInfty` gives this flow, the current to infinity: it is
 driven by the limit of the voltages of the wired networks (`isUnitFlowToInfty_iSup_wiredVoltage`),
-and the wired currents converge to it along every increasing exhaustion by finite sets.
+has energy equal to the resistance to infinity, so the infimum is attained, and the wired currents
+converge to it along every increasing exhaustion by finite sets.
 
 Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
 `0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has

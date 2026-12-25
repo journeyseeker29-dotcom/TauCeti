@@ -38,6 +38,8 @@ For a finite set `S` of vertices of an electrical network `N`, possibly infinite
   along every increasing exhaustion, to a limit that does not depend on the exhaustion.
 * `TauCeti.ElectricalNetwork.potentialEnergy_wiredVoltage`: the energy in `N` of the wired voltage
   is the wired resistance, if the vertices of `S` have conductance rows of finite support.
+* `TauCeti.ElectricalNetwork.iSup_wiredVoltage_self`: the supremum of the wired voltages at the
+  source `a`, the value of their limit, is the resistance from `a` to infinity.
 
 ## References
 
@@ -205,5 +207,14 @@ theorem tendsto_wiredVoltage [Infinite V] (hlf : N.IsLocallyFiniteNetwork)
   rintro _ ⟨T, rfl⟩
   exact (N.wiredVoltage_le_wiredResistance T a x).trans ((ENNReal.ofReal_le_iff_le_toReal hR).1
     (N.ofReal_wiredResistance_le_resistanceToInfty T a))
+
+/-- The supremum of the wired voltages at the source `a`, which is the value at `a` of their limit,
+is the resistance from `a` to infinity. If that resistance is infinite, both sides are the junk
+value `0`. -/
+theorem iSup_wiredVoltage_self (a : V) :
+    ⨆ S : Finset V, N.wiredVoltage S a a = (N.resistanceToInfty a).toReal := by
+  simp_rw [wiredVoltage_self]
+  rw [resistanceToInfty_def, ENNReal.toReal_iSup fun _ => ENNReal.ofReal_ne_top]
+  exact iSup_congr fun S => ENNReal.toReal_ofReal (N.wiredResistance_nonneg S a)
 
 end TauCeti.ElectricalNetwork
