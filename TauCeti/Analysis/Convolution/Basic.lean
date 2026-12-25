@@ -98,11 +98,14 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
-* `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
+* `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
+  `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
+  `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_norm` and
-  `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
-  along scalar multiplication) and the increment bound of the
-  convolution of an `L^∞` function with an integrable kernel.
+  `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the bound by `‖K‖₁ * M` when the second
+  factor is at most `M` almost everywhere, the sup bound (along a bilinear map and along scalar
+  multiplication) and the increment bound of the convolution of an `L^∞` function with an
+  integrable kernel.
 * `MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`: if a measure-preserving map
   `φ` carries `f` to `f₀`, then `(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
 * `MeasureTheory.AEStronglyMeasurable.convolution_fst`: the convolution `(x, ω) ↦ (f ⋆ u(·, ω)) x`
@@ -333,34 +336,50 @@ variable {𝕜 G F : Type*} [RCLike 𝕜] [AddGroup G] [MeasurableSpace G] [Meas
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] {K : G → 𝕜}
 
 omit [NormedSpace ℝ F] in
+/-- **Convolving a function bounded almost everywhere by an integrable kernel** along a bilinear
+map `L` gives a function bounded everywhere by `‖L‖ ‖f‖₁ * M`. -/
+theorem norm_convolution_le_integral_norm_mul_of_ae_norm_le {E' F' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [NormedSpace 𝕜 F'] {f : G → E'} (L : E' →L[𝕜] F →L[𝕜] F') (hf : Integrable f μ)
+    {g : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖g y‖ ≤ M) (x : G) :
+    ‖(f ⋆[L, μ] g) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * M := by
+  have hae : ∀ᵐ t ∂μ, ‖g (x - t)‖ ≤ M :=
+    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
+  rw [convolution_def, ← integral_const_mul, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((hf.norm.const_mul _).mul_const _) (hae.mono fun t ht ↦ ?_)
+  exact (L.le_opNorm₂ _ _).trans (by gcongr)
+
+omit [NormedSpace ℝ F] in
 /-- **Convolving an `L^∞` function with an integrable kernel** along a bilinear map `L` gives a
 function bounded everywhere by `‖L‖ ‖f‖₁ ‖g‖_∞`. -/
 theorem norm_convolution_le_integral_norm_mul_norm {E' F' : Type*} [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedSpace 𝕜 F']
     {f : G → E'} (L : E' →L[𝕜] F →L[𝕜] F') (hf : Integrable f μ) (g : Lp F ∞ μ) (x : G) :
-    ‖(f ⋆[L, μ] (g : G → F)) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ‖g‖ := by
-  have hae : ∀ᵐ t ∂μ, ‖g (x - t)‖ ≤ ‖g‖ :=
-    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae (p := fun y ↦ ‖g y‖ ≤ ‖g‖)
-      (Lp.ae_norm_le_norm_top g)
-  rw [convolution_def, ← integral_const_mul, ← integral_mul_const]
-  refine norm_integral_le_of_norm_le ((hf.norm.const_mul _).mul_const _) (hae.mono fun t ht ↦ ?_)
-  exact (L.le_opNorm₂ _ _).trans (by gcongr)
+    ‖(f ⋆[L, μ] (g : G → F)) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ‖g‖ :=
+  norm_convolution_le_integral_norm_mul_of_ae_norm_le L hf (Lp.ae_norm_le_norm_top g) x
 
 /-- **Convolving a function bounded almost everywhere by an integrable kernel** gives a function
 bounded everywhere by `‖K‖₁ * M`. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
     {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
-  have htrans : ∀ᵐ t ∂μ, ‖f (x - t)‖ ≤ M :=
-    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
-  rw [convolution_def]
-  have hbound : ∀ᵐ t ∂μ,
-      ‖ContinuousLinearMap.lsmul 𝕜 𝕜 (K t) (f (x - t))‖ ≤ ‖K t‖ * M := by
-    filter_upwards [htrans] with t ht
-    rw [ContinuousLinearMap.lsmul_apply, norm_smul]
-    exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
-  refine (norm_integral_le_of_norm_le (hK.norm.mul_const M) hbound).trans_eq ?_
-  rw [integral_mul_const]
+  refine (norm_convolution_le_integral_norm_mul_of_ae_norm_le
+    (ContinuousLinearMap.lsmul 𝕜 𝕜) hK hM x).trans ?_
+  have hI : 0 ≤ ∫ y, ‖K y‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
+  by_cases hM0 : 0 ≤ M
+  · calc
+      ‖ContinuousLinearMap.lsmul 𝕜 𝕜 (E := F)‖ * (∫ y, ‖K y‖ ∂μ) * M
+          ≤ 1 * (∫ y, ‖K y‖ ∂μ) * M := by
+            gcongr
+            exact ContinuousLinearMap.opNorm_lsmul_le
+      _ = (∫ y, ‖K y‖ ∂μ) * M := by ring
+  · have huniv : μ Set.univ = 0 := by
+      have hae : ∀ᵐ _ : G ∂μ, False :=
+        hM.mono fun y hy ↦ hM0 ((norm_nonneg _).trans hy)
+      simpa using ae_iff.1 hae
+    have hI0 : ∫ y, ‖K y‖ ∂μ = 0 := by
+      simp [Measure.measure_univ_eq_zero.mp huniv]
+    simp [hI0]
 
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended

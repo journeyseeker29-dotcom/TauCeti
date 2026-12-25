@@ -15,8 +15,9 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
 
 For a complex-valued Schwartz function `φ` on a finite-dimensional real normed space `E` of
 dimension `n` and `c ≠ 0`, let `φ_c x = |c ^ n| φ (c x)`. These are the scale-uniform kernel
-estimates used for Littlewood–Paley and paraproduct operators: an approximate identity, a
-uniform `L^∞` bound, and decay against mean-zero functions. This file evaluates and bounds the
+estimates used for Littlewood–Paley and paraproduct operators: the value at points where the
+function is locally constant, a uniform `L^∞` bound, and decay against mean-zero functions.
+This file evaluates and bounds the
 convolutions `φ_c ⋆ g` of `φ_c` with a function `g`, taken with respect to an additive Haar
 measure `μ`: it locates the support of `φ_c ⋆ g`, computes `φ_c ⋆ f` at a point where `f` is
 constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
@@ -30,6 +31,9 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
 * `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le`: if `‖f‖ ≤ M` almost everywhere,
   then `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖ ∂μ) * M` for every `c ≠ 0` and `x`.
+* `SchwartzMap.norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero`: if a
+  Schwartz kernel `K` satisfies `‖K (x - t) - K x‖ ≤ Λ * ‖t‖`, and `g` and `t ↦ ‖t‖ ‖g t‖` are
+  integrable with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`.
 * `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow`: if `g` and
   `t ↦ ‖t‖ ‖g t‖` are integrable and `∫ g ∂μ = 0`, then
   `‖(φ_c ⋆ g) x‖ ≤ seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (n + 1)`
@@ -92,6 +96,28 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, ℂ)) {c :
     (|c ^ finrank ℝ E| • φ.dilate hc).integrable hM x).trans_eq
     (by rw [integral_norm_abs_pow_finrank_smul_dilate φ hc])
 
+/-- If `K` is a Schwartz kernel and `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for every `t`, and if `g` and
+`t ↦ ‖t‖ ‖g t‖` are integrable with `∫ g ∂μ = 0`, then
+`‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero (K : 𝓢(E, ℂ))
+    {g : E → F} (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : E)
+    (hK : ∀ t, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(⇑K ⋆[lsmul ℂ ℂ, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+  have h₁ : Integrable (fun t ↦ K (x - t) • g t) μ :=
+    K.integrable_sub_smul le_rfl (memLp_one_iff_integrable.2 hg) x
+  have h₂ : Integrable (fun t ↦ K x • g t) μ := hg.smul _
+  have h : (⇑K ⋆[lsmul ℂ ℂ, μ] g) x = ∫ t, (K (x - t) - K x) • g t ∂μ := by
+    rw [convolution_lsmul_swap]
+    simp only [sub_smul]
+    rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
+  rw [h]
+  refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)
+    (.of_forall fun t ↦ ?_)).trans_eq ?_
+  · rw [norm_smul]
+    exact mul_le_mul_of_nonneg_right (hK t) (norm_nonneg _)
+  · rw [integral_const_mul]
+
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `g` and
 `t ↦ ‖t‖ ‖g t‖` be integrable, and let `∫ g ∂μ = 0`. Then the convolutions of `g` with the
 dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most
@@ -117,20 +143,8 @@ theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : �
       _ = Λ * |c| ^ (finrank ℝ E + 1) * ‖t‖ := by
             rw [← smul_sub, sub_sub_cancel_left, norm_smul, norm_neg, Real.norm_eq_abs]
             ring
-  generalize |c ^ finrank ℝ E| • φ.dilate hc = φc at hle ⊢
-  have h₁ : Integrable (fun t ↦ φc (x - t) • g t) μ :=
-    φc.integrable_sub_smul le_rfl (memLp_one_iff_integrable.2 hg) x
-  have h₂ : Integrable (fun t ↦ φc x • g t) μ := hg.smul _
-  have h : (⇑φc ⋆[lsmul ℂ ℂ, μ] g) x = ∫ t, (φc (x - t) - φc x) • g t ∂μ := by
-    rw [convolution_lsmul_swap]
-    simp only [sub_smul]
-    rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
-  rw [h]
-  refine (norm_integral_le_of_norm_le (hg1.const_mul (Λ * |c| ^ (finrank ℝ E + 1)))
-    (.of_forall fun t ↦ ?_)).trans_eq ?_
-  · rw [norm_smul, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (hle t) (norm_nonneg _)
-  · rw [integral_const_mul]
-    ring
+  refine (norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero
+    (|c ^ finrank ℝ E| • φ.dilate hc) hg hg1 hg0 x hle).trans_eq ?_
+  ring
 
 end SchwartzMap
