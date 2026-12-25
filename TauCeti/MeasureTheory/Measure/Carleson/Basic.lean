@@ -171,8 +171,9 @@ theorem carlesonNorm_prod_dirac {μ : Measure X} {t r : ℝ} {x : X} (ht : 0 < t
 theorem carlesonNorm_restrict_univ_prod_Ioi (ν : Measure (X × ℝ)) (μ : Measure X) :
     (ν.restrict (univ ×ˢ Ioi 0)).carlesonNorm μ = ν.carlesonNorm μ := by
   have h (x : X) (r : ℝ) :
-      ν.restrict (univ ×ˢ Ioi 0) (carlesonBox x r) = ν (carlesonBox x r) :=
-    restrict_eq_self ν (prod_mono (subset_univ _) Ioo_subset_Ioi_self)
+      ν.restrict (univ ×ˢ Ioi 0) (carlesonBox x r) = ν (carlesonBox x r) := by
+    rw [carlesonBox_def]
+    exact restrict_eq_self ν (Set.prod_mono (subset_univ _) Ioo_subset_Ioi_self)
   simp_rw [carlesonNorm_def, h]
 
 /-- `ν` is a **Carleson measure** with respect to `μ` if its Carleson norm is finite. -/
