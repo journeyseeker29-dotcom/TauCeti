@@ -445,10 +445,8 @@ theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
   have h₂ : Integrable (fun t ↦ K x • g t) μ := hg.smul _
   have h : (K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x =
       ∫ t, (K (x - t) - K x) • g t ∂μ := by
-    rw [convolution_def]
-    simp only [ContinuousLinearMap.lsmul_apply]
-    rw [integral_sub_left_eq_self (fun t ↦ K (x - t) • g t) μ x]
-    simp only [sub_sub_cancel, sub_smul]
+    rw [convolution_lsmul_swap]
+    simp only [sub_smul]
     rw [integral_sub h₁ h₂, integral_smul, hg0, smul_zero, sub_zero]
   rw [h]
   refine (norm_integral_le_of_norm_le (hg1.const_mul Λ)
