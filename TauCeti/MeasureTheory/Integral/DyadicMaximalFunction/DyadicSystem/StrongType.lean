@@ -67,8 +67,7 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
       ∫⁻ x in {x | t < 𝒟.dyadicMaximalFunction ν f x}, ‖f x‖ₑ ∂ν := by
   -- `B k` is the union of the cubes of level `k` on which the average exceeds `t`.
   let B (k : ℤ) : Set X := {x | t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν}
-  have hBmem {k : ℤ} {x : X} :
-      x ∈ B k ↔ t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν := Iff.rfl
+  have hBmem {k x} : x ∈ B k ↔ t < ⨍⁻ y in 𝒟.cube k (𝒟.centerOf k x), ‖f y‖ₑ ∂ν := Iff.rfl
   have hB {k l : ℤ} (hlk : l ≤ k) {x y : X} (hy : y ∈ 𝒟.cube k (𝒟.centerOf k x)) :
       y ∈ B l ↔ x ∈ B l := by
     rw [hBmem, hBmem,
@@ -110,9 +109,7 @@ theorem mul_measure_lt_dyadicMaximalFunction_le_setLIntegral (𝒟 : DyadicSyste
     intro x hx
     rw [mem_ofPred_eq, 𝒟.dyadicMaximalFunction_eq_iSup_centerOf] at hx
     obtain ⟨k, hk⟩ := lt_iSup_iff.1 hx
-    refine mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, ?_⟩
-    rw [Int.toNat_sub_toNat_neg]
-    exact hBmem.2 hk
+    exact mem_iUnion₂.2 ⟨(-k).toNat, k.toNat, by rwa [Int.toNat_sub_toNat_neg, hBmem]⟩
   calc t * ν {x | t < 𝒟.dyadicMaximalFunction ν f x}
       ≤ t * ν (⋃ N : ℕ, ⋃ n : ℕ, B (n - N)) := by gcongr
     _ = ⨆ N : ℕ, t * ν (⋃ n : ℕ, B (n - N)) := by rw [hmono.measure_iUnion, ENNReal.mul_iSup]
