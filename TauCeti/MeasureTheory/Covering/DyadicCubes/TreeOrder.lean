@@ -120,7 +120,7 @@ def treeLT (T : NetTree X δ) (k : ℤ) (x y : X) : Prop :=
 /-- The tree order is a strict order. -/
 instance isStrictOrder_treeLT (T : NetTree X δ) (k : ℤ) : IsStrictOrder X (T.treeLT k) :=
   haveI := isStrictOrder_piLex X
-  { irrefl := fun x h ↦ irrefl_of (Prod.Lex _ _) _ h
+  { irrefl := fun _ h ↦ irrefl_of (Prod.Lex _ _) _ h
     trans := fun _ _ _ h₁ h₂ ↦ Prod.Lex.trans h₁ h₂ }
 
 /-- The tree order, in terms of trees and ancestors. -/
