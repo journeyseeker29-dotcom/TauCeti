@@ -173,12 +173,12 @@ theorem HasOffDiagKernel.tendsto_apply_convolution_dilate_zero {V : Type*} [Norm
   obtain ⟨b, hb, hbΦ⟩ := Φ.exists_isNormalizedBump_inv_smul N hρ0 hΦρ
   obtain ⟨C, hC⟩ := hB.exists_norm_apply_le_mul_sqrt_pow hK hW hg
   -- The form at `φ` as a value of a tempered distribution.
-  obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g := by
-    refine ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ
-      (⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B φ g).symm⟩ : 𝓢(V, ℂ) →L[ℂ] ℂ),
-      fun φ ↦ ?_⟩
-    rw [ContinuousLinearMap.toPointwiseConvergenceCLM_apply, ContinuousLinearMap.coe_mk',
-      LinearMap.flip_apply]
+  obtain ⟨v, hv⟩ : ∃ v : 𝓢(V, ℂ) →L[ℂ] ℂ, ∀ φ, v φ = B φ g :=
+    ⟨⟨B.flip g, hBc.congr fun φ ↦ (LinearMap.flip_apply B φ g).symm⟩,
+      fun φ ↦ LinearMap.flip_apply B φ g⟩
+  obtain ⟨u, hu⟩ : ∃ u : 𝓢'(V, ℂ), ∀ φ, u φ = B φ g :=
+    ⟨ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) 𝓢(V, ℂ) ℂ v,
+      fun φ ↦ (ContinuousLinearMap.toPointwiseConvergenceCLM_apply ..).trans (hv φ)⟩
   have hlim : Tendsto (fun a ↦ √|c a| ^ n * (b * C * √ρ ^ n) * ∫ x, ‖f x‖) l (𝓝 0) := by
     have h := ((((Real.continuous_sqrt.tendsto |0|).comp hcl.abs).pow n).mul_const
       (b * C * √ρ ^ n)).mul_const (∫ x, ‖f x‖)
