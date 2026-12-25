@@ -30,10 +30,10 @@ constant, bounds `φ_c ⋆ f` uniformly in the scale, and bounds the decay
   `(φ_c ⋆ f) x = (∫ φ ∂μ) • a`.
 * `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le`: if `‖f‖ ≤ M` almost everywhere,
   then `‖(φ_c ⋆ f) x‖ ≤ (∫ ‖φ‖ ∂μ) * M` for every `c ≠ 0` and `x`.
-* `SchwartzMap.exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow`: if `g` and
+* `SchwartzMap.norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow`: if `g` and
   `t ↦ ‖t‖ ‖g t‖` are integrable and `∫ g ∂μ = 0`, then
-  `‖(φ_c ⋆ g) x‖ ≤ C |c| ^ (n + 1)` for every `c ≠ 0` and
-  `x`, with `C` independent of `c`. The bound is small as `c → 0`, that is, when the kernel `φ_c`
+  `‖(φ_c ⋆ g) x‖ ≤ seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (n + 1)`
+  for every `c ≠ 0` and `x`. The bound is small as `c → 0`, that is, when the kernel `φ_c`
   is spread over a scale `|c|⁻¹ → ∞`.
 -/
 
@@ -55,12 +55,8 @@ theorem support_convolution_abs_pow_finrank_smul_dilate_subset {φ : 𝓢(E, ℂ
     (hφ : Function.support φ ⊆ ball 0 R) (hg : Function.support g ⊆ ball 0 ρ) {c : ℝ}
     (hc : c ≠ 0) :
     Function.support (⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] g) ⊆
-      ball 0 (|c|⁻¹ * R + ρ) := by
-  refine (support_convolution_subset _).trans ?_
-  rintro _ ⟨a, ha, b, hb, rfl⟩
-  have h₁ := mem_ball_zero_iff.1 (support_abs_pow_finrank_smul_dilate_subset hφ hc ha)
-  have h₂ := mem_ball_zero_iff.1 (hg hb)
-  exact mem_ball_zero_iff.2 ((norm_add_le a b).trans_lt (add_lt_add h₁ h₂))
+      ball 0 (|c|⁻¹ * R + ρ) :=
+  support_convolution_subset_ball _ (support_abs_pow_finrank_smul_dilate_subset hφ hc) hg
 
 /-- If `φ` has support in `ball 0 R` and `f` is the constant `a` on `ball x (|c|⁻¹ * R)`,
 `c ≠ 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value
@@ -91,32 +87,24 @@ theorem convolution_abs_pow_finrank_smul_dilate_apply_of_eq [CompleteSpace F] {�
 `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most `(∫ ‖φ‖ ∂μ) * M` in norm. -/
 theorem norm_convolution_abs_pow_finrank_smul_dilate_le (φ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
     {f : E → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : E) :
-    ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] f) x‖ ≤ (∫ y, ‖φ y‖ ∂μ) * M := by
-  set φc := |c ^ finrank ℝ E| • φ.dilate hc
-  rw [convolution_def]
-  have htrans : ∀ᵐ t ∂μ, ‖f (x - t)‖ ≤ M :=
-    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
-  have hbound : ∀ᵐ t ∂μ, ‖lsmul ℂ ℂ (φc t) (f (x - t))‖ ≤ ‖φc t‖ * M := by
-    filter_upwards [htrans] with t ht
-    rw [lsmul_apply, norm_smul]
-    exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
-  refine (norm_integral_le_of_norm_le (φc.integrable.norm.mul_const M) hbound).trans ?_
-  rw [integral_mul_const, integral_norm_abs_pow_finrank_smul_dilate φ hc]
+    ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] f) x‖ ≤ (∫ y, ‖φ y‖ ∂μ) * M :=
+  (norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le
+    (|c ^ finrank ℝ E| • φ.dilate hc).integrable hM x).trans_eq
+    (by rw [integral_norm_abs_pow_finrank_smul_dilate φ hc])
 
 /-- **Convolutions of a function of integral zero, small as `c → 0`.** Let `g` and
 `t ↦ ‖t‖ ‖g t‖` be integrable, and let `∫ g ∂μ = 0`. Then the convolutions of `g` with the
-dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most `C * |c| ^ (dim E + 1)` in norm, with `C`
-independent of `c`. The bound tends to `0` as `c → 0`, that is, when the kernel `φ_c` is spread
-over a scale `|c|⁻¹ → ∞`. -/
-theorem exists_norm_convolution_abs_pow_finrank_smul_dilate_le_mul_pow (φ : 𝓢(E, ℂ)) {g : E → F}
-    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ) (hg0 : ∫ x, g x ∂μ = 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {c : ℝ} (hc : c ≠ 0) (x : E),
-      ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] g) x‖ ≤
-        C * |c| ^ (finrank ℝ E + 1) := by
+dilates `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, are at most
+`seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (dim E + 1)` in norm. The bound tends to `0`
+as `c → 0`, that is, when the kernel `φ_c` is spread over a scale `|c|⁻¹ → ∞`. -/
+theorem norm_convolution_abs_pow_finrank_smul_dilate_le_seminorm_mul_pow (φ : 𝓢(E, ℂ))
+    {g : E → F} (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ x, g x ∂μ = 0) {c : ℝ} (hc : c ≠ 0) (x : E) :
+    ‖(⇑(|c ^ finrank ℝ E| • φ.dilate hc) ⋆[lsmul ℂ ℂ, μ] g) x‖ ≤
+      SchwartzMap.seminorm ℝ 0 1 φ * (∫ t, ‖t‖ * ‖g t‖ ∂μ) * |c| ^ (finrank ℝ E + 1) := by
   set Λ := SchwartzMap.seminorm ℝ 0 1 φ
   have hΛ (u v : E) : ‖φ u - φ v‖ ≤ Λ * ‖u - v‖ := by
     simpa only [norm_sub_rev] using φ.norm_sub_le_seminorm_mul_norm ℝ (x := u) (y := v)
-  refine ⟨Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ, by positivity, fun {c} hc x ↦ ?_⟩
   have hle (t : E) : ‖(|c ^ finrank ℝ E| • φ.dilate hc) (x - t) -
       (|c ^ finrank ℝ E| • φ.dilate hc) x‖ ≤ Λ * |c| ^ (finrank ℝ E + 1) * ‖t‖ := by
     simp only [smul_apply, dilate_apply, ← smul_sub, norm_smul, Real.norm_eq_abs, abs_abs,

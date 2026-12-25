@@ -145,6 +145,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `tsupport g`.
 * `MeasureTheory.support_convolution_subset_closedBall`: if `f` is supported in `closedBall 0 s`
   and `g` in `closedBall 0 t`, then `f ⋆ g` is supported in `closedBall 0 (s + t)`.
+* `MeasureTheory.support_convolution_subset_ball`: if `f` is supported in `ball 0 s` and `g` in
+  `ball 0 t`, then `f ⋆ g` is supported in `ball 0 (s + t)`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -344,13 +346,28 @@ theorem norm_convolution_le_integral_norm_mul_norm {E' F' : Type*} [NormedAddCom
   refine norm_integral_le_of_norm_le ((hf.norm.const_mul _).mul_const _) (hae.mono fun t ht ↦ ?_)
   exact (L.le_opNorm₂ _ _).trans (by gcongr)
 
+/-- **Convolving a function bounded almost everywhere by an integrable kernel** gives a function
+bounded everywhere by `‖K‖₁ * M`. -/
+theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
+    {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
+    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
+  have htrans : ∀ᵐ t ∂μ, ‖f (x - t)‖ ≤ M :=
+    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
+  rw [convolution_def]
+  have hbound : ∀ᵐ t ∂μ,
+      ‖ContinuousLinearMap.lsmul 𝕜 𝕜 (K t) (f (x - t))‖ ≤ ‖K t‖ * M := by
+    filter_upwards [htrans] with t ht
+    rw [ContinuousLinearMap.lsmul_apply, norm_smul]
+    exact mul_le_mul_of_nonneg_left ht (norm_nonneg _)
+  refine (norm_integral_le_of_norm_le (hK.norm.mul_const M) hbound).trans_eq ?_
+  rw [integral_mul_const]
+
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended
 form for Hölder conjugate exponents. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_norm (hK : Integrable K μ) (g : Lp F ∞ μ)
     (x : G) : ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] (g : G → F)) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * ‖g‖ :=
-  (norm_convolution_le_integral_norm_mul_norm _ hK g x).trans
-    (by grw [ContinuousLinearMap.opNorm_lsmul_le, one_mul])
+  norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le hK (Lp.ae_norm_le_norm_top g) x
 
 /-- **Increments of the convolution of an `L^∞` function** are controlled by the `L¹` modulus of
 continuity of the kernel: `‖(K ⋆ g) (x + h) - (K ⋆ g) x‖ ≤ ‖K (· + h) - K‖₁ ‖g‖_∞`. -/
@@ -679,6 +696,17 @@ theorem support_convolution_subset_closedBall [SeminormedAddCommGroup G] [Measur
   obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
   exact mem_closedBall_zero_iff.2 <| (norm_add_le a b).trans <|
     add_le_add (mem_closedBall_zero_iff.1 (hf ha)) (mem_closedBall_zero_iff.1 (hg hb))
+
+/-- If `f` is supported in `ball 0 s` and `g` in `ball 0 t`, then `f ⋆ g` is supported in
+`ball 0 (s + t)`. -/
+theorem support_convolution_subset_ball [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {s t : ℝ}
+    (hf : Function.support f ⊆ ball 0 s) (hg : Function.support g ⊆ ball 0 t) :
+    Function.support (f ⋆[L, μ] g) ⊆ ball 0 (s + t) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  exact mem_ball_zero_iff.2 <| (norm_add_le a b).trans_lt <|
+    add_lt_add (mem_ball_zero_iff.1 (hf ha)) (mem_ball_zero_iff.1 (hg hb))
 
 section Indicator
 
