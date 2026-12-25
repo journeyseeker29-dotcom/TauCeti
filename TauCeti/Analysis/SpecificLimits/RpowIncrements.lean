@@ -13,10 +13,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 A real sequence `s` that is negligible against `n ^ (1 / p)` has increments `s (n + 1) - s n`
 negligible against the same scale. Raised to the power `p`, this says
-`|s (n + 1) - s n| ^ p / n → 0`. Applied to partial sums `s n = X 0 + ⋯ + X (n - 1)`, whose
-increments are the summands, this is the first step of the converse of the
-Marcinkiewicz–Zygmund strong law: it turns `Sₙ / n ^ (1 / p) → 0` into `|X n| ^ p / n → 0`.
-The same holds with "bounded" in place of "negligible".
+`|s (n + 1) - s n| ^ p / n → 0`. The same holds with "bounded" in place of "negligible". Applied to
+partial sums `s n = X 0 + ⋯ + X (n - 1)`, whose increments are the summands, the bounded version is
+the first step of the converse of the Marcinkiewicz–Zygmund strong law: where `Sₙ / n ^ (1 / p)` is
+bounded, so is `|X n| ^ p / n`.
 
 ## Main results
 
