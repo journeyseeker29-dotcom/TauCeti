@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Topology.Algebra.Support.Smul
 
 /-!
 # Dilation of test functions
@@ -28,7 +29,7 @@ noncomputable section
 namespace TauCeti
 
 open Set Filter Metric TestFunction TopologicalSpace
-open scoped Distributions Gradient Topology
+open scoped Distributions Gradient Pointwise Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω V : Opens E} {r : ℝ}
@@ -44,11 +45,8 @@ def dilateTestFunction (hr : r ≠ 0) (hVO : MapsTo (fun x : E => r • x) V Ω)
     by
       intro y hy
       have hy' : r⁻¹ • y ∈ tsupport (φ : E → F) := by
-        -- Composition with this homeomorphism is definitionally the lambda defining the dilation.
-        have hycomp : y ∈ tsupport
-            ((φ : E → F) ∘ Homeomorph.smulOfNeZero r⁻¹ (inv_ne_zero hr)) := hy
-        rw [tsupport_comp_eq_preimage] at hycomp
-        exact hycomp
+        rw [tsupport_comp_smul₀ _ (inv_ne_zero hr), inv_inv] at hy
+        simpa [Set.mem_smul_set_iff_inv_smul_mem₀ hr] using hy
       simpa only [smul_inv_smul₀ hr] using hVO (φ.tsupport_subset hy')⟩
 
 /-- Evaluation of a test function whose support has been dilated. -/
