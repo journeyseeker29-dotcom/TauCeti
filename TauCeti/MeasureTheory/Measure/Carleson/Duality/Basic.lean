@@ -117,7 +117,6 @@ theorem lintegral_enorm_mul_enorm_le_carlesonNorm_mul_lintegral_areaFunctional
         ∫⁻ x, μ.areaFunctional 1 F x ∂μ := by
   rcases eq_or_ne μ 0 with rfl | hμ
   · simp
-  have : μ.IsOpenPosMeasure := hD.isOpenPosMeasure hμ
   have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
   have hA : Measurable (μ.areaFunctional 1 F) :=
     Measure.measurable_areaFunctional measurable_dist 1 F
