@@ -13,10 +13,11 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -99,11 +100,6 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
-* `MeasureTheory.norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero`,
-  `MeasureTheory.norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero`:
-  if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable, `∫ g = 0` and `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for
-  almost every `t`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`, without the
-  factor `‖L‖` for scalar multiplication.
 * `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
   `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
@@ -177,6 +173,11 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   of the centre.
 * `MeasureTheory.norm_convolution_le_of_integral_eq_zero`: convolution with a kernel of integral
   zero is bounded by the oscillation of the other factor.
+* `MeasureTheory.norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero`,
+  `MeasureTheory.norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero`:
+  if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable, `∫ g = 0` and `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for
+  almost every `t`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`, without the
+  factor `‖L‖` for scalar multiplication.
 * `MeasureTheory.enorm_sub_convolution_lsmul_le` and
   `MeasureTheory.enorm_sub_convolution_lsmul_le_mul_lintegral`: the distance from `f x` to
   `(ψ ⋆ f) x` is bounded by a `ψ`-weighted integral of the increments `‖f x - f w‖ₑ`.
@@ -338,8 +339,7 @@ end Assoc
 section Bounded
 
 variable {𝕜 G F : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G]
-  [MeasurableAdd G]
-  [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+  [MeasurableAdd G] [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] {K : G → 𝕜}
 
 omit [NormedSpace ℝ F] in
@@ -370,13 +370,9 @@ function bounded everywhere by `‖K‖₁ * M`. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
     {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
     ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
-  rcases lt_or_ge M 0 with hM0 | hM0
-  · have hμ : μ = 0 := by
-      rw [← ae_eq_bot, ← Filter.eventually_false_iff_eq_bot]
-      exact hM.mono fun y hy ↦ absurd (hy.trans_lt hM0) (norm_nonneg _).not_gt
-    simp [convolution_def, hμ]
-  · exact (norm_convolution_le_integral_norm_mul_of_ae_norm_le _ hK hM x).trans
-      (by grw [ContinuousLinearMap.opNorm_lsmul_le, one_mul])
+  rw [convolution_lsmul]
+  exact TauCeti.norm_integral_kernel_smul_sub_le hK
+    ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended
@@ -412,66 +408,6 @@ theorem norm_convolution_lsmul_add_sub_le [μ.IsAddRightInvariant] (hK : Integra
   exact norm_convolution_lsmul_le_integral_norm_mul_norm ((hK.comp_add_right h).sub hK) g x
 
 end Bounded
-
-section MeanZero
-
-variable {𝕜 G F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup G] [MeasurableSpace G]
-  {μ : Measure G} [NormedAddCommGroup F]
-
-/-- The bound in the two theorems below is nonnegative, also for a negative `Λ`. -/
-private theorem mul_integral_norm_mul_norm_nonneg {E E' : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup E'] {K : G → E} (g : G → E') {Λ : ℝ} {x : G}
-    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
-    0 ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
-  rw [← integral_const_mul]
-  exact integral_nonneg_of_ae (hK.mono fun t ht ↦
-    (mul_nonneg ((norm_nonneg _).trans ht) (norm_nonneg (g t))).trans_eq (mul_assoc _ _ _))
-
-variable [NormedSpace ℝ F] [NormedSpace 𝕜 F] [MeasurableAdd G] [MeasurableNeg G]
-  [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
-
-/-- **Convolution with a function of integral zero**, along a bilinear map `L`. If
-`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
-with `∫ g ∂μ = 0`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`. -/
-theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero {E E' : Type*}
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [NormedSpace 𝕜 E'] [CompleteSpace E'] (L : E →L[𝕜] E' →L[𝕜] F) {K : G → E} {g : G → E'}
-    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
-    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
-    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
-    ‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ) := by
-  by_cases hF : CompleteSpace F
-  · have h0 : ∫ t, L (K x) (g t) ∂μ = 0 := by
-      rw [(L (K x)).integral_comp_comm hg, hg0, map_zero]
-    rw [convolution_eq_swap, ← integral_sub_eq_left_of_integral_eq_zero
-      (fun t ↦ L (K (x - t)) (g t)) ((L (K x)).integrable_comp hg) h0]
-    refine (norm_integral_le_of_norm_le ((hg1.const_mul Λ).const_mul ‖L‖)
-      (hK.mono fun t ht ↦ ?_)).trans_eq (by simp only [integral_const_mul])
-    calc ‖L (K (x - t)) (g t) - L (K x) (g t)‖
-        = ‖L (K (x - t) - K x) (g t)‖ := by rw [L.map_sub₂]
-      _ ≤ ‖L‖ * ‖K (x - t) - K x‖ * ‖g t‖ := L.le_opNorm₂ _ _
-      _ ≤ ‖L‖ * (Λ * ‖t‖) * ‖g t‖ := by gcongr
-      _ = ‖L‖ * (Λ * (‖t‖ * ‖g t‖)) := by ring
-  · rw [convolution_eq_zero_of_not_completeSpace hF, Pi.zero_apply, norm_zero]
-    exact mul_nonneg (norm_nonneg L) (mul_integral_norm_mul_norm_nonneg g hK)
-
-/-- **Convolution of a scalar kernel with a function of integral zero.** If
-`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
-with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
-theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
-    {K : G → 𝕜} {g : G → F}
-    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
-    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
-    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
-    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
-  have h0 := mul_integral_norm_mul_norm_nonneg g hK
-  by_cases hF : CompleteSpace F
-  · exact (norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero _ hg hg1 hg0 x
-      hK).trans (mul_le_of_le_one_left h0 ContinuousLinearMap.opNorm_lsmul_le)
-  · rw [convolution_eq_zero_of_not_completeSpace hF, Pi.zero_apply, norm_zero]
-    exact h0
-
-end MeanZero
 
 section MeasurePreserving
 
@@ -1036,6 +972,58 @@ theorem integrable_setIntegral_ball [SFinite μ] [μ.IsAddRightInvariant]
 end BallIntegral
 
 section ZeroIntegral
+
+section FirstMoment
+
+variable {𝕜 G F : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup G]
+  [MeasurableSpace G] [MeasurableAdd G] [MeasurableNeg G] {μ : Measure G}
+  [μ.IsAddLeftInvariant] [μ.IsNegInvariant] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F]
+
+/-- **Convolution with a function of integral zero**, along a bilinear map `L`. If
+`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
+with `∫ g ∂μ = 0`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`. -/
+theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero {E E' : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [NormedSpace 𝕜 E'] [CompleteSpace E'] (L : E →L[𝕜] E' →L[𝕜] F) {K : G → E} {g : G → E'}
+    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
+    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ) := by
+  -- Since `∫ g = 0`, subtracting `L (K x) (g t)` from the integrand does not change the integral.
+  have h : ∫ t, (L (K (x - t)) (g t) - L (K x) (g t)) ∂μ = ∫ t, L (K (x - t)) (g t) ∂μ := by
+    simpa only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
+      ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero
+        ((L (K x) : E' →+ F).toRealLinearMap (L (K x)).continuous) hg hg0
+        fun t ↦ L (K (x - t)) (g t)
+  rw [convolution_eq_swap, ← h]
+  refine (norm_integral_le_of_norm_le ((hg1.const_mul Λ).const_mul ‖L‖)
+    (hK.mono fun t ht ↦ ?_)).trans_eq (by simp only [integral_const_mul])
+  calc ‖L (K (x - t)) (g t) - L (K x) (g t)‖
+      = ‖L (K (x - t) - K x) (g t)‖ := by rw [L.map_sub₂]
+    _ ≤ ‖L‖ * ‖K (x - t) - K x‖ * ‖g t‖ := L.le_opNorm₂ _ _
+    _ ≤ ‖L‖ * (Λ * ‖t‖) * ‖g t‖ := by gcongr
+    _ = ‖L‖ * (Λ * (‖t‖ * ‖g t‖)) := by ring
+
+/-- **Convolution of a scalar kernel with a function of integral zero.** If
+`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
+with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
+    {K : G → 𝕜} {g : G → F}
+    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
+    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+  have h0 : 0 ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+    rw [← integral_const_mul]
+    exact integral_nonneg_of_ae (hK.mono fun t ht ↦
+      (mul_nonneg ((norm_nonneg _).trans ht) (norm_nonneg (g t))).trans_eq (mul_assoc _ _ _))
+  by_cases hF : CompleteSpace F
+  · exact (norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero _ hg hg1 hg0 x
+      hK).trans (mul_le_of_le_one_left h0 ContinuousLinearMap.opNorm_lsmul_le)
+  · rwa [convolution_eq_zero_of_not_completeSpace hF, Pi.zero_apply, norm_zero]
+
+end FirstMoment
 
 variable {𝕜 G E E' F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']

@@ -24,15 +24,13 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
 * `SchwartzMap.fourier_abs_pow_finrank_smul_dilate_apply`: if `E` is an inner product space, its
   Fourier transform is `y ↦ 𝓕 f (c⁻¹ • y)`.
 * `SchwartzMap.support_abs_pow_finrank_smul_dilate_subset`: if `φ` has its support in
-  `ball 0 R`, then
-  `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its support in `ball 0 (|c|⁻¹ * R)`.
+  `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its support in `ball 0 (|c|⁻¹ * R)`.
 -/
 
 public section
 
 open MeasureTheory Metric Module
-open scoped Pointwise
-open scoped FourierTransform SchwartzMap
+open scoped FourierTransform Pointwise SchwartzMap
 
 namespace SchwartzMap
 
@@ -70,8 +68,7 @@ theorem fourier_abs_pow_finrank_smul_dilate_apply {E F : Type*} [NormedAddCommGr
 /-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ dim E| φ (c x)`, `c ≠ 0`, has its
 support in `ball 0 (|c|⁻¹ * R)`. -/
 theorem support_abs_pow_finrank_smul_dilate_subset {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ}
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : 𝓢(E, F)} {R : ℝ}
     (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) :
     Function.support (|c ^ finrank ℝ E| • φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
   rw [FunLike.coe_smul,
