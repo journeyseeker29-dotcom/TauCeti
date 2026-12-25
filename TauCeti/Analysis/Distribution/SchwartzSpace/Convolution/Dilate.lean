@@ -18,7 +18,9 @@ For a complex-valued Schwartz function `φ` on a real inner product space `E` of
 Schwartz function `f`:
 
 * `SchwartzMap.support_convolution_abs_smul_dilate_subset`: if `φ` and `f` have topological support
-  in `ball 0 R` and `ball 0 ρ`, then `φ_c ⋆ f` has its support in `ball 0 (c⁻¹ * R + ρ)`.
+  in `ball 0 R` and `ball 0 ρ`, then `φ_c ⋆ f` has its support in `ball 0 (c⁻¹ * R + ρ)`, and
+  `SchwartzMap.tsupport_convolution_abs_smul_dilate_subset`: its topological support is in the
+  closed ball.
 * `SchwartzMap.norm_convolution_abs_smul_dilate_le`: they are at most `‖φ‖₁ M` if `‖f‖ ≤ M`.
 * `SchwartzMap.convolution_abs_smul_dilate_apply_of_eq`: `(φ_c ⋆ f) x = (∫ φ) a` if `φ` has
   topological support in `ball 0 R` and `f = a` on `ball x (c⁻¹ * R)`.
@@ -48,6 +50,16 @@ theorem support_convolution_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : 𝓢
   have h₁ := mem_ball_zero_iff.1 (tsupport_abs_smul_dilate_subset hφ hc (subset_tsupport _ ha))
   have h₂ := mem_ball_zero_iff.1 (hg (subset_tsupport _ hb))
   exact mem_ball_zero_iff.2 ((norm_add_le a b).trans_lt (add_lt_add h₁ h₂))
+
+/-- If `φ` has topological support in `ball 0 R` and `g` in `ball 0 ρ`, the convolution of
+`x ↦ |c ^ dim E| φ (c x)`, `c > 0`, with `g` has its topological support in
+`closedBall 0 (c⁻¹ * R + ρ)`. -/
+theorem tsupport_convolution_abs_smul_dilate_subset {φ : 𝓢(E, ℂ)} {g : 𝓢(E, F)} {R ρ : ℝ}
+    (hφ : tsupport φ ⊆ ball 0 R) (hg : tsupport g ⊆ ball 0 ρ) {c : ℝ} (hc : 0 < c) :
+    tsupport (convolution (lsmul ℂ ℂ) (|c ^ finrank ℝ E| • φ.dilate hc.ne') g) ⊆
+      closedBall 0 (c⁻¹ * R + ρ) :=
+  (closure_mono (support_convolution_abs_smul_dilate_subset hφ hg hc)).trans
+    closure_ball_subset_closedBall
 
 /-- If `φ` has topological support in `ball 0 R` and `f` is the constant `a` on `ball x (c⁻¹ * R)`,
 `c > 0`, then the convolution of `y ↦ |c ^ dim E| φ (c y)` with `f` has the value `(∫ φ) • a` at
