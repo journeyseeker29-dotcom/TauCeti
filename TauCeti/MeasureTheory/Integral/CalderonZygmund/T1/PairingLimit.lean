@@ -112,7 +112,7 @@ private theorem exists_norm_integral_mul_convolution_mul_convolution_le (φ : �
   set n := finrank ℝ V
   obtain ⟨ρ, hρ, hgρ⟩ := hg.isCompact.isBounded.subset_ball_lt 0 0
   set C := SchwartzMap.seminorm ℝ 0 1 κ * ∫ y, ‖y‖ * ‖g y‖ with hC
-  have hC0 : 0 ≤ C := mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
+  have : 0 ≤ C := mul_nonneg (apply_nonneg _ _) (integral_nonneg fun _ ↦ by positivity)
   set Φ₁ := ∫ y, ‖φ y‖
   set β := volume.real (ball (0 : V) 1)
   refine ⟨A * Φ₁ * C * β * (ρ + 1) ^ n, fun {b f t} ht ht1 hb hf ↦ ?_⟩
