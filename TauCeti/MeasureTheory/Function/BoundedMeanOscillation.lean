@@ -872,15 +872,19 @@ theorem setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm {E F : Type*}
 section NestedBalls
 
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : X → F}
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : X → F}
 
 /-- **Averages over nested balls of comparable measure.** If `B(x, R) ⊆ B(c, ρ)` and
 `μ(B(c, ρ)) ≤ K μ(B(x, R))` with `K` finite, then the averages of `f` over the two balls differ by
 at most `K η_f(ρ)`. No measurability of `f` is assumed: if `f` is not a.e. strongly measurable on
-the smaller ball, both averages are `0`, as they are if both balls have infinite measure. -/
+the smaller ball, both averages are `0`, as they are if both balls have infinite measure or if `F`
+is not complete. -/
 theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_measure_le {c x : X} {ρ R : ℝ} {K : ℝ≥0∞}
     (hsub : ball x R ⊆ ball c ρ) (hK : K ≠ ∞) (hμ : μ (ball c ρ) ≤ K * μ (ball x R)) :
     ‖(⨍ y in ball c ρ, f y ∂μ) - ⨍ y in ball x R, f y ∂μ‖ₑ ≤ K * vmoModulus f μ ρ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [average_of_not_completeSpace hF]
   rcases eq_or_ne (μ (ball x R)) 0 with h0 | h0
   · have h0' : μ (ball c ρ) = 0 := nonpos_iff_eq_zero.1 (hμ.trans_eq (by rw [h0, mul_zero]))
     simp [Measure.restrict_eq_zero.2 h0, Measure.restrict_eq_zero.2 h0']
@@ -943,7 +947,7 @@ section ConcentricBalls
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedSpace ℝ F]
 
 /-- **Averages over nested balls of comparable radii.** If `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
 the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`. -/

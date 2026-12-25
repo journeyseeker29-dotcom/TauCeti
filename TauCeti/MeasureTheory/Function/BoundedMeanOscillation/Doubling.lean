@@ -56,6 +56,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F] {f : E → F}
 
+omit [CompleteSpace F] in
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `r`
 differ by at most `2 · 2ⁿ η_f(r)`: both lie within `2ⁿ η_f(r)` of the average over the ball of
 radius `r / 2` about the midpoint of the centres, which lies in both. -/
@@ -87,6 +88,7 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le
         exact add_le_add (hside y hmy) (hside z hmz)
     _ = 2 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
+omit [CompleteSpace F] in
 /-- The averages of `f` over two balls of radius `r` whose centres are at distance at most `2 r`
 differ by at most `4 · 2ⁿ η_f(r)`, through the ball of radius `r` about the midpoint. -/
 private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul
@@ -109,6 +111,7 @@ private theorem enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le_two_mul
           (enorm_setAverage_ball_sub_setAverage_ball_le_of_dist_le hr hmz)
     _ = 4 * 2 ^ finrank ℝ E * vmoModulus f μ r := by ring
 
+omit [CompleteSpace F] in
 /-- On a ball of radius `ρ` whose centre is within `2 ρ` of `c`, the mean distance of `f` from its
 average over `B(c, ρ)` is at most `(1 + 4 · 2ⁿ) η_f(ρ)`. -/
 private theorem setLIntegral_enorm_sub_setAverage_ball_le {c d : E} {ρ : ℝ}

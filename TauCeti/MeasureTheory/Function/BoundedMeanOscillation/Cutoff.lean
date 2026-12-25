@@ -77,6 +77,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [CompleteSpace F]
 
+omit [CompleteSpace F] in
 /-- **Averages over a small ball and a large ball.** If `0 < s ≤ R` and `dist c x₀ < 2 R`, the
 averages of `b` over `B(c, s)` and over `B(x₀, R)` differ by at most a multiple of
 `log (R / s) η_b(8 R)`; multiplied by `s`, this is at most `5 · 8ⁿ R η_b(8 R)`. -/
