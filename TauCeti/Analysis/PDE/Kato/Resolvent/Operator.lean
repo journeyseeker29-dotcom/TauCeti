@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Kato.Operator
-public import TauCeti.Analysis.PDE.Kato.Resolvent
+public import TauCeti.Analysis.PDE.Kato.Resolvent.Basic
 
 /-!
 # The resolvent of `-div A∇` and the operators `θ_t` of the Kato square root problem
@@ -223,13 +223,6 @@ private theorem norm_sq_add_le_re (hA : IsUniformlyEllipticComplex (μ.restrict 
   rw [Complex.add_re, ← Complex.ofReal_pow, Complex.re_ofReal_mul, hself]
   linarith
 
-/-- Multiplication by a uniformly elliptic field increases the `L²` norm by at most `Λ`. -/
-private theorem norm_operatorMultiplication_le {ν : Measure (EuclideanSpace ℝ ι)}
-    (hA : IsUniformlyEllipticComplex ν A lam Lam) (G : Lp (EuclideanSpace ℂ ι) 2 ν) :
-    ‖Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) G‖ ≤ Lam * ‖G‖ :=
-  (Lp.norm_operatorMultiplication_apply_le _ _).trans
-    (mul_le_mul_of_nonneg_right hA.norm_toLp_toEuclideanCLM_le (norm_nonneg _))
-
 /-- **Energy estimate for the resolvent.** For `A` uniformly elliptic on `Ω`, with lower constant
 `λ`, and `t ≠ 0`, the function `u = (1 + t² L)⁻¹ f` satisfies `‖u‖² + 2 λ t² ‖∇u‖² ≤ ‖f‖²`, with
 norms of `L²`. -/
@@ -273,7 +266,7 @@ private theorem norm_sq_neumannThetaComplex_add_le_mul
   rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, mul_left_comm]
   gcongr
   exact (norm_inner_le_norm _ _).trans
-    (mul_le_mul_of_nonneg_right (hA.norm_operatorMultiplication_le G) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right (hA.norm_operatorMultiplication_apply_le G) (norm_nonneg _))
 
 /-- **Energy estimate for `θ_t`.** For `A` uniformly elliptic on `Ω`, with constants `λ ≤ Λ`, and
 `t ≠ 0`, the function `u = θ_t G` satisfies `2 λ ‖u‖² + λ² t² ‖∇u‖² ≤ Λ² ‖G‖²`, with norms of
@@ -355,7 +348,7 @@ theorem setIntegral_neumannThetaComplex_le_exp_neg_mul
       _ ≤ Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) *
           (3 / lam * (Lam * ‖G‖) ^ 2) := by
           gcongr
-          exact hA.norm_operatorMultiplication_le G
+          exact hA.norm_operatorMultiplication_apply_le G
       _ = _ := by ring
 
 end TauCeti.PDE.IsUniformlyEllipticComplex

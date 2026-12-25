@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Complex
 public import TauCeti.Analysis.PDE.Kato.OffDiagonal
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.Sobolev.W1p.Complex.Multiplication
 import TauCeti.MeasureTheory.Integral.Exp.LipschitzWeight
 
