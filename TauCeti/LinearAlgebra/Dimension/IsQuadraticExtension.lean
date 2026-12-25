@@ -34,6 +34,8 @@ characterises the elements `θ` making `1, θ` linearly independent as exactly t
 degree-two algebra over a field, with evaluation lemmas for its two basis vectors.
 `Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank`: a vector space over a quadratic field
 extension `L/K` has twice its `L`-dimension over `K`.
+`TauCeti.algebraMap_add_algebraMap_mul_eq_zero_iff`: for a non-scalar `θ` and `p`, `q` in the base,
+`p + q θ` vanishes only at `p = q = 0`.
 
 None asks for a field on `L`: each theorem needs only a semiring, with the ring structure required
 by linear independence obtained locally through `Algebra.semiringToRing`. Non-scalar existence is
@@ -102,6 +104,18 @@ theorem TauCeti.linearIndependent_one_iff_notMem_range_algebraMap [Semiring L] [
     hθ ⟨a, by rwa [Algebra.algebraMap_eq_smul_one]⟩
 
 namespace TauCeti
+
+variable {K L} in
+/-- For an element `θ` outside the base field and `p`, `q` in the base field, `p + q θ` vanishes
+only at `p = q = 0`. -/
+theorem algebraMap_add_algebraMap_mul_eq_zero_iff [Semiring L] [Algebra K L] {θ : L}
+    (hθ : θ ∉ Set.range (algebraMap K L)) {p q : K} :
+    algebraMap K L p + algebraMap K L q * θ = 0 ↔ p = 0 ∧ q = 0 := by
+  let _ : Ring L := Algebra.semiringToRing K
+  refine ⟨fun h ↦ ?_, fun ⟨hp, hq⟩ ↦ by simp [hp, hq]⟩
+  exact LinearIndependent.pair_iff.mp
+    ((linearIndependent_one_iff_notMem_range_algebraMap K L).mpr hθ) p q
+    (by simpa [Algebra.smul_def] using h)
 
 /-- The basis `(1, x)` of a degree-two algebra over a field for an element outside the base. -/
 noncomputable def quadraticExtensionBasis [Semiring L] [Algebra K L] {x : L}
