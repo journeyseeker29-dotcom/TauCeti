@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 
 /-!
@@ -16,7 +17,9 @@ Let `K` be a standard kernel on a second countable real normed space with measur
 `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`, let `η` be `1` on `ball x₀ (2 * r)`, and let `B η` be
 continuous on the Schwartz space. Then there is a continuous linear functional on the Schwartz
 space that is equal to `pairingOne B K μ x₀ η` on the functions that vanish outside `ball x₀ r`
-(`TauCeti.IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset`).
+(`TauCeti.IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset`). In finite dimension
+every ball has a cutoff `η` with these properties, which gives a cutoff and a functional together
+(`TauCeti.IsStandardKernel.exists_cutoff_clm_apply_eq_pairingOne`).
 
 In the proof of the `T(1)` theorem the paraproduct with symbol `T1` is built from the functions
 `b_j x = ⟨T1, ψ_j (· - x)⟩`. The functional of this file replaces `T1` in two steps there. It is
@@ -89,5 +92,23 @@ theorem IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset
   rw [← integral_mul_const]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [mul_assoc, hχ]
+
+omit [SecondCountableTopology V] in
+/-- **A cutoff and a continuous functional for the pairing with `T1` on a ball.** Let `V` have
+finite dimension, let `K` be a standard kernel, let `B` be continuous in the second variable, and
+let `μ (closedBall x₀ ρ) ≤ A ρⁿ` for all `ρ > 0`. Then for every `R` there are a compactly supported
+Schwartz function `η` that is `1` on `ball x₀ (2 * R)` and a continuous linear functional on the
+Schwartz space that is equal to `pairingOne B K μ x₀ η g` at every `g` with
+`tsupport g ⊆ ball x₀ R`. -/
+theorem IsStandardKernel.exists_cutoff_clm_apply_eq_pairingOne [FiniteDimensional ℝ V]
+    (hK : IsStandardKernel K n C δ) (hB : ∀ f, Continuous (B f))
+    (hμ : ∀ ρ, 0 < ρ → μ (closedBall x₀ ρ) ≤ A * ENNReal.ofReal (ρ ^ n)) (R : ℝ) :
+    ∃ (η : 𝓢(V, ℂ)) (u : 𝓢(V, ℂ) →L[ℂ] ℂ), HasCompactSupport η ∧
+      (∀ y ∈ ball x₀ (2 * R), η y = 1) ∧
+      ∀ g : 𝓢(V, ℂ), tsupport g ⊆ ball x₀ R → u g = pairingOne B K μ x₀ η g := by
+  obtain ⟨η, hηc, -, hη⟩ :=
+    SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball x₀ (2 * R)
+  obtain ⟨u, hu⟩ := hK.exists_clm_apply_eq_pairingOne_of_support_subset (hB η) hμ hη
+  exact ⟨η, u, hηc, hη, fun g hg ↦ hu g ((subset_tsupport g).trans hg)⟩
 
 end TauCeti
