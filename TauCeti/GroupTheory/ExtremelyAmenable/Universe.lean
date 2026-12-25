@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.ExtremelyAmenable.Basic
-import Mathlib.Algebra.Group.Shrink
-import Mathlib.Logic.Small.Basic
 import Mathlib.Topology.Instances.Shrink
 import TauCeti.Topology.Algebra.MulAction.Orbit.Closure
 import TauCeti.Topology.Algebra.MulAction.ULift
@@ -59,9 +57,10 @@ theorem ExtremelyAmenable.of_self_universe (h : ExtremelyAmenable.{u, u} G) :
     Subtype.ext (tendsto_nhds_unique (hU y) (hyz ▸ hU z))
   -- so `G` acts on a copy of `S` in the universe `u`, and a fixed point there is one in `S`
   let e : S ≃ₜ Shrink.{u} S := Shrink.homeomorph S
-  have hsmul (g : G) (y : Shrink.{u} S) : e.symm (g • y) = g • e.symm y := by
-    simpa only [e, ← Homeomorph.coe_symm_toEquiv, Shrink.homeomorph_toEquiv] using
-      equivShrink_symm_smul g y
+  -- `Shrink.homeomorph S` is defined as `equivShrink S` with its continuity, so its equivariance is
+  -- that of `equivShrink S`
+  have hsmul (g : G) (y : Shrink.{u} S) : e.symm (g • y) = g • e.symm y :=
+    equivShrink_symm_smul g y
   have : CompactSpace (Shrink.{u} S) := e.compactSpace
   have : T2Space (Shrink.{u} S) := e.t2Space
   have : Nonempty (Shrink.{u} S) := ⟨e ⟨x₀, self_mem_orbitClosure G x₀⟩⟩

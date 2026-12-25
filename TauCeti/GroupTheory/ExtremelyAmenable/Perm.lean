@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.ExtremelyAmenable.Basic
 public import TauCeti.Topology.Algebra.Group.Perm
-import Mathlib.SetTheory.Cardinal.Order
 import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 
 /-!
