@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.Module
@@ -49,8 +50,11 @@ vanishes on an open ball is seen to vanish on the closed ball.
 * `SchwartzMap.iteratedFDeriv_dilate`: the iterated derivatives of a dilate.
 * `SchwartzMap.seminorm_dilate_sub_le`: the seminorms of `f (c • ·) - f` for `|c - 1| ≤ 1 / 2`.
 * `SchwartzMap.tendsto_dilate`: continuity of dilation in the scale.
-* `SchwartzMap.tsupport_dilate`, `SchwartzMap.tsupport_dilate_subset`: the topological support of a
-  dilate is `c⁻¹ • tsupport φ`, and lies in `ball 0 (|c|⁻¹ * R)` when `tsupport φ ⊆ ball 0 R`.
+* `SchwartzMap.tsupport_dilate`: the topological support of a dilate is `c⁻¹ • tsupport φ`.
+* `SchwartzMap.support_abs_smul_dilate_subset`: if `φ` has its support in `ball 0 R`, then
+  `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, has its support in `ball 0 (|c|⁻¹ * R)`.
+* `SchwartzMap.integral_abs_smul_dilate`: the integral of `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, against
+  an additive Haar measure equals `∫ φ`.
 
 ## References
 
@@ -251,7 +255,6 @@ theorem tendsto_dilate (f : 𝓢(E, F)) {α : Type*} {l : Filter α} {c : α →
   rw [schwartzSeminormFamily_apply]
   exact (g.seminorm_dilate_sub_le k n (hd a) ha').trans_lt ha
 
-
 /-- The topological support of the dilate `x ↦ φ (c x)`, `c ≠ 0`, is the image of the
 topological support of `φ` under `x ↦ c⁻¹ • x`. -/
 theorem tsupport_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
@@ -259,12 +262,25 @@ theorem tsupport_dilate (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
   rw [coe_dilate]
   exact TauCeti.tsupport_comp_smul₀ φ hc
 
-/-- If `φ` has topological support in `ball 0 R`, then the dilate `x ↦ φ (c x)`, `c ≠ 0`,
-has topological support in `ball 0 (|c|⁻¹ * R)`. -/
-theorem tsupport_dilate_subset {φ : 𝓢(E, F)} {R : ℝ} (hφ : tsupport φ ⊆ ball 0 R)
-    {c : ℝ} (hc : c ≠ 0) : tsupport (φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
-  rw [tsupport_dilate]
-  refine (Set.smul_set_mono hφ).trans_eq ?_
-  rw [smul_ball (inv_ne_zero hc), smul_zero, norm_inv, Real.norm_eq_abs]
+/-- If `φ` has its support in `ball 0 R`, then `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, has its
+support in `ball 0 (|c|⁻¹ * R)`. -/
+theorem support_abs_smul_dilate_subset {φ : 𝓢(E, F)} {R : ℝ}
+    (hφ : Function.support φ ⊆ ball 0 R) {c : ℝ} (hc : c ≠ 0) :
+    Function.support (|c ^ finrank ℝ E| • φ.dilate hc) ⊆ ball 0 (|c|⁻¹ * R) := by
+  intro x hx
+  have hx' : φ (c • x) ≠ 0 := fun h ↦ hx (by simp [h])
+  have h := mem_ball_zero_iff.1 (hφ hx')
+  rw [norm_smul, Real.norm_eq_abs] at h
+  rwa [mem_ball_zero_iff, lt_inv_mul_iff₀ (abs_pos.2 hc)]
+
+/-- The integral of the normalized dilate `x ↦ |c ^ n| φ (c x)`, `c ≠ 0`, against an additive
+Haar measure `μ` equals `∫ φ ∂μ`. -/
+theorem integral_abs_smul_dilate [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] (φ : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) :
+    ∫ y, (|c ^ finrank ℝ E| • φ.dilate hc) y ∂μ = ∫ y, φ y ∂μ := by
+  simp only [smul_apply, dilate_apply]
+  rw [integral_smul, Measure.integral_comp_smul μ]
+  simp only [smul_smul]
+  rw [← abs_mul, mul_inv_cancel₀ (pow_ne_zero _ hc), abs_one, one_smul]
 
 end SchwartzMap
