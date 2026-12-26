@@ -268,8 +268,8 @@ private theorem clocks_real_setOf_comp {τ : Equiv.Perm (Sym2 V)}
     (hP : MeasurableSet {U : Sym2 V → I | P fun m => (atStep U m).edgeSet}) :
     (clocks V).real {U | P fun m => τ ⁻¹' (atStep U m).edgeSet} =
       (clocks V).real {U | P fun m => (atStep U m).edgeSet} := by
-  rw [← (measurePreserving_comp_clocks τ.injective).measureReal_preimage hP.nullMeasurableSet]
-  simp only [preimage_ofPred_eq, edgeSet_atStep_comp _ hτ]
+  rw [← (measurePreserving_clocks_comp τ.injective).measureReal_preimage hP.nullMeasurableSet]
+  simp only [preimage_ofPred_eq, Function.comp_def, edgeSet_atStep_comp _ hτ]
 
 /-- **The uniform random graph.** For `m` at most the number `N` of pairs of distinct vertices, the
 graph at step `m` is each graph with `m` edges with probability `1 / N.choose m`, and is any
