@@ -176,11 +176,11 @@ theorem integrable_cexp_I_mul_sub_one (hf : AEStronglyMeasurable f Λ)
 
 /-- The function `f` where `1 / (k + 1) ≤ |f| ≤ k + 1`, and zero elsewhere. -/
 private noncomputable def window (f : X → ℝ) (k : ℕ) : X → ℝ :=
-  {x | ((k : ℝ) + 1)⁻¹ ≤ ‖f x‖ ∧ ‖f x‖ ≤ k + 1}.indicator f
+  {x | ((k : ℝ) + 1)⁻¹ ≤ |f x| ∧ |f x| ≤ k + 1}.indicator f
 
 private theorem measurable_window (hf : Measurable f) (k : ℕ) : Measurable (window f k) :=
-  hf.indicator ((measurableSet_le measurable_const hf.norm).inter
-    (measurableSet_le hf.norm measurable_const))
+  hf.indicator ((measurableSet_le measurable_const hf.abs).inter
+    (measurableSet_le hf.abs measurable_const))
 
 omit [MeasurableSpace X] in
 private theorem norm_window_le (f : X → ℝ) (k : ℕ) (x : X) : ‖window f k x‖ ≤ ‖f x‖ :=
@@ -203,7 +203,7 @@ private theorem measure_support_window_lt_top (hf : Measurable f)
     have hx' := (Set.mem_of_indicator_ne_zero hx).1
     refine le_min ?_ (ENNReal.inv_le_one.mpr le_add_self)
     have h := ENNReal.ofReal_le_ofReal hx'
-    rwa [ofReal_norm, ENNReal.ofReal_inv_of_pos (by positivity),
+    rwa [← Real.norm_eq_abs, ofReal_norm, ENNReal.ofReal_inv_of_pos (by positivity),
       ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast,
       ENNReal.ofReal_one] at h
   refine (measure_mono hsub).trans_lt ((meas_ge_le_lintegral_div
@@ -217,10 +217,10 @@ private theorem tendsto_window (f : X → ℝ) (x : X) :
   · have h (k : ℕ) : window f k x = 0 := by simp [window, Set.indicator_apply, hx]
     simp [h, hx]
   · refine tendsto_const_nhds.congr' ?_
-    have h₁ : ∀ᶠ k : ℕ in atTop, ((k : ℝ) + 1)⁻¹ < ‖f x‖ := by
+    have h₁ : ∀ᶠ k : ℕ in atTop, ((k : ℝ) + 1)⁻¹ < |f x| := by
       simpa only [one_div] using
-        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const (norm_pos_iff.mpr hx)
-    filter_upwards [h₁, tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f x‖] with k hk₁ hk₂
+        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const (abs_pos.mpr hx)
+    filter_upwards [h₁, tendsto_natCast_atTop_atTop.eventually_ge_atTop |f x|] with k hk₁ hk₂
     exact (Set.indicator_of_mem (⟨hk₁.le, hk₂.trans (by linarith)⟩ : x ∈ {x | _ ∧ _}) f).symm
 
 /-- The characteristic functional for a measurable integrand. -/
@@ -241,7 +241,7 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_measurable
       (integrable_const 1) (fun k ↦ .of_forall fun ω ↦ ?_) ?_
     · exact hcont.comp_aestronglyMeasurable ((measurable_window hf k).stronglyMeasurable
         |>.integral_kernel (κ := ⟨N, h.measurable⟩)).aestronglyMeasurable
-    · rw [mul_comm, norm_exp_ofReal_mul_I]
+    · rw [norm_exp_I_mul_ofReal]
     · filter_upwards [(h.integrable_dichotomy hf.aestronglyMeasurable).1 hfin] with ω hω
       exact (hcont.tendsto _).comp (tendsto_integral_of_dominated_convergence (fun x ↦ ‖f x‖)
         (fun k ↦ (measurable_window hf k).aestronglyMeasurable) hω.norm
@@ -258,7 +258,7 @@ private theorem IsPoissonRandomMeasure.integral_cexp_integral_of_measurable
     · rw [mul_comm I]
       refine (norm_exp_ofReal_mul_I_sub_one_le_two_mul_min _).trans ?_
       gcongr
-      exact norm_window_le f k x
+      simpa only [Real.norm_eq_abs] using norm_window_le f k x
   exact tendsto_nhds_unique (hleft.congr hformula) ((continuous_exp.tendsto _).comp hright)
 
 /-- **The characteristic functional.** For a Poisson random measure `N` with intensity `Λ` and
