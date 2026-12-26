@@ -10,9 +10,12 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Radical.Basic
 public import TauCeti.FieldTheory.Finite.Frobenius
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
+import TauCeti.Algebra.GCDMonoid.Finset
 import TauCeti.Algebra.Polynomial.RingDivision
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.ProdXSubC
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Factors
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
@@ -103,25 +106,12 @@ variable {K : Type*} [Field K] [Fintype K] [DecidableEq K]
 of `f` with the translates `h - c`, `c ∈ K`, is the monic associate of `f`. -/
 theorem prod_gcd_sub_C_eq_normalize {f h : K[X]} (hfh : f ∣ h ^ Fintype.card K - h) :
     ∏ c : K, gcd f (h - C c) = normalize f := by
-  -- The gcd of `f` with a product divides the product of the gcds.
-  have hgcd (s : Finset K) : gcd f (∏ c ∈ s, (h - C c)) ∣ ∏ c ∈ s, gcd f (h - C c) := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha]
-      exact (gcd_mul_dvd_mul_gcd _ _ _).trans (mul_dvd_mul_left _ ih)
-  have h₁ : f ∣ ∏ c : K, gcd f (h - C c) :=
-    (dvd_gcd dvd_rfl (by rwa [prod_sub_C_eq_pow_card_sub])).trans (hgcd Finset.univ)
-  -- The gcds divide `f` and the pairwise coprime translates `h - c`.
-  have h₂ : ∏ c : K, gcd f (h - C c) ∣ f :=
-    Finset.prod_dvd_of_coprime
-      (fun a _ b _ hab ↦ ((isCoprime_sub_C_of_isUnit_sub h (sub_ne_zero.2 hab).isUnit
-        ).of_isCoprime_of_dvd_left (gcd_dvd_right _ _)).of_isCoprime_of_dvd_right
-          (gcd_dvd_right _ _))
-      fun _ _ ↦ gcd_dvd_left _ _
-  rw [← normalize_eq_normalize h₂ h₁]
-  exact (Finset.prod_induction _ (fun x ↦ normalize x = x)
-    (fun a b ha hb ↦ by rw [normalize_mul, ha, hb]) normalize_one fun _ _ ↦ normalize_gcd _ _).symm
+  -- The translates `h - c` are pairwise coprime, and `f` divides their product `h ^ q - h`.
+  have hcop : ((Finset.univ : Finset K) : Set K).Pairwise
+      (Function.onFun IsRelPrime fun c ↦ h - C c) := fun _ _ _ _ hab ↦
+    (isCoprime_sub_C_of_isUnit_sub h (sub_ne_zero.2 hab).isUnit).isRelPrime
+  rw [Finset.prod_gcd_eq_gcd_prod f hcop, prod_sub_C_eq_pow_card_sub]
+  exact gcd_eq_normalize (gcd_dvd_left _ _) (dvd_gcd dvd_rfl hfh)
 
 /-- **Berlekamp's identity**: if `f` is monic and `f ∣ h ^ q - h`, then
 `f = ∏_{c ∈ K} gcd f (h - c)`. -/
@@ -239,13 +229,6 @@ theorem finrank_frobeniusFixedSubalgebra_adjoinRoot {f : K[X]} (hf : f ≠ 0) :
 
 /-! ### The Petr–Berlekamp matrix -/
 
-/-- The basis `AdjoinRoot.powerBasisAux' hf` consists of the powers of the root. -/
-private theorem powerBasisAux'_apply {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic)
-    (i : Fin f.natDegree) :
-    AdjoinRoot.powerBasisAux' hf i = AdjoinRoot.root f ^ (i : ℕ) :=
-  -- `AdjoinRoot.powerBasisAux' hf` is the basis of `AdjoinRoot.powerBasis' hf` by definition.
-  (AdjoinRoot.powerBasis' hf).basis_eq_pow i
-
 omit [DecidableEq K] in
 /-- The **Petr–Berlekamp matrix** of a monic `f` of degree `n`: the matrix of the Frobenius
 `x ↦ x ^ q` of `K[X] ⧸ (f)` in the basis `1, x, …, x ^ (n - 1)`. -/
@@ -267,8 +250,24 @@ omit [DecidableEq K] in
 theorem berlekampMatrix_apply {f : K[X]} (hf : f.Monic) (i j : Fin f.natDegree) :
     berlekampMatrix f hf i j = (X ^ ((j : ℕ) * Fintype.card K) %ₘ f).coeff i := by
   rw [berlekampMatrix_def, LinearMap.toMatrix_apply, AdjoinRoot.powerBasisAux'_repr_apply_to_fun,
-    powerBasisAux'_apply, AlgHom.toLinearMap_apply, FiniteField.coe_frobeniusAlgHom]
+    AdjoinRoot.powerBasisAux'_apply, AlgHom.toLinearMap_apply, FiniteField.coe_frobeniusAlgHom]
   simp only [← pow_mul, ← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.modByMonicHom_mk]
+
+omit [DecidableEq K] in
+/-- `Q - 1` is the matrix of `x ↦ x ^ q - x` in the power basis of `K[X] ⧸ (f)`. -/
+private theorem berlekampMatrix_sub_one_eq_toMatrix {f : K[X]} (hf : f.Monic) :
+    berlekampMatrix f hf - 1 =
+      LinearMap.toMatrix (AdjoinRoot.powerBasisAux' hf) (AdjoinRoot.powerBasisAux' hf)
+        ((FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap - LinearMap.id) := by
+  rw [map_sub, LinearMap.toMatrix_id, berlekampMatrix_def]
+
+omit [DecidableEq K] in
+/-- The kernel of `x ↦ x ^ q - x` on `K[X] ⧸ (f)` is the Berlekamp subalgebra. -/
+private theorem ker_frobenius_sub_id (f : K[X]) :
+    LinearMap.ker ((FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap - LinearMap.id) =
+      Subalgebra.toSubmodule (frobeniusFixedSubalgebra K (AdjoinRoot f) 1) := by
+  ext x
+  simp [sub_eq_zero, Nat.card_eq_fintype_card]
 
 omit [DecidableEq K] in
 /-- **The kernel of `Q - 1` is the Berlekamp subalgebra.** For the Petr–Berlekamp matrix `Q` of a
@@ -281,34 +280,23 @@ theorem berlekampMatrix_sub_one_mulVec_eq_zero_iff {f : K[X]} (hf : f.Monic)
         frobeniusFixedSubalgebra K (AdjoinRoot f) 1 := by
   set b := AdjoinRoot.powerBasisAux' hf with hb
   have hv : AdjoinRoot.mk f (∑ i, C (v i) * X ^ (i : ℕ)) = b.equivFun.symm v := by
-    simp [hb, powerBasisAux'_apply, Algebra.smul_def, AdjoinRoot.algebraMap_eq]
-  have hrepr : ⇑(b.repr (b.equivFun.symm v)) = v := by
-    rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-  rw [hv, mem_frobeniusFixedSubalgebra, pow_one, Nat.card_eq_fintype_card, Matrix.sub_mulVec,
-    Matrix.one_mulVec, sub_eq_zero, ← b.equivFun.injective.eq_iff, LinearEquiv.apply_symm_apply,
-    berlekampMatrix_def, ← hb]
-  nth_rw 1 [← hrepr]
-  rw [LinearMap.toMatrix_mulVec_repr, Module.Basis.equivFun_apply, AlgHom.toLinearMap_apply,
-    FiniteField.coe_frobeniusAlgHom]
+    simp [hb, Algebra.smul_def, AdjoinRoot.algebraMap_eq]
+  rw [hv, ← Subalgebra.mem_toSubmodule, ← ker_frobenius_sub_id, LinearMap.mem_ker,
+    berlekampMatrix_sub_one_eq_toMatrix, ← hb]
+  -- Write `v` as the coordinate vector of an element `x`.
+  obtain ⟨x, rfl⟩ := b.equivFun.surjective v
+  rw [LinearEquiv.symm_apply_apply, Module.Basis.equivFun_apply, LinearMap.toMatrix_mulVec_repr,
+    ← Module.Basis.equivFun_apply, LinearEquiv.map_eq_zero_iff]
 
 /-- **The rank of the Petr–Berlekamp matrix.** For a monic `f`, the rank of `Q - 1` plus the
 number of distinct monic irreducible factors of `f` is the degree of `f`. -/
 theorem rank_berlekampMatrix_sub_one_add_card {f : K[X]} (hf : f.Monic) :
     (berlekampMatrix f hf - 1).rank + (primeFactors f).card = f.natDegree := by
-  set b := AdjoinRoot.powerBasisAux' hf
-  set φ := (FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap - LinearMap.id
-  have hQ : berlekampMatrix f hf - 1 = LinearMap.toMatrix b b φ := by
-    rw [map_sub, LinearMap.toMatrix_id, berlekampMatrix_def]
-  have hker : LinearMap.ker φ =
-      Subalgebra.toSubmodule (frobeniusFixedSubalgebra K (AdjoinRoot f) 1) := by
-    ext x
-    simp [φ, sub_eq_zero, Nat.card_eq_fintype_card]
-  have : Module.Finite K (AdjoinRoot f) := .of_basis b
-  have hrank : (berlekampMatrix f hf - 1).rank = Module.finrank K (LinearMap.range φ) := by
-    rw [hQ, Matrix.rank_eq_finrank_range_toLin _ b b, Matrix.toLin_toMatrix]
-  rw [hrank, ← finrank_frobeniusFixedSubalgebra_adjoinRoot hf.ne_zero,
-    ← Subalgebra.finrank_toSubmodule, ← hker, LinearMap.finrank_range_add_finrank_ker,
-    Module.finrank_eq_card_basis b, Fintype.card_fin]
+  have : Module.Finite K (AdjoinRoot f) := .of_basis (AdjoinRoot.powerBasisAux' hf)
+  rw [berlekampMatrix_sub_one_eq_toMatrix, LinearMap.rank_toMatrix,
+    ← finrank_frobeniusFixedSubalgebra_adjoinRoot hf.ne_zero, ← Subalgebra.finrank_toSubmodule,
+    ← ker_frobenius_sub_id, LinearMap.finrank_range_add_finrank_ker,
+    Module.finrank_eq_card_basis (AdjoinRoot.powerBasisAux' hf), Fintype.card_fin]
 
 omit [DecidableEq K] in
 /-- **Berlekamp's irreducibility test.** A monic squarefree polynomial `f` of degree `n ≥ 1` is
@@ -340,15 +328,13 @@ theorem exists_basis_separates {f : K[X]} {ι : Type*}
   have hcop : IsCoprime g₁ g₂ := (pairwise_primeFactors_isRelPrime hg₁ hg₂ hne).isCoprime
   -- The elements whose constants at `g₁` and `g₂` agree are those whose image in
   -- `K[X] ⧸ (g₁ g₂)` is a constant.
-  let ρ : AdjoinRoot f →ₐ[K] K[X] ⧸ Ideal.span {g₁ * g₂} :=
-    Ideal.Quotient.factorₐ K (Ideal.span_singleton_le_span_singleton.2 (hcop.mul_dvd hd₁ hd₂))
-  let W : Subalgebra K (AdjoinRoot f) := (⊥ : Subalgebra K (K[X] ⧸ Ideal.span {g₁ * g₂})).comap ρ
+  let ρ : AdjoinRoot f →ₐ[K] AdjoinRoot (g₁ * g₂) :=
+    AdjoinRoot.algHomOfDvd K f (g₁ * g₂) (hcop.mul_dvd hd₁ hd₂)
+  let W : Subalgebra K (AdjoinRoot f) := (⊥ : Subalgebra K (AdjoinRoot (g₁ * g₂))).comap ρ
   have hW {h : K[X]} : AdjoinRoot.mk f h ∈ W ↔ ∃ c : K, g₁ * g₂ ∣ h - C c := by
-    -- `AdjoinRoot.mk f` is `Ideal.Quotient.mk (Ideal.span {f})` by definition.
-    have hρ : ρ (AdjoinRoot.mk f h) = Ideal.Quotient.mk _ h := rfl
-    simp only [W, Subalgebra.mem_comap, Algebra.mem_bot, Set.mem_range, hρ,
-      ← Ideal.Quotient.mk_algebraMap, algebraMap_eq, eq_comm (b := Ideal.Quotient.mk _ h),
-      Ideal.Quotient.eq, Ideal.mem_span_singleton]
+    simp only [W, ρ, Subalgebra.mem_comap, AdjoinRoot.algHomOfDvd_mk, Algebra.mem_bot,
+      Set.mem_range, AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_eq_mk, AdjoinRoot.mk_C,
+      eq_comm (a := AdjoinRoot.mk (g₁ * g₂) h)]
   -- An element with constants `0` at `g₁` and `1` at `g₂` is not in `W`.
   obtain ⟨h₀, hh₀, hdvd⟩ := exists_mk_mem_frobeniusFixedSubalgebra f
     fun g ↦ if (g : K[X]) = g₁ then 0 else 1
