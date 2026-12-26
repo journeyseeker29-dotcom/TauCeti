@@ -10,42 +10,25 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
-# Adic valuations of rational numbers
+# Adic valuations of rational numbers in extensions of `ℤ`
 
-The adic valuation of a nonzero rational number `q` at the prime `p` of `ℤ` is
-`exp (-v_p(q))`, where `v_p` is Mathlib's `padicValRat`. In an extension `B / ℤ` of Dedekind
+The adic valuation of a nonzero rational number `q` at the prime `p` of `ℤ` is `exp (-v_p(q))`,
+where `v_p` is Mathlib's `padicValRat`
+(`Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat`). In an extension `B / ℤ` of Dedekind
 domains the valuation of `q` at a prime `w` above `p` is therefore `exp (-e v_p(q))`, where `e` is
 the ramification index of `w` over `ℤ`.
 
 ## Main results
 
-* `Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat`: the valuation of a nonzero rational at
-  a height-one prime of a ring of integers of `ℚ`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_algebraMap_rat`: the valuation of a nonzero
   rational at a prime of an extension of `ℤ`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_algebraMap_natCast_zpow`: the valuation of a power
+  of `p` at a prime above `p`.
 -/
 
 public section
 
 open IsDedekindDomain WithZero
-
-/-- The valuation of a nonzero rational number `x` at a height-one prime `v` of a ring of integers
-of `ℚ` is `exp (-v_p(x))`, for `p` the rational prime corresponding to `v`. -/
-theorem Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat {R : Type*} [CommRing R]
-    [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ] [IsDedekindDomain R] [IsFractionRing R ℚ]
-    (v : HeightOneSpectrum R) {x : ℚ} (hx : x ≠ 0) :
-    v.valuation ℚ x = exp (-padicValRat (natGenerator v) x) := by
-  have hp0 : (natGenerator v : ℚ) ≠ 0 := by exact_mod_cast (prime_natGenerator v).ne_zero
-  set k := padicValRat (natGenerator v) x with hk
-  -- `x = p ^ k * u` with `u` a unit at `v`.
-  have hu : v.valuation ℚ (x * (natGenerator v : ℚ) ^ (-k)) = 1 := by
-    rw [valuation_eq_one_iff_padicValRat_eq_zero v (mul_ne_zero hx (zpow_ne_zero _ hp0)),
-      coe_primesEquiv, padicValRat.mul hx (zpow_ne_zero _ hp0), padicValRat.zpow,
-      padicValRat.self (prime_natGenerator v).one_lt, ← hk]
-    ring
-  rw [map_mul, map_zpow₀, valuation_natGenerator, ← exp_zsmul] at hu
-  rw [eq_inv_of_mul_eq_one_left hu, inv_exp]
-  simp
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -70,5 +53,14 @@ theorem valuation_algebraMap_rat (w : HeightOneSpectrum B) {p : ℕ} [hp : Fact 
   rw [← valuation_liesOver L v w, Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat v hq, hvp,
     ← exp_nsmul]
   simp
+
+/-- Let `w` be a prime above `p` of an extension `B` of `ℤ`, with fraction field `L`. The `w`-adic
+valuation of `p ^ k`, for an integer `k`, is `exp (-e k)`, where `e` is the ramification index of
+`w` over `ℤ`. -/
+theorem valuation_algebraMap_natCast_zpow (w : HeightOneSpectrum B) {p : ℕ} [hp : Fact p.Prime]
+    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] (k : ℤ) :
+    w.valuation L (algebraMap ℚ L ((p : ℚ) ^ k)) = exp (-(w.asIdeal.ramificationIdx ℤ * k)) := by
+  rw [w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)),
+    padicValRat.zpow, padicValRat.self hp.out.one_lt, mul_one]
 
 end IsDedekindDomain.HeightOneSpectrum

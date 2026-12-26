@@ -12,7 +12,6 @@ public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 public import TauCeti.NumberTheory.Redei.ConicField
-import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Squarefree
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -23,6 +22,7 @@ import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Ramification of conic fields at odd primes
@@ -45,7 +45,7 @@ possible over `ℚ(√(ab))`, and these are found by twisting: replacing `(x, y,
 
 ## Main results
 
-* `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_odd_mul`: the first statement above.
+* `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_odd_padicValRat_mul`: the first statement above.
 * `TauCeti.IsConicFieldOf.ramificationIdxIn_eq_one_iff_even_log`: the criterion in terms of `β`.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_twist_iff`: the effect of a twist.
 * `TauCeti.IsConicFieldOf.isUnramifiedOverQuadAt_of_dvd` and
@@ -73,13 +73,6 @@ namespace TauCeti
 
 section Core
 
-/-- On the conic, `x + y √a` is nonzero if `a` is not a square and `b, z ≠ 0`. -/
-private theorem add_mul_ne_zero {L : Type*} [Field L] [Algebra ℚ L] {a b x y z : ℚ} {s : L}
-    (ha : ¬IsSquare a) (hb : b ≠ 0) (hz : z ≠ 0) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0)
-    (hs : s ^ 2 = algebraMap ℚ L a) : algebraMap ℚ L x + algebraMap ℚ L y * s ≠ 0 := fun h0 ↦ by
-  obtain ⟨rfl, rfl⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff ha hs).mp h0
-  simp [hb, hz] at hpt
-
 variable {F : Type*} [Field F] [NumberField F] {p : ℕ} [hp : Fact p.Prime]
   {a b x y z : ℚ} {sa sb r : F}
 
@@ -105,9 +98,8 @@ private theorem padicValRat_sq_lt (ha : Odd (padicValRat p a)) (hb : Even (padic
   have hmin := padicValRat.add_eq_min (p := p) (hx2 ▸ pow_ne_zero 2 hx)
     (mul_ne_zero ha0 (pow_ne_zero 2 hy)) (mul_ne_zero hb0 (pow_ne_zero 2 hz)) hne
   rw [← hx2] at hmin
-  rw [h1, h2, h3] at *
-  rcases min_choice (padicValRat p a + 2 * padicValRat p y)
-    (padicValRat p b + 2 * padicValRat p z) with h | h <;> grind
+  -- The minimum is even, and the valuation of `a y²` is odd.
+  grind
 
 variable (w : HeightOneSpectrum (𝓞 F)) [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
 
@@ -120,7 +112,7 @@ private theorem apply_eq_self_of_sq_eq (hp2 : p ≠ 2)
     σ r = r := by
   rw [← AlgEquiv.smul_def] at hc ⊢
   refine HeightOneSpectrum.smul_eq_self_of_mem_inertia_of_valuation_eq
-    (two_notMem_asIdeal_of_liesOver w hp.out hp2) hσ ?_ hc
+    (w.asIdeal.two_notMem_of_liesOver hp.out hp2) hσ ?_ hc
     ((pow_left_inj₀ zero_le zero_le two_ne_zero).mp ?_)
   · refine sq_eq_sq_iff_eq_or_eq_neg.mp ?_
     rw [AlgEquiv.smul_def, ← map_pow, hr, map_add, map_mul, σ.commutes, σ.commutes, hσa]
@@ -154,9 +146,8 @@ private theorem ramificationIdx_eq_two [IsGalois ℚ F] (hp2 : p ≠ 2)
     (ha : Odd (padicValRat p a)) (hb : Even (padicValRat p b)) (hb0 : b ≠ 0) (hz : z ≠ 0)
     (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0) : w.asIdeal.ramificationIdx ℤ = 2 := by
   have ha0 : a ≠ 0 := by rintro rfl; simp at ha
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
   -- The ramification index is even, since `v_p(a)` is odd and `a` is a square in `F`.
-  have hdvd := two_dvd_ramificationIdx_of_odd_padicValRat w hsa ha
+  have hdvd := w.two_dvd_ramificationIdx_of_odd_padicValRat hsa ha
   -- The inertia group has at most two elements, since only its identity fixes `sa`.
   have hle : Nat.card (w.asIdeal.inertia (F ≃ₐ[ℚ] F)) ≤ 2 ^ 1 := by
     refine Subgroup.card_le_two_pow_of_forall_apply_eq_self _ (y := fun _ : Fin 1 ↦ sa)
@@ -168,24 +159,18 @@ private theorem ramificationIdx_eq_two [IsGalois ℚ F] (hp2 : p ≠ 2)
     refine TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
     rintro _ (rfl | rfl | rfl)
     · exact hσa
-    · exact apply_eq_self_of_mem_inertia_of_even_padicValRat w hp2 hsb hb hσ
+    · exact w.apply_eq_self_of_mem_inertia_of_even_padicValRat hp2 hsb hb hσ
     -- `(sa / p ^ m) ^ k` has the square root of the valuation of `x`, where `v_p(a) = 2 m + 1`.
     · refine apply_eq_self_of_sq_eq w hp2 hr hσ hσa
         (c := sa ^ k * algebraMap ℚ F ((p : ℚ) ^ (-(m * k)))) ?_ ?_
       · rw [map_mul, map_zpow₀, hσa, σ.commutes]
-      · have hc : (sa ^ k * algebraMap ℚ F ((p : ℚ) ^ (-(m * k)))) ^ 2 =
-            algebraMap ℚ F (a ^ k * ((p : ℚ) ^ (-(m * k))) ^ 2) := by
-          rw [mul_pow, ← zpow_natCast, ← zpow_mul, mul_comm k, zpow_mul, zpow_natCast, hsa,
-            map_mul, map_zpow₀ _ a, map_pow]
-        rw [hval, ← map_pow, hc,
-          w.valuation_algebraMap_rat (p := p)
-            (mul_ne_zero (zpow_ne_zero _ ha0) (pow_ne_zero 2 (zpow_ne_zero _ hp0))),
-          w.valuation_algebraMap_rat (p := p) hx,
-          padicValRat.mul (zpow_ne_zero _ ha0) (pow_ne_zero 2 (zpow_ne_zero _ hp0)),
-          padicValRat.pow, padicValRat.zpow, padicValRat.zpow, padicValRat.self hp.out.one_lt,
-          hm, ← hk]
+      · have hsak : (sa ^ k) ^ 2 = algebraMap ℚ F (a ^ k) := by
+          rw [← zpow_natCast, zpow_comm, zpow_natCast, hsa, map_zpow₀]
+        rw [hval, map_mul, mul_pow, ← map_pow, hsak, w.valuation_algebraMap_natCast_zpow,
+          w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ ha0),
+          w.valuation_algebraMap_rat (p := p) hx, padicValRat.zpow, hm, ← hk, ← exp_nsmul,
+          ← exp_add]
         congr 1
-        push_cast
         ring
   rw [Ideal.card_inertia_eq_ramificationIdx ℤ] at hle
   exact le_antisymm hle (Nat.le_of_dvd (w.asIdeal.ramificationIdx_pos ℤ) hdvd)
@@ -210,17 +195,10 @@ private theorem ramificationIdx_eq_one_iff [IsGalois ℚ F] (hp2 : p ≠ 2)
       ← IsScalarTower.algebraMap_apply]
   have hsa : algebraMap L F s ^ 2 = algebraMap ℚ F a := by
     rw [← map_pow, hs, ← IsScalarTower.algebraMap_apply]
-  have hv1 := ramificationIdx_eq_one_of_even_padicValRat v hp2 hs hL ha
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
-  -- `p` is a uniformizer at `v`, so the ramification index of `w` over `ℤ` is that over `𝓞 L`.
+  have hv1 := v.ramificationIdx_eq_one_of_even_padicValRat hp2 hs hL ha
+  -- `v` is unramified over `ℤ`, so the ramification index of `w` over `ℤ` is that over `𝓞 L`.
   have he : w.asIdeal.ramificationIdx ℤ = w.asIdeal.ramificationIdx (𝓞 L) := by
-    have h := HeightOneSpectrum.valuation_liesOver F v w (algebraMap ℚ L p)
-    rw [← IsScalarTower.algebraMap_apply, w.valuation_algebraMap_rat (p := p) hp0,
-      v.valuation_algebraMap_rat (p := p) hp0, hv1, ← exp_nsmul, exp_inj,
-      padicValRat.self hp.out.one_lt] at h
-    simp only [nsmul_eq_mul] at h
-    push_cast at h
-    omega
+    rw [Ideal.ramificationIdx_tower (R := ℤ) v.asIdeal w.asIdeal, hv1, one_mul]
   have hw := HeightOneSpectrum.valuation_liesOver F v w β
   rw [← he] at hw
   refine ⟨fun h1 ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
@@ -230,19 +208,15 @@ private theorem ramificationIdx_eq_one_iff [IsGalois ℚ F] (hp2 : p ≠ 2)
   · rw [← Ideal.card_inertia_eq_ramificationIdx ℤ (F ≃ₐ[ℚ] F) w.asIdeal, Subgroup.card_eq_one,
       eq_bot_iff]
     refine fun σ hσ ↦ TauCeti.IntermediateField.algEquiv_eq_one_of_adjoin_eq_top htop ?_
-    have hσa := apply_eq_self_of_mem_inertia_of_even_padicValRat w hp2 hsa ha hσ
+    have hσa := w.apply_eq_self_of_mem_inertia_of_even_padicValRat hp2 hsa ha hσ
     rintro _ (rfl | rfl | rfl)
     · exact hσa
-    · exact apply_eq_self_of_mem_inertia_of_even_padicValRat w hp2 hsb hb hσ
+    · exact w.apply_eq_self_of_mem_inertia_of_even_padicValRat hp2 hsb hb hσ
     · refine apply_eq_self_of_sq_eq w hp2 hr hσ hσa (σ.commutes ((p : ℚ) ^ (-k))) ?_
       have hvβ : v.valuation L β = exp (k + k) := by
         rw [← hk, exp_log ((Valuation.ne_zero_iff _).mpr hβ)]
-      rw [hβF, ← hw, hvβ,
-        w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ hp0), padicValRat.zpow,
-        padicValRat.self hp.out.one_lt, ← exp_nsmul, ← exp_nsmul]
+      rw [hβF, ← hw, hvβ, w.valuation_algebraMap_natCast_zpow, ← exp_nsmul, ← exp_nsmul]
       congr 1
-      simp only [nsmul_eq_mul]
-      push_cast
       ring
 
 end Core
@@ -321,18 +295,18 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
   rw [Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) P (F ≃ₐ[ℚ] F)]
   have hsF : algebraMap L F s ^ 2 = sa ^ 2 := by
     rw [hsa, ← map_pow, hs, ← IsScalarTower.algebraMap_apply]
+  have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 hz hpt
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsF with rfl | hneg
-  · exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb
-      (add_mul_ne_zero ha' hb0 hz hpt hs)
+  · exact ramificationIdx_eq_one_iff w v hp2 hs hL hsb hr htop ha hb hβ
   -- If `s` is the other square root of `a`, compare with `x - y s`: the product
   -- `(x + y s) (x - y s) = b z²` has even valuation.
   obtain rfl : sa = algebraMap L F (-s) := by rw [map_neg, hneg, neg_neg]
   have hs' : (-s) ^ 2 = algebraMap ℚ L a := by rw [neg_sq, hs]
+  have hβ' := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs' ha' hb0 hz hpt
   have hL' : adjoin ℚ {-s} = ⊤ := by
     rw [eq_top_iff, ← hL, adjoin_simple_le_iff]
     simpa using neg_mem (mem_adjoin_simple_self ℚ (-s))
-  refine (ramificationIdx_eq_one_iff w v hp2 hs' hL' hsb hr htop ha hb
-    (add_mul_ne_zero ha' hb0 hz hpt hs')).trans ?_
+  refine (ramificationIdx_eq_one_iff w v hp2 hs' hL' hsb hr htop ha hb hβ').trans ?_
   have hprod : (algebraMap ℚ L x + algebraMap ℚ L y * s) *
       (algebraMap ℚ L x + algebraMap ℚ L y * -s) = algebraMap ℚ L (b * z ^ 2) := by
     have hpt' := congrArg (algebraMap ℚ L) hpt
@@ -340,8 +314,8 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
     linear_combination hpt' - algebraMap ℚ L y ^ 2 * hs
   have heven : Even (log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s)) +
       log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * -s))) := by
-    rw [← log_mul ((Valuation.ne_zero_iff _).mpr (add_mul_ne_zero ha' hb0 hz hpt hs))
-      ((Valuation.ne_zero_iff _).mpr (add_mul_ne_zero ha' hb0 hz hpt hs')), ← map_mul, hprod,
+    rw [← log_mul ((Valuation.ne_zero_iff _).mpr hβ) ((Valuation.ne_zero_iff _).mpr hβ'),
+      ← map_mul, hprod,
       v.valuation_algebraMap_rat (p := p) (mul_ne_zero hb0 (pow_ne_zero 2 hz)), log_exp,
       padicValRat.mul hb0 (pow_ne_zero 2 hz), padicValRat.pow, even_neg]
     exact (hb.add (even_two.mul_right _)).mul_left _
@@ -350,7 +324,7 @@ theorem ramificationIdxIn_eq_one_iff_even_log (h : IsConicFieldOf a b x y z F) (
 /-- **Conic fields at the primes dividing one of `a`, `b`.** Let `a`, `b` be rational numbers that
 are not squares, and let `p` be an odd prime at which `ab` has odd valuation. Then every conic field
 of `(a, b)` is unramified over `ℚ(√(ab))` at `p`. -/
-theorem isUnramifiedOverQuadAt_of_odd_mul (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
+theorem isUnramifiedOverQuadAt_of_odd_padicValRat_mul (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : ¬IsSquare a) (hb : ¬IsSquare b) (hab : Odd (padicValRat p (a * b))) :
     IsUnramifiedOverQuadAt (a * b).squarefreePart F p := by
   have ha0 : a ≠ 0 := by rintro rfl; exact ha ⟨0, by simp⟩
@@ -391,15 +365,21 @@ theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2
   obtain ⟨P, hP, hP0, hPp⟩ := exists_prime_ne_zero_liesOver (K := L) p hp.out
   let v : HeightOneSpectrum (𝓞 L) := ⟨P, hP, hP0⟩
   have : v.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := hPp
-  have hβ := add_mul_ne_zero ha' hb0 (h.z_ne_zero ha') hpt hs
+  have hβ := algebraMap_add_algebraMap_mul_ne_zero_of_sq_eq hs ha' hb0 (h.z_ne_zero ha') hpt
+  -- The twist adds `-v_p(t)` to the exponent of the valuation of `x + y s`.
+  have htwist : algebraMap ℚ L (t * x) + algebraMap ℚ L (t * y) * s =
+      algebraMap ℚ L t * (algebraMap ℚ L x + algebraMap ℚ L y * s) := by
+    simp only [map_mul]
+    ring
+  have hvt : log (v.valuation L (algebraMap ℚ L t)) = -padicValRat p t := by
+    rw [v.valuation_algebraMap_rat (p := p) ht,
+      v.ramificationIdx_eq_one_of_even_padicValRat hp2 hs hL ha, log_exp, Nat.cast_one, one_mul]
+  have hlog : log (v.valuation L (algebraMap ℚ L (t * x) + algebraMap ℚ L (t * y) * s)) =
+      -padicValRat p t + log (v.valuation L (algebraMap ℚ L x + algebraMap ℚ L y * s)) := by
+    rw [htwist, map_mul, log_mul (by simpa using ht) ((Valuation.ne_zero_iff _).mpr hβ), hvt]
   rw [h.ramificationIdxIn_eq_one_iff_even_log hp2 ha hb ha' hb0 hs hL v,
-    h'.ramificationIdxIn_eq_one_iff_even_log hp2 ha hb ha' hb0 hs hL v,
-    show algebraMap ℚ L (t * x) + algebraMap ℚ L (t * y) * s =
-      algebraMap ℚ L t * (algebraMap ℚ L x + algebraMap ℚ L y * s) by simp only [map_mul]; ring,
-    map_mul, log_mul (by simpa using ht) ((Valuation.ne_zero_iff _).mpr hβ),
-    v.valuation_algebraMap_rat (p := p) ht,
-    ramificationIdx_eq_one_of_even_padicValRat v hp2 hs hL ha, log_exp, Nat.cast_one, one_mul,
-    Int.even_add, even_neg]
+    h'.ramificationIdxIn_eq_one_iff_even_log hp2 ha hb ha' hb0 hs hL v, hlog, Int.even_add,
+    even_neg]
   exact iff_comm
 
 /-- **Twisting a conic field at an odd prime**, for unramifiedness over `ℚ(√(ab))`: if `v_p(a)` and
@@ -423,12 +403,6 @@ end IsConicFieldOf
 
 /-! ### Squarefree integers -/
 
-/-- A squarefree integer has odd `p`-adic valuation exactly when `p` divides it. -/
-private theorem odd_padicValRat_iff_dvd {n : ℤ} (hn : Squarefree n) :
-    Odd (padicValRat p (n : ℚ)) ↔ (p : ℤ) ∣ n := by
-  rw [← Rat.prime_dvd_squarefreePart_iff (Int.cast_ne_zero.mpr hn.ne_zero),
-    Rat.squarefreePart_intCast_of_squarefree hn]
-
 namespace IsConicFieldOf
 
 variable [NumberField F] {a b : ℤ} {x y z : ℚ}
@@ -440,8 +414,9 @@ theorem isUnramifiedOverQuadAt_of_dvd (h : IsConicFieldOf (a : ℚ) b x y z F) (
     IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p := by
   have ha0 : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha.ne_zero
   have hb0 : (b : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hb.ne_zero
-  have hpa' := (odd_padicValRat_iff_dvd ha).mpr hpa
-  have hpb' := Int.not_odd_iff_even.mp ((odd_padicValRat_iff_dvd hb).not.mpr hpb)
+  have hpa' := (Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree ha).mpr hpa
+  have hpb' := Int.not_odd_iff_even.mp
+    ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree hb).not.mpr hpb)
   rw [isUnramifiedOverQuadAt_squarefreePart_iff hp2 (mul_ne_zero ha0 hb0),
     ite_eq_left (by rw [padicValRat.mul ha0 hb0]; exact hpa'.add_even hpb')]
   exact h.ramificationIdxIn_eq_two hp2 hpa' hpb' hb0
@@ -459,12 +434,12 @@ theorem isUnramifiedOverQuadAt_iff_not_twist_oddPrimeDiscriminant
     IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F p ↔
       ¬IsUnramifiedOverQuadAt ((a : ℚ) * b).squarefreePart F' p := by
   have hodd : ¬Even (padicValRat p (Multiquadratic.oddPrimeDiscriminant p : ℚ)) := by
-    rw [Int.not_even_iff_odd, odd_padicValRat_iff_dvd
+    rw [Int.not_even_iff_odd, Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree
       (Multiquadratic.squarefree_oddPrimeDiscriminant_iff.mpr hp.out.squarefree)]
     simp
   have key := h.isUnramifiedOverQuadAt_twist_iff hp2
-    (Int.not_odd_iff_even.mp ((odd_padicValRat_iff_dvd ha).not.mpr hpa))
-    (Int.not_odd_iff_even.mp ((odd_padicValRat_iff_dvd hb).not.mpr hpb))
+    (Int.not_odd_iff_even.mp ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree ha).not.mpr hpa))
+    (Int.not_odd_iff_even.mp ((Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree hb).not.mpr hpb))
     (ha.isSquare_intCast_rat_iff_eq_one.not.mpr ha1) (Int.cast_ne_zero.mpr hb.ne_zero)
     (Int.cast_ne_zero.mpr (Multiquadratic.oddPrimeDiscriminant_ne_zero.mpr hp.out.ne_zero)) h'
   tauto
