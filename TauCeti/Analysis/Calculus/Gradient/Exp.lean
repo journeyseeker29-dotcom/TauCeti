@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.Gradient.Lipschitz
 
 /-!
 # Gradients of exponential compositions
