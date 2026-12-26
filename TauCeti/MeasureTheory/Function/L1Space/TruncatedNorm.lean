@@ -8,6 +8,18 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 
 /-!
+<<<<<<< a31b7cbf0fdf6b09aec33aa02e503d4375e3b711
+# Integrability of the truncated norm
+
+For an almost everywhere strongly measurable `f`, finiteness of the truncated integral
+`∫ min (‖f‖, 1) dμ` is the same as integrability of the real function `min (‖f‖, 1)`. This
+truncated integral is the integrability condition for integrals against a Poisson random measure.
+
+## Main results
+
+* `MeasureTheory.AEStronglyMeasurable.integrable_min_norm_one`: `min (‖f‖, 1)` is integrable when
+  `∫ min (‖f‖, 1) dμ < ∞`.
+=======
 # The truncated norm `min (‖f‖, 1)`
 
 For a function `f` on a measure space, the condition `∫ min (‖f‖, 1) dμ < ∞` is weaker than
@@ -22,6 +34,7 @@ measure with intensity `μ`.
 * `TauCeti.min_eNorm_smul_one_le`: `min (‖c • a‖, 1) ≤ (‖c‖ + 1) min (‖a‖, 1)`.
 * `MeasureTheory.lintegral_min_eNorm_const_smul_lt_top`: the condition is preserved under scalar
   multiplication.
+>>>>>>> ed5f660a450d1948e1b04660a5fde8bb9daa2d2a
 -/
 
 public section
@@ -29,6 +42,24 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
+<<<<<<< a31b7cbf0fdf6b09aec33aa02e503d4375e3b711
+namespace MeasureTheory.AEStronglyMeasurable
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- If `∫ min (‖f‖, 1) dμ < ∞` for an almost everywhere strongly measurable `f`, then
+`min (‖f‖, 1)` is integrable. -/
+theorem integrable_min_norm_one {E : Type*} [SeminormedAddGroup E] {f : X → E}
+    (hf : AEStronglyMeasurable f μ) (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂μ < ∞) :
+    Integrable (fun x ↦ min ‖f x‖ 1) μ := by
+  refine ⟨(continuous_norm.min continuous_const).comp_aestronglyMeasurable hf, ?_⟩
+  rw [hasFiniteIntegral_iff_eNorm]
+  convert hfin using 3 with x
+  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
+    ofReal_norm, ENNReal.ofReal_one]
+
+end MeasureTheory.AEStronglyMeasurable
+=======
 /-- For an almost everywhere strongly measurable `f`, the truncated norm `min (‖f‖, 1)` is
 integrable if and only if its lower Lebesgue integral is finite. -/
 theorem MeasureTheory.AEStronglyMeasurable.integrable_min_norm_one_iff {α E : Type*}
@@ -64,3 +95,4 @@ theorem MeasureTheory.lintegral_min_eNorm_const_smul_lt_top {α : Type*} [Measur
       (ENNReal.mul_lt_top (by finiteness) hf))
 
 end Smul
+>>>>>>> ed5f660a450d1948e1b04660a5fde8bb9daa2d2a
