@@ -11,7 +11,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.SpecificLimits.NatPowLe
-import TauCeti.LinearAlgebra.CoordTensor.Bini
 import TauCeti.LinearAlgebra.CoordTensor.DisjointCopies
 import TauCeti.LinearAlgebra.CoordTensor.Schonhage
 
@@ -28,11 +27,11 @@ As border rank is not additive, this may give a better bound on `ω` than each s
 Schönhage's example `⟨4, 1, 4⟩ ⊕ ⟨1, 9, 1⟩`, of border rank at most `17`, it gives
 `16 ^ (ω / 3) + 9 ^ (ω / 3) ≤ 17`, whence `ω < 2.55`, while each summand alone gives only `ω ≤ 3`.
 
-The proof first treats `f` disjoint copies of one tensor `⟨k, m, n⟩`, of rank `g`. Reusing the
-copies, `f` copies of the `s`-th power of `⟨k, m, n⟩` have rank at most `⌈g / f⌉ ^ s * f`, and
-Bini's theorem gives `(k m n) ^ (ω / 3) ≤ ⌈g / f⌉`. In general, the `s`-th power of a direct sum
+The proof starts from Bläser's lemma on `f ≥ 1` disjoint copies of one tensor `⟨k, m, n⟩`
+(`TauCeti.CoordTensor.rpow_matMulExponent_div_three_le_ceil_tensorRank_div`): if they have rank
+`g`, then `(k m n) ^ (ω / 3) ≤ ⌈g / f⌉`. In general, the `s`-th power of a direct sum
 contains, for each `σ` with `∑ i, σ i = s`, a multinomial number of disjoint copies of
-`⟨∏ kᵢ ^ σᵢ, ∏ mᵢ ^ σᵢ, ∏ nᵢ ^ σᵢ⟩`. The first step bounds each term of the multinomial expansion
+`⟨∏ kᵢ ^ σᵢ, ∏ mᵢ ^ σᵢ, ∏ nᵢ ^ σᵢ⟩`. Bläser's lemma bounds each term of the multinomial expansion
 of `(∑ i, (kᵢ mᵢ nᵢ) ^ (ω / 3)) ^ s` by twice the rank of the `s`-th power,
 as `f` copies of a tensor containing `1` have rank at least `f`,
 hence by twice the `s`-th power of the border rank up
@@ -41,8 +40,6 @@ and both factors disappear on taking `s`-th roots.
 
 ## Main results
 
-* `TauCeti.CoordTensor.rpow_matMulExponent_div_three_le_ceil_div`: if `f ≥ 1` disjoint copies of
-  `⟨k, m, n⟩` have tensor rank `g`, then `(k m n) ^ (ω / 3) ≤ ⌈g / f⌉`.
 * `TauCeti.CoordTensor.sum_rpow_matMulExponent_div_three_le_borderRank`: **Schönhage's asymptotic
   sum inequality**.
 * `TauCeti.CoordTensor.matMulExponent_le_three_mul_of_borderRank_le`: the `τ`-theorem in its usual
@@ -95,39 +92,8 @@ section Nontrivial
 
 variable (F : Type*) [CommSemiring F] [Nontrivial F]
 
-/-! ### Disjoint copies of one tensor -/
-
-/-- **Disjoint copies.** Over a nontrivial commutative semiring, if `f ≥ 1` disjoint copies of
-`⟨k, m, n⟩` have tensor rank `g`, then `(k * m * n) ^ (ω / 3) ≤ ⌈g / f⌉`, where `ω` is the exponent
-of matrix multiplication. -/
-theorem rpow_matMulExponent_div_three_le_ceil_div (k m n : ℕ) {f : ℕ} (hf : f ≠ 0) :
-    ((k * m * n : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤
-      ⌈((List.replicate f (mmRect F k m n)).sum.tensorRank : ℝ) / f⌉₊ := by
-  set g := (List.replicate f (mmRect F k m n)).sum.tensorRank
-  set q := ⌈(g : ℝ) / f⌉₊
-  have hf' : (0 : ℝ) < f := by positivity
-  have hgq : g ≤ q * f := by exact_mod_cast (div_le_iff₀ hf').1 (Nat.le_ceil ((g : ℝ) / f))
-  have h : (Nat.unaryCast f * mmRect F k m n).restrictLE (Nat.unaryCast (q * f)) := by
-    refine restrictLE_unaryCast_iff.2 (tensorRank_le_iff.1 ?_)
-    rwa [← tensorRank_eq_of_antisymmRel (antisymmRel_restrictLE_sum_replicate f _)]
-  refine Real.le_of_eventually_pow_le_mul_pow_mul_pow (C := f) (k := 0) (Nat.cast_nonneg q)
-    (.of_forall fun s => ?_)
-  -- `⟨k ^ s, m ^ s, n ^ s⟩` is a restriction of `f` copies of it, hence of `⟨q ^ s * f⟩`.
-  have hs : (mmRect F (k ^ s) (m ^ s) (n ^ s)).borderRank ≤ q ^ s * f := by
-    rw [← borderRank_unaryCast (F := F) (ι := Fin 3) (q ^ s * f)]
-    exact borderRank_le_of_restrictLE <|
-      (antisymmRel_restrictLE_npowRec_mmRect F k m n s).2.trans <|
-        (restrictLE_unaryCast_mul hf _).trans (unaryCast_mul_npowRec_restrictLE h s)
-  calc (((k * m * n : ℕ) : ℝ) ^ (matMulExponent F / 3)) ^ s
-      = ((k ^ s * m ^ s * n ^ s : ℕ) : ℝ) ^ (matMulExponent F / 3) := by
-        rw [← mul_pow, ← mul_pow, Nat.cast_pow, Real.rpow_pow_comm (Nat.cast_nonneg _)]
-    _ ≤ (mmRect F (k ^ s) (m ^ s) (n ^ s)).borderRank :=
-        rpow_matMulExponent_div_three_le_borderRank_mmRect F _ _ _
-    _ ≤ (q ^ s * f : ℕ) := Nat.cast_le.2 hs
-    _ = f * (s : ℝ) ^ 0 * (q : ℝ) ^ s := by push_cast; ring
-
-/-- Up to a factor `2`, the ceiling in `rpow_matMulExponent_div_three_le_ceil_div` can be
-dropped, as `f` copies of a tensor containing `1` have rank at least `f`. -/
+/-- Up to a factor `2`, the ceiling in `rpow_matMulExponent_div_three_le_ceil_tensorRank_div` can
+be dropped, as `f` copies of a tensor containing `1` have rank at least `f`. -/
 private theorem mul_rpow_le_two_mul_tensorRank (f k m n : ℕ) :
     f * ((k * m * n : ℕ) : ℝ) ^ (matMulExponent F / 3) ≤
       2 * (Nat.unaryCast f * mmRect F k m n).tensorRank := by
@@ -136,7 +102,7 @@ private theorem mul_rpow_le_two_mul_tensorRank (f k m n : ℕ) :
   rcases eq_or_ne (k * m * n) 0 with h0 | h0
   · rw [h0, Nat.cast_zero, Real.zero_rpow (by linarith [two_le_matMulExponent F]), mul_zero]
     positivity
-  have hle := rpow_matMulExponent_div_three_le_ceil_div F k m n hf
+  have hle := rpow_matMulExponent_div_three_le_ceil_tensorRank_div F k m n hf
   rw [tensorRank_eq_of_antisymmRel (antisymmRel_restrictLE_sum_replicate f _)] at hle
   set g := (Nat.unaryCast f * mmRect F k m n).tensorRank
   have hfg : f ≤ g := by
