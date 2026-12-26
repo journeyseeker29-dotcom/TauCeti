@@ -94,8 +94,10 @@ theorem mem_specialLinearInt_pi_iff {n : Type*} [Fintype n] [DecidableEq n]
   rw [← range_specialLinearGroup_eq_specialLinearInt, MonoidHom.mem_range,
     Matrix.SpecialLinearGroup.toLin'_equiv.surjective.exists]
   refine exists_congr fun A ↦ LinearEquiv.ext_iff.trans <| forall_congr' fun v ↦ eq_comm.trans ?_
-  rw [MonoidHom.comp_apply, linearToInt_apply]
-  exact Iff.rfl
+  -- Mathlib has no lemma for the action of `toLin'_equiv A`, which is `toLin' A` by definition.
+  have hA : Matrix.SpecialLinearGroup.toLin'_equiv A v = Matrix.SpecialLinearGroup.toLin' A v := rfl
+  rw [MonoidHom.comp_apply, linearToInt_apply, SpecialLinearGroup.toLinearEquiv_apply, hA,
+    Matrix.SpecialLinearGroup.toLin'_apply]
 
 /-- The elements of `SL(V)` are linear. -/
 theorem specialLinearInt_le_range_linearToInt :

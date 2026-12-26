@@ -44,14 +44,20 @@ section Semiring
 variable (K : Type*) [Semiring K] (V : Type*) [AddCommGroup V] [Module K V]
 
 /-- The multiplications by units of `K`, as a subgroup of the additive automorphisms of `V`. -/
-abbrev scalarInt : Subgroup (V ≃ₗ[ℤ] V) :=
+def scalarInt : Subgroup (V ≃ₗ[ℤ] V) :=
   (DistribMulAction.toModuleAut ℤ V : Kˣ →* (V ≃ₗ[ℤ] V)).range
 
 variable {K V}
 
 /-- An additive automorphism is a scalar if it is multiplication by a unit. -/
-theorem mem_scalarInt_iff {f : V ≃ₗ[ℤ] V} : f ∈ scalarInt K V ↔ ∃ u : Kˣ, ∀ v, f v = u • v := by
-  simp [LinearEquiv.ext_iff, eq_comm]
+@[simp] theorem mem_scalarInt_iff {f : V ≃ₗ[ℤ] V} :
+    f ∈ scalarInt K V ↔ ∃ u : Kˣ, ∀ v, f v = u • v := by
+  simp [scalarInt, LinearEquiv.ext_iff, eq_comm]
+
+/-- Multiplication by a unit is a scalar. -/
+theorem toModuleAut_mem_scalarInt (u : Kˣ) :
+    DistribMulAction.toModuleAut ℤ V u ∈ scalarInt K V :=
+  mem_scalarInt_iff.2 ⟨u, fun v ↦ by simp⟩
 
 variable (K V)
 
@@ -102,7 +108,7 @@ private theorem exists_apply_smul_eq {f : V ≃ₗ[ℤ] V}
   rcases eq_or_ne c 0 with rfl | hc
   · exact ⟨0, by simp⟩
   have h := (mem_normalizer_iff.1 hf (DistribMulAction.toModuleAut ℤ V (Units.mk0 c hc))).1
-    (MonoidHom.mem_range.2 ⟨_, rfl⟩)
+    (toModuleAut_mem_scalarInt _)
   obtain ⟨d, hd⟩ := mem_scalarInt_iff_exists.1 h
   exact ⟨d, fun v ↦ by simpa [Units.smul_def] using hd (f v)⟩
 
@@ -122,8 +128,8 @@ theorem normalizer_scalarInt :
   -- `σ` and `τ` are the maps induced on `K` by conjugation with `f` and with `f⁻¹`.
   choose σ hσ using exists_apply_smul_eq hf
   choose τ hτ using exists_apply_smul_eq (inv_mem hf)
-  have hστ (w : V) : f⁻¹ (f w) = w := f.symm_apply_apply w
-  have hτσ (w : V) : f (f⁻¹ w) = w := f.apply_symm_apply w
+  have hστ (w : V) : f⁻¹ (f w) = w := by simp
+  have hτσ (w : V) : f (f⁻¹ w) = w := by simp
   exact ⟨{ toFun := σ
            invFun := τ
            left_inv := fun c ↦ smul_left_injective K hv <| by
