@@ -156,6 +156,14 @@ theorem z_ne_zero (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) : z ≠ 0
   obtain ⟨rfl, rfl⟩ := (sq_sub_mul_sq_eq_zero_iff ha).mp (by simpa using hpt)
   exact hne rfl
 
+/-- A nonzero point of the conic of `(a, b)` with `b` not a square has second coordinate
+`y ≠ 0`. -/
+theorem y_ne_zero (h : IsConicFieldOf a b x y z F) (hb : ¬IsSquare b) : y ≠ 0 := by
+  obtain ⟨hne, hpt, -⟩ := h
+  rintro rfl
+  obtain ⟨rfl, rfl⟩ := (sq_sub_mul_sq_eq_zero_iff hb).mp (by simpa using hpt)
+  exact hne rfl
+
 /-- A conic field is finite-dimensional. -/
 theorem finiteDimensional (h : IsConicFieldOf a b x y z F) : FiniteDimensional K F := by
   obtain ⟨-, -, sa, sb, r, hsa, hsb, hr, htop⟩ := h
