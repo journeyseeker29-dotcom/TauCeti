@@ -48,8 +48,12 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
 
 ## Main results
 
+* `TauCeti.IsInnerStationary.continuousAt_autocov_zero_iff`: a stationary family is continuous
+  at `0` exactly when its autocovariance is.
 * `TauCeti.IsInnerStationary.autocov_eq_integral_spectralMeasure`: the spectral measure
   represents the autocovariance, `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)`.
+* `TauCeti.IsInnerStationary.charFun_spectralMeasure`: the characteristic function of the
+  spectral measure at `2πτ` is `autocov X τ`.
 * `MeasureTheory.Measure.eq_spectralMeasure` and
   `TauCeti.IsInnerStationary.autocov_eq_integral_iff_eq_spectralMeasure`: it is the only finite
   measure doing so.
@@ -132,6 +136,23 @@ theorem IsInnerStationary.autocov_neg (hX : IsInnerStationary ℂ X) (τ : ℝ) 
     autocov X (-τ) = conj (autocov X τ) := by
   simp only [autocov_def, hX.inner_neg]
 
+/-- **Mean-square continuity in terms of the autocovariance.** A stationary family is continuous at
+`0` exactly when its autocovariance is, because `‖X τ - X 0‖ ^ 2 = 2 re (C(0) - C(τ))`. -/
+theorem IsInnerStationary.continuousAt_autocov_zero_iff (hX : IsInnerStationary ℂ X) :
+    ContinuousAt (autocov X) 0 ↔ ContinuousAt X 0 := by
+  refine ⟨fun h => ?_, fun h => (hX.continuous_of_continuousAt_zero h).autocov.continuousAt⟩
+  have hsq (τ : ℝ) : ‖X τ - X 0‖ ^ 2 = 2 * (autocov X 0 - autocov X τ).re := by
+    have h0 : (autocov X 0).re = ‖X 0‖ ^ 2 := by simp [← ofReal_pow]
+    have h := norm_sub_sq (𝕜 := ℂ) (X 0) (X τ)
+    rw [hX.norm_apply_eq τ, ← autocov_def, RCLike.re_eq_complex_re] at h
+    rw [norm_sub_rev, h, sub_re, h0]
+    ring
+  have hlim : Filter.Tendsto (fun τ => 2 * (autocov X 0 - autocov X τ).re) (nhds 0) (nhds 0) := by
+    simpa using (continuous_re.tendsto _).comp (h.tendsto.const_sub (autocov X 0)) |>.const_mul 2
+  simp_rw [← hsq] at hlim
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hlim.sqrt
+
 /-- The time-reversed autocovariance of a stationary family is positive definite. -/
 theorem IsInnerStationary.isPositiveDefiniteSub_autocov_neg (hX : IsInnerStationary ℂ X) :
     IsPositiveDefiniteSub fun τ => autocov X (-τ) := by
@@ -160,6 +181,16 @@ theorem IsInnerStationary.autocov_eq_integral_spectralMeasure (hX : IsInnerStati
     autocov X τ = ∫ ξ, Complex.exp (2 * π * ξ * τ * I) ∂(spectralMeasure X) := by
   simp_rw [← fourierAtom_neg_real, spectralMeasure_def, integral_fourierAtom_bochnerMeasure
     (hX.continuous_autocov_neg hc) hX.isPositiveDefiniteSub_autocov_neg, neg_neg]
+
+/-- The characteristic function of the spectral measure of a stationary family continuous at `0` is
+the autocovariance, in angular units: its value at `2πτ` is `autocov X τ`. -/
+theorem IsInnerStationary.charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (τ : ℝ) :
+    charFun (spectralMeasure X) (2 * π * τ) = autocov X τ := by
+  rw [hX.autocov_eq_integral_spectralMeasure hc, charFun_apply_real]
+  refine integral_congr_ae (ae_of_all _ fun ξ => congrArg Complex.exp ?_)
+  push_cast
+  ring
 
 /-- **Characterisation of the spectral measure.** For a stationary family continuous at `0`, a
 finite measure `μ` represents the autocovariance as `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)` exactly
