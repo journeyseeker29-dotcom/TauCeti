@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Algebra.Order.Field.InvOneAddPow
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.MeasureTheory.Integral.Dilation
 
@@ -30,6 +31,10 @@ dilate is `x ↦ |c ^ n| • f (c • x)`.
   `SchwartzMap.exists_norm_abs_pow_finrank_smul_dilate_sub_le`: its size `|c| ^ n` and its
   smoothness at the scale `|c|⁻¹`, with decay of every order and constants that do not depend on
   `c`.
+* `SchwartzMap.exists_norm_abs_pow_finrank_smul_dilate_comp_sub_le`: the same bounds for its
+  translates, with decay in the distance to any point.
+* `SchwartzMap.integrable_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate`:
+  `(1 + |c| * ‖x‖) ^ N` times its norm is integrable, for every measure of temperate growth.
 * `SchwartzMap.integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate`: the integral of
   `(1 + |c| * ‖x‖) ^ N` times its norm does not depend on `c`.
 -/
@@ -132,24 +137,76 @@ theorem exists_norm_abs_pow_finrank_smul_dilate_sub_le {E F : Type*} [NormedAddC
   refine (mul_le_mul_of_nonneg_left hf (by positivity)).trans_eq ?_
   ring
 
-/-- For `c ≠ 0`, the norm of the normalized dilate `x ↦ |c ^ dim E| • f (c • x)` times
-`(1 + |c| * ‖x‖) ^ N` is integrable for every additive Haar measure. -/
-theorem integrable_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
-    (f : 𝓢(E, F)) (N : ℕ) {c : ℝ} (hc : c ≠ 0) :
-    Integrable (fun x ↦ (1 + |c| * ‖x‖) ^ N * ‖(|c ^ finrank ℝ E| • f.dilate hc) x‖) μ := by
-  have hi : Integrable (fun x ↦ (1 + ‖x‖) ^ N * ‖f x‖) μ := by
-    refine (((f.integrable (μ := μ)).norm.add (f.integrable_pow_mul μ N)).const_mul
-      (2 ^ (N - 1))).mono' ((((continuous_const.add continuous_norm).pow N).mul
-        f.continuous.norm).aestronglyMeasurable) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    refine (mul_le_mul_of_nonneg_right (add_pow_le zero_le_one (norm_nonneg x) N)
-      (norm_nonneg (f x))).trans_eq ?_
-    simp only [Pi.add_apply, one_pow]
+/-- **Bounds of the translated normalized dilates.** For every `N` there is a constant `S` such that
+the normalized dilates `f_c x = |c ^ dim E| • f (c • x)` satisfy, for all `c ≠ 0` and all `x`, `y`,
+`z`, the size bound
+`‖f_c (x - y)‖ ≤ S * |c| ^ dim E * (1 + |c| * dist z y) ^ (-N) * (1 + |c| * dist x z) ^ N` and, if
+`2 * dist y y' < dist z y`, the same bound for `‖f_c (x - y) - f_c (x - y')‖` with the additional
+factor `|c| * dist y y'`. So they decay in the distance of `y` to any point `z`, with a factor
+growing in the distance of `x` to `z`. -/
+theorem exists_norm_abs_pow_finrank_smul_dilate_comp_sub_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (f : 𝓢(E, F)) (N : ℕ) :
+    ∃ S : ℝ≥0, ∀ {c : ℝ} (hc : c ≠ 0) (x y z : E),
+      letI φ : 𝓢(E, F) := |c ^ finrank ℝ E| • f.dilate hc
+      ‖φ (x - y)‖ ≤
+          S * |c| ^ finrank ℝ E * ((1 + |c| * dist z y) ^ N)⁻¹ * (1 + |c| * dist x z) ^ N ∧
+        ∀ y', 2 * dist y y' < dist z y → ‖φ (x - y) - φ (x - y')‖ ≤ S * dist y y' *
+          |c| ^ (finrank ℝ E + 1) * ((1 + |c| * dist z y) ^ N)⁻¹ * (1 + |c| * dist x z) ^ N := by
+  obtain ⟨S₁, h₁⟩ := f.exists_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate_le N
+  obtain ⟨S₂, h₂⟩ := f.exists_norm_abs_pow_finrank_smul_dilate_sub_le N
+  have hS₁ : (S₁ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_left _ _)
+  have hS₂ : (S₂ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_right _ _)
+  refine ⟨2 ^ N * max S₁ S₂, fun {c} hc x y z ↦ ?_⟩
+  have hc₀ : 0 ≤ |c| := abs_nonneg c
+  have key {r : ℝ} (hr : 0 ≤ r) (h : dist z y ≤ 2 * (r + dist x z)) : ((1 + |c| * r) ^ N)⁻¹ ≤
+      2 ^ N * ((1 + |c| * dist z y) ^ N)⁻¹ * (1 + |c| * dist x z) ^ N :=
+    TauCeti.inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two
+      (mul_nonneg hc₀ dist_nonneg) (mul_nonneg hc₀ hr) (mul_nonneg hc₀ dist_nonneg)
+      (by linarith [mul_le_mul_of_nonneg_left h hc₀, mul_add |c| r (dist x z)])
+  have htri := dist_triangle_left z y x
+  refine ⟨?_, fun y' hy ↦ ?_⟩
+  · have h := (le_div_iff₀' (by positivity)).2 (h₁ hc (x - y))
+    rw [div_eq_mul_inv, ← dist_eq_norm x y] at h
+    have hk := key (r := dist x y) dist_nonneg
+      (by linarith [dist_nonneg (x := x) (y := y), dist_nonneg (x := x) (y := z)])
+    refine h.trans ((mul_le_mul (mul_le_mul_of_nonneg_right hS₁ (by positivity)) hk (by positivity)
+      (by positivity)).trans_eq ?_)
+    push_cast
     ring
-  exact ((hi.comp_smul hc).const_mul |c ^ finrank ℝ E|).congr
-    (.of_forall fun x ↦ (one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate f N hc x).symm)
+  -- The segment from `x - y` to `x - y'` has at least this distance from the origin.
+  obtain ⟨r, hr⟩ : ∃ r, r = max 0 (dist z y / 2 - dist x z) := ⟨_, rfl⟩
+  have hr₀ : 0 ≤ r := hr ▸ le_max_left _ _
+  have hr₁ : dist z y / 2 - dist x z ≤ r := hr ▸ le_max_right _ _
+  have hw : ∀ w ∈ segment ℝ (x - y) (x - y'), r ≤ ‖w‖ := fun w hw ↦ by
+    have hb : w ∈ closedBall (x - y) (dist y y') := (convex_closedBall _ _).segment_subset
+      (mem_closedBall_self dist_nonneg) (mem_closedBall'.2 (dist_sub_left x y y').le) hw
+    have h := norm_le_norm_add_norm_sub' (x - y) w
+    rw [mem_closedBall_iff_norm'] at hb
+    rw [← dist_eq_norm x y] at h
+    exact hr.trans_le (max_le (norm_nonneg w) (by linarith))
+  have h := h₂ hc hr₀ hw
+  rw [← dist_eq_norm (x - y) (x - y'), dist_sub_left] at h
+  refine h.trans ((mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hS₂
+    dist_nonneg) (by positivity)) (key hr₀ (by linarith)) (by positivity)
+    (by positivity)).trans_eq ?_)
+  push_cast
+  ring
+
+/-- For `c ≠ 0`, the norm of the normalized dilate `x ↦ |c ^ dim E| • f (c • x)` times
+`(1 + |c| * ‖x‖) ^ N` is integrable for every measure of temperate growth. -/
+theorem integrable_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E}
+    [μ.HasTemperateGrowth] (f : 𝓢(E, F)) (N : ℕ) {c : ℝ} (hc : c ≠ 0) :
+    Integrable (fun x ↦ (1 + |c| * ‖x‖) ^ N * ‖(|c ^ finrank ℝ E| • f.dilate hc) x‖) μ := by
+  set φ : 𝓢(E, F) := |c ^ finrank ℝ E| • f.dilate hc
+  refine (((φ.integrable (μ := μ)).norm.add ((φ.integrable_pow_mul μ N).const_mul
+    (|c| ^ N))).const_mul (2 ^ (N - 1))).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity)]
+  refine (mul_le_mul_of_nonneg_right (add_pow_le zero_le_one (by positivity) N)
+    (norm_nonneg (φ x))).trans_eq ?_
+  simp only [Pi.add_apply, one_pow, mul_pow]
+  ring
 
 /-- For `c ≠ 0`, the integral of `(1 + |c| * ‖x‖) ^ N` times the norm of the normalized dilate
 `x ↦ |c ^ dim E| • f (c • x)` does not depend on `c`, for every additive Haar measure. -/
