@@ -360,8 +360,9 @@ theorem isUnramifiedOverQuadAt_of_odd_padicValRat_mul (h : IsConicFieldOf a b x 
 
 /-- **Twisting a conic field at an odd prime.** Let `p` be an odd prime with `v_p(a)` and `v_p(b)`
 even, with `a` not a square and `b ≠ 0`. Let `F` be a conic field of `(a, b)` at `(x, y, z)`, and
-`F'` one at the twisted point `(t x, t y, t z)` for a rational number `t ≠ 0`. If `v_p(t)` is even, then `F` and `F'` are both ramified or both unramified at
-`p`; if `v_p(t)` is odd, then exactly one of them is unramified at `p`. -/
+`F'` one at the twisted point `(t x, t y, t z)` for a rational number `t ≠ 0`. If `v_p(t)` is even,
+then `F` and `F'` are both ramified or both unramified at `p`; if `v_p(t)` is odd, then exactly one
+of them is unramified at `p`. -/
 theorem ramificationIdxIn_twist_eq_one_iff (h : IsConicFieldOf a b x y z F) (hp2 : p ≠ 2)
     (ha : Even (padicValRat p a)) (hb : Even (padicValRat p b)) (ha' : ¬IsSquare a) (hb0 : b ≠ 0)
     {t : ℚ} (ht : t ≠ 0) {F' : Type*} [Field F'] [NumberField F']
