@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
-public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
-public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 public import TauCeti.NumberTheory.Redei.ConicField
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -22,6 +19,7 @@ import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
+import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
 import TauCeti.RingTheory.Ideal.LiesOver
 
@@ -260,10 +258,8 @@ theorem isUnramifiedOverQuadAt_iff_ramificationIdx_eq_one [NumberField F] [IsGal
     Algebra.adjoin_eq_top_of_intermediateField (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x) hK
   rw [isUnramifiedOverQuadAt_iff,
     Ideal.ramificationIdxIn_eq_ramificationIdx (Ideal.span {(p : ℤ)}) Q (F ≃ₐ[ℚ] F),
-    Ideal.ramificationIdx_tower (R := ℤ) (Q.under (𝓞 K)) Q,
-    ← Multiquadratic.ramificationIdx_eq_ite_dvd_fundamentalDiscriminant (𝔭 := Q.under (𝓞 K))
-      hd hs hK' hp.out]
-  exact mul_eq_left₀ (Ideal.ramificationIdx_pos ℤ (Q.under (𝓞 K))).ne'
+    RamificationInertia.ramificationIdx_eq_one_iff_ramificationIdx_eq (R := ℤ) (Q.under (𝓞 K)) Q,
+    Multiquadratic.ramificationIdx_eq_ite_dvd_fundamentalDiscriminant hd hs hK' hp.out]
 
 /-- For an odd prime `p` and a nonzero rational number `q`, the extension `ℚ(√q) ⊆ F` is unramified
 over `p` exactly when the ramification index of `p` in `F` is `2` if `v_p(q)` is odd and `1` if it

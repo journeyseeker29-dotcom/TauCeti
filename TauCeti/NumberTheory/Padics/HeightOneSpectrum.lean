@@ -10,7 +10,6 @@ import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
 # Height-one primes of rings of integers of `ℚ`

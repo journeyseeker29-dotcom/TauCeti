@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Factorization
 public import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 import Mathlib.Algebra.BigOperators.Associated
-import TauCeti.Algebra.Squarefree
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
@@ -263,8 +262,8 @@ theorem ramificationIdx_eq_ite_dvd_fundamentalDiscriminant {x : K} (hsf : Square
     𝔭.ramificationIdx ℤ = if (p : ℤ) ∣ fundamentalDiscriminant d then 2 else 1 := by
   have hmem : p ∈ ramifiedPrimes K ↔ (p : ℤ) ∣ fundamentalDiscriminant d := by
     rw [← mem_ramifiedPrimes_adjoin_iff_dvd_fundamentalDiscriminant hsf hx hp,
-      IntermediateField.adjoin_eq_top_of_algebra ℚ {x} hgen,
-      IntermediateField.topEquiv.ramifiedPrimes_eq]
+      ((IntermediateField.equivOfEq (IntermediateField.adjoin_eq_top_of_algebra ℚ {x} hgen)).trans
+        IntermediateField.topEquiv).ramifiedPrimes_eq]
   split_ifs with hdvd
   · -- `p` divides the discriminant, so `d ≠ 1` and `K` is a quadratic field.
     refine NumberField.ramificationIdx_eq_two_of_mem_ramifiedPrimes
