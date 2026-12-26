@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.Normed
