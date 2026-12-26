@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.FieldTheory.Finite.ProdXSubC
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -16,9 +17,9 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 
 Ring homomorphisms commute with `ZMod.cast`. In a ring of prime characteristic `p`, the
 image of every residue `i ∈ ZMod p` is fixed by the `p`-power map; in a commutative such
-ring, so is its translate `x - i` whenever `x` is. The polynomial identity
-`∏ i ∈ 𝔽_p, (X - i) = X ^ p - X` specializes to `∏ i : ZMod p, (x - i) = x ^ p - x` for every
-element `x`. In particular the falling factorial polynomial of degree `p` is `X ^ p - X`.
+ring, so is its translate `x - i` whenever `x` is. The identity `∏ a : K, (x - a) = x ^ q - x`
+over a finite field `K` with `q` elements specializes to `∏ i : ZMod p, (x - i) = x ^ p - x` for
+every element `x`. In particular the falling factorial polynomial of degree `p` is `X ^ p - X`.
 
 ## Main results
 
@@ -62,8 +63,9 @@ variable (p) in
 /-- In characteristic `p`, `x ^ p - x` is the product of the translates `x - i` over all
 residues `i ∈ ZMod p`. -/
 theorem prod_sub_zmodCast (x : R) : ∏ i : ZMod p, (x - (i.cast : R)) = x ^ p - x := by
-  simpa [map_prod] using congrArg (eval₂RingHom (ZMod.castHom dvd_rfl R) x)
-    (FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X (ZMod p))
+  let _ := ZMod.algebra R p
+  simpa only [ZMod.card, RingHom.ext_zmod (algebraMap (ZMod p) R) (ZMod.castHom dvd_rfl R),
+    ZMod.castHom_apply] using FiniteField.prod_sub_algebraMap_eq_pow_card_sub (ZMod p) x
 
 end CommRing
 

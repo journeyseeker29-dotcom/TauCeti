@@ -14,7 +14,9 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.SeparableDegree
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
+import TauCeti.RingTheory.Ideal.Quotient.Totient
 import TauCeti.RingTheory.NormTrace.Pi
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
 # The field factors of `K[X] ⧸ (f)` and its square classes
@@ -24,6 +26,9 @@ For `f` a nonzero squarefree polynomial over a field `K`, the Chinese Remainder 
 factors `p` of `f` (`Polynomial.Factors f`). This file records that decomposition, the
 projections onto the factors, and the induced decomposition of the group of `n`-th power classes
 of units — the group underlying the `2`-Selmer group of an étale algebra.
+
+For `f` nonzero but not necessarily squarefree, `K[X] ⧸ (f)` is the product of the local rings
+`K[X] ⧸ (p ^ e)` over the prime powers exactly dividing `f`.
 
 Throughout, the group of `n`-th power classes of units of a commutative monoid `α` is spelled
 as the quotient `αˣ ⧸ (powMonoidHom n).range`, matching
@@ -35,6 +40,8 @@ transport of that quotient along an equivalence is in
 ## Main definitions
 
 * `AdjoinRoot.equivPiFactors`: `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p)`.
+* `AdjoinRoot.equivPiPrimePowers`: `K[X] ⧸ (f) ≃ₐ[K] Π p, K[X] ⧸ (p ^ e)`, with `e` the
+  multiplicity of `p` in `f`.
 * `AdjoinRoot.projFactor`: the projection onto the factor `K[X] ⧸ (p)`, as a `K`-algebra map.
 * `AdjoinRoot.modPowEquivPiFactors`: the `n`-th power classes of units of `K[X] ⧸ (f)` are the
   product of those of its field factors.
@@ -43,6 +50,8 @@ transport of that quotient along an equivalence is in
 
 * `AdjoinRoot.isSeparable_of_separable`: each field factor is a separable extension of `K` when
   `f` is separable — the hypothesis `IsIntegralClosure.isDedekindDomain` needs.
+* `AdjoinRoot.isLocalRing_pow_of_irreducible`: `K[X] ⧸ (g ^ e)` is local for `g` irreducible and
+  `e ≠ 0`.
 * `AdjoinRoot.norm_eq_prod_norm_projFactor`: the norm of `K[X] ⧸ (f)` over `K` is the product of
   the norms of the field factors.
 * `AdjoinRoot.modPow_mk_eq_one_iff_forall_factors`: a class of units is trivial exactly when all
@@ -131,6 +140,35 @@ theorem norm_eq_prod_norm_projFactor [Fintype f.Factors] (hf : f ≠ 0) (hsq : S
     Algebra.norm K a = ∏ p : f.Factors, Algebra.norm K (projFactor hf hsq p a) := by
   rw [← Algebra.norm_eq_of_algEquiv (equivPiFactors hf hsq) a, TauCeti.Algebra.norm_pi]
   rfl
+
+/-! ### The prime power factors -/
+
+/-- For `g` irreducible and `e ≠ 0`, the ring `K[X] ⧸ (g ^ e)` is local. -/
+theorem isLocalRing_pow_of_irreducible {g : K[X]} (hg : Irreducible g) {e : ℕ} (he : e ≠ 0) :
+    IsLocalRing (AdjoinRoot (g ^ e)) := by
+  have : (Ideal.span {g}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hg
+  have h := Ideal.isLocalRing_quotient_pow (Ideal.span {g}) he
+  rw [Ideal.span_singleton_pow] at h
+  -- `AdjoinRoot (g ^ e)` is `K[X] ⧸ Ideal.span {g ^ e}` by definition.
+  exact h
+
+open UniqueFactorizationMonoid in
+/-- **Chinese Remainder Theorem** for `AdjoinRoot`: for `f` nonzero, `K[X] ⧸ (f)` is the product of
+the rings `K[X] ⧸ (p ^ e)` over the monic irreducible factors `p` of `f`, with `e` the multiplicity
+of `p` in `f`. -/
+noncomputable def equivPiPrimePowers [DecidableEq K] (hf : f ≠ 0) :
+    AdjoinRoot f ≃ₐ[K]
+      ((p : primeFactors f) → AdjoinRoot ((p : K[X]) ^ (normalizedFactors f).count (p : K[X]))) :=
+  equivPiOfPairwiseCoprime (pairwise_isCoprime_pow_count_primeFactors f)
+    (associated_prod_pow_count_primeFactors hf)
+
+open UniqueFactorizationMonoid in
+/-- The Chinese remainder decomposition reduces a polynomial modulo each prime power. -/
+@[simp]
+theorem equivPiPrimePowers_mk [DecidableEq K] (hf : f ≠ 0) (q : K[X]) (p : primeFactors f) :
+    equivPiPrimePowers hf (mk f q) p =
+      mk ((p : K[X]) ^ (normalizedFactors f).count (p : K[X])) q := by
+  rw [equivPiPrimePowers, equivPiOfPairwiseCoprime_mk]
 
 /-! ### Square classes, and `n`-th power classes, of the factors -/
 
