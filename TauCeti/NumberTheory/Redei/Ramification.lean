@@ -17,10 +17,10 @@ import TauCeti.NumberTheory.Multiquadratic.Quadratic.Ramification
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
-import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.NumberTheory.RamificationInertia.SquareRoot
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.NumberTheory.Redei.ConicField.GaloisGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
 import TauCeti.RingTheory.Ideal.LiesOver
 
