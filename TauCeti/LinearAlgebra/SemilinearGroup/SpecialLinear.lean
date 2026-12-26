@@ -121,8 +121,7 @@ theorem semilinearGroup_le_normalizer_specialLinearInt :
   swap
   · simp [F]
   -- The determinant of the conjugate is `σ (det g) = 1`.
-  rw [← Units.val_inj, LinearEquiv.coe_det, LinearEquiv.coe_trans, LinearEquiv.coe_trans,
-    LinearMap.det_conjₛₗ, ← LinearEquiv.coe_det, hg, Units.val_one, map_one]
+  rw [LinearEquiv.det_conjₛₗ, hg, map_one]
 
 /-- `SL(V)` is a normal subgroup of the semilinear group `ΓL(V)`. -/
 instance normal_specialLinearInt_subgroupOf :

@@ -26,6 +26,7 @@ basis with `σ` applied to every entry, and `σ` commutes with determinants of m
 
 * `LinearMap.det_conjₛₗ`: conjugation by a `σ`-semilinear isomorphism applies `σ` to the
   determinant.
+* `LinearEquiv.det_conjₛₗ`: the same for a linear automorphism, with determinants in the units.
 * `LinearMap.even_finrank_of_conjLinear_sq_eq_neg`: a conjugate-linear endomorphism squaring to
   minus the identity forces even finrank on a free module when no scalar times its conjugate
   equals minus one. For finite-dimensional complex cohomology, this gives the parity
@@ -59,6 +60,16 @@ theorem det_conjₛₗ (A : M →ₗ[R] M) (K : M ≃ₛₗ[σ] N) :
   · have H' : ¬∃ t : Finset N, Nonempty (Module.Basis t S N) := fun ⟨t, ⟨c⟩⟩ ↦
       H ⟨_, ⟨(c.mapₛₗ K.symm).reindexFinsetRange⟩⟩
     simp [LinearMap.coe_det, H, H']
+
+/-- **Conjugation of an automorphism by a semilinear isomorphism.** For an isomorphism `K : M ≃ N`
+semilinear over a ring isomorphism `σ : R → S`, the determinant of the automorphism `K ∘ A ∘ K⁻¹`
+is the image under `σ` of the determinant of `A`, as units. -/
+@[simp]
+theorem _root_.LinearEquiv.det_conjₛₗ (A : M ≃ₗ[R] M) (K : M ≃ₛₗ[σ] N) :
+    LinearEquiv.det ((K.symm.trans A).trans K) = Units.map σ (LinearEquiv.det A) :=
+  Units.ext <| by
+    rw [LinearEquiv.coe_det, LinearEquiv.coe_trans, LinearEquiv.coe_trans, LinearMap.det_conjₛₗ]
+    simp
 
 /-- A conjugate-linear endomorphism squaring to minus the identity forces even finrank on a free
 module when no scalar times its conjugate equals minus one. The finrank is zero for a free module
