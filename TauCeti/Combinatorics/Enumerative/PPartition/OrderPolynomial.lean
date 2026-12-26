@@ -190,16 +190,15 @@ the inverses of the linear extensions of `P`, whatever the labelling. -/
 theorem natCard_isPPartition_and_surjective_eq_natCard_linExt {n : ℕ} (hn : Fintype.card P = n)
     (γ : P → L) :
     Nat.card {f : P → Fin n // IsPPartition γ f ∧ Surjective f} = Nat.card (LinExt P n) := by
-  have hbij {f : P → Fin n} (hf : Surjective f) : Bijective f :=
-    (Fintype.bijective_iff_surjective_and_card f).mpr ⟨hf, by rw [hn, Fintype.card_fin]⟩
-  have hstrict {f : P → Fin n} (hf : IsPPartition γ f ∧ Surjective f) : StrictMono f :=
-    hf.1.monotone.strictMono_of_injective (hbij hf.2).injective
-  exact Nat.card_congr
-    { toFun f := ⟨(Equiv.ofBijective f.val (hbij f.prop.2)).symm, hstrict f.prop⟩
-      invFun w := ⟨w.val.symm, ⟨w.prop.monotone, fun _ _ hst _ => w.prop hst⟩,
-        w.val.symm.surjective⟩
+  have hn' : Nat.card P = n := Nat.card_eq_fintype_card.trans hn
+  refine Nat.card_congr (Equiv.trans ?_ (LinExt.equivSurjectiveOrderHom hn').symm)
+  exact
+    { toFun f := ⟨⟨f.val, f.prop.1.monotone⟩, f.prop.2⟩
+      -- a surjective monotone map onto `Fin n` is strictly monotone, as it is a linear extension
+      invFun f := ⟨f.val, ⟨f.val.monotone, fun _ _ hst _ => by
+        simpa using ((LinExt.equivSurjectiveOrderHom hn').symm f).prop hst⟩, f.prop⟩
       left_inv _ := rfl
-      right_inv w := Subtype.ext (Equiv.ext fun i => (Equiv.symm_apply_eq _).mpr (by simp)) }
+      right_inv _ := rfl }
 
 /-- The order polynomial of a poset with `p` elements has degree at most `p`. -/
 private theorem natDegree_orderPolynomial_le (γ : P → L) :
