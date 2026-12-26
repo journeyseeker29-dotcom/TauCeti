@@ -156,9 +156,9 @@ theorem trace_blockStrictUpperPart_cross_sum_eq_frobenius_norm_lie_sq_div_four
 
 end Asymm
 
-/-- Let `Q` be idempotent and block diagonal for `ε`, let `o` be injective, let `P` be a diagonal star
-projection, and let `A` and `B` be the negatives of the strictly upper and strictly lower parts of
-`Z` inside the blocks. Then `tr (Q A) + tr (Q Z) + tr (Q B)` differs from `tr (P Z)` by at most
+/-- Let `Q` be idempotent and block diagonal for `ε`, let `o` be injective, let `P` be a diagonal
+star projection, and let `A` and `B` be the negatives of the strictly upper and strictly lower parts
+of `Z` inside the blocks. Then `tr (Q A) + tr (Q Z) + tr (Q B)` differs from `tr (P Z)` by at most
 `‖Z‖ ‖Q - P‖²`. -/
 private theorem norm_trace_mul_reducedExp_exponents_sub_le [Std.Asymm ((· < ·) : α → α → Prop)]
     [Std.Trichotomous ((· < ·) : α → α → Prop)] {ε : ι → β} {o : ι → α} (ho : o.Injective)
@@ -231,7 +231,8 @@ private theorem isStarProjection_conj_diagonal {ε : ι → β} {k : Matrix ι �
   intro P
   have hkk : kᴴ * k = 1 := mem_unitaryGroup_iff'.1 hk
   have hP : IsStarProjection P := by
-    simpa [P, Set.indicator_apply] using isStarProjection_diagonal_indicator_one (R := 𝕜) (s : Set ι)
+    simpa [P, Set.indicator_apply] using
+      isStarProjection_diagonal_indicator_one (R := 𝕜) (s : Set ι)
   refine ⟨hP, hP.conjugate (by rw [star_eq_conjTranspose, hkk, mul_one]),
     ?_, UnitaryGroup.frobenius_norm_conj_sub_eq_norm_lie ⟨k, hk⟩ P⟩
   rw [Matrix.mul_assoc, compactPart_mul_of_compactPart_eq_left hkε,
