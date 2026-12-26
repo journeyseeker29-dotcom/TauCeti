@@ -207,9 +207,9 @@ theorem IsUnramifiedInCodimOne.of_comp {Z : Scheme.{u}} (p : Z ⟶ Y) [Surjectiv
         ((p ≫ f) ≫ U.ι).residueFieldMap z =
       (X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫ (f ≫ U.ι).residueFieldMap (p z)) ≫
         p.residueFieldMap z := by
-    rw [Category.assoc, Category.assoc, ← hcomp, Scheme.residueFieldCongr_inv,
-      Scheme.residue_residueFieldCongr_assoc, TopCat.Presheaf.stalkCongr_hom,
-      TopCat.Presheaf.stalkSpecializes_comp_assoc]
+    rw [Category.assoc (X.presheaf.stalkSpecializes hy), Category.assoc (X.residue _), ← hcomp,
+      Scheme.residueFieldCongr_inv, Scheme.residue_residueFieldCongr_assoc,
+      TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkSpecializes_comp_assoc]
   have : IsScalarTower A (Y.residueField (p z)) (Z.residueField z) :=
     .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom hmap)
   have : FiniteDimensional K (Y.residueField (p z)) := Scheme.Hom.finite_residueField (f ≫ U.ι) _
