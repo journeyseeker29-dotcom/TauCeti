@@ -14,6 +14,7 @@ public import Mathlib.Data.Fintype.Fin
 -- Proof-only: Bézout's identity for `Finset.gcd` over the Euclidean domain `ℤ`.
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
@@ -34,6 +35,11 @@ entries (`Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`). In a normalized G
 finite family's gcd vanishes exactly when the family is zero (`Finset.gcd_univ_eq_zero_iff`), and
 the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 
+The gcd of an element with a finite product divides the product of the gcds with the factors
+(`Finset.gcd_prod_dvd_prod_gcd`), the finite form of Mathlib's `gcd_mul_dvd_mul_gcd`. For pairwise
+relatively prime factors the two are associated (`Finset.associated_prod_gcd_gcd_prod`), and equal
+when the normalization is multiplicative (`Finset.prod_gcd_eq_gcd_prod`).
+
 ## Main results
 
 * `Finset.gcd_eq_one_iff_exists_sum_natCast_mul_eq_one`: `s.gcd f = 1` in `ℕ` if and only if
@@ -46,6 +52,10 @@ the gcd of a two-entry family is the binary gcd (`Finset.gcd_fin_two`).
 * `Finset.exists_two_pos_of_gcd_eq_one_of_one_lt_sum`: a primitive family with sum `> 1` has two
   distinct positive entries.
 * `Finset.gcd_fin_two`: `univ.gcd ![a, b] = gcd a b`.
+* `Finset.gcd_prod_dvd_prod_gcd`: `gcd a (∏ i ∈ s, g i)` divides `∏ i ∈ s, gcd a (g i)`.
+* `Finset.associated_prod_gcd_gcd_prod`, `Finset.prod_gcd_eq_gcd_prod`: when the `g i`, `i ∈ s`,
+  are pairwise relatively prime, `∏ i ∈ s, gcd a (g i)` is associated to `gcd a (∏ i ∈ s, g i)`,
+  and equal to it in a `StrongNormalizedGCDMonoid`.
 -/
 
 public section
@@ -136,5 +146,41 @@ theorem gcd_fin_two {α : Type*} [CommMonoidWithZero α] [NormalizedGCDMonoid α
       simp
     _ = GCDMonoid.gcd a b := by
       rw [← gcd_zero_right b, ← gcd_assoc, gcd_zero_right, _root_.normalize_gcd]
+
+/-- The gcd of `a` with a finite product divides the product of the gcds of `a` with the factors,
+the finite form of `gcd_mul_dvd_mul_gcd`. -/
+theorem gcd_prod_dvd_prod_gcd {ι α : Type*} [CommMonoidWithZero α] [GCDMonoid α] (a : α)
+    (s : Finset ι) (g : ι → α) :
+    GCDMonoid.gcd a (∏ i ∈ s, g i) ∣ ∏ i ∈ s, GCDMonoid.gcd a (g i) := by
+  induction s using Finset.cons_induction with
+  | empty => simpa only [prod_empty] using gcd_dvd_right a 1
+  | cons i s hi ih =>
+    rw [prod_cons, prod_cons]
+    exact (gcd_mul_dvd_mul_gcd _ _ _).trans (mul_dvd_mul_left _ ih)
+
+/-- For pairwise relatively prime `g i`, `i ∈ s`, the product of the gcds of `a` with the `g i` is
+associated to the gcd of `a` with their product. -/
+theorem associated_prod_gcd_gcd_prod {ι α : Type*} [CommMonoidWithZero α] [GCDMonoid α] (a : α)
+    {s : Finset ι} {g : ι → α} (hs : (s : Set ι).Pairwise (Function.onFun IsRelPrime g)) :
+    Associated (∏ i ∈ s, GCDMonoid.gcd a (g i)) (GCDMonoid.gcd a (∏ i ∈ s, g i)) := by
+  refine associated_of_dvd_dvd (_root_.dvd_gcd ?_ ?_) (gcd_prod_dvd_prod_gcd a s g)
+  · -- The gcds are pairwise relatively prime divisors of `a`.
+    exact prod_dvd_of_isRelPrime (fun i hi j hj hij ↦
+      ((hs hi hj hij).of_dvd_left (gcd_dvd_right _ _)).of_dvd_right (gcd_dvd_right _ _))
+      fun _ _ ↦ gcd_dvd_left _ _
+  · exact prod_dvd_prod_of_dvd _ _ fun _ _ ↦ gcd_dvd_right _ _
+
+/-- For pairwise relatively prime `g i`, `i ∈ s`, the product of the gcds of `a` with the `g i` is
+the gcd of `a` with their product. The normalization has to be multiplicative, since the left side
+is a product of normalized elements; without this the two sides are only associated
+(`Finset.associated_prod_gcd_gcd_prod`). -/
+theorem prod_gcd_eq_gcd_prod {ι α : Type*} [CommMonoidWithZero α] [StrongNormalizedGCDMonoid α]
+    (a : α) {s : Finset ι} {g : ι → α}
+    (hs : (s : Set ι).Pairwise (Function.onFun IsRelPrime g)) :
+    ∏ i ∈ s, GCDMonoid.gcd a (g i) = GCDMonoid.gcd a (∏ i ∈ s, g i) :=
+  (associated_prod_gcd_gcd_prod a hs).eq_of_normalized
+    (prod_induction _ (fun x ↦ normalize x = x) (fun a b ha hb ↦ by rw [normalize_mul, ha, hb])
+      normalize_one fun _ _ ↦ _root_.normalize_gcd _ _)
+    (_root_.normalize_gcd _ _)
 
 end Finset
