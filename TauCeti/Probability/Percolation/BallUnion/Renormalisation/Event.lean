@@ -68,6 +68,12 @@ namespace MeasureTheory.Measure
 
 variable {E : Type*} [MeasurableSpace E]
 
+/-- The restriction of `μ` to the balls centred in `s` gives the balls with radius in `t` the mass
+`μ (s ×ˢ t)`. -/
+private theorem restrict_prod_univ_apply_univ_prod (μ : Measure (E × ℝ)) (s : Set E) {t : Set ℝ}
+    (ht : MeasurableSet t) : μ.restrict (s ×ˢ univ) (univ ×ˢ t) = μ (s ×ˢ t) := by
+  rw [restrict_apply (.prod .univ ht), prod_inter_prod, univ_inter, inter_univ]
+
 section PseudoMetric
 
 variable [PseudoMetricSpace E] {μ ν : Measure (E × ℝ)} {x : E} {α : ℝ}
@@ -97,7 +103,7 @@ theorem not_renormEvent_of_measure_eq_zero (h : μ (ball x (10 * α) ×ˢ Ioi 0)
     refine eq_empty_of_forall_notMem fun y hy ↦ mem_ballUnion_iff.1 hy ?_
     refine measure_mono_null (t := univ ×ˢ Ioi 0)
       (fun p hp ↦ ⟨mem_univ _, dist_nonneg.trans_lt hp⟩) ?_
-    rwa [restrict_apply (.prod .univ measurableSet_Ioi), prod_inter_prod, univ_inter, inter_univ]
+    rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ioi]
   rw [renormEvent_iff, not_not, h0, empty_union]
   refine (connectedComponentIn_subset _ _).trans fun y hy ↦ ?_
   have := pos_of_mem_ball hy
@@ -152,10 +158,21 @@ theorem measurableSet_setOf_renormEvent [LocallyConnectedSpace E] [SecondCountab
   have hm : Measurable fun μ : Measure (E × ℝ) ↦
       μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α) :=
     (measurable_restrict (isOpen_ball.measurableSet.prod .univ)).add_const _
-  convert hm (measurableSet_setOf_exists_mem_connectedComponentIn_ballUnion {x} (ball x (8 * α))ᶜ)
-    using 1
-  ext μ
-  simp [renormEvent_iff, not_subset, and_comm]
+  -- The set whose component is taken is the ball union of that configuration.
+  have hU (μ : Measure (E × ℝ)) :
+      (μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α)).ballUnion =
+        (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α := by
+    rw [ballUnion_add, ballUnion_dirac]
+  have hevent : {μ : Measure (E × ℝ) | μ.RenormEvent x α} =
+      (fun μ : Measure (E × ℝ) ↦ μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α)) ⁻¹'
+        {μ : Measure (E × ℝ) | ∃ z ∈ ({x} : Set E), ∃ y ∈ (ball x (8 * α))ᶜ,
+          y ∈ connectedComponentIn μ.ballUnion z} := by
+    ext μ
+    simp only [mem_preimage, mem_ofPred_eq, mem_singleton_iff, exists_eq_left, mem_compl_iff, hU,
+      renormEvent_iff, not_subset]
+    exact exists_congr fun y ↦ and_comm
+  rw [hevent]
+  exact hm (measurableSet_setOf_exists_mem_connectedComponentIn_ballUnion {x} (ball x (8 * α))ᶜ)
 
 end PseudoMetric
 
@@ -239,7 +256,7 @@ private theorem renormEvent_of_isPreconnected_of_small {k : E} (hα : 0 < α)
     simp only [mem_ofPred_eq] at hc
     refine ⟨mem_univ _, mem_Ici.2 ?_⟩
     linarith [dist_triangle_left c k p]
-  · rwa [restrict_apply (.prod .univ measurableSet_Ici), prod_inter_prod, univ_inter, inter_univ]
+  · rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ici]
 
 /-- **The second inclusion, on the inner sphere.** Suppose that `μ.RenormEvent x (10 * α)` holds
 and that no ball centred in `ball x (100 * α)` has radius at least `α`. If every point of the

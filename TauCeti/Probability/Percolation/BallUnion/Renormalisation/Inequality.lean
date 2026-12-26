@@ -288,9 +288,21 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
   · rw [renormProb_def, measure_mono_null (t := ∅)
       (fun μ hμ ↦ by linarith [RenormEvent.pos hμ]) measure_empty]
     exact zero_le
-  obtain ⟨K₁, hK₁s, hK₁, hcard₁⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le (0 : E) hα 10
-  obtain ⟨K₂, hK₂s, hK₂, hcard₂⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le (0 : E) hα 80
-  push_cast at hK₁s hK₁ hK₂s hK₂
+  obtain ⟨K₁, hK₁s, hcard₁, hK₁⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
+    (y := (0 : E)) (R := 10 * α) (by positivity) hα
+  obtain ⟨K₂, hK₂s, hcard₂, hK₂⟩ := TauCeti.exists_finset_subset_sphere_forall_dist_le
+    (y := (0 : E)) (R := 80 * α) (by positivity) hα
+  -- The ratios of the radii to the distance `α` do not depend on `α`.
+  have h21 : 1 + 2 * (10 * α) / α = 21 := by
+    rw [← mul_assoc, mul_div_cancel_right₀ _ hα.ne']
+    norm_num
+  have h161 : 1 + 2 * (80 * α) / α = 161 := by
+    rw [← mul_assoc, mul_div_cancel_right₀ _ hα.ne']
+    norm_num
+  rw [h21] at hcard₁
+  rw [h161] at hcard₂
+  have hK₁card : K₁.card ≤ 21 ^ finrank ℝ E := mod_cast hcard₁
+  have hK₂card : K₂.card ≤ 161 ^ finrank ℝ E := mod_cast hcard₂
   calc m.renormProb γ ν (10 * α)
       ≤ (γ • m.prod ν).poissonLaw (((⋃ k ∈ K₁, {μ | μ.RenormEvent k α}) ∩
           ⋃ k ∈ K₂, {μ | μ.RenormEvent k α}) ∪ {μ | μ (ball 0 (100 * α) ×ˢ Ici α) ≠ 0}) := by
@@ -304,8 +316,8 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
         (measure_union_le _ _).trans
           (add_le_add (poissonLaw_inter_biUnion_renormEvent_le m γ ν hK₁s hK₂s)
             ((isPoissonRandomMeasure_poissonLaw _).measure_apply_ne_zero_le _))
-    _ ≤ ((2 * 10 + 1) ^ finrank ℝ E : ℕ) * m.renormProb γ ν α *
-          (((2 * 80 + 1) ^ finrank ℝ E : ℕ) * m.renormProb γ ν α) +
+    _ ≤ (21 ^ finrank ℝ E : ℕ) * m.renormProb γ ν α *
+          ((161 ^ finrank ℝ E : ℕ) * m.renormProb γ ν α) +
           γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α := by
         rw [smul_apply, ENNReal.smul_def, smul_eq_mul, mul_assoc (γ : ℝ≥0∞)]
         gcongr
@@ -315,7 +327,7 @@ theorem renormProb_ten_mul_le (m : Measure E) [m.IsAddHaarMeasure] (γ : ℝ≥0
         linarith
     _ = _ := by
         push_cast
-        rw [show (3381 : ℝ≥0∞) = (2 * 10 + 1) * (2 * 80 + 1) by norm_num, mul_pow]
+        rw [show (3381 : ℝ≥0∞) = 21 * 161 by norm_num, mul_pow]
         ring
 
 end MeasureTheory.Measure
@@ -329,17 +341,6 @@ open MeasureTheory.Measure
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The volume of a ball, bounded by a power of an upper bound for its diameter. -/
-private theorem volume_ball_le_pow {r : ℝ} {c : ℝ≥0∞}
-    (hc : ENNReal.ofReal (2 * r) ≤ c) : volume (ball (0 : E) r) ≤ c ^ finrank ℝ E := by
-  rcases le_or_gt r 0 with hr | hr
-  · rw [ball_eq_empty.2 hr, measure_empty]
-    exact zero_le
-  refine (measure_mono ball_subset_closedBall).trans <|
-    (TauCeti.volume_closedBall_le_ofReal_two_mul_pow 0 r).trans ?_
-  rw [ENNReal.ofReal_pow (by positivity)]
-  gcongr
-
 /-- The renormalisation inequality for Lebesgue measure on a Euclidean space, with the single
 constant `3381 ^ d`. -/
 theorem MeasureTheory.Measure.renormProb_volume_ten_mul_le (γ : ℝ≥0) (ν : Measure ℝ) [SigmaFinite ν]
@@ -350,7 +351,7 @@ theorem MeasureTheory.Measure.renormProb_volume_ten_mul_le (γ : ℝ≥0) (ν : 
   refine (renormProb_ten_mul_le volume γ ν α).trans ?_
   rw [mul_add, mul_left_comm (_ ^ _), ← mul_assoc]
   gcongr
-  exact volume_ball_le_pow (by norm_num)
+  exact (TauCeti.volume_ball_le_ofReal_two_mul_pow (0 : E) _).trans (by gcongr; norm_num)
 
 /-- The bound on the diameter of the cluster of the origin, for `α > 0` and Lebesgue measure on a
 Euclidean space, with the single constant `3381 ^ d`. -/
@@ -363,7 +364,7 @@ theorem TauCeti.Probability.IsPoissonRandomMeasure.measure_le_clusterDiam_volume
         γ * 3381 ^ finrank ℝ E * ν.radiusTail (finrank ℝ E) α := by
   refine (h.measure_le_clusterDiam_le hα).trans ?_
   gcongr
-  exact volume_ball_le_pow (by norm_num)
+  exact (TauCeti.volume_ball_le_ofReal_two_mul_pow (0 : E) _).trans (by gcongr; norm_num)
 
 /-- The bound at a fixed scale for Lebesgue measure on a Euclidean space, with the single
 constant `3381 ^ d`. -/
@@ -374,7 +375,7 @@ theorem MeasureTheory.Measure.renormProb_volume_le (γ : ℝ≥0) (ν : Measure 
   refine (renormProb_le volume γ ν α).trans ?_
   rw [mul_assoc (γ : ℝ≥0∞) (3381 ^ _), ← mul_pow]
   gcongr
-  refine volume_ball_le_pow ?_
+  refine (TauCeti.volume_ball_le_ofReal_two_mul_pow (0 : E) _).trans ?_
   rw [← mul_assoc, ENNReal.ofReal_mul (by norm_num)]
   gcongr
   norm_num
