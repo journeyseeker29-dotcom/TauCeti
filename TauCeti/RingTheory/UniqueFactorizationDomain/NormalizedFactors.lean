@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.IsPrimePow
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
@@ -22,6 +23,10 @@ A multiplicative equivalence that commutes with the normalizations maps the norm
 an element, with their multiplicities, to those of its image. Mathlib's
 `UniqueFactorizationMonoid.normalizedFactorsEquiv` is the underlying bijection of sets of factors.
 
+A nonzero element is associated to the product of the powers `p ^ e`, where `p` runs over its
+distinct prime factors and `e` is the multiplicity of `p`. In a principal ideal domain these powers
+are pairwise coprime, so the Chinese remainder theorem applies to them.
+
 ## Main results
 
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
@@ -33,6 +38,10 @@ an element, with their multiplicities, to those of its image. Mathlib's
   irreducible.
 * `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
   with multiplicative equivalences that commute with the normalizations.
+* `UniqueFactorizationMonoid.associated_prod_pow_count_primeFactors`: a nonzero element is
+  associated to the product of the prime powers exactly dividing it.
+* `UniqueFactorizationMonoid.pairwise_isCoprime_pow_count_primeFactors`: in a principal ideal
+  domain, these prime powers are pairwise coprime.
 -/
 
 public section
@@ -100,5 +109,23 @@ theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
   refine normalizedFactors_map_of_forall_mem f ha fun x hx ↦
     ⟨(MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx), ?_⟩
   rw [hf, normalize_normalized_factor x hx]
+
+/-- A nonzero `a` is associated to the product of the powers `p ^ e`, where `p` runs over the
+distinct prime factors of `a` and `e` is the multiplicity of `p` in `a`. -/
+theorem associated_prod_pow_count_primeFactors [DecidableEq α] {a : α} (ha : a ≠ 0) :
+    Associated a (∏ p : primeFactors a, (p : α) ^ (normalizedFactors a).count (p : α)) := by
+  rw [Finset.prod_coe_sort (primeFactors a) fun p ↦ p ^ (normalizedFactors a).count p,
+    ← toFinset_normalizedFactors, ← Finset.prod_multiset_count]
+  exact (prod_normalizedFactors ha).symm
+
+open scoped Function in
+/-- In a principal ideal domain, the powers `p ^ e` of the distinct prime factors `p` of `a`, with
+`e` the multiplicity of `p` in `a`, are pairwise coprime. -/
+theorem pairwise_isCoprime_pow_count_primeFactors {R : Type*} [CommRing R] [IsDomain R]
+    [IsPrincipalIdealRing R] [NormalizationMonoid R] [DecidableEq R] (a : R) :
+    Pairwise (IsCoprime on fun p : primeFactors a ↦
+      (p : R) ^ (normalizedFactors a).count (p : R)) := fun p p' hne ↦
+  (pairwise_primeFactors_isRelPrime p.property p'.property
+    (Subtype.coe_injective.ne hne)).isCoprime.pow
 
 end UniqueFactorizationMonoid

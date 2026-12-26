@@ -11,9 +11,11 @@ public import Mathlib.RingTheory.Radical.Basic
 public import TauCeti.FieldTheory.Finite.Frobenius
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicative
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.ProdXSubC
-import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
-import TauCeti.RingTheory.Polynomial.Factors
+import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
+import TauCeti.RingTheory.Ideal.Quotient.Totient
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 /-!
@@ -26,9 +28,9 @@ form a `K`-subalgebra, the *Berlekamp subalgebra*, which is Tau Ceti's
 which the method rests.
 
 * **Berlekamp's identity.** Since `∏_{c ∈ K} (h - c) = h ^ q - h` and the factors `h - c` are
-  pairwise coprime, every divisor `f` of `h ^ q - h` is the product of its gcds with the `h - c`.
-  So the class of any `h` in the Berlekamp subalgebra splits `f`, and properly when
-  `1 ≤ deg h < deg f`.
+  pairwise coprime, every divisor `f` of `h ^ q - h` is, up to normalization, the product of its
+  gcds with the `h - c`; for monic `f` the two are equal. So the class of any `h` in the Berlekamp
+  subalgebra splits `f`. Though not stated here, the splitting is proper when `1 ≤ deg h < deg f`.
 * **The structure of the Berlekamp subalgebra.** The class of `h` lies in it exactly when `h` is
   congruent to a constant modulo every prime power dividing `f`. By the Chinese remainder theorem
   these constants can be prescribed freely at the distinct monic irreducible factors of `f`, so for
@@ -40,8 +42,8 @@ which the method rests.
   is irreducible exactly when this rank is `n - 1`.
 * **Separation.** Any basis of the Berlekamp subalgebra contains, for any two distinct monic
   irreducible factors of `f`, an element congruent to different constants modulo the two factors.
-  Taking gcds of `f` with the translates of the basis elements therefore separates all the
-  irreducible factors.
+  An informal consequence, not stated here, is that taking gcds of `f` with the translates of the
+  basis elements separates all the irreducible factors.
 
 ## Main definitions
 
@@ -61,8 +63,11 @@ which the method rests.
   Berlekamp subalgebra at the distinct monic irreducible factors of `f` can be prescribed.
 * `Polynomial.finrank_frobeniusFixedSubalgebra_adjoinRoot`: for `f ≠ 0` the Berlekamp subalgebra
   has dimension the number of distinct monic irreducible factors of `f`.
+* `Polynomial.berlekampMatrix_def`: `Q` is the matrix of the Frobenius in the power basis.
 * `Polynomial.berlekampMatrix_apply`: the column `j` of `Q` holds the coefficients of
   `X ^ (j q) mod f`.
+* `Polynomial.berlekampMatrix_sub_one_mulVec_eq_zero_iff`: the null vectors of `Q - 1` are the
+  coefficient vectors of the elements of the Berlekamp subalgebra.
 * `Polynomial.rank_berlekampMatrix_sub_one_add_card`: `rank (Q - 1) + r = deg f`.
 * `Polynomial.irreducible_iff_rank_berlekampMatrix_sub_one`: Berlekamp's irreducibility test for
   monic squarefree `f` of positive degree.
@@ -87,7 +92,7 @@ noncomputable section
 
 open UniqueFactorizationMonoid TauCeti.FiniteField
 
-open scoped Function
+open scoped Matrix
 
 namespace Polynomial
 
@@ -125,30 +130,28 @@ theorem prod_gcd_sub_C_eq {f h : K[X]} (hf : f.Monic) (hfh : f ∣ h ^ Fintype.c
     ∏ c : K, gcd f (h - C c) = f := by
   rw [prod_gcd_sub_C_eq_normalize hfh, hf.normalize_eq_self]
 
+/-! ### The local factors -/
+
+/-- For `g` irreducible and `e ≠ 0`, the ring `K[X] ⧸ (g ^ e)` is local. -/
+private theorem isLocalRing_adjoinRoot_pow {F : Type*} [Field F] {g : F[X]} (hg : Irreducible g)
+    {e : ℕ} (he : e ≠ 0) : IsLocalRing (AdjoinRoot (g ^ e)) := by
+  have : (Ideal.span {g}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hg
+  have h := Ideal.isLocalRing_quotient_pow (Ideal.span {g}) he
+  rw [Ideal.span_singleton_pow] at h
+  -- `AdjoinRoot (g ^ e)` is `F[X] ⧸ Ideal.span {g ^ e}` by definition.
+  exact h
+
 omit [DecidableEq K] in
 /-- A power `g ^ e` of an irreducible polynomial divides `h ^ q - h` exactly when it divides a
 translate `h - c` by a constant. -/
 theorem pow_dvd_pow_card_sub_self_iff {g : K[X]} (hg : Irreducible g) (e : ℕ) (h : K[X]) :
     g ^ e ∣ h ^ Fintype.card K - h ↔ ∃ c : K, g ^ e ∣ h - C c := by
-  classical
-  refine ⟨fun hdvd ↦ ?_, fun ⟨c, hc⟩ ↦ hc.trans ?_⟩
-  · rcases Nat.eq_zero_or_pos e with rfl | he
-    · exact ⟨0, by simp⟩
-    rw [← prod_sub_C_eq_pow_card_sub] at hdvd
-    -- The prime `g` divides one of the factors `h - c`, and is coprime to all the others.
-    obtain ⟨c, -, hc⟩ :=
-      Prime.exists_mem_finset_dvd hg.prime ((dvd_pow_self g he.ne').trans hdvd)
-    refine ⟨c, ?_⟩
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ c)] at hdvd
-    refine (IsCoprime.pow_left (IsCoprime.prod_right fun d hd ↦ ?_)).dvd_of_dvd_mul_right hdvd
-    rw [hg.coprime_iff_not_dvd]
-    intro hd'
-    have hu : IsUnit (C (c - d)) :=
-      isUnit_C.2 (sub_ne_zero.2 (Finset.ne_of_mem_erase hd).symm).isUnit
-    refine hg.not_isUnit (isUnit_of_dvd_unit ?_ hu)
-    simpa [C_sub] using dvd_sub hd' hc
-  · rw [← prod_sub_C_eq_pow_card_sub]
-    exact Finset.dvd_prod_of_mem _ (Finset.mem_univ c)
+  rcases eq_or_ne e 0 with rfl | he
+  · simp
+  -- The spectrum of the local ring `K[X] ⧸ (g ^ e)` is connected, so its fixed points are constant.
+  have := isLocalRing_adjoinRoot_pow hg he
+  simp_rw [← AdjoinRoot.mk_eq_mk, map_pow, pow_card_eq_self_iff_mem_range_algebraMap,
+    Set.mem_range, AdjoinRoot.algebraMap_eq, AdjoinRoot.mk_C, eq_comm]
 
 /-! ### The Berlekamp subalgebra -/
 
@@ -185,6 +188,20 @@ theorem mk_mem_frobeniusFixedSubalgebra_iff (f h : K[X]) :
     exact hxy.mul_dvd (hx fun g hg e hge ↦ H g hg e (hge.trans (dvd_mul_right _ _)))
       (hy fun g hg e hge ↦ H g hg e (hge.trans (dvd_mul_left _ _)))
 
+/-- The Chinese remainder decomposition of `K[X] ⧸ (f)` along the prime powers exactly
+dividing `f`. -/
+private def equivPiPrimePowers {f : K[X]} (hf : f ≠ 0) :
+    AdjoinRoot f ≃ₐ[K]
+      ∀ g : primeFactors f, AdjoinRoot ((g : K[X]) ^ (normalizedFactors f).count (g : K[X])) :=
+  AdjoinRoot.equivPiOfPairwiseCoprime (pairwise_isCoprime_pow_count_primeFactors f)
+    (associated_prod_pow_count_primeFactors hf)
+
+omit [Fintype K] in
+/-- The Chinese remainder decomposition reduces a polynomial modulo each prime power. -/
+private theorem equivPiPrimePowers_mk {f : K[X]} (hf : f ≠ 0) (h : K[X]) (g : primeFactors f) :
+    equivPiPrimePowers hf (AdjoinRoot.mk f h) g = AdjoinRoot.mk _ h := by
+  rw [equivPiPrimePowers, AdjoinRoot.equivPiOfPairwiseCoprime_mk]
+
 /-- **Prescribing the constants.** For any choice of constants `c g` at the distinct monic
 irreducible factors `g` of `f`, there is an `h` whose class lies in the Berlekamp subalgebra and
 which is congruent to `c g` modulo the power of `g` exactly dividing `f`, for every `g`. -/
@@ -193,49 +210,35 @@ theorem exists_mk_mem_frobeniusFixedSubalgebra (f : K[X]) (c : primeFactors f �
       ∀ g : primeFactors f, (g : K[X]) ^ (normalizedFactors f).count (g : K[X]) ∣ h - C (c g) := by
   rcases eq_or_ne f 0 with rfl | hf
   · exact ⟨0, by rw [map_zero]; exact zero_mem _, fun g ↦ absurd g.property (by simp)⟩
-  obtain ⟨h, hh⟩ := Ideal.exists_forall_sub_mem_ideal
-    (pairwise_isCoprime_span_pow_count_primeFactors f) fun g ↦ C (c g)
-  have hdvd (g : primeFactors f) := Ideal.mem_span_singleton.1 (hh g)
-  refine ⟨h, ?_, hdvd⟩
-  rw [mk_mem_frobeniusFixedSubalgebra_iff_dvd, ← Ideal.mem_span_singleton,
-    ← iInf_span_pow_count_primeFactors hf, Ideal.mem_iInf]
-  exact fun g ↦ Ideal.mem_span_singleton.2 ((pow_dvd_pow_card_sub_self_iff
-    (irreducible_of_normalized_factor _ (mem_primeFactors.1 g.property)) _ h).2 ⟨c g, hdvd g⟩)
+  obtain ⟨x, hx⟩ := (equivPiPrimePowers hf).surjective fun g ↦ algebraMap K _ (c g)
+  obtain ⟨h, rfl⟩ := AdjoinRoot.mk_surjective x
+  refine ⟨h, ?_, fun g ↦ ?_⟩
+  · -- The family of constants is fixed by the Frobenius.
+    rw [mem_frobeniusFixedSubalgebra, pow_one, Nat.card_eq_fintype_card,
+      ← (equivPiPrimePowers hf).injective.eq_iff, map_pow, hx]
+    ext g
+    rw [Pi.pow_apply, ← map_pow, FiniteField.pow_card]
+  · have hg := congrFun hx g
+    rw [equivPiPrimePowers_mk] at hg
+    rw [← AdjoinRoot.mk_eq_mk, hg, AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
 
 omit [DecidableEq K] in
 /-- In `K[X] ⧸ (g ^ e)`, for `g` irreducible and `e ≠ 0`, the fixed points of `x ↦ x ^ q` are
 the `q` constants. -/
-private theorem natCard_pow_card_eq_self_quotient_span_pow {g : K[X]} (hg : Irreducible g) {e : ℕ}
+private theorem natCard_pow_card_eq_self_adjoinRoot_pow {g : K[X]} (hg : Irreducible g) {e : ℕ}
     (he : e ≠ 0) :
-    Nat.card {z : K[X] ⧸ Ideal.span {g ^ e} // z ^ Fintype.card K = z} = Fintype.card K := by
-  have : Nontrivial (K[X] ⧸ Ideal.span {g ^ e}) := Ideal.Quotient.nontrivial_iff.2 <| by
-    rw [Ne, Ideal.span_singleton_eq_top]
-    exact fun hu ↦ hg.not_isUnit ((isUnit_pow_iff he).1 hu)
-  refine (Nat.card_congr (Equiv.ofBijective
-    (fun c : K ↦ (⟨algebraMap K _ c, by rw [← map_pow, FiniteField.pow_card]⟩ :
-      {z : K[X] ⧸ Ideal.span {g ^ e} // z ^ Fintype.card K = z})) ⟨?_, ?_⟩)).symm.trans
+    Nat.card {z : AdjoinRoot (g ^ e) // z ^ Fintype.card K = z} = Fintype.card K := by
+  have := isLocalRing_adjoinRoot_pow hg he
+  simp_rw [pow_card_eq_self_iff_mem_range_algebraMap]
+  exact (Nat.card_range_of_injective (algebraMap K (AdjoinRoot (g ^ e))).injective).trans
     Nat.card_eq_fintype_card
-  · exact fun a b hab ↦ (algebraMap K _).injective congr(Subtype.val $hab)
-  · rintro ⟨z, hz⟩
-    obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective z
-    rw [← map_pow, Ideal.Quotient.eq, Ideal.mem_span_singleton,
-      pow_dvd_pow_card_sub_self_iff hg] at hz
-    obtain ⟨c, hc⟩ := hz
-    refine ⟨c, Subtype.ext ?_⟩
-    dsimp only
-    rw [← Ideal.Quotient.mk_algebraMap, algebraMap_eq]
-    exact (Ideal.Quotient.eq.2 (Ideal.mem_span_singleton.2 hc)).symm
 
 /-- **The dimension of the Berlekamp subalgebra.** For `f ≠ 0`, the subalgebra of `K[X] ⧸ (f)`
 fixed by the Frobenius has dimension the number of distinct monic irreducible factors of `f`. -/
 theorem finrank_frobeniusFixedSubalgebra_adjoinRoot {f : K[X]} (hf : f ≠ 0) :
     Module.finrank K (frobeniusFixedSubalgebra K (AdjoinRoot f) 1) = (primeFactors f).card := by
-  set I : primeFactors f → Ideal K[X] :=
-    fun g ↦ Ideal.span {(g : K[X]) ^ (normalizedFactors f).count (g : K[X])}
-  -- The Chinese remainder theorem.
-  let e : AdjoinRoot f ≃+* ∀ g, K[X] ⧸ I g :=
-    Ideal.quotientEquivPiOfEqInf (iInf_span_pow_count_primeFactors hf).symm
-      (pairwise_isCoprime_span_pow_count_primeFactors f)
+  let R (g : primeFactors f) := AdjoinRoot ((g : K[X]) ^ (normalizedFactors f).count (g : K[X]))
+  let e : AdjoinRoot f ≃ₐ[K] ∀ g, R g := equivPiPrimePowers hf
   have : Module.Finite K (AdjoinRoot f) := (AdjoinRoot.powerBasis hf).finite
   have : Finite (AdjoinRoot f) := Module.finite_of_finite K
   let _ : Fintype (frobeniusFixedSubalgebra K (AdjoinRoot f) 1) := Fintype.ofFinite _
@@ -246,16 +249,16 @@ theorem finrank_frobeniusFixedSubalgebra_adjoinRoot {f : K[X]} (hf : f ≠ 0) :
         = Nat.card {x : AdjoinRoot f // x ^ Fintype.card K = x} :=
           Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
             rw [mem_frobeniusFixedSubalgebra, pow_one, Nat.card_eq_fintype_card])
-      _ = Nat.card {y : ∀ g, K[X] ⧸ I g // ∀ g, y g ^ Fintype.card K = y g} :=
+      _ = Nat.card {y : ∀ g, R g // ∀ g, y g ^ Fintype.card K = y g} :=
           Nat.card_congr (e.toEquiv.subtypeEquiv fun x ↦ by
-            rw [← funext_iff, ← Pi.pow_def, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+            rw [← funext_iff, ← Pi.pow_def, AlgEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
               ← map_pow, e.injective.eq_iff])
-      _ = ∏ g : primeFactors f, Nat.card {z : K[X] ⧸ I g // z ^ Fintype.card K = z} := by
+      _ = ∏ g : primeFactors f, Nat.card {z : R g // z ^ Fintype.card K = z} := by
           rw [← Nat.card_pi]
           exact Nat.card_congr
             (Equiv.subtypePiEquivPi (p := fun _ z ↦ z ^ Fintype.card K = z))
       _ = Fintype.card K ^ (primeFactors f).card := by
-          rw [Finset.prod_congr rfl fun g _ ↦ natCard_pow_card_eq_self_quotient_span_pow
+          rw [Finset.prod_congr rfl fun g _ ↦ natCard_pow_card_eq_self_adjoinRoot_pow
               (irreducible_of_normalized_factor _ (mem_primeFactors.1 g.property))
               (Multiset.count_ne_zero.2 (mem_primeFactors.1 g.property)),
             Finset.prod_const, Finset.card_univ, Fintype.card_coe]
@@ -272,6 +275,14 @@ def berlekampMatrix (f : K[X]) (hf : f.Monic) : Matrix (Fin f.natDegree) (Fin f.
     (FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap
 
 omit [DecidableEq K] in
+/-- The Petr–Berlekamp matrix is the matrix of the Frobenius in the power basis of `K[X] ⧸ (f)`. -/
+theorem berlekampMatrix_def (f : K[X]) (hf : f.Monic) :
+    berlekampMatrix f hf =
+      LinearMap.toMatrix (AdjoinRoot.powerBasis' hf).basis (AdjoinRoot.powerBasis' hf).basis
+        (FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap :=
+  (rfl)
+
+omit [DecidableEq K] in
 /-- The column `j` of the Petr–Berlekamp matrix holds the coefficients of the remainder of
 `X ^ (j q)` modulo `f`. -/
 theorem berlekampMatrix_apply {f : K[X]} (hf : f.Monic) (i j : Fin f.natDegree) :
@@ -284,15 +295,43 @@ theorem berlekampMatrix_apply {f : K[X]} (hf : f.Monic) (i j : Fin f.natDegree) 
   exact (AdjoinRoot.powerBasisAux'_repr_apply_to_fun hf _ i).trans
     (by rw [AdjoinRoot.modByMonicHom_mk])
 
+omit [DecidableEq K] in
+/-- **The kernel of `Q - 1` is the Berlekamp subalgebra.** For the Petr–Berlekamp matrix `Q` of a
+monic `f`, a vector `v` satisfies `(Q - 1) v = 0` exactly when the class of `∑ i, v i * X ^ i` in
+`K[X] ⧸ (f)` is fixed by the Frobenius. -/
+theorem berlekampMatrix_sub_one_mulVec_eq_zero_iff {f : K[X]} (hf : f.Monic)
+    (v : Fin f.natDegree → K) :
+    (berlekampMatrix f hf - 1) *ᵥ v = 0 ↔
+      AdjoinRoot.mk f (∑ i, C (v i) * X ^ (i : ℕ)) ∈
+        frobeniusFixedSubalgebra K (AdjoinRoot f) 1 := by
+  -- The index types `Fin (AdjoinRoot.powerBasis' hf).dim` and `Fin f.natDegree` agree by
+  -- definition; `b` is the power basis indexed by the latter.
+  let b : Module.Basis (Fin f.natDegree) K (AdjoinRoot f) := (AdjoinRoot.powerBasis' hf).basis
+  have hQ : berlekampMatrix f hf =
+      LinearMap.toMatrix b b (FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap :=
+    berlekampMatrix_def f hf
+  have hv : AdjoinRoot.mk f (∑ i, C (v i) * X ^ (i : ℕ)) = b.equivFun.symm v := by
+    have hb (i : Fin f.natDegree) : b i = AdjoinRoot.root f ^ (i : ℕ) :=
+      (AdjoinRoot.powerBasis' hf).basis_eq_pow i
+    simp [b.equivFun_symm_apply, hb, Algebra.smul_def, AdjoinRoot.algebraMap_eq]
+  have hrepr : ⇑(b.repr (b.equivFun.symm v)) = v := b.equivFun.apply_symm_apply v
+  rw [hv, mem_frobeniusFixedSubalgebra, pow_one, Nat.card_eq_fintype_card, Matrix.sub_mulVec,
+    Matrix.one_mulVec, sub_eq_zero, ← b.equivFun.injective.eq_iff, LinearEquiv.apply_symm_apply,
+    hQ]
+  nth_rw 1 [← hrepr]
+  rw [LinearMap.toMatrix_mulVec_repr]
+  -- `b.equivFun` is the coercion of `b.repr`, and the Frobenius is `x ↦ x ^ q`, by definition.
+  rfl
+
 /-- **The rank of the Petr–Berlekamp matrix.** For a monic `f`, the rank of `Q - 1` plus the
 number of distinct monic irreducible factors of `f` is the degree of `f`. -/
 theorem rank_berlekampMatrix_sub_one_add_card {f : K[X]} (hf : f.Monic) :
     (berlekampMatrix f hf - 1).rank + (primeFactors f).card = f.natDegree := by
   set b := (AdjoinRoot.powerBasis' hf).basis
   set φ := (FiniteField.frobeniusAlgHom K (AdjoinRoot f)).toLinearMap - LinearMap.id
-  -- `berlekampMatrix f hf` is `LinearMap.toMatrix b b` of the Frobenius by definition.
   have hQ : berlekampMatrix f hf - 1 = LinearMap.toMatrix b b φ := by
-    rw [map_sub, LinearMap.toMatrix_id]
+    rw [map_sub, LinearMap.toMatrix_id, berlekampMatrix_def]
+    -- Only the index types `Fin f.natDegree` and `Fin (AdjoinRoot.powerBasis' hf).dim` differ.
     rfl
   have hker : LinearMap.ker φ =
       Subalgebra.toSubmodule (frobeniusFixedSubalgebra K (AdjoinRoot f) 1) := by
@@ -364,12 +403,13 @@ theorem exists_basis_separates {f : K[X]} {ι : Type*}
   -- If every basis element were in `W`, the whole subalgebra would be.
   obtain ⟨j, hj⟩ : ∃ j, (b j : AdjoinRoot f) ∉ W := by
     by_contra! hall
-    let L : frobeniusFixedSubalgebra K (AdjoinRoot f) 1 →ₗ[K]
-        AdjoinRoot f ⧸ Subalgebra.toSubmodule W :=
-      (Subalgebra.toSubmodule W).mkQ ∘ₗ
-        (frobeniusFixedSubalgebra K (AdjoinRoot f) 1).val.toLinearMap
-    have hL : L = 0 := b.ext fun j ↦ (Submodule.Quotient.mk_eq_zero _).2 (hall j)
-    exact hsep ((Submodule.Quotient.mk_eq_zero _).1 (LinearMap.congr_fun hL ⟨_, hh₀⟩))
+    have htop : ⊤ ≤ (Subalgebra.toSubmodule W).comap
+        (frobeniusFixedSubalgebra K (AdjoinRoot f) 1).val.toLinearMap := by
+      rw [← b.span_eq, Submodule.span_le]
+      rintro _ ⟨j, rfl⟩
+      simpa using hall j
+    have hmem := htop (Submodule.mem_top (x := ⟨_, hh₀⟩))
+    exact hsep (by simpa using hmem)
   refine ⟨j, fun h hh ↦ ?_⟩
   have hB := (mk_mem_frobeniusFixedSubalgebra_iff f h).1 (hh ▸ (b j).property)
   obtain ⟨c₁, hc₁⟩ := hB g₁ hi₁ 1 ((pow_one g₁).symm ▸ hd₁)
