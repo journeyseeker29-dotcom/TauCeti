@@ -160,4 +160,13 @@ theorem PosSemidef.abs_sub_vonNeumannEntropy_partialTrace_le {ρ : Matrix (ι ×
   rw [abs_sub_le_iff, sub_le_iff_le_add', sub_le_iff_le_add']
   exact ⟨hρ.vonNeumannEntropy_partialTraceRight_le htr, h⟩
 
+example {n : ℕ} {ρ : Matrix (Fin n) (Fin n) ℂ} (hρ : ρ.PosSemidef) :
+    partialTraceRight (vecMulVec (CFC.sqrt ρ)ᵀ.vec (star (CFC.sqrt ρ)ᵀ.vec)) = ρ := by
+  rw [hρ.partialTraceRight_vecMulVec_vec_transpose_sqrt]
+
+example {n : ℕ} {ρ : Matrix (Fin n) (Fin n) ℂ} (hρ : ρ.PosSemidef) :
+    (partialTraceRight (vecMulVec (CFC.sqrt ρ)ᵀ.vec (star (CFC.sqrt ρ)ᵀ.vec))).trace =
+      ρ.trace := by
+  simp only [hρ.partialTraceRight_vecMulVec_vec_transpose_sqrt]
+
 end Matrix
