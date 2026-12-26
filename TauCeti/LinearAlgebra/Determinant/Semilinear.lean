@@ -96,7 +96,9 @@ theorem even_finrank_of_conjLinear_sq_eq_neg {K V : Type*} [CommRing K] [StarRin
       intro x
       simp only [mul_apply_eq_comp, f, g, κ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         b.coordConj_coordConj, hJ, LinearMap.neg_apply, one_apply_eq_self]
-    have hg : g.det = star f.det := b.det_coordConj_comp_comp_coordConj f
+    have hg : g.det = star f.det := by
+      have h := LinearMap.det_conjₛₗ f b.coordConj
+      rwa [b.coordConj_symm, starRingEnd_apply] at h
     have hdet : LinearMap.det (-1 : V →ₗ[K] V) = (-1 : K) ^ Module.finrank K V := by
       simpa using LinearMap.det_smul (-1 : K) (1 : V →ₗ[K] V)
     have hd : f.det * star f.det = -1 := by
