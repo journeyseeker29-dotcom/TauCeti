@@ -60,6 +60,9 @@ Additively, the differences of consecutive entries sum to `b - a`
 For a function along a nonempty list, `List.prod_consecutivePairs_div_eq_div` and
 `List.sum_consecutivePairs_sub_eq_sub` telescope between its `head?` and `getLast?` endpoints.
 
+For a word `w` in a finite group, `List.sum_count_consecutivePairs_scanl_mul` counts the steps from
+`z` to `z * s` in the paths of partial products of `w`, over all starting points.
+
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
 entries are multiplied together first (`Fin.contractNth`), by associativity. More generally, a
@@ -114,6 +117,9 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   `b / a` (sum `b - a`).
 * `List.prod_consecutivePairs_div_eq_div`, `List.sum_consecutivePairs_sub_eq_sub`: function
   quotients (differences) along consecutive pairs telescope between the list's endpoints.
+* `List.sum_count_consecutivePairs_scanl_mul`, `List.sum_count_consecutivePairs_scanl_add`: over all
+  starting points in a finite group, the paths of partial products (sums) of a word `w` step from
+  `z` to `z * s` (`z + s`) as many times as `s` occurs in `w`.
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
 * `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
@@ -447,6 +453,27 @@ theorem prod_consecutivePairs_div_eq_div {α : Type*} (f : α → G)
         ih (a := c) (b := b) (by simp) hlast, mul_comm, div_mul_div_cancel]
 
 end Telescope
+
+/-- For a word `w` in a finite group, the paths of partial products `x, x w₁, x w₁ w₂, …` step from
+`z` to `z * s` as many times, over all starting points `x`, as `s` occurs in `w`: each occurrence of
+`s` gives this step for exactly one `x`. -/
+@[to_additive
+/-- For a word `w` in a finite additive group, the paths of partial sums `x, x + w₁, x + w₁ + w₂, …`
+step from `z` to `z + s` as many times, over all starting points `x`, as `s` occurs in `w`: each
+occurrence of `s` gives this step for exactly one `x`. -/]
+theorem sum_count_consecutivePairs_scanl_mul {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (z s : G) (w : List G) :
+    ∑ x, (w.scanl (· * ·) x).consecutivePairs.count (z, z * s) = w.count s := by
+  induction w with
+  | nil => simp [consecutivePairs]
+  | cons a t ih =>
+    have hshift := Equiv.sum_comp (Equiv.mulRight a)
+      fun x ↦ (t.scanl (· * ·) x).consecutivePairs.count (z, z * s)
+    simp only [Equiv.coe_mulRight, ih] at hshift
+    simp only [consecutivePairs_scanl_cons, count_cons, Finset.sum_add_distrib, hshift]
+    congr 1
+    rw [Finset.sum_eq_single z (by simp +contextual) (by simp)]
+    simp
 
 section OfFn
 
