@@ -54,9 +54,10 @@ variable {K V}
     f ∈ scalarInt K V ↔ ∃ u : Kˣ, ∀ v, f v = u • v := by
   simp [scalarInt, LinearEquiv.ext_iff, eq_comm]
 
+-- The priority is high so that `simp` tries this before `mem_scalarInt_iff`.
 /-- Multiplication by a unit is a scalar. -/
-theorem toModuleAut_mem_scalarInt (u : Kˣ) :
-    DistribMulAction.toModuleAut ℤ V u ∈ scalarInt K V :=
+@[simp high] theorem toLinearEquiv_mem_scalarInt (u : Kˣ) :
+    DistribMulAction.toLinearEquiv ℤ V u ∈ scalarInt K V :=
   mem_scalarInt_iff.2 ⟨u, fun v ↦ by simp⟩
 
 variable (K V)
@@ -107,8 +108,8 @@ private theorem exists_apply_smul_eq {f : V ≃ₗ[ℤ] V}
     ∃ d : K, ∀ v, f (c • v) = d • f v := by
   rcases eq_or_ne c 0 with rfl | hc
   · exact ⟨0, by simp⟩
-  have h := (mem_normalizer_iff.1 hf (DistribMulAction.toModuleAut ℤ V (Units.mk0 c hc))).1
-    (toModuleAut_mem_scalarInt _)
+  have h := (mem_normalizer_iff.1 hf (DistribMulAction.toLinearEquiv ℤ V (Units.mk0 c hc))).1
+    (toLinearEquiv_mem_scalarInt _)
   obtain ⟨d, hd⟩ := mem_scalarInt_iff_exists.1 h
   exact ⟨d, fun v ↦ by simpa [Units.smul_def] using hd (f v)⟩
 

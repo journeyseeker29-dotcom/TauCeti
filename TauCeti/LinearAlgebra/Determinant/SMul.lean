@@ -143,7 +143,7 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
     { e.symm.toAddEquiv with
       map_smul' c v := e.injective (by simp [he]) }
   rw [smulDet_apply, smulDet_apply]
-  refine Eq.trans ?_ (LinearMap.det_conjₛₗ (DistribSMul.toLinearMap E V a) eE)
+  rw [← RingHom.coe_coe σ.symm, ← LinearMap.det_conjₛₗ (DistribSMul.toLinearMap E V a) eE]
   exact congrArg LinearMap.det (LinearMap.ext fun v ↦ e.injective (by simp [eE]))
 
 section BaseChangeToModuleEnd

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.SemilinearGroup.Scalar
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Determinant.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.Proportional
+import TauCeti.LinearAlgebra.SpecialLinearGroup.Basic
 
 /-!
 # The special linear group among the additive automorphisms
@@ -94,10 +95,8 @@ theorem mem_specialLinearInt_pi_iff {n : Type*} [Fintype n] [DecidableEq n]
   rw [← range_specialLinearGroup_eq_specialLinearInt, MonoidHom.mem_range,
     Matrix.SpecialLinearGroup.toLin'_equiv.surjective.exists]
   refine exists_congr fun A ↦ LinearEquiv.ext_iff.trans <| forall_congr' fun v ↦ eq_comm.trans ?_
-  -- Mathlib has no lemma for the action of `toLin'_equiv A`, which is `toLin' A` by definition.
-  have hA : Matrix.SpecialLinearGroup.toLin'_equiv A v = Matrix.SpecialLinearGroup.toLin' A v := rfl
-  rw [MonoidHom.comp_apply, linearToInt_apply, SpecialLinearGroup.toLinearEquiv_apply, hA,
-    Matrix.SpecialLinearGroup.toLin'_apply]
+  rw [MonoidHom.comp_apply, linearToInt_apply, SpecialLinearGroup.toLinearEquiv_apply,
+    Matrix.SpecialLinearGroup.toLin'_equiv_apply]
 
 /-- The elements of `SL(V)` are linear. -/
 theorem specialLinearInt_le_range_linearToInt :
@@ -122,9 +121,8 @@ theorem semilinearGroup_le_normalizer_specialLinearInt :
   swap
   · simp [F]
   -- The determinant of the conjugate is `σ (det g) = 1`.
-  have hdet := LinearMap.det_conjₛₗ (g : V →ₗ[K] V) F
-  rw [← LinearEquiv.coe_det, hg, Units.val_one, map_one] at hdet
-  exact Units.ext ((LinearEquiv.coe_det _).trans hdet)
+  rw [← Units.val_inj, LinearEquiv.coe_det, LinearEquiv.coe_trans, LinearEquiv.coe_trans,
+    LinearMap.det_conjₛₗ, ← LinearEquiv.coe_det, hg, Units.val_one, map_one]
 
 /-- `SL(V)` is a normal subgroup of the semilinear group `ΓL(V)`. -/
 instance normal_specialLinearInt_subgroupOf :
