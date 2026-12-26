@@ -5,47 +5,45 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Additive.GowersNorm.BoxNorm
-import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.Combinatorics.Additive.GowersNorm.CauchySchwarz
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.Combinatorics.Additive.GowersNorm.CauchySchwarz
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Box norms are seminorms
+# Box norms are seminorms, and they control the cut norm
 
-Let `k ≠ 0` and let `X 0, …, X (k - 1)` carry probability measures `μ i`, with product
-`P = Measure.pi μ`. This file shows that the box norm is a seminorm on `L^(2 ^ k)(P)`, dominated by
-the `L^(2 ^ k)` norm, and that it does not see measure-preserving changes of the coordinates.
-Homogeneity, dependence on almost everywhere classes only, and invariance under measure-preserving
-maps of the coordinates hold for σ-finite `μ i`.
+Let `X 0, …, X (k - 1)` carry probability measures `μ i` and write `P = Measure.pi μ`. This file
+derives from the Gowers–Cauchy–Schwarz inequality `TauCeti.MeasureTheory.norm_boxInner_le` the
+properties that make the box norm `boxNorm μ` a seminorm on `L^(2 ^ k)(P)` in positive dimension,
+together with its control of integrals against products of functions of fewer variables:
 
-The triangle inequality is the substantial statement. The box inner product is additive in the
-function at each vertex, so that of the constant family `F + G` expands into `2 ^ 2 ^ k` box inner
-products of families with values in `{F, G}`
-(`TauCeti.MeasureTheory.boxInner_add_eq_sum_piecewise`), and the Gowers–Cauchy–Schwarz inequality
-`TauCeti.MeasureTheory.norm_boxInner_le` bounds each of them by the matching term in the expansion
-of `(boxNorm μ F + boxNorm μ G) ^ 2 ^ k`.
+* `TauCeti.MeasureTheory.boxNorm_zero`, `TauCeti.MeasureTheory.boxNorm_conj`,
+  `TauCeti.MeasureTheory.boxNorm_smul`, `TauCeti.MeasureTheory.boxNorm_const`: the box norm of `0`
+  is `0`, the box norm is invariant under conjugation and absolutely homogeneous, and the box norm
+  of a constant `c` is `‖c‖`;
+* `TauCeti.MeasureTheory.boxNorm_add_le`: the **triangle inequality**, obtained by bounding each
+  term of the multilinear expansion `TauCeti.MeasureTheory.boxInner_add` by the
+  Gowers–Cauchy–Schwarz inequality;
+* `TauCeti.MeasureTheory.norm_boxInner_le_prod_eLpNorm`: **Hölder's bound** for the box inner
+  product by the product of the `L^(2 ^ k)` norms of the family;
+* `TauCeti.MeasureTheory.boxNorm_le_eLpNorm`, `TauCeti.MeasureTheory.boxNorm_le_of_norm_le`: the
+  box norm is at most the `L^(2 ^ k)` norm, hence at most any bound on `‖F‖`;
+* `TauCeti.MeasureTheory.norm_integral_mul_prod_le_boxNorm`: **control of the cut norm**. If each
+  `u j` is `1`-bounded and does not depend on the coordinate `j`, then
+  `‖∫ F * ∏ j, u j dP‖ ≤ boxNorm μ F`. This is the Gowers–Cauchy–Schwarz inequality for the
+  family carrying `F` at the vertex `0`, `conj (u j)` at the vertex with a single `1` in
+  position `j`, and `1` elsewhere.
 
-## Main results
-
-* `TauCeti.MeasureTheory.boxNorm_add_le`: **the triangle inequality** for box norms;
-* `TauCeti.MeasureTheory.boxNorm_smul`, `TauCeti.MeasureTheory.boxNorm_conj`,
-  `TauCeti.MeasureTheory.boxNorm_const`: homogeneity, invariance under complex conjugation, and the
-  value `‖c‖` on a constant function `c`;
-* `TauCeti.MeasureTheory.boxNorm_le_eLpNorm`, `TauCeti.MeasureTheory.boxNorm_le_of_ae_norm_le`: the
-  box norm is at most the `L^(2 ^ k)` norm, and at most any almost everywhere bound for the norm of
-  the function;
-* `TauCeti.MeasureTheory.boxNorm_congr_ae`: the box norm depends only on the almost everywhere
-  class of the function;
-* `TauCeti.MeasureTheory.boxNorm_comp_measurePreserving`: the box norm is invariant under pullback
-  along a product of measure-preserving maps `T i : X' i → X i`.
+In dimension two, with `X 0` and `X 1` the vertex sets of a bipartite graph, the cut-norm bound
+says that the box norm of `F` controls `∫ F (x, y) * a x * b y` for all `1`-bounded `a` and `b`,
+the cut norm of `F`.
 
 ## References
 
 * W. T. Gowers, *Hypergraph regularity and the multidimensional Szemerédi theorem*, Ann. of Math.
   166 (2007) 897–946.
 * B. Green and T. Tao, *Linear equations in primes*, Ann. of Math. 171 (2010) 1753–1850,
-  Appendix B.
+  Appendix B, (B.7).
 -/
 
 public section
@@ -57,121 +55,47 @@ namespace TauCeti.MeasureTheory
 
 variable {k : ℕ} {X : Fin k → Type*} [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
 
-/-! ### Homogeneity and conjugation -/
+/-- The box norm of the zero function is `0`. -/
+@[simp]
+theorem boxNorm_zero : boxNorm μ (0 : (∀ i, X i) → ℂ) = 0 := by
+  simp [boxNorm_def, boxInner_def]
 
-/-- Scaling the function at each vertex `ω` by `c ω` scales the box inner product by
-`∏ ω, conjPow ω (c ω)`. -/
-theorem boxInner_smul (c : (Fin k → Bool) → ℂ) (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
-    boxInner μ (fun ω ↦ c ω • F ω) = (∏ ω, conjPow ω (c ω)) * boxInner μ F := by
-  simp only [boxInner_def, ← integral_const_mul, Pi.smul_apply, smul_eq_mul, map_mul,
-    prod_mul_distrib]
-
-/-- Conjugating every function of the family conjugates the box inner product. -/
-theorem boxInner_conj (F : (Fin k → Bool) → (∀ i, X i) → ℂ) :
-    boxInner μ (fun ω x ↦ conj (F ω x)) = conj (boxInner μ F) := by
-  simp only [boxInner_def, ← integral_conj, conjPow_conj, map_prod]
+section Conj
 
 /-- The box norm is invariant under complex conjugation. -/
 @[simp]
 theorem boxNorm_conj (F : (∀ i, X i) → ℂ) : boxNorm μ (fun x ↦ conj (F x)) = boxNorm μ F := by
   rw [boxNorm_def, boxNorm_def, boxInner_conj μ fun _ ↦ F, Complex.conj_re]
 
-/-- The box norm of the zero function is zero. -/
-@[simp]
-theorem boxNorm_zero : boxNorm μ (0 : (∀ i, X i) → ℂ) = 0 := by
-  have h : boxInner μ (fun _ ↦ 0) = 0 := by simp [boxInner_def]
-  rw [boxNorm_def, h, Complex.zero_re, Real.zero_rpow (by positivity)]
+end Conj
 
-/-- **Homogeneity of the box norm**, in positive dimension. No integrability is assumed. -/
-theorem boxNorm_smul [∀ i, SigmaFinite (μ i)] (hk : k ≠ 0) (c : ℂ) (F : (∀ i, X i) → ℂ) :
-    boxNorm μ (c • F) = ‖c‖ * boxNorm μ F := by
-  have : NeZero k := ⟨hk⟩
-  have hc : ∏ ω : Fin k → Bool, conjPow ω c = ((‖c‖ ^ 2 ^ k : ℝ) : ℂ) := by
-    simp [prod_conjPow]
-  rw [boxNorm_def, boxInner_smul μ (fun _ ↦ c) fun _ ↦ F, hc, Complex.re_ofReal_mul,
-    Real.mul_rpow (by positivity) (re_boxInner_const_nonneg μ hk F), ← boxNorm_def]
-  congr 1
-  simpa using Real.pow_rpow_inv_natCast (norm_nonneg c) (pow_ne_zero k two_ne_zero)
-
-/-- The box norm is invariant under negation, in positive dimension. -/
-@[simp]
-theorem boxNorm_neg [∀ i, SigmaFinite (μ i)] (hk : k ≠ 0) (F : (∀ i, X i) → ℂ) :
-    boxNorm μ (-F) = boxNorm μ F := by
-  simpa using boxNorm_smul μ hk (-1) F
-
-/-! ### Almost everywhere equality -/
-
-section SigmaFinite
+section Smul
 
 variable [∀ i, SigmaFinite (μ i)]
 
-/-- The box inner product depends only on the almost everywhere classes of the functions of the
-family. -/
-theorem boxInner_congr_ae {F G : (Fin k → Bool) → (∀ i, X i) → ℂ}
-    (h : ∀ ω, F ω =ᵐ[Measure.pi μ] G ω) : boxInner μ F = boxInner μ G := by
-  rw [boxInner_def, boxInner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_all_iff.2 fun ω ↦
-    (quasiMeasurePreserving_select μ ω).ae (h ω)] with x hx
-  simp only [hx]
+/-- In positive dimension, the box norm is absolutely homogeneous. -/
+theorem boxNorm_smul (hk : k ≠ 0) (c : ℂ) (F : (∀ i, X i) → ℂ) :
+    boxNorm μ (c • F) = ‖c‖ * boxNorm μ F := by
+  rw [← pow_left_inj₀ (boxNorm_nonneg μ hk _)
+    (mul_nonneg (norm_nonneg c) (boxNorm_nonneg μ hk F)) (pow_ne_zero k two_ne_zero), mul_pow,
+    boxNorm_pow_eq_re_boxInner, boxNorm_pow_eq_re_boxInner, boxInner_smul μ hk c fun _ ↦ F,
+    Complex.re_ofReal_mul]
 
-/-- The box norm depends only on the almost everywhere class of the function. -/
-theorem boxNorm_congr_ae {F G : (∀ i, X i) → ℂ} (h : F =ᵐ[Measure.pi μ] G) :
-    boxNorm μ F = boxNorm μ G := by
-  rw [boxNorm_def, boxNorm_def, boxInner_congr_ae μ fun _ ↦ h]
+end Smul
 
-/-! ### Changing the coordinates -/
-
-section Comp
-
-variable {X' : Fin k → Type*} [∀ i, MeasurableSpace (X' i)] {μ' : ∀ i, Measure (X' i)}
-  {T : ∀ i, X' i → X i}
-
-/-- The box inner product is invariant under pulling back every function of the family along a
-product of measure-preserving maps of the coordinates. -/
-theorem boxInner_comp_measurePreserving (hT : ∀ i, MeasurePreserving (T i) (μ' i) (μ i))
-    {F : (Fin k → Bool) → (∀ i, X i) → ℂ}
-    (hF : ∀ ω, AEStronglyMeasurable (F ω) (Measure.pi μ)) :
-    boxInner μ' (fun ω x ↦ F ω fun i ↦ T i (x i)) = boxInner μ F := by
-  have (i : Fin k) : SigmaFinite (μ' i) :=
-    .of_map _ (hT i).aemeasurable ((hT i).map_eq ▸ inferInstance)
-  have hpi := measurePreserving_pi μ' μ hT
-  have hprod := hpi.prod hpi
-  have hsel (ω : Fin k → Bool) (x₀ x₁ : ∀ i, X' i) :
-      (fun i ↦ T i (select ω x₀ x₁ i)) = select ω (fun i ↦ T i (x₀ i)) fun i ↦ T i (x₁ i) := by
-    ext i
-    simp only [select_apply, apply_ite (T i)]
-  have hmeas : AEStronglyMeasurable (fun x : (∀ i, X i) × (∀ i, X i) ↦
-      ∏ ω, conjPow ω (F ω (select ω x.1 x.2))) ((Measure.pi μ).prod (Measure.pi μ)) :=
-    Finset.aestronglyMeasurable_fun_prod _ fun ω _ ↦
-      (continuous_conjPow ω).comp_aestronglyMeasurable
-        ((hF ω).comp_quasiMeasurePreserving (quasiMeasurePreserving_select μ ω))
-  simp only [boxInner_def, hsel]
-  rw [← hprod.map_eq] at hmeas ⊢
-  exact (integral_map hprod.aemeasurable hmeas).symm
-
-/-- **Invariance of the box norm under measure-preserving maps of the coordinates.** -/
-theorem boxNorm_comp_measurePreserving (hT : ∀ i, MeasurePreserving (T i) (μ' i) (μ i))
-    {F : (∀ i, X i) → ℂ} (hF : AEStronglyMeasurable F (Measure.pi μ)) :
-    boxNorm μ' (fun x ↦ F fun i ↦ T i (x i)) = boxNorm μ F := by
-  rw [boxNorm_def, boxNorm_def, boxInner_comp_measurePreserving μ hT fun _ ↦ hF]
-
-end Comp
-
-end SigmaFinite
+section Probability
 
 variable [∀ i, IsProbabilityMeasure (μ i)]
 
-/-! ### Constants and upper bounds -/
-
-/-- In positive dimension, the box norm of a constant function is the norm of the constant. -/
+/-- In positive dimension, the box norm of the constant function `c` on a product of probability
+spaces is `‖c‖`. -/
 @[simp]
-theorem boxNorm_const (hk : k ≠ 0) (c : ℂ) : boxNorm μ (fun _ ↦ c) = ‖c‖ := by
-  have h₁ : boxNorm μ (1 : (∀ i, X i) → ℂ) = 1 := by simp [boxNorm_def, boxInner_def]
-  have h : (fun _ ↦ c : (∀ i, X i) → ℂ) = c • 1 := by
-    ext
-    simp
-  rw [h, boxNorm_smul μ hk, h₁, mul_one]
+theorem boxNorm_const (hk : k ≠ 0) (c : ℂ) :
+    boxNorm μ (fun _ ↦ c) = ‖c‖ := by
+  rw [← pow_left_inj₀ (boxNorm_nonneg μ hk _) (norm_nonneg c) (pow_ne_zero k two_ne_zero),
+    boxNorm_pow_eq_re_boxInner]
+  simp only [boxInner_def, prod_conjPow_eq_norm_pow hk, integral_const, probReal_univ, one_smul,
+    Complex.ofReal_re]
 
 /-- **Hölder's bound for the box inner product**: it is at most the product of the `L^(2 ^ k)`
 norms of the functions of the family. -/
@@ -185,63 +109,120 @@ theorem norm_boxInner_le_prod_eLpNorm {F : (Fin k → Bool) → (∀ i, X i) →
 /-- The box norm is at most the `L^(2 ^ k)` norm. -/
 theorem boxNorm_le_eLpNorm {F : (∀ i, X i) → ℂ} (hF : MemLp F (2 ^ k) (Measure.pi μ)) :
     boxNorm μ F ≤ (eLpNorm F (2 ^ k) (Measure.pi μ)).toReal := by
-  refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ENNReal.toReal_nonneg ?_
-  rw [boxNorm_pow_eq_re_boxInner]
-  simpa using (Complex.re_le_norm _).trans (norm_boxInner_le_prod_eLpNorm μ fun _ ↦ hF)
+  have h : boxNorm μ F ^ 2 ^ k ≤ (eLpNorm F (2 ^ k) (Measure.pi μ)).toReal ^ 2 ^ k := by
+    rw [boxNorm_pow_eq_re_boxInner]
+    exact (Complex.re_le_norm _).trans <|
+      (norm_boxInner_le_prod_eLpNorm μ fun _ ↦ hF).trans_eq (by simp)
+  exact le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ENNReal.toReal_nonneg h
 
-/-- A function bounded almost everywhere by `C` in norm has box norm at most `C`. No measurability
-is assumed. -/
-theorem boxNorm_le_of_ae_norm_le {F : (∀ i, X i) → ℂ} {C : ℝ}
-    (hF : ∀ᵐ x ∂Measure.pi μ, ‖F x‖ ≤ C) : boxNorm μ F ≤ C := by
-  obtain ⟨x, hx⟩ := hF.exists
-  refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero) ((norm_nonneg _).trans hx) ?_
-  rw [boxNorm_pow_eq_re_boxInner, boxInner_def]
-  refine (Complex.re_le_norm _).trans ?_
-  refine (norm_integral_le_of_norm_le_const (C := C ^ 2 ^ k) ?_).trans_eq (by simp)
-  filter_upwards [ae_all_iff.2 fun ω ↦
-    (measurePreserving_select μ ω).quasiMeasurePreserving.ae hF] with x hx
-  simp only [norm_prod, norm_conjPow]
-  exact (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ω _ ↦ hx ω).trans_eq (by simp)
+/-- The box norm of an almost everywhere bounded function is at most the bound. -/
+theorem boxNorm_le_of_norm_le {F : (∀ i, X i) → ℂ} (hF : AEStronglyMeasurable F (Measure.pi μ))
+    {C : ℝ} (hC : ∀ᵐ x ∂Measure.pi μ, ‖F x‖ ≤ C) : boxNorm μ F ≤ C := by
+  obtain ⟨x, hx⟩ := hC.exists
+  refine (boxNorm_le_eLpNorm μ (MemLp.of_bound hF C hC)).trans
+    (ENNReal.toReal_le_of_le_ofReal ((norm_nonneg _).trans hx) ?_)
+  simpa using eLpNorm_le_of_ae_bound (p := 2 ^ k) hF hC
 
-/-! ### The triangle inequality -/
-
-/-- **Multilinear expansion of the box inner product.** For two families `F` and `G` of functions in
-`L^(2 ^ k)`, the box inner product of `F + G` is the sum, over the sets `s` of vertices, of the box
-inner products of the families equal to `F` on `s` and to `G` off `s`. -/
-theorem boxInner_add_eq_sum_piecewise {F G : (Fin k → Bool) → (∀ i, X i) → ℂ}
-    (hF : ∀ ω, MemLp (F ω) (2 ^ k) (Measure.pi μ)) (hG : ∀ ω, MemLp (G ω) (2 ^ k) (Measure.pi μ)) :
-    boxInner μ (F + G) = ∑ s : Finset (Fin k → Bool), boxInner μ (s.piecewise F G) := by
-  have hint (s : Finset (Fin k → Bool)) := integrable_prod_conjPow_select (Fintype.card_fin k)
-    (F := s.piecewise F G) fun ω ↦ s.piecewise_cases F G (MemLp · (2 ^ k) (Measure.pi μ)) (hF ω)
-      (hG ω)
-  simp only [boxInner_def]
-  rw [← integral_finsetSum _ fun s _ ↦ hint s]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [Pi.add_apply, map_add]
-  refine ((MultilinearMap.mkPiAlgebra ℂ (Fin k → Bool) ℂ).map_add_univ _ _).trans ?_
-  refine sum_congr rfl fun s _ ↦ prod_congr rfl fun ω _ ↦ ?_
-  by_cases hω : ω ∈ s <;> simp [hω]
-
-/-- **The triangle inequality for box norms.** In positive dimension, for `F` and `G` in
-`L^(2 ^ k)`, the box norm of `F + G` is at most the sum of the box norms. -/
-theorem boxNorm_add_le (hk : k ≠ 0) {F G : (∀ i, X i) → ℂ} (hF : MemLp F (2 ^ k) (Measure.pi μ))
-    (hG : MemLp G (2 ^ k) (Measure.pi μ)) : boxNorm μ (F + G) ≤ boxNorm μ F + boxNorm μ G := by
+/-- **The triangle inequality for box norms**, for functions in `L^(2 ^ k)`. -/
+theorem boxNorm_add_le {F G : (∀ i, X i) → ℂ} (hF : MemLp F (2 ^ k) (Measure.pi μ))
+    (hG : MemLp G (2 ^ k) (Measure.pi μ)) :
+    boxNorm μ (F + G) ≤ boxNorm μ F + boxNorm μ G := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · -- In dimension zero the box norm is the real part of the box inner product, which is
+    -- additive.
+    have hre (H : (∀ i : Fin 0, X i) → ℂ) : boxNorm μ H = (boxInner μ fun _ ↦ H).re := by
+      simpa using boxNorm_pow_eq_re_boxInner μ H
+    have h := boxInner_update_add μ (F := fun _ ↦ F) (0 : Fin 0 → Bool)
+      (fun ω hω ↦ absurd (Subsingleton.elim ω 0) hω) hF hG
+    simp only [Function.update_eq_const_of_subsingleton, ← Function.const_def] at h
+    rw [hre, hre, hre, h, Complex.add_re]
+  have hsum : ‖boxInner μ fun _ ↦ F + G‖ ≤ (boxNorm μ F + boxNorm μ G) ^ 2 ^ k := by
+    rw [boxInner_add μ (F := fun _ ↦ F) (G := fun _ ↦ G) (fun _ ↦ hF) (fun _ ↦ hG)]
+    calc _ ≤ ∑ S : (Fin k → Bool) → Bool, ‖boxInner μ fun ω ↦ if S ω then G else F‖ :=
+          norm_sum_le _ _
+      _ ≤ ∑ S : (Fin k → Bool) → Bool, ∏ ω, if S ω then boxNorm μ G else boxNorm μ F := by
+          refine sum_le_sum fun S _ ↦ ?_
+          have hS (ω : Fin k → Bool) : MemLp (if S ω then G else F) (2 ^ k) (Measure.pi μ) := by
+            split_ifs
+            exacts [hG, hF]
+          refine (norm_boxInner_le μ hk (fun ω ↦ if S ω then G else F) hS).trans_eq ?_
+          exact prod_congr rfl fun ω _ ↦ apply_ite (boxNorm μ) _ _ _
+      _ = ∏ _ω : Fin k → Bool, ∑ b : Bool, if b then boxNorm μ G else boxNorm μ F :=
+          (Fintype.prod_sum fun (_ : Fin k → Bool) (b : Bool) ↦
+            if b then boxNorm μ G else boxNorm μ F).symm
+      _ = _ := by simp [add_comm]
   refine le_of_pow_le_pow_left₀ (pow_ne_zero k two_ne_zero)
     (add_nonneg (boxNorm_nonneg μ hk F) (boxNorm_nonneg μ hk G)) ?_
-  have hs (s : Finset (Fin k → Bool)) (ω : Fin k → Bool) :
-      MemLp (s.piecewise (fun _ ↦ F) (fun _ ↦ G) ω) (2 ^ k) (Measure.pi μ) := by
-    by_cases hω : ω ∈ s <;> simpa [hω]
-  calc boxNorm μ (F + G) ^ 2 ^ k = (boxInner μ ((fun _ ↦ F) + fun _ ↦ G)).re :=
-        boxNorm_pow_eq_re_boxInner μ _
-    _ ≤ ‖∑ s : Finset (Fin k → Bool), boxInner μ (s.piecewise (fun _ ↦ F) fun _ ↦ G)‖ := by
-        rw [boxInner_add_eq_sum_piecewise μ (fun _ ↦ hF) fun _ ↦ hG]
-        exact Complex.re_le_norm _
-    _ ≤ ∑ s : Finset (Fin k → Bool), ∏ ω, boxNorm μ (s.piecewise (fun _ ↦ F) (fun _ ↦ G) ω) :=
-        (norm_sum_le _ _).trans <| sum_le_sum fun s _ ↦ norm_boxInner_le μ hk _ (hs s)
-    _ = ∏ _ω : Fin k → Bool, (boxNorm μ F + boxNorm μ G) := by
-        refine .trans ?_ ((MultilinearMap.mkPiAlgebra ℝ (Fin k → Bool) ℝ).map_add_univ _ _).symm
-        refine sum_congr rfl fun s _ ↦ prod_congr rfl fun ω _ ↦ ?_
-        by_cases hω : ω ∈ s <;> simp [hω]
-    _ = _ := by simp
+  rw [boxNorm_pow_eq_re_boxInner]
+  exact (Complex.re_le_norm _).trans hsum
+
+omit [∀ i, MeasurableSpace (X i)] in
+/-- The product over the vertices `ω` of a box of the family carrying `F` at `0`,
+`conj (u j)` at `Pi.single j true` and `1` elsewhere is `F x⁰ * ∏ j, u j x⁰`, when `u j` does not
+depend on the coordinate `j`. -/
+private theorem prod_conjPow_cutNormFamily_select (F : (∀ i, X i) → ℂ)
+    (u : Fin k → (∀ i, X i) → ℂ) (hdep : ∀ j x y, (∀ i, i ≠ j → x i = y i) → u j x = u j y)
+    (x₀ x₁ : ∀ i, X i) :
+    ∏ ω, conjPow ω ((if ω = 0 then F (select ω x₀ x₁) else 1) *
+        ∏ j, if ω = Pi.single j true then conj (u j (select ω x₀ x₁)) else 1) =
+      F x₀ * ∏ j, u j x₀ := by
+  have hodd (j : Fin k) : Odd (hammingNorm (Pi.single j true : Fin k → Bool)) := by
+    rw [(hammingNorm_eq_one_iff_exists_eq_single (x := (Pi.single j true : Fin k → Bool))).2
+      ⟨j, true, by simp, rfl⟩]
+    exact odd_one
+  have hsel (j : Fin k) : u j (select (Pi.single j true) x₀ x₁) = u j x₀ :=
+    hdep j _ _ fun i hi ↦ by simp [select_apply, hi]
+  simp only [map_mul, map_prod, prod_mul_distrib, apply_ite (conjPow _), map_one]
+  rw [prod_comm]
+  simp [prod_ite_eq', conjPow_apply_of_odd (hodd _), hsel]
+
+/-- **Control of the cut norm by the box norm.** In positive dimension, for `F` in `L^(2 ^ k)`
+and `1`-bounded functions `u j` such that `u j x` does not depend on the coordinate `x j`,
+`‖∫ F * ∏ j, u j‖ ≤ boxNorm μ F`. -/
+theorem norm_integral_mul_prod_le_boxNorm (hk : k ≠ 0) {F : (∀ i, X i) → ℂ}
+    (hF : MemLp F (2 ^ k) (Measure.pi μ)) {u : Fin k → (∀ i, X i) → ℂ}
+    (hu : ∀ j, AEStronglyMeasurable (u j) (Measure.pi μ)) (hu1 : ∀ j x, ‖u j x‖ ≤ 1)
+    (hdep : ∀ j x y, (∀ i, i ≠ j → x i = y i) → u j x = u j y) :
+    ‖∫ x, F x * ∏ j, u j x ∂Measure.pi μ‖ ≤ boxNorm μ F := by
+  -- The family carrying `F` at the vertex `0`, `conj (u j)` at the vertex `Pi.single j true`,
+  -- and `1` at the other vertices.
+  set G : (Fin k → Bool) → (∀ i, X i) → ℂ := fun ω x ↦
+    (if ω = 0 then F x else 1) * ∏ j, if ω = Pi.single j true then conj (u j x) else 1 with hG
+  have hsingle (j : Fin k) : (0 : Fin k → Bool) ≠ Pi.single j true := fun h ↦ by
+    simpa [Bool.zero_eq_false] using congr_fun h j
+  have hG0 : G 0 = F := funext fun x ↦ by simp [hG, hsingle]
+  have hGω {ω : Fin k → Bool} (hω : ω ≠ 0) :
+      G ω = fun x ↦ ∏ j, if ω = Pi.single j true then conj (u j x) else 1 :=
+    funext fun x ↦ by simp [hG, hω]
+  have hGmeas {ω : Fin k → Bool} (hω : ω ≠ 0) : AEStronglyMeasurable (G ω) (Measure.pi μ) := by
+    rw [hGω hω]
+    refine Finset.aestronglyMeasurable_fun_prod _ fun j _ ↦ ?_
+    split_ifs
+    exacts [(hu j).star, aestronglyMeasurable_const]
+  have hGbound {ω : Fin k → Bool} (hω : ω ≠ 0) (x : ∀ i, X i) : ‖G ω x‖ ≤ 1 := by
+    rw [hGω hω, norm_prod]
+    exact prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ by
+      split_ifs
+      exacts [(Complex.norm_conj _).trans_le (hu1 j x), norm_one.le]
+  have hGLp (ω : Fin k → Bool) : MemLp (G ω) (2 ^ k) (Measure.pi μ) := by
+    rcases eq_or_ne ω 0 with rfl | hω
+    · rwa [hG0]
+    · exact MemLp.of_bound (hGmeas hω) 1 (ae_of_all _ (hGbound hω))
+  -- Its box inner product is the integral of `F * ∏ j, u j`.
+  have hbox : boxInner μ G = ∫ x, F x * ∏ j, u j x ∂Measure.pi μ := by
+    rw [boxInner_def]
+    simp only [hG, prod_conjPow_cutNormFamily_select F u hdep]
+    simp [integral_fun_fst (fun x ↦ F x * ∏ j, u j x)]
+  calc _ = ‖boxInner μ G‖ := by rw [hbox]
+    _ ≤ ∏ ω, boxNorm μ (G ω) := norm_boxInner_le μ hk G hGLp
+    _ = boxNorm μ (G 0) * ∏ ω ∈ univ.erase 0, boxNorm μ (G ω) :=
+        (mul_prod_erase _ _ (mem_univ 0)).symm
+    _ ≤ boxNorm μ (G 0) * 1 := mul_le_mul_of_nonneg_left
+        (prod_le_one₀ (fun _ _ ↦ boxNorm_nonneg μ hk _) fun _ hω ↦ boxNorm_le_of_norm_le μ
+          (hGmeas (ne_of_mem_erase hω)) (ae_of_all _ (hGbound (ne_of_mem_erase hω))))
+        (boxNorm_nonneg μ hk _)
+    _ = boxNorm μ F := by rw [mul_one, hG0]
+
+end Probability
 
 end TauCeti.MeasureTheory
