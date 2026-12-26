@@ -31,12 +31,12 @@ how invariants computed from matrices, such as the torsion of a based chain comp
 along a homomorphism of fields.
 
 When `σ` is invertible, a `σ`-semilinear equivalence `f : M ≃ₛₗ[σ] M'` carries a basis `b` of `M`
-to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves `finrank`
-(`LinearEquiv.finrank_eqₛₗ`). For instance, a conjugate-linear equivalence of complex vector spaces
-carries complex bases to complex bases. Over any commutative star semiring, a finite basis `b`
-induces the conjugate-linear coordinate equivalence `Module.Basis.conjEquivFun`, and any basis
-induces the conjugation of the coordinates `Module.Basis.coordConj`, the involutive equivalence
-form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates determinants.
+to the basis `f ∘ b` of `M'` (`Module.Basis.mapₛₗ`), and so preserves the rank
+(`LinearEquiv.rank_eqₛₗ`, `LinearEquiv.finrank_eqₛₗ`). For instance, a conjugate-linear equivalence
+of complex vector spaces carries complex bases to complex bases. Over any commutative star semiring,
+a finite basis `b` induces the conjugate-linear coordinate equivalence `Module.Basis.conjEquivFun`,
+and any basis induces the conjugation of the coordinates `Module.Basis.coordConj`, the involutive
+equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 
 ## Main declarations
 
@@ -57,9 +57,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
   is the conjugation of the coordinates.
 * `Module.Basis.repr_map_of_forall_map_eq`: a conjugate-linear map fixing the basis vectors
   conjugates the coordinates.
-* `Module.Basis.det_coordConj_comp_comp_coordConj`: conjugating an endomorphism by it conjugates
-  the determinant.
-* `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring isomorphisms preserve `finrank`.
+* `LinearEquiv.rank_eqₛₗ`, `LinearEquiv.finrank_eqₛₗ`: semilinear equivalences along ring
+  isomorphisms preserve the rank and `finrank`.
 * `LinearMap.repr_apply_of_forall_apply_eq_smul`: the coordinates of `Φ x` for a semilinear map that
   sends each vector of a basis to a multiple of the corresponding vector of a second basis.
 * `LinearMap.map_sum_smul_eq_of_eq_single`: a `σ`-semilinear map to `ι → S` sending a family to
@@ -75,6 +74,8 @@ form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conjugates deter
 -/
 
 public section
+
+universe v v'
 
 noncomputable section
 
@@ -232,6 +233,13 @@ theorem mapₛₗ_repr (b : Basis ι R M) (f : M ≃ₛₗ[σ] M') (x : M') (i :
     (b.mapₛₗ f).repr x i = σ (b.repr (f.symm x) i) := by
   simp [mapₛₗ]
 
+/-- For a linear equivalence, `Module.Basis.mapₛₗ` is `Module.Basis.map`. -/
+@[simp]
+theorem mapₛₗ_eq_map {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
+    (f : M ≃ₗ[R] N) : b.mapₛₗ f = b.map f := by
+  ext
+  rw [mapₛₗ_apply, map_apply]
+
 end Map
 
 section ConjEquivFun
@@ -320,27 +328,6 @@ theorem repr_map_of_forall_map_eq (f : M →ₛₗ[starRingEnd R] M) (hf : ∀ i
 
 end CoordConj
 
-section CoordConjDet
-
-variable {ι R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M] [Finite ι]
-
-/-- **Conjugating an endomorphism by the conjugation of the coordinates conjugates its
-determinant**: the matrix of `κ ∘ f ∘ κ` in the basis is the conjugate of the matrix of `f`. -/
-@[simp]
-theorem det_coordConj_comp_comp_coordConj (b : Basis ι R M) (f : M →ₗ[R] M) :
-    LinearMap.det (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
-      star (LinearMap.det f) := by
-  classical
-  have := Fintype.ofFinite ι
-  have hM : LinearMap.toMatrix b b (b.coordConj.toLinearMap ∘ₛₗ f ∘ₛₗ b.coordConj.toLinearMap) =
-      (starRingEnd R).mapMatrix (LinearMap.toMatrix b b f) := by
-    ext i j
-    simp [LinearMap.toMatrix_apply, starRingEnd_apply]
-  rw [← LinearMap.det_toMatrix b, hM, ← RingHom.map_det, LinearMap.det_toMatrix,
-    starRingEnd_apply]
-
-end CoordConjDet
-
 end Module.Basis
 
 namespace LinearEquiv
@@ -349,12 +336,24 @@ variable {R S M M' : Type*} [Semiring R] [Semiring S] {σ : R →+* S} {σ' : S 
   [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
   [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
 
+/-- A semilinear equivalence along a ring isomorphism preserves the rank, up to universe lifts. This
+is the semilinear version of `LinearEquiv.lift_rank_eq`. -/
+theorem lift_rank_eqₛₗ {M : Type v} {M' : Type v'} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M'] [Module S M'] (f : M ≃ₛₗ[σ] M') :
+    Cardinal.lift.{v'} (Module.rank R M) = Cardinal.lift.{v} (Module.rank S M') :=
+  lift_rank_eq_of_equiv_equiv σ f.toAddEquiv
+    ⟨fun r s h ↦ by simpa using congrArg σ' h, fun r ↦ ⟨σ' r, by simp⟩⟩ (map_smulₛₗ f)
+
+/-- A semilinear equivalence along a ring isomorphism preserves the rank. This is the semilinear
+version of `LinearEquiv.rank_eq`. -/
+theorem rank_eqₛₗ {M M' : Type v} [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+    (f : M ≃ₛₗ[σ] M') : Module.rank R M = Module.rank S M' := by
+  simpa using f.lift_rank_eqₛₗ
+
 /-- A semilinear equivalence along a ring isomorphism preserves `finrank`. This is the semilinear
 version of `LinearEquiv.finrank_eq`. -/
 theorem finrank_eqₛₗ (f : M ≃ₛₗ[σ] M') : Module.finrank R M = Module.finrank S M' := by
-  have := lift_rank_eq_of_equiv_equiv σ f.toAddEquiv
-    ⟨fun r s h ↦ by simpa using congrArg σ' h, fun r ↦ ⟨σ' r, by simp⟩⟩ (map_smulₛₗ f)
-  simpa [Module.finrank] using congrArg Cardinal.toNat this
+  simpa [Module.finrank] using congrArg Cardinal.toNat f.lift_rank_eqₛₗ
 
 end LinearEquiv
 
