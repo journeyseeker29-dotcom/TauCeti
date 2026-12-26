@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 public import TauCeti.LinearAlgebra.Determinant.Semilinear
 public import TauCeti.LinearAlgebra.Determinant.TensorProduct
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The normalized determinant of a complex-linear automorphism
