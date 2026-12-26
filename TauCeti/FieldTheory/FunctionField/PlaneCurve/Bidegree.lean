@@ -94,11 +94,10 @@ theorem _root_.Irreducible.natDegree_minpoly_adjoin_eq_degreeOf_one (hφ : Irred
   have hroot : Polynomial.aeval y
       (((equivMvPolynomial k).symm φ).map (algebraMap (Polynomial k) k⟮x⟯)) = 0 := by
     rw [hev, AlgEquiv.apply_symm_apply, h]
-  have hdeg : ((equivMvPolynomial k).symm φ).natDegree = φ.degreeOf 1 := by
-    rw [← degreeOf_one_equivMvPolynomial, AlgEquiv.apply_symm_apply]
   refine le_antisymm ((Polynomial.natDegree_le_natDegree
     (minpoly.degree_le_of_ne_zero _ y hmap hroot)).trans
-      ((Polynomial.natDegree_map_eq_of_injective hinj _).trans hdeg).le) ?_
+      ((Polynomial.natDegree_map_eq_of_injective hinj _).trans
+        (natDegree_equivMvPolynomial_symm_eq_degreeOf φ)).le) ?_
   -- clearing denominators in the minimal polynomial of `y` gives a relation, which `φ` divides
   let q := IsLocalization.integerNormalization (nonZeroDivisors (Polynomial k)) (minpoly k⟮x⟯ y)
   have hq0 : equivMvPolynomial k q ≠ 0 := (map_ne_zero_iff _ (equivMvPolynomial k).injective).2 <|
