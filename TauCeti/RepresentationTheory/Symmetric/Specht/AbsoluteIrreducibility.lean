@@ -5,30 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Symmetric.Specht.Dominance
+public import TauCeti.RepresentationTheory.Symmetric.Specht.FormRadical
 
 /-!
-# Absolute irreducibility of rational Specht modules
+# Absolute irreducibility of Specht modules
 
-Every endomorphism of a rational Specht module that commutes with the symmetric-group action is
-scalar.  Equivalently, the endomorphism algebra of `S^mu` is `ℚ`.  This is the Schur-index-one
-statement needed to pass from the rational Specht classification to irreducible complex
-representations.
+Let `k` be a field over which the tabloid form is nondegenerate on the Specht module `S^μ`, that is,
+over which the form radical of `S^μ` is zero.  Every endomorphism of `S^μ` that commutes with the
+symmetric-group action is then scalar.  Equivalently, the endomorphism algebra of `S^μ` is `k`.  The
+hypothesis holds over an ordered field such as `ℚ` (`TauCeti.spechtFormRadical_eq_bot`), and over
+every field in which `n!` is not zero
+(`TauCeti.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero`).  For `k = ℚ` this is the
+Schur-index-one statement needed to pass from the rational Specht classification to irreducible
+complex representations.
 
 The proof uses the same column-antisymmetrizer calculation as James's submodule theorem.  For a
-tableau `t`, the antisymmetrizer `b_t` maps the whole permutation module onto the line spanned by
-the polytabloid `e_t`.  Moreover, `e_t = b_t v` for some `v` already in the Specht module.  An
-equivariant endomorphism therefore maps `e_t` to a scalar multiple of itself.  Since the orbit of
-`e_t` spans the Specht module, the endomorphism is that scalar everywhere.
+tableau `t`, the antisymmetrizer `b_t` maps `S^μ` into the line spanned by the polytabloid `e_t`,
+by the rule `v ↦ ⟨v, e_t⟩ e_t`.  Since `S^μ` is irreducible and the form on it is not zero, its
+equivariant endomorphisms are scalar by the general statement for invariant forms,
+`TauCeti.Representation.IsInvariantForm.algebraMap_intertwiningMap_bijective`.
 
 ## Main results
 
 * `TauCeti.algebraMap_intertwiningMap_spechtSubrepresentation_bijective`: the scalar map onto the
-  equivariant endomorphisms of the diagram-indexed Specht representation is bijective.
-* `TauCeti.algebraMap_intertwiningMap_spechtModule_bijective`: the partition-indexed version for
-  `spechtModule`.
-* `TauCeti.spechtModuleEndAlgEquiv`: the `ℚ[S_n]`-linear endomorphism algebra of `S^mu` is
-  isomorphic to `ℚ`.
+  equivariant endomorphisms of the diagram-indexed Specht representation is bijective when that
+  representation meets its orthogonal complement only in zero.
+* `TauCeti.algebraMap_intertwiningMap_spechtModule_bijective`: the scalar map onto the equivariant
+  endomorphisms of `S^μ` is bijective when the form radical of `S^μ` is zero.
+* `TauCeti.spechtModuleIntertwiningEndAlgEquiv` and `TauCeti.spechtModuleEndAlgEquiv`: the algebra
+  of equivariant endomorphisms of `S^μ`, equivalently of its `k[S_n]`-linear endomorphisms, is
+  isomorphic to `k` when the form radical of `S^μ` is zero.
 
 ## References
 
@@ -42,168 +48,73 @@ namespace TauCeti
 
 open YoungTableau
 
-variable {mu : YoungDiagram}
+variable {k : Type*} [Field k]
 
-private theorem intertwiningMap_eq_smul_one_of_apply_polytabloid_eq
-    (t : YoungTableau mu)
-    (f : Representation.IntertwiningMap
-      (spechtSubrepresentation (R := ℚ) mu).toRepresentation
-      (spechtSubrepresentation (R := ℚ) mu).toRepresentation)
-    (kappa : ℚ)
-    (h : f ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ =
-      kappa • ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩) :
-    f = kappa • 1 := by
-  let et : (spechtSubrepresentation (R := ℚ) mu).toSubmodule :=
-    ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩
-  let orbit : Set (spechtSubrepresentation (R := ℚ) mu).toSubmodule :=
-    Set.range fun sigma : Equiv.Perm (Fin mu.card) =>
-      (spechtSubrepresentation (R := ℚ) mu).toRepresentation sigma et
-  have hspan : Submodule.span ℚ orbit = ⊤ :=
-    spechtSubrepresentation_span_orbit_polytabloid_eq_top (R := ℚ) t
-  apply Representation.IntertwiningMap.ext
-  refine (Submodule.linearMap_eq_iff_of_span_eq_top _ _ hspan).2 ?_
-  rintro ⟨_, ⟨sigma, rfl⟩⟩
-  have hf := Representation.IntertwiningMap.isIntertwining
-    (spechtSubrepresentation (R := ℚ) mu).toRepresentation
-    (spechtSubrepresentation (R := ℚ) mu).toRepresentation f sigma et
-  have het : f et = kappa • et := by simpa only [et] using h
-  rw [het] at hf
-  simpa only [Representation.IntertwiningMap.toLinearMap_apply,
-    Representation.IntertwiningMap.smul_apply,
-    Representation.IntertwiningMap.coe_one, id_eq, map_smul] using hf
+/-- **The equivariant endomorphisms of the diagram-indexed Specht representation are the scalars**,
+over any field over which it meets its orthogonal complement only in zero. -/
+theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective {μ : YoungDiagram}
+    (h : Disjoint (spechtSubrepresentation (R := k) μ)
+      (orthogonalSubrepresentation (spechtSubrepresentation (R := k) μ))) :
+    Function.Bijective (algebraMap k (Representation.IntertwiningMap
+      (spechtSubrepresentation (R := k) μ).toRepresentation
+      (spechtSubrepresentation (R := k) μ).toRepresentation)) := by
+  obtain ⟨t⟩ := YoungTableau.nonempty μ
+  let e : (spechtSubrepresentation (R := k) μ).toSubmodule :=
+    ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
+  have he : e ≠ 0 := fun h0 ↦ polytabloid_ne_zero (R := k) t (congrArg Subtype.val h0)
+  have ha (v : (spechtSubrepresentation (R := k) μ).toSubmodule) :
+      (spechtSubrepresentation (R := k) μ).toRepresentation.asAlgebraHom
+        (columnAntisymmetrizer (R := k) t) v =
+        tabloidForm (R := k) (shapePartition μ) v.val (polytabloid (R := k) t) • e :=
+    Subtype.ext <| by
+      rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]
+      exact asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul t v.val
+  have hB : Representation.IsInvariantForm (permutationModule (R := k) (shapePartition μ)).ρ
+      (tabloidForm (R := k) (shapePartition μ)) :=
+    Representation.isInvariantForm_iff.mpr (tabloidForm_invariant _)
+  -- By definition the restricted form takes the value of the tabloid form at the underlying
+  -- vectors, both in `ha` and in the last line.
+  refine (hB.restrict (spechtSubrepresentation (R := k) μ)).algebraMap_intertwiningMap_bijective
+    (isIrreducible_spechtSubrepresentation h) ha he fun h0 ↦ ?_
+  -- If the restricted form were zero, then `S^μ` would lie in its orthogonal complement.
+  refine spechtSubrepresentation_ne_bot (R := k) μ (h.eq_bot_of_le ?_)
+  rw [← Subrepresentation.toSubmodule_le_toSubmodule, toSubmodule_orthogonalSubrepresentation]
+  intro v hv
+  rw [LinearMap.BilinForm.mem_orthogonal_iff]
+  exact fun w hw ↦ LinearMap.congr_fun₂ h0 ⟨w, hw⟩ ⟨v, hv⟩
 
-/-- A scalar intertwining endomorphism is determined by its scalar as soon as the representation
-has a nonzero vector to test against. -/
-private theorem algebraMap_intertwiningMap_injective {G V : Type*} [Monoid G] [AddCommGroup V]
-    [Module ℚ V] {rho : Representation ℚ G V} {v : V} (hv : v ≠ 0) :
-    Function.Injective (algebraMap ℚ (Representation.IntertwiningMap rho rho)) := by
-  intro q r hqr
-  have happ : q • v = r • v := by
-    simpa only [Representation.IntertwiningMap.algebraMap_apply,
-      Representation.IntertwiningMap.smul_apply, Representation.IntertwiningMap.coe_one,
-      id_eq] using congrArg (fun F => F v) hqr
-  have hsub : (q - r) • v = 0 := by rw [sub_smul, happ, sub_self]
-  exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hv)
+variable {n : ℕ} {μ : n.Partition}
 
-private theorem algebraMap_intertwiningMap_spechtSubrepresentation_injective
-    (mu : YoungDiagram) :
-    Function.Injective
-      (algebraMap ℚ (Representation.IntertwiningMap
-        (spechtSubrepresentation (R := ℚ) mu).toRepresentation
-        (spechtSubrepresentation (R := ℚ) mu).toRepresentation)) := by
-  obtain ⟨t⟩ := YoungTableau.nonempty mu
-  refine algebraMap_intertwiningMap_injective
-    (v := (⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ :
-      (spechtSubrepresentation (R := ℚ) mu).toSubmodule)) ?_
-  simpa only [ne_eq, Submodule.mk_eq_zero] using polytabloid_ne_zero (R := ℚ) t
+/-- **The equivariant endomorphisms of a Specht module are the scalars**, over any field over which
+its form radical is zero. -/
+theorem algebraMap_intertwiningMap_spechtModule_bijective
+    (h : spechtFormRadical (R := k) μ = ⊥) :
+    Function.Bijective (algebraMap k (Representation.IntertwiningMap (spechtModule (R := k) μ).ρ
+      (spechtModule (R := k) μ).ρ)) := by
+  obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
+  obtain ⟨a, ha⟩ := exists_asAlgebraHom_spechtModule_eq_smul (R := k) t
+  let e : spechtModule (R := k) μ := ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩
+  have he : e ≠ 0 := fun h0 ↦ polytabloid_ne_zero (R := k) t (congrArg Subtype.val h0)
+  have : Nontrivial (spechtModule (R := k) μ) := ⟨e, 0, he⟩
+  have hne : spechtFormRadical (R := k) μ ≠ ⊤ := h ▸ bot_ne_top
+  exact (isInvariantForm_spechtModuleForm μ).algebraMap_intertwiningMap_bijective
+    ((isIrreducible_spechtModule_iff_spechtFormRadical_eq_bot hne).mpr h) ha he
+    (spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero.not.mp hne)
 
-/-- Every equivariant endomorphism of the diagram-indexed rational Specht representation is a
-scalar.  In the canonical algebra structure on intertwining endomorphisms, this says that the
-algebra map from `ℚ` is bijective. -/
-theorem algebraMap_intertwiningMap_spechtSubrepresentation_bijective (mu : YoungDiagram) :
-    Function.Bijective
-      (algebraMap ℚ (Representation.IntertwiningMap
-        (spechtSubrepresentation (R := ℚ) mu).toRepresentation
-        (spechtSubrepresentation (R := ℚ) mu).toRepresentation)) := by
-  constructor
-  · exact algebraMap_intertwiningMap_spechtSubrepresentation_injective mu
-  · intro f
-    obtain ⟨t⟩ := YoungTableau.nonempty mu
-    obtain ⟨v, hv, hbv⟩ :=
-      exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
-    let v' : (spechtSubrepresentation (R := ℚ) mu).toSubmodule := ⟨v, hv⟩
-    have hmap : f
-        ((spechtSubrepresentation (R := ℚ) mu).toRepresentation.asAlgebraHom
-          (columnAntisymmetrizer (R := ℚ) t) v') =
-        (spechtSubrepresentation (R := ℚ) mu).toRepresentation.asAlgebraHom
-          (columnAntisymmetrizer (R := ℚ) t) (f v') :=
-      (Representation.IntertwiningMap.equivLinearMapAsModule _ _ f).map_smul'
-        (columnAntisymmetrizer (R := ℚ) t) v'
-    obtain ⟨kappa, hkappa⟩ := exists_eq_smul_polytabloid t (f v' : _)
-    have hpoly : f ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ =
-        kappa • ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ := by
-      apply Subtype.ext
-      have hmap' := congrArg Subtype.val hmap
-      have hbv' : (spechtSubrepresentation (R := ℚ) mu).toRepresentation.asAlgebraHom
-          (columnAntisymmetrizer (R := ℚ) t) v' =
-          ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩ := by
-        apply Subtype.ext
-        simpa only [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using hbv
-      rw [hbv'] at hmap'
-      exact hmap'.trans (by
-        simpa only [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
-          Submodule.coe_smul] using hkappa)
-    refine ⟨kappa, ?_⟩
-    have hfscalar := intertwiningMap_eq_smul_one_of_apply_polytabloid_eq t f kappa hpoly
-    rw [hfscalar]
-    rfl
+/-- The algebra of intertwining endomorphisms of a Specht module is the field, when its form radical
+is zero. -/
+noncomputable def spechtModuleIntertwiningEndAlgEquiv (h : spechtFormRadical (R := k) μ = ⊥) :
+    Representation.IntertwiningMap (spechtModule (R := k) μ).ρ (spechtModule (R := k) μ).ρ
+      ≃ₐ[k] k :=
+  (AlgEquiv.ofBijective (Algebra.ofId k _)
+    (algebraMap_intertwiningMap_spechtModule_bijective h)).symm
 
-/-- Every equivariant endomorphism of the partition-indexed rational Specht module is scalar. -/
-theorem algebraMap_intertwiningMap_spechtModule_bijective {n : ℕ} (mu : n.Partition) :
-    Function.Bijective
-      (algebraMap ℚ (Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule
-        (R := ℚ) mu).ρ)) := by
-  constructor
-  · obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition mu)
-    let et : (spechtModule (R := ℚ) mu).V :=
-      ⟨polytabloid (R := ℚ) t, polytabloid_mem_spechtSubrepresentation t⟩
-    refine algebraMap_intertwiningMap_injective (v := et) ?_
-    intro het
-    -- Expose the concrete Specht subtype hidden by the `FDRep.of` carrier.
-    refine polytabloid_ne_zero (R := ℚ) t ?_
-    simpa only [et, ZeroMemClass.coe_zero] using congrArg
-      (fun v : (spechtModule (R := ℚ) mu).V =>
-        ((v : (spechtSubrepresentation (R := ℚ) (YoungDiagram.ofPartition mu)).toSubmodule) :
-          (permutationModule (R := ℚ) (shapePartition (YoungDiagram.ofPartition mu))).V)) het
-  · intro f
-    let e := (finCongr (YoungDiagram.card_ofPartition mu).symm).permCongrHom
-    let f' : Representation.IntertwiningMap
-        (spechtSubrepresentation (R := ℚ) (YoungDiagram.ofPartition mu)).toRepresentation
-        (spechtSubrepresentation (R := ℚ) (YoungDiagram.ofPartition mu)).toRepresentation :=
-      { toLinearMap := f.toLinearMap
-        isIntertwining' g := by
-          have hf := f.isIntertwining' (e.symm g)
-          simpa only [spechtModule, FDRep.of_ρ', MonoidHom.comp_apply,
-            MulEquiv.coe_toMonoidHom, e, MulEquiv.apply_symm_apply] using hf }
-    obtain ⟨q, hq⟩ :=
-      (algebraMap_intertwiningMap_spechtSubrepresentation_bijective
-        (YoungDiagram.ofPartition mu)).surjective f'
-    refine ⟨q, ?_⟩
-    apply Representation.IntertwiningMap.ext
-    apply LinearMap.ext
-    intro x
-    -- Expose the common underlying subtype hidden by the `FDRep.of` packaging.
-    change q • x = f x
-    have hx := DFunLike.congr_fun hq x
-    change q • x = f x at hx
-    exact hx
-
-private noncomputable def spechtModuleScalarAlgEquiv {n : ℕ} (mu : n.Partition) :
-    ℚ ≃ₐ[ℚ] Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule (R := ℚ)
-      mu).ρ := by
-  apply AlgEquiv.ofBijective (Algebra.ofId ℚ _)
-  have hfun : ⇑(Algebra.ofId ℚ
-      (Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule (R := ℚ) mu).ρ)) =
-      ⇑(algebraMap ℚ
-        (Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule (R := ℚ)
-          mu).ρ)) := by
-    funext q
-    exact Algebra.ofId_apply
-      (Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule (R := ℚ) mu).ρ) q
-  rw [hfun]
-  exact algebraMap_intertwiningMap_spechtModule_bijective mu
-
-/-- The algebra of intertwining endomorphisms of a rational Specht module is `ℚ`. -/
-noncomputable def spechtModuleIntertwiningEndAlgEquiv {n : ℕ} (mu : n.Partition) :
-    Representation.IntertwiningMap (spechtModule (R := ℚ) mu).ρ (spechtModule (R := ℚ) mu).ρ
-      ≃ₐ[ℚ] ℚ :=
-  (spechtModuleScalarAlgEquiv mu).symm
-
-/-- The algebra of `ℚ[S_n]`-linear endomorphisms of a rational Specht module is `ℚ`. -/
-noncomputable def spechtModuleEndAlgEquiv {n : ℕ} (mu : n.Partition) :
-    Module.End (MonoidAlgebra ℚ (Equiv.Perm (Fin n)))
-      (_root_.Representation.asModule (spechtModule (R := ℚ) mu).ρ) ≃ₐ[ℚ] ℚ :=
-  (Representation.IntertwiningMap.equivAlgEnd (ρ := (spechtModule (R := ℚ) mu).ρ)).symm.trans
-    (spechtModuleIntertwiningEndAlgEquiv mu)
+/-- The algebra of `k[S_n]`-linear endomorphisms of a Specht module is the field, when its form
+radical is zero. -/
+noncomputable def spechtModuleEndAlgEquiv (h : spechtFormRadical (R := k) μ = ⊥) :
+    Module.End (MonoidAlgebra k (Equiv.Perm (Fin n)))
+      (_root_.Representation.asModule (spechtModule (R := k) μ).ρ) ≃ₐ[k] k :=
+  (Representation.IntertwiningMap.equivAlgEnd (ρ := (spechtModule (R := k) μ).ρ)).symm.trans
+    (spechtModuleIntertwiningEndAlgEquiv h)
 
 end TauCeti
