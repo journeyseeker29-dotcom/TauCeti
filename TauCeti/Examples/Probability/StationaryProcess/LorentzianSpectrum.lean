@@ -86,8 +86,9 @@ theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
     autocov (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) =
       fun τ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
   funext τ
-  rw [autocov_def, Measure.inner_expLp_expLp, mul_zero, sub_zero, Probability.charFun_cauchyMeasure,
-    abs_mul, abs_of_pos Real.two_pi_pos, ofReal_zero, mul_zero, zero_mul, zero_sub, ofReal_exp]
+  rw [autocov_def, Measure.inner_expLp_expLp, Probability.charFun_cauchyMeasure]
+  simp only [mul_zero, zero_mul, sub_zero, zero_sub, ofReal_zero]
+  rw [abs_mul, abs_of_pos Real.two_pi_pos, ofReal_exp]
   congr 1
   push_cast [NNReal.coe_real_pi]
   field_simp

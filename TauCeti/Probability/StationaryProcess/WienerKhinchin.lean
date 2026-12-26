@@ -132,7 +132,8 @@ theorem tendsto_integral_mul_periodogram (hX : IsInnerStationary ℂ X) (hc : Co
     Continuous.aestronglyMeasurable (by fun_prop)
   have hswap (T : ℝ) : ∫ ξ, g ξ * periodogram X T ξ =
       ∫ η, (∫ v, squaredSinc (π * T) v • g (η - v)) ∂spectralMeasure X := by
-    rw [← hX.integral_periodogram_smul hc T g.continuous.aestronglyMeasurable g.norm_coe_le_norm]
+    rw [← hX.integral_periodogram_smul hc T g.continuous.aestronglyMeasurable
+      (ae_of_all _ g.norm_coe_le_norm)]
     simp only [smul_eq_mul, mul_comm]
   simp_rw [hswap]
   refine tendsto_integral_filter_of_norm_le_const (.of_forall fun T ↦ ?_) ⟨‖g‖, ?_⟩
@@ -145,8 +146,8 @@ theorem tendsto_integral_mul_periodogram (hX : IsInnerStationary ℂ X) (hc : Co
     refine ae_of_all _ fun η ↦ (MeasureTheory.norm_integral_smul_le (integrable_squaredSinc _)
       (ae_of_all _ (hbound η))).trans_eq ?_
     simp only [Real.norm_of_nonneg (squaredSinc_nonneg hT.le _), squaredSinc_mass hT, one_mul]
-  · simpa [Function.comp_def] using (tendsto_integral_squaredSinc_smul (hmeas η) (hbound η)
-      (Continuous.continuousAt (by fun_prop))).comp hT
+  · simpa [Function.comp_def] using (tendsto_integral_squaredSinc_smul (hmeas η)
+      (ae_of_all _ (hbound η)) (Continuous.continuousAt (by fun_prop))).comp hT
 
 /-- The measure with the periodogram as its density is finite. -/
 theorem isFiniteMeasure_withDensity_periodogram (hX : IsInnerStationary ℂ X)
