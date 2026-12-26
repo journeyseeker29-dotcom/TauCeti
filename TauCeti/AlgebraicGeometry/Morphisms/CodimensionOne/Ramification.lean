@@ -188,6 +188,10 @@ theorem IsUnramifiedInCodimOne.of_comp {Z : Scheme.{u}} (p : Z ⟶ Y) [Surjectiv
   let : Algebra A (Y.residueField (p z)) := (X.presheaf.stalkSpecializes hy ≫ X.residue _ ≫
     (f ≫ U.ι).residueFieldMap (p z)).hom.toAlgebra
   let : Algebra (Y.residueField (p z)) (Z.residueField z) := (p.residueFieldMap z).hom.toAlgebra
+  -- The points `((p ≫ f) ≫ U.ι) z` and `(f ≫ U.ι) (p z)` of `X` are equal by definition, as a
+  -- composite of scheme morphisms is evaluated by applying them in turn. This is used from here
+  -- on: it gives `hz` from `hy`, and it makes the residue fields of `X` at the two points the same
+  -- type, so that `hcomp` is well typed and compares the maps from `A` to `κ(p z)` and to `κ(z)`.
   have hz : ((p ≫ f) ≫ U.ι) z ⤳ ξ := hy
   let : Algebra A (Z.residueField z) := (X.presheaf.stalkSpecializes hz ≫ X.residue _ ≫
     ((p ≫ f) ≫ U.ι).residueFieldMap z).hom.toAlgebra
