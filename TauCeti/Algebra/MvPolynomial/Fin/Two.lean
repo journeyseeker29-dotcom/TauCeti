@@ -494,7 +494,6 @@ theorem equivMvPolynomial_symm_monomial (s : Fin 2 →₀ ℕ) (c : R) :
   rw [MvPolynomial.monomial_eq]
   simp [Finsupp.prod_fintype, Fin.prod_univ_two, mul_assoc]
 
-<<<<<<< 6b499472c3d0a85cfd01265ba898e62e04b82f77
 /-- The constant `C p` of `R[X][Y]`, for `p ∈ R[X]`, is the polynomial `p(X₀)` in two
 variables. -/
 @[simp]
@@ -533,7 +532,7 @@ theorem natDegree_equivMvPolynomial_symm_eq_degreeOf (φ : MvPolynomial (Fin 2) 
           ((MvPolynomial.degreeOf_pow_le 1 _ n).trans (Nat.mul_le_mul_left n
             ((MvPolynomial.degreeOf_le_totalDegree _ 1).trans (TauCeti.totalDegree_X_le 1)))))
       _ ≤ p.natDegree := by have := Finset.mem_range.1 hn; omega
-=======
+
 /-- The coefficient of `X₀ ^ s 0 X₁ ^ s 1` in the polynomial in two variables corresponding to
 `p ∈ R[X][Y]` is the coefficient of `X ^ s 0` in the coefficient of `Y ^ s 1` of `p`. -/
 @[simp]
@@ -574,7 +573,6 @@ theorem degreeOf_one_equivMvPolynomial (p : R[X][Y]) :
   have hs : s ∈ (equivMvPolynomial R p).support := by
     simp [s, MvPolynomial.mem_support_iff, hp]
   simpa [s] using MvPolynomial.monomial_le_degreeOf 1 hs
->>>>>>> 7410a2c72a6cd3f313f2d8f91eadaab40d3c144a
 
 /-- A polynomial in two variables of total degree at most `n` has degree at most `n` in `X₁`. -/
 theorem natDegree_equivMvPolynomial_symm_le {φ : MvPolynomial (Fin 2) R} {n : ℕ}
