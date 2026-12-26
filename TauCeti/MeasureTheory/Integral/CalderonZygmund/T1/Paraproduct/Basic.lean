@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.MaximalFunction
 import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
-import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.MeanInequalities.CauchySchwarz
 import TauCeti.MeasureTheory.Function.Lp.Duality.Series
 
 /-!
