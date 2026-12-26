@@ -108,6 +108,12 @@ theorem upperBoxDim_le [Fintype ι] (hK : F.IsAttractor K) {s : ℝ}
         rw [Real.coe_toNNReal _ hs₀, h]
         simp [ENNReal.coe_rpow_of_nonneg _ hs₀, ENNReal.coe_inv hε₀.ne']
 
+/-- If `∑ i, F.ratio i ^ s = 1`, the `s`-th powers of the ratios of the words of length `m` sum to
+`1`, here as a sum in `ℝ≥0∞`. -/
+private theorem sum_coe_wordRatio_ofFn_rpow [Fintype ι] {s : ℝ} (hs : ∑ i, F.ratio i ^ s = 1)
+    (m : ℕ) : ∑ v : Fin m → ι, ((F.wordRatio (List.ofFn v) ^ s : ℝ≥0) : ℝ≥0∞) = 1 := by
+  rw [← ENNReal.ofNNReal_finsetSum, F.sum_wordRatio_ofFn_rpow, hs, one_pow, ENNReal.coe_one]
+
 section HausdorffMeasure
 
 variable [Fintype ι] [MeasurableSpace X] [BorelSpace X] {s : ℝ}
@@ -146,8 +152,7 @@ private theorem hausdorffMeasure_le_tsum_of_self_subset (hK : F.IsAttractor K)
           rw [tsum_prod (f := fun v (n : J) ↦
             ((F.wordRatio (List.ofFn v) ^ s : ℝ≥0) : ℝ≥0∞) * ediam (W n) ^ s)]
           simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, tsum_fintype]
-          rw [← ENNReal.ofNNReal_finsetSum, F.sum_wordRatio_ofFn_rpow, hs, one_pow,
-            ENNReal.coe_one, one_mul]
+          rw [sum_coe_wordRatio_ofFn_rpow hs, one_mul]
       _ ≤ ∑' n : J, ⨆ _ : (t n).Nonempty, ediam (t n) ^ s := tsum_le_tsum fun n ↦ by
           rw [iSup_pos (n.property.mono inter_subset_left)]
           exact ENNReal.rpow_le_rpow (ediam_mono inter_subset_left) hs₀
@@ -230,8 +235,7 @@ private theorem hausdorffMeasure_wordMap_image_inter_eq_zero_of_length_eq (hK : 
             rw [ENNReal.coe_rpow_of_nonneg _ hs₀]
             exact (F.lipschitzWith_wordMap _).hausdorffMeasure_image_le hs₀ K
       _ = μH[s] K := by
-          rw [← Finset.sum_mul, ← ENNReal.ofNNReal_finsetSum, F.sum_wordRatio_ofFn_rpow, hs,
-            one_pow, ENNReal.coe_one, one_mul]
+          rw [← Finset.sum_mul, sum_coe_wordRatio_ofFn_rpow hs, one_mul]
   classical
   have hcover : K ⊆ (A a ∪ A b) ∪ ⋃ c ∈ (Finset.univ.erase a).erase b, A c := fun x hx ↦ by
     obtain ⟨u, hu, hxu⟩ := hK.exists_mem_wordMap_image hx m
