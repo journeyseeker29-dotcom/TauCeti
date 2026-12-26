@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.Convolution
-import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 
 /-!
 # Sums of convolutions of Schwartz functions

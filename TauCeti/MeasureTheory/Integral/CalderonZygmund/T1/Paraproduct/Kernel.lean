@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import TauCeti.Algebra.Order.Field.InvOneAddPow
+import TauCeti.Analysis.Convolution.WeightedProduct
 import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.ScaleSum
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # The kernel of a dyadic paraproduct
@@ -56,58 +57,8 @@ open scoped Convolution NNReal
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- Size and smoothness of `φ x = |c ^ dim V| * Φ (c x)`, `c > 0`, at `x - y`, as decay in the
-distance of `y` to any third point `z`, with a factor growing in the distance of `x` to `z`. -/
-private theorem exists_norm_dilate_sub_le (Φ : 𝓢(V, ℂ)) (N : ℕ) :
-    ∃ S : ℝ≥0, ∀ {c : ℝ} (hc : 0 < c) (x y z : V),
-      letI φ : 𝓢(V, ℂ) := |c ^ finrank ℝ V| • Φ.dilate hc.ne'
-      ‖φ (x - y)‖ ≤
-          S * c ^ finrank ℝ V * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N ∧
-        ∀ y', 2 * dist y y' < dist z y → ‖φ (x - y) - φ (x - y')‖ ≤ S * dist y y' *
-          c ^ (finrank ℝ V + 1) * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N := by
-  obtain ⟨S₁, h₁⟩ := Φ.exists_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate_le N
-  obtain ⟨S₂, h₂⟩ := Φ.exists_norm_abs_pow_finrank_smul_dilate_sub_le N
-  have hS₁ : (S₁ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_left _ _)
-  have hS₂ : (S₂ : ℝ) ≤ (max S₁ S₂ : ℝ≥0) := NNReal.coe_le_coe.2 (le_max_right _ _)
-  refine ⟨2 ^ N * max S₁ S₂, fun {c} hc x y z ↦ ?_⟩
-  have hcn : 0 < c ^ finrank ℝ V := pow_pos hc _
-  have key {r : ℝ} (hr : 0 ≤ r) (h : dist z y ≤ 2 * (r + dist x z)) : ((1 + c * r) ^ N)⁻¹ ≤
-      2 ^ N * ((1 + c * dist z y) ^ N)⁻¹ * (1 + c * dist x z) ^ N :=
-    inv_one_add_pow_le_pow_mul_inv_one_add_pow_mul N one_le_two (mul_nonneg hc.le dist_nonneg)
-      (mul_nonneg hc.le hr) (mul_nonneg hc.le dist_nonneg)
-      (by linarith [mul_le_mul_of_nonneg_left h hc.le, mul_add c r (dist x z)])
-  have htri := dist_triangle_left z y x
-  refine ⟨?_, fun y' hy ↦ ?_⟩
-  · have h := (le_div_iff₀' (by positivity)).2 (h₁ hc.ne' (x - y))
-    rw [abs_of_pos hc, div_eq_mul_inv, ← dist_eq_norm x y] at h
-    have hk := key (r := dist x y) dist_nonneg
-      (by linarith [dist_nonneg (x := x) (y := y), dist_nonneg (x := x) (y := z)])
-    refine h.trans ((mul_le_mul (mul_le_mul_of_nonneg_right hS₁ hcn.le) hk (by positivity)
-      (by positivity)).trans_eq ?_)
-    push_cast
-    ring
-  -- The segment from `x - y` to `x - y'` has at least this distance from the origin.
-  obtain ⟨r, hr⟩ : ∃ r, r = max 0 (dist z y / 2 - dist x z) := ⟨_, rfl⟩
-  have hr₀ : 0 ≤ r := hr ▸ le_max_left _ _
-  have hr₁ : dist z y / 2 - dist x z ≤ r := hr ▸ le_max_right _ _
-  have hw : ∀ w ∈ segment ℝ (x - y) (x - y'), r ≤ ‖w‖ := fun w hw ↦ by
-    have hb : w ∈ closedBall (x - y) (dist y y') := (convex_closedBall _ _).segment_subset
-      (mem_closedBall_self dist_nonneg) (mem_closedBall'.2 (dist_sub_left x y y').le) hw
-    have h := norm_le_norm_add_norm_sub' (x - y) w
-    rw [mem_closedBall_iff_norm'] at hb
-    rw [← dist_eq_norm x y] at h
-    exact hr.trans_le (max_le (norm_nonneg w) (by linarith))
-  have h := h₂ hc.ne' hr₀ hw
-  rw [abs_of_pos hc, ← dist_eq_norm (x - y) (x - y'), dist_sub_left] at h
-  have hk := key hr₀ (by linarith)
-  refine h.trans ((mul_le_mul (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hS₂
-    dist_nonneg) (pow_pos hc _).le) hk (by positivity) (by positivity)).trans_eq ?_)
-  push_cast
-  ring
-
-variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
 
 /-- The kernel of one scale `c > 0`: size and smoothness in the variable `y`, with decay. -/
 private theorem exists_norm_integral_mul_dilate_le (μ : Measure V) [μ.IsAddHaarMeasure]
@@ -119,7 +70,7 @@ private theorem exists_norm_integral_mul_dilate_le (μ : Measure V) [μ.IsAddHaa
       ‖k z y‖ ≤ (D * A : ℝ≥0) * c ^ finrank ℝ V * ((1 + c * dist z y) ^ N)⁻¹ ∧
         ∀ y', 2 * dist y y' < dist z y → ‖k z y - k z y'‖ ≤
           (D * A : ℝ≥0) * dist y y' * c ^ (finrank ℝ V + 1) * ((1 + c * dist z y) ^ N)⁻¹ := by
-  obtain ⟨S, hS⟩ := exists_norm_dilate_sub_le Φ N
+  obtain ⟨S, hS⟩ := Φ.exists_norm_abs_pow_finrank_smul_dilate_comp_sub_le N
   have hI0 : 0 ≤ ∫ x, (1 + ‖x‖) ^ N * ‖θ x‖ ∂μ := integral_nonneg fun _ ↦ by positivity
   refine ⟨S * (∫ x, (1 + ‖x‖) ^ N * ‖θ x‖ ∂μ).toNNReal, fun {b A} hbm hb {c} hc z y ↦ ?_⟩
   -- The integral of the weight against `θ_c` depends neither on `c` nor on `z`.
@@ -129,7 +80,8 @@ private theorem exists_norm_integral_mul_dilate_le (μ : Measure V) [μ.IsAddHaa
     ‖(|c ^ finrank ℝ V| • θ.dilate hc.ne' : 𝓢(V, ℂ)) u‖) z).trans
       (θ.integral_one_add_mul_norm_pow_mul_norm_abs_pow_finrank_smul_dilate N hc.ne')
   simp only [abs_of_pos hc, ← dist_eq_norm] at hi hI
-  have h := fun x ↦ hS hc x y z
+  have h := fun x ↦ hS hc.ne' x y z
+  simp only [abs_of_pos hc] at h
   set φ : 𝓢(V, ℂ) := |c ^ finrank ℝ V| • Φ.dilate hc.ne'
   set τ : 𝓢(V, ℂ) := |c ^ finrank ℝ V| • θ.dilate hc.ne'
   -- A bound of the first factor by the weight passes to the integral.
@@ -204,51 +156,6 @@ theorem _root_.SchwartzMap.exists_isStandardKernel_tsum_integral_mul_dilate (Φ 
 
 variable {μ : Measure V} [μ.IsAddHaarMeasure]
 
-/-- Fubini for one scale: the form `∫ x, b x * (φ ⋆ f) x * (τ ⋆ g) x` has the kernel
-`(z, y) ↦ ∫ x, b x * φ (x - y) * τ (x - z)`. -/
-private theorem integrable_and_integral_integral_mul_eq {φ τ f g : 𝓢(V, ℂ)} {b : V → ℂ} {A : ℝ}
-    (hbm : AEStronglyMeasurable b μ) (hb : ∀ᵐ x ∂μ, ‖b x‖ ≤ A) :
-    Integrable (fun p : V × V ↦ (∫ x, b x * φ (x - p.2) * τ (x - p.1) ∂μ) * f p.2 * g p.1)
-        (μ.prod μ) ∧
-      ∫ p, (∫ x, b x * φ (x - p.2) * τ (x - p.1) ∂μ) * f p.2 * g p.1 ∂μ.prod μ =
-        ∫ x, b x * (φ ⋆[lsmul ℂ ℂ, μ] f : V → ℂ) x * (τ ⋆[lsmul ℂ ℂ, μ] g : V → ℂ) x ∂μ := by
-  -- `g z * τ (x - z) * f y` is integrable in `(x, z, y)`, and the other factors are bounded.
-  have hG : Integrable (fun p : V × V × V ↦ g p.2.1 * τ (p.1 - p.2.1) * f p.2.2)
-      (μ.prod (μ.prod μ)) :=
-    ((measurePreserving_prodAssoc μ μ μ).integrable_comp_emb
-      MeasurableEquiv.prodAssoc.measurableEmbedding).1
-      (((g.integrable (μ := μ)).convolution_integrand (ContinuousLinearMap.mul ℂ ℂ)
-        (τ.integrable (μ := μ))).mul_prod (f.integrable (μ := μ)))
-  have hbφ : AEStronglyMeasurable (fun p : V × V × V ↦ b p.1 * φ (p.1 - p.2.2))
-      (μ.prod (μ.prod μ)) := hbm.comp_fst.mul
-    (φ.continuous.comp (continuous_fst.sub continuous_snd.snd)).aestronglyMeasurable
-  have hbG : Integrable (Function.uncurry fun (x : V) (p : V × V) ↦
-      b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1) (μ.prod (μ.prod μ)) :=
-    (hG.bdd_mul (c := A * SchwartzMap.seminorm ℝ 0 0 φ) hbφ
-      ((Measure.quasiMeasurePreserving_fst.ae hb).mono fun p hp ↦ (norm_mul_le _ _).trans
-        (mul_le_mul hp (φ.norm_le_seminorm ℝ _) (norm_nonneg _) ((norm_nonneg _).trans hp)))).congr
-      (.of_forall fun p ↦ by simp only [Function.uncurry]; ring)
-  have hconv (φ f : 𝓢(V, ℂ)) (x : V) :
-      (φ ⋆[lsmul ℂ ℂ, μ] f : V → ℂ) x = ∫ y, φ (x - y) * f y ∂μ := by
-    simp only [convolution_lsmul_swap, smul_eq_mul]
-  refine ⟨by simpa only [Function.uncurry, integral_mul_const] using hbG.integral_prod_right, ?_⟩
-  calc _ = ∫ p, (∫ x, b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1 ∂μ) ∂μ.prod μ := by
-        simp only [integral_mul_const]
-    _ = ∫ x, ∫ p, b x * φ (x - p.2) * τ (x - p.1) * f p.2 * g p.1 ∂μ.prod μ ∂μ :=
-        (integral_integral_swap hbG).symm
-    _ = _ := integral_congr_ae (.of_forall fun x ↦ ?_)
-  beta_reduce
-  have h := integral_prod_mul (μ := μ) (ν := μ) (fun z ↦ τ (x - z) * g z)
-    (fun y ↦ φ (x - y) * f y)
-  calc _ = ∫ p, b x * (τ (x - p.1) * g p.1 * (φ (x - p.2) * f p.2)) ∂μ.prod μ :=
-        integral_congr_ae (.of_forall fun p ↦ by ring)
-    _ = b x * ((∫ z, τ (x - z) * g z ∂μ) * ∫ y, φ (x - y) * f y ∂μ) := by
-        rw [integral_const_mul]
-        exact congrArg (b x * ·) h
-    _ = _ := by
-        rw [← hconv, ← hconv]
-        ring
-
 /-- **The kernel of a dyadic paraproduct.** Let `Φ` and `θ` be Schwartz functions on a real normed
 space `V` of finite dimension `n`, let `μ` be an additive Haar measure, and let
 `g_j x = |(2 ^ j) ^ n| * g (2 ^ j x)`. Let the functions `b j`, `j ∈ ℤ`, be a.e. strongly
@@ -278,10 +185,10 @@ theorem hasOffDiagKernel_of_hasSum_integral_mul_convolution
     simp
   obtain ⟨C, hC⟩ := Φ.exists_isStandardKernel_tsum_integral_mul_dilate θ μ
   obtain ⟨D, hD⟩ := exists_norm_integral_mul_dilate_le μ Φ θ (finrank ℝ V + 2)
-  have hF (j : ℤ) := integrable_and_integral_integral_mul_eq
-    (φ := |((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero))
-    (τ := |((2 : ℝ) ^ j) ^ finrank ℝ V| • θ.dilate (zpow_ne_zero j two_ne_zero))
-    (f := f) (g := g) (hbm j) (hb j)
+  let Q (j : ℤ) (h : 𝓢(V, ℂ)) : 𝓢(V, ℂ) :=
+    |((2 : ℝ) ^ j) ^ finrank ℝ V| • h.dilate (zpow_ne_zero j two_ne_zero)
+  have hQ (j : ℤ) : ∀ᵐ x ∂μ, ‖Q j Φ x‖ ≤ SchwartzMap.seminorm ℝ 0 0 (Q j Φ) :=
+    .of_forall ((Q j Φ).norm_le_seminorm ℝ)
   -- The supports have a positive distance, so the sum over `j` can be integrated term by term.
   obtain ⟨d, hd, hd'⟩ := exists_pos_forall_lt_edist hg.isCompact (isClosed_tsupport f) hfg.symm
   have hs := hasSum_integral_prod_mul_mul_of_dyadic (n := finrank ℝ V)
@@ -292,11 +199,17 @@ theorem hasOffDiagKernel_of_hasSum_integral_mul_convolution
     (f.integrable (μ := μ)) (g.integrable (μ := μ)) (fun z y hz hy ↦ by
       have h := (hd' z (subset_tsupport g hz) y (subset_tsupport f hy)).le
       rwa [edist_dist, ← ENNReal.ofReal_coe_nnreal,
-        ENNReal.ofReal_le_ofReal_iff dist_nonneg] at h) fun j ↦ (hF j).1
-  simp only [fun j ↦ (hF j).2] at hs
+        ENNReal.ofReal_le_ofReal_iff dist_nonneg] at h) fun j ↦
+        integrable_prod_integral_mul_comp_sub_mul_comp_sub_mul_mul (hbm j) (hb j)
+          (Q j Φ).continuous.aestronglyMeasurable (hQ j) (Q j θ).integrable f.integrable
+          g.integrable
+  -- By Fubini's theorem the terms are those of the series that defines `P`.
+  have hF (j : ℤ) := integral_prod_integral_mul_comp_sub_mul_comp_sub_mul_mul (hbm j) (hb j)
+    (Q j Φ).continuous.aestronglyMeasurable (hQ j) (Q j θ).integrable (f.integrable (μ := μ))
+    (g.integrable (μ := μ))
   have hK := (hC hbm hb).continuousOn_uncurry
-  have hc := hK.continuous_and_hasCompactSupport_kernel_mul_mul hf hg hfg
-  exact ((hP f g).unique hs).trans
+  have hc := hK.continuous_and_hasCompactSupport_kernel_mul_mul f.continuous g.continuous hf hg hfg
+  exact ((hP f g).unique ((congrArg (HasSum · _) (funext hF)).mp hs)).trans
     (integral_prod _ (hc.1.integrable_of_hasCompactSupport hc.2))
 
 end TauCeti

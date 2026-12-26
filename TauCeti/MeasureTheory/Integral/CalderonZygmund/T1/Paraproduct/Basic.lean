@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.Convolution
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.SquareFunction
 import TauCeti.Analysis.Distribution.SchwartzSpace.MaximalFunction
 import TauCeti.Analysis.Fourier.LittlewoodPaley.MeanZero
-import TauCeti.Analysis.MeanInequalities.CauchySchwarz
-import TauCeti.MeasureTheory.Function.Lp.Duality.Series
 
 /-!
 # The `L²` bound of a dyadic paraproduct
@@ -26,9 +25,9 @@ If the `b j` satisfy the Carleson condition `∑ (2 ^ (-j) ≤ r), ∫_(ball x�
 for all balls, the sum converges for all Schwartz functions `f` and `g`, and
 `|P f g| ≤ C A ‖f‖₂ ‖g‖₂` with `C` depending only on `V`, `Φ` and `θ`.
 
-* `TauCeti.exists_linearMap_hasSum_integral_mul_convolution_and_norm_le`: the same for two
-  families of Schwartz kernels, from a square function bound for each of the two factors.
-* `SchwartzMap.exists_linearMap_hasSum_paraproduct_and_norm_le`: the bound of the paraproduct.
+This is `SchwartzMap.exists_linearMap_hasSum_paraproduct_and_norm_le`. It follows from
+`TauCeti.exists_linearMap_hasSum_integral_mul_convolution_and_norm_le`, the same for two families of
+Schwartz kernels with a square function bound for each of the two factors.
 
 ## References
 
@@ -46,56 +45,6 @@ namespace SchwartzMap
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
-
-/-- **A bilinear form from two square functions.** Let `k i` and `l i` be Schwartz functions and
-`b i` almost everywhere strongly measurable functions on `V`. If
-`∑ i, ∫ |b i| ^ 2 |k i ⋆ f| ^ 2 ≤ B ‖f‖₂²` and `∑ i, ‖l i ⋆ g‖₂² ≤ D ‖g‖₂²` for all Schwartz
-functions `f` and `g`, there is a bilinear form `P` such that `∑ i, ∫ b i (k i ⋆ f) (l i ⋆ g)`
-converges to `P f g` and `|P f g| ≤ √(B D) ‖f‖₂ ‖g‖₂`. -/
-theorem _root_.TauCeti.exists_linearMap_hasSum_integral_mul_convolution_and_norm_le {ι : Type*}
-    {b : ι → V → ℂ} {k l : ι → 𝓢(V, ℂ)} {B D : ℝ≥0} (hb : ∀ i, AEStronglyMeasurable (b i))
-    (hk : ∀ f : 𝓢(V, ℂ), ∑' i, ∫⁻ x, ‖b i x‖ₑ ^ 2 * ‖convolution (lsmul ℂ ℂ) (k i) f x‖ₑ ^ 2 ≤
-      B * eLpNorm f 2 volume ^ 2)
-    (hl : ∀ g : 𝓢(V, ℂ), ∑' i, eLpNorm (convolution (lsmul ℂ ℂ) (l i) g) 2 volume ^ 2 ≤
-      D * eLpNorm g 2 volume ^ 2) :
-    ∃ P : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ,
-      (∀ f g, HasSum (fun i ↦ ∫ x, b i x * convolution (lsmul ℂ ℂ) (k i) f x *
-        convolution (lsmul ℂ ℂ) (l i) g x) (P f g)) ∧
-      ∀ f g, ‖P f g‖ ≤
-        NNReal.sqrt (B * D) * (eLpNorm f 2 volume).toReal * (eLpNorm g 2 volume).toReal := by
-  -- The two factors, as linear maps into the functions on `V`.
-  obtain ⟨u, hu⟩ : ∃ u : ι → 𝓢(V, ℂ) →ₗ[ℂ] (V → ℂ),
-      ∀ i f, u i f = fun x ↦ b i x * convolution (lsmul ℂ ℂ) (k i) f x :=
-    ⟨fun i ↦
-      { toFun f x := b i x * convolution (lsmul ℂ ℂ) (k i) f x
-        map_add' f f' := by ext x; simp [mul_add]
-        map_smul' c f := by ext x; simp [mul_left_comm] }, fun _ _ ↦ rfl⟩
-  obtain ⟨v, hv⟩ : ∃ v : ι → 𝓢(V, ℂ) →ₗ[ℂ] (V → ℂ),
-      ∀ i g, v i g = ⇑(convolution (lsmul ℂ ℂ) (l i) g) :=
-    ⟨fun i ↦
-      { toFun g := ⇑(convolution (lsmul ℂ ℂ) (l i) g)
-        map_add' g g' := by ext x; simp
-        map_smul' c g := by ext x; simp }, fun _ _ ↦ rfl⟩
-  have hu₂ (f : 𝓢(V, ℂ)) : ∑' i, eLpNorm (u i f) 2 volume ^ 2 ≤ B * eLpNorm f 2 volume ^ 2 := by
-    refine (tsum_congr fun i ↦ ?_).trans_le (hk f)
-    have hm : AEStronglyMeasurable (u i f) volume := by
-      rw [hu]
-      exact (hb i).mul (convolution (lsmul ℂ ℂ) (k i) f).continuous.aestronglyMeasurable
-    rw [TauCeti.eLpNorm_two_sq_eq_lintegral hm]
-    simp only [hu, eNorm_mul, mul_pow]
-  have hCS (f g : 𝓢(V, ℂ)) : ∑' i, eLpNorm (u i f) 2 volume * eLpNorm (v i g) 2 volume ≤
-      NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume :=
-    ENNReal.tsum_mul_le_sqrt_mul_of_tsum_sq_le (hu₂ f) (by simpa only [hv] using hl g)
-  have hfin (f g : 𝓢(V, ℂ)) :
-      NNReal.sqrt (B * D) * eLpNorm f 2 volume * eLpNorm g 2 volume ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (f.eLpNorm_lt_top 2).ne)
-      (g.eLpNorm_lt_top 2).ne
-  obtain ⟨P, hP, hPle⟩ := exists_linearMap_hasSum_integral_mul_and_enorm_le (p := 2) (q := 2)
-    (μ := volume) (u := u) (v := v)
-    (fun f g ↦ ne_top_of_le_ne_top (hfin f g) (hCS f g))
-  refine ⟨P, fun f g ↦ by simpa only [hu, hv] using hP f g, fun f g ↦ ?_⟩
-  simpa only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.coe_toReal] using
-    ENNReal.toReal_mono (hfin f g) ((hPle f g).trans (hCS f g))
 
 /-- The Carleson embedding theorem for the dyadic dilates `Φ_j x = |(2 ^ j) ^ n| Φ (2 ^ j x)` and
 the weights `|b j| ^ 2`, with the Carleson condition in terms of the power `r ^ n` of the radius. -/
