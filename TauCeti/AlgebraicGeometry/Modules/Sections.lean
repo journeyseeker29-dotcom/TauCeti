@@ -28,7 +28,9 @@ Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a
 For a scheme over a commutative ring, this action is compatible with that of the base ring
 (`AlgebraicGeometry.Scheme.Modules.isScalarTower_sections`). Along a morphism over the base,
 `pushforwardSectionsBaseLinearEquiv` identifies sections of a pushforward with those on the
-preimage as modules over the base ring.
+preimage as modules over the base ring. For global sections, where the base ring acts through
+`Scheme.Modules.baseRingToGlobalSections`, this is
+`Scheme.Modules.pushforwardGlobalSectionsBaseLinearEquiv`.
 
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
@@ -64,7 +66,8 @@ Over an open `V`, the image of a morphism `φ : F ⟶ M` is closed under taking 
 its span (`Scheme.Modules.Hom.app_eq_zero_of_mem_span`). On an irreducible scheme, a morphism
 which is injective on sections near the generic point, out of a module whose restriction maps to
 opens containing the generic point are injective, is a monomorphism
-(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`).
+(`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
+monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`).
 -/
 
 public section
@@ -526,6 +529,30 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
       s := by
   rfl
 
+/-- The global sections of a pushforward are the global sections of the module, as modules over the
+base ring. The base ring acts on both through `Scheme.Modules.baseRingToGlobalSections`. -/
+def pushforwardGlobalSectionsBaseLinearEquiv (M : X.Modules) :
+    Γ((pushforward f).obj M, ⊤) ≃ₗ[R] Γ(M, ⊤) :=
+  globalSectionsLinearEquivSectionsBaseTop R ((pushforward f).obj M) ≪≫ₗ
+    pushforwardSectionsBaseLinearEquiv R f M ⊤ ≪≫ₗ
+      (globalSectionsLinearEquivSectionsBaseTop R M).symm
+
+/-- The identification of the global sections of a pushforward is the identity on sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_apply (M : X.Modules)
+    (s : Γ((pushforward f).obj M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      (pushforwardGlobalSectionsBaseLinearEquiv R f M s) = s := by
+  rfl
+
+/-- The inverse identification of the global sections of a pushforward is the identity on
+sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      ((pushforwardGlobalSectionsBaseLinearEquiv R f M).symm s) = s := by
+  rfl
+
 end
 
 section GlobalSectionsBase
@@ -554,6 +581,11 @@ lemma section_ext_of_isEmpty {M : X.Modules} {U : X.Opens} [hU : IsEmpty U]
     (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
   intro x hx
   exact (hU.false ⟨x, hx⟩).elim
+
+/-- The sections of a sheaf of modules over an empty open form a trivial group. -/
+instance subsingleton_sections_of_isEmpty (M : X.Modules) (U : X.Opens) [IsEmpty U] :
+    Subsingleton Γ(M, U) :=
+  ⟨section_ext_of_isEmpty⟩
 
 /-- For an open cover `U` of `X`, sections of an `𝒪_X`-module over `W` agree if their
 restrictions agree on every affine open `V ≤ W` contained in a member of the cover. -/
@@ -609,6 +641,13 @@ theorem Hom.mono_of_injective_app_of_genericPoint_mem [IrreducibleSpace X] {M N 
       (map_zero _).symm)
   · have : IsEmpty W := ⟨fun x ↦ hη ((genericPoint_specializes x.val).mem_open W.isOpen x.property)⟩
     exact section_ext_of_isEmpty a 0
+
+/-- A monomorphism of `𝒪_X`-modules is injective on sections over every open. -/
+theorem Hom.app_injective_of_mono {M N : X.Modules} (φ : M ⟶ N) [Mono φ] (U : X.Opens) :
+    Function.Injective (φ.app U) := by
+  have : Mono φ.mapPresheaf := (toPresheaf X).map_mono φ
+  simpa only [mapPresheaf_app] using
+    ConcreteCategory.injective_of_mono_of_preservesPullback (φ.mapPresheaf.app (op U))
 
 end AffineExt
 

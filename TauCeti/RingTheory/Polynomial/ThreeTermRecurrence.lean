@@ -42,6 +42,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `β₁, …, β_{n-1}`.
 * `Polynomial.eval_monicThreeTerm_add_two`, `Polynomial.aeval_monicThreeTerm_add_two`: the scalar
   recurrence satisfied by the values `p_n(x)`.
+* `Polynomial.X_mul_monicThreeTerm_zero`, `Polynomial.X_mul_monicThreeTerm_succ`: the recurrence
+  in the form `x p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n`.
 * `Polynomial.corecursive_succ_eq_monicThreeTerm`: the corecursive polynomials are the shifted
   *first associated polynomials*, `p_{n+1}^{(0)} = p_n^{(1)}`, where `p^{(1)}` is the recurrence
   with coefficients `α_{k+1}`, `β_{k+1}`.
@@ -132,6 +134,18 @@ theorem monicThreeTerm_add_two (n : ℕ) :
 theorem monicThreeTerm_two :
     monicThreeTerm α β 2 = (X - C (α 1)) * (X - C (α 0)) - C (β 1) := by
   simp
+
+/-- The recurrence at `n = 0` in the form `x p₀ = p₁ + α₀ p₀`. -/
+theorem X_mul_monicThreeTerm_zero :
+    X * monicThreeTerm α β 0 = monicThreeTerm α β 1 + C (α 0) * monicThreeTerm α β 0 := by
+  simp
+
+/-- The recurrence in the form `x p_{n+1} = p_{n+2} + α_{n+1} p_{n+1} + β_{n+1} p_n`. -/
+theorem X_mul_monicThreeTerm_succ (n : ℕ) :
+    X * monicThreeTerm α β (n + 1) = monicThreeTerm α β (n + 2) +
+      C (α (n + 1)) * monicThreeTerm α β (n + 1) + C (β (n + 1)) * monicThreeTerm α β n := by
+  rw [monicThreeTerm_add_two]
+  ring
 
 private theorem monic_monicThreeTerm_and_natDegree [Nontrivial R] (n : ℕ) :
     (monicThreeTerm α β n).Monic ∧ (monicThreeTerm α β n).natDegree = n := by
@@ -664,12 +678,13 @@ theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0
 
 /-- **The truncated eigenvector relation of a three-term recurrence** (compare Gautschi,
 (1.3.18)). If `w : ℕ → R` satisfies the recurrence `x w₀ = a₀ w₁ + b₀ w₀` and
-`x wₘ₊₁ = aₘ₊₁ wₘ₊₂ + bₘ₊₁ wₘ₊₁ + cₘ₊₁ wₘ` at `x`, then the vector `v = (w₀, …, wₙ)` satisfies
-`J_{n+1} v = x v - aₙ wₙ₊₁ eₙ`, `eₙ` being the last vector of the standard basis. -/
-theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R}
+`x wₘ₊₁ = aₘ₊₁ wₘ₊₂ + bₘ₊₁ wₘ₊₁ + cₘ₊₁ wₘ` at `x` for `m < n`, then the vector
+`v = (w₀, …, wₙ)` satisfies `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ`, `eₙ` being the last vector of the
+standard basis. -/
+theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
     (h₀ : x * w 0 = a 0 * w 1 + b 0 * w 0)
-    (h₁ : ∀ m, x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m)
-    (n : ℕ) :
+    (h₁ : ∀ m < n,
+      x * w (m + 1) = a (m + 1) * w (m + 2) + b (m + 1) * w (m + 1) + c (m + 1) * w m) :
     jacobiMatrix a b c (n + 1) *ᵥ (fun i ↦ w i) =
       x • (fun i : Fin (n + 1) ↦ w i) - Pi.single (Fin.last n) (a n * w (n + 1)) := by
   -- extend `v` by zero beyond the index `n`, as the `jacobiMatrix_mulVec_apply` lemmas ask
@@ -694,10 +709,10 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R}
     rcases (show i + 1 < n ∨ i + 1 = n by omega) with h | rfl
     · simp only [hw', show i ≤ n by omega, h.le, show i + 2 ≤ n by omega, ↓reduceIte, h.ne,
         sub_zero]
-      linear_combination -h₁ i
+      linear_combination -h₁ i (by omega)
     · simp only [hw', show i ≤ i + 1 by omega, le_refl, show ¬i + 2 ≤ i + 1 by omega,
         ↓reduceIte, mul_zero, add_zero]
-      linear_combination -h₁ i
+      linear_combination -h₁ i (by omega)
 
 variable [IsDomain R]
 

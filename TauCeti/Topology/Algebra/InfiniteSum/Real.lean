@@ -35,11 +35,12 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. If `∑ a` diverges and `∑ a i * b i` converges, then `|b i| < ε`
-for infinitely many `i`, for every `ε > 0`. A summable real family times a bounded one is
-summable, so a summable real family is square summable. Mixing families `ν i`, each
-nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a family
-summing to `A`.
+then so do `x` and `∑ z`. If a sequence `e` bounded below by `m` drops by at least `a n ≥ 0`
+at each step, then `a` is summable with `∑ a ≤ e 0 - m`. If `∑ a` diverges and `∑ a i * b i`
+converges, then `|b i| < ε` for infinitely many `i`, for every `ε > 0`. A summable real family
+times a bounded one is summable, so a summable real family is square summable. Mixing families
+`ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a
+family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -108,6 +109,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Filter.Tendsto.exists_summable_mul_div_pow`: if `r : ι → ℝ` tends to infinity along
   `Filter.cofinite`, then for any natural multiplicities `m : ι → ℕ` there exist exponents
   `p : ι → ℕ` such that `∑' i, m i * (R / r i) ^ (p i + 1) < ∞` for every `R > 0`.
+* `Filter.Tendsto.summable_div_pow_succ`: for a sequence `r : ℕ → ℝ` tending to infinity, the
+  exponents `p n = n` work without multiplicities: `∑' n, (R / r n) ^ (n + 1) < ∞` for every
+  real `R`.
 * `TauCeti.summable_pow_natAbs`, `TauCeti.tsum_pow_natAbs`,
   `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
   sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
@@ -260,6 +264,17 @@ theorem frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ} (ha : 
   rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hε, mul_comm]
   exact mul_le_mul_of_nonneg_left (not_lt.1 hi) (abs_nonneg _)
 
+/-- If a sequence `e` bounded below by `m` decreases at each step by at least `a n ≥ 0`, that is
+`e (n + 1) + a n ≤ e n`, then the decrements are summable with `∑ a ≤ e 0 - m`. -/
+theorem summable_and_tsum_le_sub_of_add_le {e a : ℕ → ℝ} {m : ℝ} (ha : ∀ n, 0 ≤ a n)
+    (h : ∀ n, e (n + 1) + a n ≤ e n) (hm : ∀ n, m ≤ e n) :
+    Summable a ∧ ∑' n, a n ≤ e 0 - m := by
+  have hsum (n : ℕ) : ∑ i ∈ range n, a i ≤ e 0 - m := by
+    have := sum_le_sum fun i (_ : i ∈ range n) ↦ le_sub_iff_add_le'.2 (h i)
+    rw [sum_range_sub'] at this
+    linarith [hm n]
+  exact ⟨summable_of_sum_range_le ha hsum, Real.tsum_le_of_sum_range_le ha hsum⟩
+
 end TauCeti
 
 /-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
@@ -287,13 +302,10 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
 theorem Antitone.tendsto_zero_of_add_mul_le {a b d : ℕ → ℝ} (hb : Antitone b)
     (ha : ∀ n, 0 ≤ a n) (hb₀ : ∀ n, 0 ≤ b n) (hd : ∀ n, 0 ≤ d n)
     (hstep : ∀ n, d (n + 1) + a n * b n ≤ d n) (hdiv : ¬ Summable a) :
-    Tendsto b atTop (𝓝 0) := by
-  refine hb.tendsto_zero_of_summable_mul (summable_of_sum_range_le (c := d 0)
-    (fun n ↦ mul_nonneg (ha n) (hb₀ n)) fun n ↦ ?_) hdiv
-  calc ∑ k ∈ Finset.range n, a k * b k ≤ ∑ k ∈ Finset.range n, (d k - d (k + 1)) :=
-        Finset.sum_le_sum fun k _ ↦ by linarith [hstep k]
-    _ = d 0 - d n := Finset.sum_range_sub' d n
-    _ ≤ d 0 := sub_le_self _ (hd n)
+    Tendsto b atTop (𝓝 0) :=
+  hb.tendsto_zero_of_summable_mul
+    (TauCeti.summable_and_tsum_le_sub_of_add_le (fun n ↦ mul_nonneg (ha n) (hb₀ n)) hstep hd).1
+    hdiv
 
 /-- Mixing nonnegative families `ν i`, each summing to one, with summable real weights
 `a i` gives a summable family `a i * ν i m` on the product. -/
@@ -711,3 +723,18 @@ theorem Filter.Tendsto.exists_summable_mul_div_pow {ι : Type*} {r : ι → ℝ}
         rw [add_right_comm, add_assoc, pow_add]; ring
     _ ≤ 1 * (1 / 2 : ℝ) ^ (idx i + 1) := by gcongr
     _ = (1 / 2 : ℝ) ^ (idx i + 1) := one_mul _
+
+/-- If a real sequence `r` tends to infinity, then `∑' n, (R / r n) ^ (n + 1)` converges for every
+real `R`. For `r n = ‖a n‖`, this says that the variable genera `p n = n` are admissible for the
+canonical product with zeros `a n`. -/
+theorem Filter.Tendsto.summable_div_pow_succ {r : ℕ → ℝ} (hr : Tendsto r atTop atTop) (R : ℝ) :
+    Summable fun n ↦ (R / r n) ^ (n + 1) := by
+  -- Eventually `|R| / r n ≤ 1 / 2`, so the terms are eventually at most `2 ^ -(n + 1)`.
+  refine .of_norm_bounded_eventually
+    ((summable_nat_add_iff 1).mpr summable_geometric_two) ?_
+  filter_upwards [Nat.cofinite_eq_atTop ▸ hr.eventually_gt_atTop (2 * |R|)] with n hn
+  have hpos : 0 < r n := lt_of_le_of_lt (by positivity) hn
+  rw [Real.norm_eq_abs, abs_pow, abs_div, abs_of_pos hpos]
+  refine pow_le_pow_left₀ (by positivity) ?_ _
+  rw [div_le_iff₀ hpos]
+  linarith

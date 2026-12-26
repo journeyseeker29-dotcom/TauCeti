@@ -67,6 +67,10 @@ disconnected network, even between two vertices of one component.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.rank_laplacian_lt_card`: the rank of the Laplacian of a nonempty
+  network is less than the number of vertices.
+* `TauCeti.ElectricalNetwork.laplacian_eq_sum_edgeCond_smul_edgeLapMatrix`: the Laplacian is the
+  sum over the unordered pairs `s(x, y)` of `c x y • (δ_x - δ_y) (δ_x - δ_y)ᵀ`.
 * `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
   Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
@@ -85,6 +89,8 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.voltage_nonneg` and
   `TauCeti.ElectricalNetwork.voltage_le_effResistance`: the voltage takes its values in
   `[0, R(a ↔ z)]`.
+* `TauCeti.ElectricalNetwork.cond_mul_effResistance_le_one`: `c(a, z) R(a ↔ z) ≤ 1`, so the
+  effective resistance between the ends of an edge is at most the inverse of its conductance.
 * `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
   network every potential with Laplacian `δ_a - δ_z` drops by `R(a ↔ z)` from `a` to `z`.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
@@ -147,6 +153,20 @@ constant potential. -/
 theorem laplacian_mulVec_one : N.laplacian *ᵥ 1 = 0 :=
   WeightedGraph.laplacian_mulVec_one _
 
+/-- The Laplacian of a network with at least one vertex does not have full rank, since it
+annihilates the constant potentials. -/
+theorem rank_laplacian_lt_card [Nonempty V] : N.laplacian.rank < Fintype.card V :=
+  WeightedGraph.rank_laplacian_lt_card _
+
+/-- The Laplacian is the conductance-weighted sum of the edge Laplacians
+`(δ_x - δ_y) (δ_x - δ_y)ᵀ` over all unordered pairs `s(x, y)` of vertices. Only the edges of the
+network contribute: distinct vertices that are not adjacent have conductance zero, and a loop has
+edge Laplacian zero. -/
+theorem laplacian_eq_sum_edgeCond_smul_edgeLapMatrix :
+    N.laplacian = ∑ e : Sym2 V, N.edgeCond e • e.edgeLapMatrix ℝ := by
+  simpa only [laplacian_def, edgeCond_mk] using
+    WeightedGraph.laplacian_eq_sum_smul_edgeLapMatrix N.edgeCond
+
 /-- The Laplacian sends a potential `f` to the current `∑ y, c x y * (f x - f y)` leaving `x`. -/
 theorem laplacian_mulVec_apply (f : V → ℝ) (x : V) :
     (N.laplacian *ᵥ f) x = ∑ y, N.cond x y * (f x - f y) := by
@@ -200,6 +220,13 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
     simp only [laplacian_apply_self, Matrix.smul_apply, smul_eq_mul, reweight_cond,
       weight_eq_sum, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
+
+/-- Multiplying all factors of a reweighting by `c` scales the Laplacian of the reweighted network
+by `c`. -/
+@[simp]
+theorem laplacian_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) :
+    (N.reweight fun e => c * s e).laplacian = (c : ℝ) • (N.reweight s).laplacian := by
+  rw [← reweight_reweight, laplacian_reweight_const]
 
 /-! ### Principal submatrices of the Laplacian -/
 
@@ -503,6 +530,22 @@ theorem voltage_le_effResistance (a z x : V) : N.voltage a z x ≤ N.effResistan
   rcases hb with rfl | rfl
   · rwa [effResistance_def]
   · exact hxb.trans ((N.voltage_apply_right _ _).trans_le (N.effResistance_nonneg _ _))
+
+/-- The normalized resistance of an edge is at most `1`: `c(a, z) R(a ↔ z) ≤ 1` for all vertices
+`a` and `z`. It is the current through the edge from `a` to `z` when a unit current flows from `a`
+to `z`. For `c(a, z) > 0` this is the bound `R(a ↔ z) ≤ 1 / c(a, z)`. -/
+theorem cond_mul_effResistance_le_one (a z : V) : N.cond a z * N.effResistance a z ≤ 1 := by
+  by_cases hN : N.graph.Connected
+  swap
+  · simp [N.effResistance_eq_zero_of_not_connected hN]
+  rcases eq_or_ne a z with rfl | ha
+  · simp
+  -- The currents from `a` to its neighbours are nonnegative and add up to `1`.
+  have h := single_le_sum (f := fun y => N.cond a y * (N.effResistance a z - N.voltage a z y))
+    (fun y _ => mul_nonneg (N.nonneg a y) (sub_nonneg.2 (N.voltage_le_effResistance a z y)))
+    (mem_univ z)
+  rw [effResistance_def, N.sum_cond_mul_voltage_sub_eq_one hN.preconnected ha] at h
+  simpa [effResistance_def] using h
 
 /-! ### Effective resistance through any grounding -/
 

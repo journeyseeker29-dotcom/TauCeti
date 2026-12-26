@@ -80,7 +80,9 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_corestrict`: compatibility with corestriction in the coalgebra.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
-* `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
+* `TauCeti.Comodule.endOfPoint_tensor` and `TauCeti.Comodule.endOfPoint_tensor_eq_conj`: point
+  actions preserve the diagonal tensor product, acting there as the conjugate of the tensor product
+  of the actions on the factors.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
   given by its value on the group-like element.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
@@ -93,6 +95,10 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
   preserve and reflect subspace stabilizers after flat scalar extension.
 * `BialgHom.baseChange_comp_endOfPoint_regular`: bialgebra morphisms intertwine regular actions.
+* `TauCeti.Comodule.baseChange_comp_endOfPoint_mul_inv_eq_iff`: two points agree after a linear
+  map exactly when the quotient of the points fixes the linear map.
+* `TauCeti.Comodule.surjective_liftBaseChange_coact`: for a surjective linear map `π`, the elements
+  `∑ v₍₁₎ ⊗ π v₍₀₎` span the scalar extension to the Hopf algebra.
 * `TauCeti.Comodule.map_endOfPoint_eq_of_mapsTo`: inverse points preserving a submodule
   carry it onto itself.
 * `TauCeti.Comodule.map_endOfPoint_eq_iff_mapsTo`: a point carries a submodule onto itself
@@ -660,6 +666,15 @@ theorem endOfPoint_tensor (g : H →ₐ[R] A) :
         (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.toLinearMap :=
   endOfPoint_tensor_of_coact_eq tensor_coact g
 
+/-- A point acts on the diagonal tensor product of two comodules as the conjugate, by the
+scalar-extension tensor comparison, of the tensor product of its actions on the factors. -/
+theorem endOfPoint_tensor_eq_conj (g : H →ₐ[R] A) :
+    endOfPoint (V ⊗[R] W) g =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.conj
+        (TensorProduct.map (endOfPoint V g) (endOfPoint W g)) := by
+  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+  exact (endOfPoint_tensor g).symm
+
 end Tensor
 
 variable (V) in
@@ -796,6 +811,18 @@ lemma endOfPoint_comp_inv (g : WithConv (H →ₐ[R] A)) :
     endOfPoint V g.ofConv ∘ₗ endOfPoint V (g⁻¹).ofConv = LinearMap.id := by
   simpa only [inv_inv] using endOfPoint_inv_comp V g⁻¹
 
+/-- The points `g` and `g'` have the same effect after a linear map `ℓ` on a comodule if and only if
+`ℓ` is fixed by `g g'⁻¹`. -/
+theorem baseChange_comp_endOfPoint_mul_inv_eq_iff {W : Type*} [AddCommMonoid W] [Module R W]
+    (ℓ : V →ₗ[R] W) (g g' : WithConv (H →ₐ[R] A)) :
+    ℓ.baseChange A ∘ₗ endOfPoint V (g * g'⁻¹).ofConv = ℓ.baseChange A ↔
+      ℓ.baseChange A ∘ₗ endOfPoint V g.ofConv = ℓ.baseChange A ∘ₗ endOfPoint V g'.ofConv := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · conv_rhs => rw [← h]
+    rw [LinearMap.comp_assoc, ← endOfPoint_convMul, inv_mul_cancel_right]
+  · rw [endOfPoint_convMul, ← LinearMap.comp_assoc, h, LinearMap.comp_assoc, endOfPoint_comp_inv,
+      LinearMap.comp_id]
+
 variable (V) in
 /-- A point carries a submodule onto itself exactly when both the point and its inverse
 preserve the submodule. -/
@@ -812,6 +839,26 @@ theorem map_endOfPoint_eq_iff_mapsTo (g : WithConv (H →ₐ[R] A))
   rwa [SetLike.mem_coe, hinv]
 
 end HopfAlgebra
+
+section CommHopfAlgebra
+
+variable {R H V W : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V] [AddCommMonoid W] [Module R W]
+
+/-- For a surjective linear map `π : V → W` on a comodule over a Hopf algebra, the elements
+`∑ v₍₁₎ ⊗ π v₍₀₎` span `H ⊗ W` over `H`. -/
+theorem surjective_liftBaseChange_coact {π : V →ₗ[R] W} (hπ : Function.Surjective π) :
+    Function.Surjective (LinearMap.liftBaseChange H ((TensorProduct.comm R W H).toLinearMap ∘ₗ
+      π.rTensor H ∘ₗ coact (R := R) (C := H))) := by
+  have h : LinearMap.liftBaseChange H ((TensorProduct.comm R W H).toLinearMap ∘ₗ
+      π.rTensor H ∘ₗ coact (R := R) (C := H)) = π.baseChange H ∘ₗ endOfPoint V (.id R H) := by
+    refine LinearMap.ext_one_tmul fun v ↦ ?_
+    simp [endOfPoint_tmul, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_comm]
+  rw [h, LinearMap.coe_comp, LinearMap.baseChange_eq_lTensor]
+  exact (LinearMap.lTensor_surjective H hπ).comp fun y ↦
+    ⟨_, LinearMap.congr_fun (endOfPoint_comp_inv V (toConv (.id R H))) y⟩
+
+end CommHopfAlgebra
 
 section Regular
 

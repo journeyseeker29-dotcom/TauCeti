@@ -13,6 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 ## Main results
 
 * `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
+* `RCLike.norm_natCast_inv_lt_one_of_ne_one`: for a natural number `n ≠ 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `RCLike.re_mul_star_pos`: `re (z * star z) > 0` for a nonzero scalar `z`.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
@@ -72,6 +73,36 @@ namespace RCLike
 
 open ComplexConjugate
 
+/-- A ring homomorphism between real or complex scalar fields that preserves real parts
+preserves norms. -/
+theorem _root_.RingHom.norm_map_of_re {K K' : Type*} [RCLike K] [RCLike K']
+    (f : K →+* K') (hre : ∀ z, re (f z) = re z) (z : K) : ‖f z‖ = ‖z‖ := by
+  have hsq := hre (z * z)
+  rw [map_mul, mul_re, mul_re, hre] at hsq
+  have hnorm := norm_sq_eq_def (z := f z)
+  rw [hre] at hnorm
+  nlinarith [norm_sq_eq_def (z := z), norm_nonneg (f z), norm_nonneg z]
+
+/-- A ring equivalence preserving real parts identifies scalar fields with the same norm
+of the imaginary unit. -/
+theorem _root_.RingEquiv.nnNorm_I_eq_of_re {K K' : Type*} [RCLike K] [RCLike K']
+    (e : K ≃+* K') (hre : ∀ z, RCLike.re (e z) = RCLike.re z) :
+    ‖(RCLike.I : K')‖₊ = ‖(RCLike.I : K)‖₊ := by
+  have hiff : (RCLike.I : K') = 0 ↔ (RCLike.I : K) = 0 := by
+    constructor
+    · intro h
+      apply e.injective
+      apply RCLike.ext
+      · simpa using hre (RCLike.I : K)
+      · simp [RCLike.im_eq_zero h]
+    · intro h
+      apply e.symm.injective
+      apply RCLike.ext
+      · simpa using (hre (e.symm (RCLike.I : K'))).symm
+      · simp [RCLike.im_eq_zero h]
+  apply NNReal.eq
+  simp only [coe_nnNorm, RCLike.norm_I, hiff]
+
 variable {K : Type*} [RCLike K]
 
 /-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
@@ -112,6 +143,13 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
   rw [norm_inv, norm_natCast]
   exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
+
+/-- For a natural number `n ≠ 1`, the scalar `(n : K)⁻¹` has norm less than `1`: the case `n = 0`
+holds because `0⁻¹ = 0`. -/
+theorem norm_natCast_inv_lt_one_of_ne_one {n : ℕ} (hn : n ≠ 1) : ‖(n : K)⁻¹‖ < 1 := by
+  rcases Nat.lt_or_gt_of_ne hn with h | h
+  · simp [Nat.lt_one_iff.1 h]
+  · exact norm_natCast_inv_lt_one h
 
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=

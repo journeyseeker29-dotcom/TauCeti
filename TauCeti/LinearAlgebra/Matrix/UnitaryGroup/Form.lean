@@ -64,8 +64,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
   `A * (g⁻¹)ᴴ = g * A`.
 * `Matrix.unitaryGroupOf.orbit_subset_gramFiber`: the frames in the orbit of `X` under
   `unitaryGroupOf A` have the Gram matrix `Xᴴ A X` of `X`.
-* `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf`: an element of `unitaryGroupOf A` fixing
-  the columns of `C` keeps their orthogonal, and over a field
+* `Matrix.mulVec_mem_orthogonal_of_mul_eq_op_smul`: an element of `unitaryGroupOf A` with
+  `g C = C c` for a unit `c` keeps the orthogonal of the columns of `C`, and over a field
   `Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf_of_mapsTo`: one keeping a subspace keeps its
   orthogonal.
 * `Matrix.mul_val_apply_eq_apply_of_mem_unitaryGroupOf`: if `g` fixes the basis vector `x`, the
@@ -172,6 +172,14 @@ theorem mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ u
 theorem mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf {g : GL n R}
     (hg : g ∈ unitaryGroupOf A) : A * (g : Matrix n n R) = star (↑g⁻¹ : Matrix n n R) * A := by
   simpa using mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf (inv_mem hg)
+
+/-- For an element `g` of `unitaryGroupOf A`, the `A`-pairing with `g⁻¹ w` is the `A`-pairing
+with `w` after `g`: `star (g⁻¹ w) A = (star w A) g`. -/
+theorem star_val_inv_mulVec_vecMul_of_mem_unitaryGroupOf {g : GL n R}
+    (hg : g ∈ unitaryGroupOf A) (w : n → R) :
+    star ((↑g⁻¹ : Matrix n n R) *ᵥ w) ᵥ* A = star w ᵥ* A ᵥ* (g : Matrix n n R) := by
+  rw [star_mulVec, vecMul_vecMul, vecMul_vecMul, ← star_eq_conjTranspose,
+    mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf hg]
 
 /-- For an involution `A` (`A * A = 1`) and an element `g` of `unitaryGroupOf A`,
 `A * (g⁻¹)ᴴ = g * A`. -/

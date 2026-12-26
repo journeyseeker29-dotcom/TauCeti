@@ -12,6 +12,7 @@ public import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Int.MulPred
 
 /-!
 # q-factorials and q-Pochhammer products
@@ -60,7 +61,9 @@ factorial.
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
 * `TauCeti.qPochhammer_eq_prod_qPochhammer_pow`: the factors sorted by exponent modulo `d`,
   `(x; q)_{d N} = ∏_{r < d} (x q ^ r; q ^ d)_N`.
-* `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
+* `TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer`: summation by parts, a formula for `x` times the
+  sum of the terms `(b_0 + ⋯ + b_n) q ^ n (x; q)_n`, and its special case
+  `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
   `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
@@ -87,9 +90,14 @@ factorial.
 * `TauCeti.mul_qPochhammer_eq_of_add_one_mul`: if `r (i + 1) (1 - a q ^ i) = r i (1 - b q ^ i)` for
   all integers `i`, then `r (j + m) (a q ^ j; q)_m = r j (b q ^ j; q)_m`.
 * `TauCeti.map_qPochhammerInt`: ring homomorphisms preserve the integer-indexed product.
+* `TauCeti.mem_qPochhammerIntDomain_inv_iff`, `TauCeti.qPochhammerInt_inv`: for units `a` and `q`,
+  `(a⁻¹; q⁻¹)_j` is defined exactly when `(a; q)_j` is, and then
+  `(a⁻¹; q⁻¹)_j = (-a⁻¹) ^ j q⁻¹ ^ (j (j - 1) / 2) (a; q)_j`.
 
 ## References
 
+* George Gasper, *Lecture notes for an introductory minicourse on q-series* (1995),
+  equation (1.3.10).
 * G. Gasper, M. Rahman, *Basic Hypergeometric Series*, 2nd ed., Encyclopedia of Mathematics and
   its Applications 96, Cambridge University Press, 2004, §1.2 and Appendix I.
 * W. J. G. Ong, notes of P. Scholze's course *V5A2 – The Habiro Ring of a Number Field*, Bonn,
@@ -211,15 +219,27 @@ theorem qPochhammer_succ (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = qPochhammer x q n * (1 - x * q ^ n) := by
   simp [qPochhammer_def, prod_range_succ]
 
-/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`, since
+/-- **Summation by parts for q-Pochhammer products.** With the partial sums `s_n = ∑_{m ≤ n} b_m`,
+`x ∑_{n < N} s_n q ^ n (x; q)_n = ∑_{n < N} b_n (x; q)_n - (∑_{n < N} b_n) (x; q)_N`, since
 `x q ^ n (x; q)_n = (x; q)_n - (x; q)_{n + 1}`. -/
-theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
-    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+theorem mul_sum_sum_mul_pow_mul_qPochhammer (x q : R) (b : ℕ → R) (N : ℕ) :
+    x * ∑ n ∈ range N, (∑ m ∈ range (n + 1), b m) * q ^ n * qPochhammer x q n =
+      ∑ n ∈ range N, b n * qPochhammer x q n - (∑ n ∈ range N, b n) * qPochhammer x q N := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [sum_range_succ, ih, qPochhammer_succ]
+    simp only [sum_range_succ _ N, mul_add, ih, qPochhammer_succ]
     ring
+
+/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`. This is
+`TauCeti.mul_sum_sum_mul_pow_mul_qPochhammer` for the coefficients `1, 0, 0, …`. -/
+theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
+    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+  cases N with
+  | zero => simp
+  | succ N =>
+    simpa [mul_add, mul_sum, mul_assoc, sum_range_succ'] using
+      mul_sum_sum_mul_pow_mul_qPochhammer x q (Pi.single 0 1) (N + 1)
 
 /-- Concatenation of q-Pochhammer products: `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`. -/
 theorem qPochhammer_add (x q : R) (m n : ℕ) :
@@ -629,6 +649,83 @@ theorem map_qPochhammerInt {F : Type*} [FunLike F R S] [RingHomClass F R S] (f :
     refine (mem_qPochhammerIntDomain_iff_isUnit.mp h').mul_left_inj.mp ?_
     rw [qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le]
     simpa [← map_zpow] using congr_arg f (qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le h)
+
+/-- Each factor of `(a⁻¹; q⁻¹)_j` is a unit multiple of the corresponding factor of `(a; q)_j`:
+`1 - a⁻¹ q⁻ⁱ = -(a⁻¹ q⁻ⁱ) (1 - a qⁱ)`. -/
+private theorem one_sub_inv_mul_inv_zpow (a q : Rˣ) (i : ℤ) :
+    1 - (↑a⁻¹ : R) * ↑(q⁻¹ ^ i) = ↑(-(a⁻¹ * q⁻¹ ^ i)) * (1 - a * ↑(q ^ i)) := by
+  have h : (↑a⁻¹ : R) * ↑(q⁻¹ ^ i) * (a * ↑(q ^ i)) = 1 := by
+    rw [← Units.val_mul, ← Units.val_mul, ← Units.val_mul, Units.val_eq_one, mul_mul_mul_comm,
+      inv_mul_cancel, inv_zpow', zpow_neg, inv_mul_cancel, one_mul]
+  rw [Units.val_neg, Units.val_mul]
+  linear_combination -h
+
+/-- `(a⁻¹; q⁻¹)_j` is defined exactly when `(a; q)_j` is: inverting the parameter and the base
+multiplies every factor `1 - a q ^ i` by a unit. -/
+@[simp]
+theorem mem_qPochhammerIntDomain_inv_iff {a q : Rˣ} {j : ℤ} :
+    j ∈ qPochhammerIntDomain (↑a⁻¹ : R) q⁻¹ ↔ j ∈ qPochhammerIntDomain (a : R) q := by
+  simp only [mem_qPochhammerIntDomain, one_sub_inv_mul_inv_zpow, Units.isUnit_units_mul]
+
+/-- The exponent `j (j - 1) / 2` at `j = -n`, in terms of the exponent `n (n - 1) / 2` of the
+finite inversion formula: `-n (-n - 1) / 2 = n * n - n (n - 1) / 2`. -/
+private theorem neg_mul_neg_sub_one_div_two (n : ℕ) :
+    -(n : ℤ) * (-(n : ℤ) - 1) / 2 = n * n - ((n * (n - 1) / 2 : ℕ) : ℤ) := by
+  -- The left side is the adjacent halved product `n (n + 1) / 2`.
+  rw [show -(n : ℤ) * (-(n : ℤ) - 1) = n * (n + 1) by ring, ← Nat.choose_two_right,
+    Int.natCast_choose_two, ← sq, ← Int.mul_add_one_ediv_two_add_mul_sub_one_ediv_two,
+    add_sub_cancel_right]
+
+/-- The finite inversion formula `TauCeti.qPochhammer_inv` with its factor written as a unit:
+`(x⁻¹; q⁻¹)_n = (-x⁻¹) ^ n q⁻¹ ^ (n (n - 1) / 2) (x; q)_n`. -/
+private theorem qPochhammer_inv_eq_val_mul (x q : Rˣ) (n : ℕ) :
+    qPochhammer (↑x⁻¹ : R) ↑q⁻¹ n =
+      ↑((-x⁻¹) ^ n * q⁻¹ ^ (n * (n - 1) / 2)) * qPochhammer (x : R) q n := by
+  rw [qPochhammer_inv, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val,
+    Units.val_neg, neg_pow (↑x⁻¹ : R) n]
+
+/-- The inverse-base identity for the finite denominator: for units `a`, `q` and an index `j ≤ 0`,
+the finite product `(a q ^ j; q)_{-j}`, whose inverse is `(a; q)_j`, satisfies
+`(a⁻¹ q⁻¹ ^ j; q⁻¹)_{-j} (-a⁻¹) ^ j q⁻¹ ^ (j (j - 1) / 2) = (a q ^ j; q)_{-j}`. -/
+theorem qPochhammer_inv_mul_inv_zpow_mul (a q : Rˣ) {j : ℤ} (hj : j ≤ 0) :
+    qPochhammer ((↑a⁻¹ : R) * ↑(q⁻¹ ^ j)) ↑q⁻¹ (-j).toNat *
+        ↑((-a⁻¹) ^ j * q⁻¹ ^ (j * (j - 1) / 2)) =
+      qPochhammer ((a : R) * ↑(q ^ j)) q (-j).toNat := by
+  obtain ⟨n, rfl⟩ := Int.exists_eq_neg_ofNat hj
+  rw [neg_neg, Int.toNat_natCast]
+  -- The shifted parameter `a⁻¹ q⁻¹ ^ (-n)` is the inverse of `a q ^ (-n)`.
+  have hx : (↑a⁻¹ : R) * ↑(q⁻¹ ^ (-(n : ℤ))) = ↑(a * q ^ (-(n : ℤ)))⁻¹ := by
+    rw [← Units.val_mul, mul_inv, inv_zpow', zpow_neg]
+  have hx' : (a : R) * ↑(q ^ (-(n : ℤ))) = ↑(a * q ^ (-(n : ℤ))) := (Units.val_mul _ _).symm
+  rw [hx, hx', qPochhammer_inv_eq_val_mul, mul_assoc, mul_comm, mul_assoc, ← Units.val_mul]
+  -- The two unit factors cancel.
+  convert mul_one _ using 2
+  have hb : -(a * q ^ (-(n : ℤ)))⁻¹ = -a⁻¹ * q ^ (n : ℤ) := by
+    rw [mul_inv, zpow_neg, inv_inv, neg_mul]
+  rw [Units.val_eq_one, neg_mul_neg_sub_one_div_two, hb]
+  -- In exponent form, the second unit factor is the inverse of the first.
+  simp only [← zpow_natCast, mul_zpow, ← zpow_mul, zpow_sub, zpow_neg, inv_zpow', inv_inv]
+  rw [mul_eq_one_iff_eq_inv]
+  simp only [mul_inv, inv_inv]
+  ac_rfl
+
+/-- **Inverse-base identity for integer indices.** For units `a`, `q` and every integer `j` in the
+domain, `(a⁻¹; q⁻¹)_j = (-a⁻¹) ^ j q⁻¹ ^ (j (j - 1) / 2) (a; q)_j`; equivalently
+`(a; q)_j = (-a) ^ j q ^ (j (j - 1) / 2) (a⁻¹; q⁻¹)_j`. For `j = n ≥ 0` this is
+`TauCeti.qPochhammer_inv`. -/
+theorem qPochhammerInt_inv (a q : Rˣ) {j : ℤ} (hj : j ∈ qPochhammerIntDomain (a : R) q) :
+    qPochhammerInt (↑a⁻¹ : R) q⁻¹ j (mem_qPochhammerIntDomain_inv_iff.mpr hj) =
+      ↑((-a⁻¹) ^ j * q⁻¹ ^ (j * (j - 1) / 2)) * qPochhammerInt (a : R) q j hj := by
+  rcases le_or_gt 0 j with hj₀ | hj₀
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj₀
+    rw [qPochhammerInt_natCast, qPochhammerInt_natCast, qPochhammer_inv_eq_val_mul,
+      ← Int.natCast_choose_two, ← Nat.choose_two_right, zpow_natCast, zpow_natCast]
+  · -- Both sides are left inverses of the unit `(a⁻¹ q⁻¹ ^ j; q⁻¹)_{-j}`.
+    have hj' := mem_qPochhammerIntDomain_inv_iff.mpr hj
+    refine (mem_qPochhammerIntDomain_iff_isUnit.mp hj').mul_left_inj.mp ?_
+    linear_combination qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le hj' -
+      qPochhammerInt (a : R) q j hj * qPochhammer_inv_mul_inv_zpow_mul a q hj₀.le -
+      qPochhammerInt_mul_qPochhammer_of_nonpos hj₀.le hj
 
 end Int
 

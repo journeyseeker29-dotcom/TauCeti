@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
+public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
@@ -56,10 +58,13 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `TauCeti.MilnorK.towerTransfer_singleton_degreeMap_algebraMap`: `N_l` for `l` empty, `l = a :: l'`
   and `l = [a]`.
 * `TauCeti.MilnorK.towerTransfer_degreeMap_algebraMap`: `N_l(res x) = [E : F] x`.
+* `TauCeti.MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap`: if `m` is prime to `[E : F]`,
+  a class of `K_nᴹ(F)` that becomes divisible by `m` in `K_nᴹ(E)` is divisible by `m`.
 * `TauCeti.MilnorK.towerTransfer_degreeZeroEquiv`, `TauCeti.MilnorK.towerTransfer_degreeOneEquiv`:
   `N_l` is multiplication by `[E : F]` in degree zero and the field norm in degree one.
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
-  `N_l(res x · y) = x · N_l(y)`.
+  `N_l(res x · y) = x · N_l(y)`; `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul_ofUnit` is
+  the case `N_l(res x · {u}) = x · {N(u)}` of a class of degree one.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -173,6 +178,25 @@ theorem towerTransfer_degreeMap_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) {n
     rw [towerTransfer_cons h h', ← degreeMap_algebraMap_degreeMap_algebraMap F⟮a⟯, ih h', map_nsmul,
       simpleTransfer_degreeMap_algebraMap, smul_smul, mul_comm, finrank_mul_finrank]
 
+omit [FiniteDimensional F E] in
+/-- **Descent of divisibility through a coprime degree.** If `m` is prime to `[E : F]` and the image
+of `x ∈ K_nᴹ(F)` in `K_nᴹ(E)` is divisible by `m`, then `x` is divisible by `m`. If `E / F` is
+infinite then `finrank F E = 0`, so the hypothesis forces `m = 1`. -/
+theorem exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap {m n : ℕ} (hm : m.Coprime (finrank F E))
+    {x : degree F n} {y : degree E n} (h : m • y = degreeMap (algebraMap F E) n x) :
+    ∃ z : degree F n, m • z = x := by
+  by_cases hfin : FiniteDimensional F E
+  swap
+  · rw [finrank_of_not_finite hfin, Nat.coprime_zero_right] at hm
+    exact ⟨x, by rw [hm, one_smul]⟩
+  obtain ⟨s, hs⟩ := fg_top F E
+  have hl : adjoin F {b | b ∈ s.toList} = ⊤ := by simpa using hs
+  -- The transfer of `y` satisfies `m N(y) = [E : F] x`.
+  have key := congrArg (towerTransfer hl n) h
+  rw [map_nsmul, towerTransfer_degreeMap_algebraMap] at key
+  obtain ⟨z, -, hz⟩ := (nsmul_eq_nsmul_iff_of_coprime' hm).1 key
+  exact ⟨z, hz.symm⟩
+
 /-- **The tower transfer in degree zero** is multiplication by `[E : F]` on `K_0ᴹ = ℤ`. -/
 @[simp]
 theorem towerTransfer_degreeZeroEquiv (h : adjoin F {b | b ∈ l} = ⊤) (m : ℤ) :
@@ -228,6 +252,18 @@ theorem coe_towerTransfer_map_algebraMap_mul (h : adjoin F {b | b ∈ l} = ⊤) 
     rw [← coe_degreeMap]
     refine ih h' _ ?_
     rw [hz, coe_degreeMap, map_map, ← IsScalarTower.algebraMap_eq]
+
+/-- **The projection formula with a class of degree one**: `N_l(res x · {u}) = x · {N(u)}` for
+`x ∈ K_iᴹ(F)` and a unit `u` of `E`, where `N` is the norm of `E` over `F`; here `z` is
+`res x · {u}`, as an element of degree `i + 1`. -/
+theorem coe_towerTransfer_map_algebraMap_mul_ofUnit (h : adjoin F {b | b ∈ l} = ⊤) {i : ℕ}
+    (x : degree F i) (u : Eˣ) (z : degree E (i + 1))
+    (hz : (z : MilnorK E) = map (algebraMap F E) (x : MilnorK F) * ofUnit u) :
+    (towerTransfer h (i + 1) z : MilnorK F) =
+      x * ofUnit (Algebra.normUnits F u) := by
+  rw [coe_towerTransfer_map_algebraMap_mul h x (degreeOneEquiv (Additive.ofMul u)) z (by simp [hz]),
+    towerTransfer_degreeOneEquiv, Algebra.unitsMap_norm_eq_normUnits]
+  simp
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 

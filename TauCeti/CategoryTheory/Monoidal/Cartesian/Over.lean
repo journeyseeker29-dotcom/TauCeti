@@ -29,7 +29,9 @@ The composition of a point with the power map is the underlying morphism of its 
 (`CategoryTheory.Over.Hom.left_comp_zpow_left`).
 
 Left whiskering in `Over S` is base change of the right factor along the second product
-projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`.
+projection, as expressed by `CategoryTheory.Over.isPullback_whiskerLeft`, and each product
+projection is a base change of the structure map of the other factor
+(`CategoryTheory.Over.isPullback_snd_left_fst_left`).
 
 This file also records `CategoryTheory.Over.exists_pullback_snd_comp_eq_of_pullback`: if
 the base change of `f : X ⊗ Y ⟶ Z` in `Over S` along `y ≫ Y.hom` factors through the second
@@ -45,7 +47,9 @@ pair of their transposes. Consequently
 `CategoryTheory.Over.mapPullbackAdj_homEquiv_symm_smul` identifies the transpose of an action
 on base-changed points with the action on their transposes. For monoid objects the transpose
 preserves the product, unit and natural powers of points; for group objects it also preserves
-inverses and integer powers.
+inverses and integer powers. A point of a base change is killed by the base change of a morphism
+into a monoid object exactly when its transpose is killed by the morphism
+(`CategoryTheory.Over.comp_pullback_map_eq_one_iff`).
 
 A property of morphisms stable under base change and composition passes from the underlying
 morphisms of `a` and `b` to that of `a ⊗ₘ b` (`CategoryTheory.MorphismProperty.tensorHom_left`).
@@ -128,6 +132,12 @@ theorem isPullback_whiskerRight {X Y : Over S} (g : X ⟶ Y) (Z : Over S) :
   simpa only [Over.forget_map, Over.fst_left] using
     (TauCeti.isPullback_fst_whiskerRight g Z).map (Over.forget S)
 
+/-- The second projection of a product in the slice is a base change of the structure map of the
+first factor, and the first projection is a base change of the structure map of the second. -/
+theorem isPullback_snd_left_fst_left (G H : Over S) :
+    IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
+  simpa only [Over.fst_left, Over.snd_left] using (IsPullback.of_hasPullback G.hom H.hom).flip
+
 /-- The pullback of two sections `a` and `b` over the same base has equal projections to that base,
 so the map it induces to `pullback D.hom D'.hom` is the first projection followed by the pairing
 of `a` and `b`. Composing with any morphism out of `D ⊗ D'` evaluates it on this pairing. -/
@@ -191,6 +201,14 @@ lemma mapPullbackAdj_homEquiv_symm_pow (p : T ⟶ (Over.pullback s).obj G) (n : 
       ((Over.mapPullbackAdj s).homEquiv T G).symm p ^ n :=
   map_pow (⟨⟨_, mapPullbackAdj_homEquiv_symm_one s⟩, mapPullbackAdj_homEquiv_symm_mul s⟩ :
     (T ⟶ (Over.pullback s).obj G) →* ((Over.map s).obj T ⟶ G)) p n
+
+/-- A morphism `y` into the base change of `X` is killed by the base change of `h : X ⟶ G`
+exactly when its transpose along `Over.map s ⊣ Over.pullback s` is killed by `h`. -/
+lemma comp_pullback_map_eq_one_iff {X : Over S} (h : X ⟶ G) (y : T ⟶ (Over.pullback s).obj X) :
+    y ≫ (Over.pullback s).map h = 1 ↔ ((Over.mapPullbackAdj s).homEquiv T X).symm y ≫ h = 1 := by
+  rw [← Adjunction.homEquiv_naturality_right_symm,
+    ← ((Over.mapPullbackAdj s).homEquiv T G).symm.injective.eq_iff,
+    mapPullbackAdj_homEquiv_symm_one]
 
 end
 
