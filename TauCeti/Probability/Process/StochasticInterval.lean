@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Stochastic intervals
@@ -27,7 +28,10 @@ Each interval is a difference of two of the rays `[[ρ, ∞[[ = {ρ ≤ t}` and 
 (`MeasureTheory.stochIco_eq_diff` and its siblings), which reduces measurability questions to the
 rays. The projection on `Ω` of the graph of `τ`, possibly intersected with a set `B ⊆ ι × Ω`, is
 the event that `τ` is finite (and that `(τ ω, ω) ∈ B`); the graph of the restriction of `τ` to an
-event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`.
+event `A` (equal to `⊤` off `A`) is the part of the graph of `τ` over `A`. Two processes agree
+almost surely at `τ`, on the event that `τ` is finite, if and only if the set where they differ
+meets the graph of `τ` in an evanescent set
+(`MeasureTheory.measure_snd_image_stochGraph_inter_ne_eq_zero_iff`).
 
 For stopping times `σ` and `τ` on a raw filtration, the stochastic intervals `(σ,τ]`
 and `[0,τ]` are predictable. An event known at `σ` can also be imposed on `(σ,τ]`.
@@ -188,6 +192,18 @@ theorem snd_image_of_subset_stochGraph {B : Set (ι × Ω)} (hB : B ⊆ stochGra
     Prod.snd '' B = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   rw [← snd_image_stochGraph_inter, inter_eq_right.mpr hB]
 
+/-- The set where two processes differ meets the graph of a random time `τ` in an evanescent set if
+and only if the processes agree almost surely at `τ`, on the event that `τ` is finite. No
+measurability is assumed. -/
+theorem measure_snd_image_stochGraph_inter_ne_eq_zero_iff [Nonempty ι] {E : Type*}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E} :
+    P (Prod.snd '' (stochGraph τ ∩ {p | X p.1 p.2 ≠ Y p.1 p.2})) = 0 ↔
+      ∀ᵐ ω ∂P, τ ω ≠ ⊤ → stoppedValue X τ ω = stoppedValue Y τ ω := by
+  rw [snd_image_stochGraph_inter, ae_iff]
+  congr! 2
+  ext ω
+  cases h : τ ω <;> simp [stoppedValue, h]
+
 /-- Two graphs meet over the event that the two random times are equal and finite. -/
 theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
     Prod.snd '' (stochGraph σ ∩ stochGraph τ) = {ω | σ ω = τ ω ∧ τ ω ≠ ⊤} := by
@@ -271,15 +287,7 @@ variable {Ω ι : Type*} {m : MeasurableSpace Ω}
 theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime ℱ σ)
     {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
     MeasurableSet[ℱ.predictable] {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let S := D ∪ {s : ι | ∃ t, s ⋖ t}
-  have hSc : S.Countable := hDc.union countable_setOfPred_covBy_right
-  have hS (s t : ι) (hst : s < t) : ∃ q ∈ S, s ≤ q ∧ q < t := by
-    by_cases hst' : s ⋖ t
-    · exact ⟨s, Or.inr ⟨t, hst'⟩, le_rfl, hst⟩
-    · obtain ⟨q, hqD, hsq, hqt⟩ := hDd.exists_mem_open isOpen_Ioo
-        ((not_covBy_iff_exists_mem_Ioo hst).mp hst')
-      exact ⟨q, Or.inl hqD, hsq.le, hqt⟩
+  obtain ⟨S, hSc, hS⟩ := WithTop.exists_countable_forall_lt_exists_mem ι
   have he : {p : ι × Ω | σ p.2 < p.1 ∧ p.2 ∈ A} =
       ⋃ q ∈ S, Ioi q ×ˢ (A ∩ {ω | σ ω ≤ q}) := by
     ext p
@@ -287,8 +295,8 @@ theorem IsStoppingTime.measurableSet_predictable_lt_inter (hσ : IsStoppingTime 
     constructor
     · rintro ⟨hp, hA⟩
       obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hp)
-      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (WithTop.coe_lt_coe.mp (hs ▸ hp))
-      exact ⟨q, hqS, hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
+      obtain ⟨q, hqS, hsq, hqt⟩ := hS s p.1 (hs ▸ hp)
+      exact ⟨q, hqS, WithTop.coe_lt_coe.mp hqt, hA, hs ▸ WithTop.coe_le_coe.mpr hsq⟩
     · rintro ⟨q, _, hqt, hA, hsq⟩
       exact ⟨hsq.trans_lt (WithTop.coe_lt_coe.mpr hqt), hA⟩
   rw [he]

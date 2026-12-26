@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Compactness.LocallyCompact
-import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
@@ -48,8 +48,12 @@ cosets takes only finitely many values at points coming from a compact set
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
-* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
-  can be tested on any open subgroup.
+* `OpenSubgroup.isLocallyConstant_of_forall_mul_eq`: a function invariant under left
+  multiplication by an open subgroup is locally constant.
+* `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding`, with its additive version:
+  continuity of a homomorphism out of a group can be tested after composition with a homomorphism
+  that is an open embedding. `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen` is the
+  case of the inclusion of an open subgroup.
 * `MonoidHom.exists_openSubgroup_forall_iff`: a property holds on an open subgroup of the target of
   a continuous open homomorphism if and only if its pullback holds on an open subgroup of the
   source.
@@ -148,6 +152,17 @@ theorem isCoinitial_isCompact_and_le [SeparatelyContinuousMul G] {U₀ : OpenSub
   fun W ↦ ⟨U₀ ⊓ W, ⟨hU₀.of_isClosed_subset (U₀ ⊓ W).isClosed inf_le_left, inf_le_left⟩,
     inf_le_right⟩
 
+/-- A function on `G` invariant under left multiplication by an open subgroup is locally
+constant. -/
+@[to_additive /-- A function on `G` invariant under left addition by an open additive subgroup is
+locally constant. -/]
+theorem isLocallyConstant_of_forall_mul_eq [SeparatelyContinuousMul G] (U : OpenSubgroup G)
+    {α : Type*} {f : G → α} (hf : ∀ u ∈ U, ∀ g, f (u * g) = f g) : IsLocallyConstant f := by
+  refine (IsLocallyConstant.iff_eventually_eq f).2 fun x ↦ ?_
+  filter_upwards [(continuous_mul_const x⁻¹).continuousAt.preimage_mem_nhds
+    (by simpa using U.mem_nhds_one)] with y hy
+  simpa using hf _ hy x
+
 variable {H X : Type*} [Group H] [TopologicalSpace H] [TopologicalSpace X]
 
 /-- A map into the coset space of an intersection of open subgroups is continuous if and only
@@ -206,17 +221,22 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
 
 end OpenSubgroup
 
-/-- When left translations on the source and target are continuous, a group homomorphism is
-continuous if and only if its restriction to an open subgroup is continuous. -/
-theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
-    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+/-- When left translations on the source and target are continuous, a homomorphism `ψ` out of a
+group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism `ι` that is an open
+embedding.
+The source of `ψ` must be a group: translation from a point to `1` uses inverses. -/
+@[to_additive /-- When left translations on the source and target are continuous, a homomorphism
+`ψ` out of an additive group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism
+`ι` that is an open embedding. -/]
+theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G A : Type*}
+    [MulOneClass H] [TopologicalSpace H] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
     [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
-    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
-    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
-  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
-  have h₁ : ContinuousAt ψ 1 :=
-    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
-      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+    (ψ : G →* A) {ι : H →* G} (hι : Topology.IsOpenEmbedding ι) :
+    Continuous ψ ↔ Continuous (ψ.comp ι) := by
+  refine ⟨fun h ↦ h.comp hι.continuous, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 := by
+    rw [← map_one ι, ← hι.continuousAt_iff]
+    exact h.continuousAt
   refine continuous_iff_continuousAt.mpr fun x ↦ ?_
   have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
     (continuous_const_smul x⁻¹).continuousAt
@@ -224,6 +244,15 @@ theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
   have hpull := h₁'.comp htranslate
   simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
     (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) :=
+  ψ.continuous_iff_continuous_comp_of_isOpenEmbedding (ι := H.subtype) hH.isOpenEmbedding_subtypeVal
 
 /-- Let `f : H → G` be a continuous open homomorphism, for example the inclusion of an open
 subgroup. A property holds on an open subgroup of `G` if and only if its pullback along `f` holds on

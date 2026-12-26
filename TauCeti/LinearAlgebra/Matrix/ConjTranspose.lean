@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Star.Basic
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Conjugating the entries of a matrix
@@ -29,6 +30,10 @@ is hermitian. For a diagonal form, an entry of the pairing `Aᴴ * diagonal d * 
 sum of the products of the entries of `A` and `B`, and reindexing the rows of `A` and `B` along `e`
 replaces the weights `d` by `d ∘ e`.
 
+Over a star algebra, the entrywise adjoint of a matrix sandwiched between two scalar matrices is the
+sandwich of its entrywise adjoint between the conjugate scalar matrices. Rescaling a matrix `F` over
+a commutative star semiring keeps `F * F.map star` scalar.
+
 ## Main results
 
 * `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
@@ -37,8 +42,13 @@ replaces the weights `d` by `d ∘ e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
 * `Matrix.transpose_map_starRingEnd`: `(M.map (starRingEnd α))ᵀ = Mᴴ`.
+* `Matrix.star_map_algebraMap_mul_mul_map_algebraMap_apply`: the adjoint of an entry of
+  `P * u * Q` over a star algebra, for `P` and `Q` with entries in the scalars, is the entry of
+  `u.map star` sandwiched between the conjugates of `P` and `Q`.
+* `Matrix.smul_mul_map_star_mem_range_scalar`: rescaling keeps `F * F.map star` scalar.
 * `Matrix.conjTranspose_map_intCast`: an integral matrix, viewed as a matrix over a star ring
   such as `ℂ`, has `Xᴴ = Xᵀ`.
+* `Matrix.isHermitian_diagonal_intCast`: a diagonal matrix with integer entries is hermitian.
 * `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
   conjugate transpose fixes zero and conjugates scalar matrices using
   `TauCeti.star_zero_of_starMul`.
@@ -205,6 +215,28 @@ theorem conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff {R n : Type*} [
     (B : Matrix n n R) : (X.map star)ᴴ * Gᵀ * X.map star = Bᵀ ↔ Xᴴ * G * X = B := by
   have h : (X.map star)ᴴ = Xᵀ := by ext; simp
   rw [h, transpose_mul_mul_map_star_eq_iff, transpose_transpose, transpose_transpose]
+
+/-- The adjoint of an entry of a matrix `u` over a star `R`-algebra sandwiched between two matrices
+with entries in `R` is the entry of `u.map star` sandwiched between the entrywise conjugates of the
+scalar matrices. -/
+theorem star_map_algebraMap_mul_mul_map_algebraMap_apply {R A l m n o : Type*} [CommSemiring R]
+    [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A] [Fintype m] [Fintype n]
+    (P : Matrix l m R) (u : Matrix m n A) (Q : Matrix n o R) (i : l) (j : o) :
+    star ((P.map (algebraMap R A) * u * Q.map (algebraMap R A)) i j) =
+      ((P.map star).map (algebraMap R A) * u.map star * (Q.map star).map (algebraMap R A)) i j := by
+  simp only [map_algebraMap_mul_mul_map_algebraMap_apply, star_sum, star_smul, star_mul',
+    map_apply]
+
+/-- Rescaling keeps `F * F.map star` scalar: `(c • F) * (c • F).map star` is
+`(c * star c) • (F * F.map star)`. -/
+theorem smul_mul_map_star_mem_range_scalar {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n]
+    [DecidableEq n] {F : Matrix n n R} (hF : F * F.map star ∈ Set.range (scalar n)) (c : R) :
+    (c • F) * (c • F).map star ∈ Set.range (scalar n) := by
+  obtain ⟨d, hd⟩ := hF
+  refine ⟨c * star c * d, ?_⟩
+  rw [map_smul' star c F star_mul', smul_mul_smul_comm, ← hd]
+  ext i j
+  simp [scalar_apply, diagonal_apply, mul_assoc]
 
 /-- An integral matrix, viewed as a matrix over a star ring, has `Xᴴ = Xᵀ`. -/
 @[simp]
@@ -451,6 +483,13 @@ theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype 
     kᴴ * J * (J' * Lᴴ) = 1 := by
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
     conjTranspose_one]
+
+/-- A diagonal matrix with integer entries is hermitian over every star ring. In particular this
+holds for the sign matrix `diagonal fun i ↦ ((ε i : ℤ) : R)` of `ε : n → ℤˣ`. -/
+@[simp]
+theorem isHermitian_diagonal_intCast {n R : Type*} [DecidableEq n] [NonAssocRing R] [StarRing R]
+    (z : n → ℤ) : (diagonal fun i ↦ (z i : R)).IsHermitian :=
+  isHermitian_diagonal_iff.2 fun i ↦ isSelfAdjoint_iff.2 (star_intCast (z i))
 
 /-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
 @[simp]
