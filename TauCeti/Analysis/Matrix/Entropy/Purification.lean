@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.Entropy
 public import TauCeti.LinearAlgebra.Matrix.Trace.RankOne
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -64,7 +63,8 @@ variable {𝕜 ι κ : Type*} [RCLike 𝕜] [Fintype ι] [Fintype κ]
 
 /-- **The canonical purification.** A positive semidefinite matrix `ρ` on `ι` is the reduction to
 the first factor of `u uᴴ`, where `u` on `ι × ι` has the entries of the square root of `ρ`,
-`u (i, j) = (√ρ) i j`. -/
+`u (i, j) = (√ρ) i j`. The instance `DecidableEq ι` occurs in the statement only inside a proof,
+so the lemma also rewrites `CFC.sqrt ρ` elaborated with an instance other than the classical one. -/
 theorem PosSemidef.partialTraceRight_vecMulVec_vec_transpose_sqrt {ρ : Matrix ι ι 𝕜}
     (hρ : ρ.PosSemidef) :
     open scoped Classical in
