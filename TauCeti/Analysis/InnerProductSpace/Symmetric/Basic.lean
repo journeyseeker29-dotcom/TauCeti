@@ -23,7 +23,9 @@ Facts about symmetric operators complementing Mathlib's
 * the symmetric bounded operators form a closed subset of `E →L[𝕜] E`
   (`ContinuousLinearMap.isClosed_setOf_isSymmetric`), so a limit of symmetric bounded operators
   is symmetric. No completeness of `E` is needed: the condition `⟪T x, y⟫ = ⟪x, T y⟫` is closed
-  in `T` for each pair `x, y`.
+  in `T` for each pair `x, y`;
+* if the symmetric part of `T` is `c • id` on a real inner product space, then `c = ⟪T e, e⟫` for
+  every unit vector `e` (`TauCeti.eq_inner_of_inner_add_inner`).
 
 The same argument applies to operators `A : D →L[𝕜] H` from a topological vector space into an
 inner product space that are symmetric relative to a fixed continuous linear map
@@ -124,3 +126,15 @@ theorem inner_neg_apply_eq_inner_neg_apply {D H : Type*} [AddCommGroup D] [Topol
   simp only [neg_apply, inner_neg_left, inner_neg_right, hB]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- If `⟪T e, e⟫ + ⟪e, T e⟫ = 2 c ⟪e, e⟫` for a unit vector `e` of a real inner product space, then
+`c = ⟪T e, e⟫`. The hypothesis holds when the symmetric part of `T` is `c • id`. -/
+theorem eq_inner_of_inner_add_inner {F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {T : F → F} {c : ℝ} {e : F} (he : ‖e‖ = 1)
+    (h : ⟪T e, e⟫_ℝ + ⟪e, T e⟫_ℝ = 2 * c * ⟪e, e⟫_ℝ) : c = ⟪T e, e⟫_ℝ := by
+  rw [real_inner_self_eq_norm_sq, he, real_inner_comm (T e) e] at h
+  linarith
+
+end TauCeti
