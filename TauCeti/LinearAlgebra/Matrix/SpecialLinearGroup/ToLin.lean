@@ -12,9 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 # The action of the special linear group on vectors
 
 Mathlib's `Matrix.SpecialLinearGroup.toLin'` lets `SL_n(R)` act on `n → R` by linear automorphisms.
-Mathlib's `Matrix.SpecialLinearGroup.toLin'_equiv` identifies `SL_n(R)` with the special linear group
-of the module `n → R`, and this file records that it is the same action by multiplication of vectors.
-It also records how the action changes under a ring homomorphism `R → S`, and that on `R²`
+Mathlib's `Matrix.SpecialLinearGroup.toLin'_equiv` identifies `SL_n(R)` with the special linear
+group of the module `n → R`, and this file records that it is the same action by multiplication of
+vectors. It also records how the action changes under a ring homomorphism `R → S`, and that on `R²`
 the endomorphism `Matrix.SpecialLinearGroup.conjDiagonal d` of `SL₂(R)` becomes conjugation by the
 linear automorphism `diag(1, d)`.
 
