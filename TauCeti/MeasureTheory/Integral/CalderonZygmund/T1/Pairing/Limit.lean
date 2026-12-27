@@ -21,8 +21,8 @@ import TauCeti.Topology.Algebra.Support
 
 Let the bilinear form `B` have an off-diagonal kernel that is a standard kernel, let
 `μ (closedBall x ρ) ≤ A ρⁿ` for all `x` and `ρ > 0`, and let `g` have support in a ball and
-`∫ g = 0`. The pairing `⟨T1, g⟩` is the limit of `B (F a) g` for uniformly bounded cutoffs `F a` with
-compact support that are eventually `1` on every ball
+`∫ g = 0`. The pairing `⟨T1, g⟩` is the limit of `B (F a) g` for uniformly bounded cutoffs `F a`
+with compact support that are eventually `1` on every ball
 (`TauCeti.HasOffDiagKernel.tendsto_apply_pairingOne`).
 
 For a form `B f g = ∑' j, ∫ b_j (φ_j ⋆ f) (κ_j ⋆ g)` given by a sum over the scales `2 ^ j`, where
