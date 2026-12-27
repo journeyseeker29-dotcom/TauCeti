@@ -432,7 +432,7 @@ theorem Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv {E F :
     simp only [g, ContinuousAffineMap.coe_contLinear,
       ContinuousAffineEquiv.toContinuousAffineMap_toAffineMap,
       AffineEquiv.toAffineEquiv_toContinuousAffineEquiv, AffineEquiv.linear_toAffineMap,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
   have h := ψ.norm_lineDerivOp_lineDerivOp_le_of_eq_comp hψ (x := x)
     (hχ.of_le (by simp)).contDiffAt (hχD 2 le_rfl _) e e
   rwa [hg, Real.norm_eq_abs, mul_assoc, ← sq] at h

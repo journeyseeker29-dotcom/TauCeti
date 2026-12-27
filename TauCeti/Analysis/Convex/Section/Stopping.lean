@@ -131,11 +131,11 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
         have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK)
           ((div_le_one hK).2 hHK)
         rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
-    rwa [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_coe] at h
+    rwa [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap] at h
   have hc : 0 < H / K * r := by positivity
   rw [← le_div_iff₀' hc]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀' hc, ContinuousLinearEquiv.coe_coe,
+  rw [div_mul_eq_mul_div, le_div_iff₀' hc, ContinuousLinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toContinuousLinearEquiv']
   refine (key w).trans ?_
   rw [mul_one, mul_assoc]
