@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Covering.OneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -30,8 +31,14 @@ bounded intervals vanish is zero almost everywhere. The same holds on every orde
 bounded or not, for the integrals between two points of `I`, and in particular on a half-line for
 integrals from its endpoint.
 
+It also records the pointwise form: at a Lebesgue point of an interval-integrable function the
+primitive is differentiable.
+
 ## Main results
 
+* `TauCeti.hasDerivAt_integral_of_tendsto_inv_mul_integral_norm_sub`: if the averages of `‖f - y‖`
+  over the intervals between `t` and `t + h` tend to zero, then `x ↦ ∫ u in a..x, f u` has
+  derivative `y` at `t`.
 * `TauCeti.ae_tendsto_setLIntegral_uIoc_div`: the one-dimensional Lebesgue differentiation theorem
   for an extended nonnegative density which is almost everywhere measurable with finite lower
   integral on an interval.
@@ -40,6 +47,8 @@ integrals from its endpoint.
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
 * `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
   integrable function with vanishing interval integrals is zero almost everywhere.
+* `MeasureTheory.ae_hasDerivAt_integral_Ioi`: if `f` is interval integrable on `[a, T]` for every
+  `T ≥ a`, then `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every `t > a`.
 * `Set.OrdConnected.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a function whose integrals
   between any two points of an order-connected set `I` exist and vanish is zero almost everywhere
   on `I`.
@@ -91,6 +100,29 @@ theorem ae_tendsto_setLIntegral_uIoc_div {f : ℝ → ℝ≥0∞} {a b : ℝ}
     rw [Function.comp_apply, hg_eq hmem.1.le hs.2.le, Real.volume_Icc, uIoc_of_le hs.1.le,
       edist_dist, Real.dist_eq, abs_of_pos (sub_pos.2 hs.1)]
 
+/-- **The primitive is differentiable at a Lebesgue point.** If `f` is integrable between `a` and
+every point near `t`, and the averages of `‖f - y‖` over the intervals between `t` and `t + h` tend
+to `0` as `h → 0`, then `x ↦ ∫ u in a..x, f u` has derivative `y` at `t`. -/
+theorem hasDerivAt_integral_of_tendsto_inv_mul_integral_norm_sub {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a t : ℝ} {y : E}
+    (hf : ∀ᶠ u in 𝓝 t, IntervalIntegrable f volume a u)
+    (h : Tendsto (fun h : ℝ ↦ h⁻¹ * ∫ u in t..t + h, ‖f u - y‖) (𝓝[≠] 0) (𝓝 0)) :
+    HasDerivAt (fun x ↦ ∫ u in a..x, f u) y t := by
+  rw [hasDerivAt_iff_tendsto_slope_zero, tendsto_iff_norm_sub_tendsto_zero]
+  have h' := h.norm
+  rw [norm_zero] at h'
+  refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ h'
+  have hshift : Tendsto (fun h : ℝ ↦ t + h) (𝓝[≠] 0) (𝓝 t) := by
+    simpa using ((continuous_const_add t).tendsto 0).mono_left nhdsWithin_le_nhds
+  filter_upwards [hshift.eventually hf, self_mem_nhdsWithin] with h hh h0
+  have hint : IntervalIntegrable f volume t (t + h) := hf.self_of_nhds.symm.trans hh
+  have hy : h⁻¹ • (∫ u in t..t + h, f u) - y = h⁻¹ • ∫ u in t..t + h, (f u - y) := by
+    rw [intervalIntegral.integral_sub hint intervalIntegrable_const,
+      intervalIntegral.integral_const, add_sub_cancel_left, smul_sub, inv_smul_smul₀ h0]
+  rw [intervalIntegral.integral_interval_sub_left hh hf.self_of_nhds, hy, norm_smul, norm_mul]
+  gcongr
+  exact intervalIntegral.norm_integral_le_abs_integral_norm
+
 /-- A locally finite measure on `ℝ` that is singular with respect to Lebesgue measure has right
 difference quotients `ρ (t, t + δ] / δ` tending to zero at almost every `t`. -/
 theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ}
@@ -119,6 +151,19 @@ theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalInte
   have h0 := ht 0
   simp only [h] at h0
   exact h0.unique (hasDerivAt_const t 0)
+
+/-- **Lebesgue differentiation on a half-line.** If `f : ℝ → E` is interval integrable on `[a, T]`
+for every `T ≥ a`, then the primitive `x ↦ ∫ u in a..x, f u` has derivative `f t` at almost every
+`t > a`. -/
+theorem _root_.MeasureTheory.ae_hasDerivAt_integral_Ioi
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
+    (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T) :
+    ∀ᵐ t ∂volume.restrict (Ioi a), HasDerivAt (fun x ↦ ∫ u in a..x, f u) (f t) t := by
+  rw [ae_restrict_iff' measurableSet_Ioi]
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hf (a + n) (by simp)).ae_hasDerivAt_integral]
+    with t ht hat
+  obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
+  exact ht n (mem_uIcc_of_le (le_of_lt hat) (by linarith)) a left_mem_uIcc
 
 /-- Let `I ⊆ ℝ` be order-connected and let `f : ℝ → E` be interval integrable between any two points
 of `I`. If `∫ s in u..t, f s = 0` for all `u, t ∈ I`, then `f` is zero almost everywhere on `I`. -/
