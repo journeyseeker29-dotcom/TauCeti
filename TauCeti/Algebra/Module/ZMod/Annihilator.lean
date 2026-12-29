@@ -74,7 +74,8 @@ theorem relIndex_sup_ker_compl₂_subtype_dvd_of_orthogonal_zmod {n : ℕ} {M N 
   rw [AddSubgroup.relIndex_sup_right, AddSubgroup.relIndex_ker]
   refine (AddSubgroup.card_dvd_of_le himage).trans ?_
   rw [Nat.card_congr (domRestrictHomKerEquiv (ZMod n) L).toEquiv]
-  exact TauCeti.natCard_addMonoidHom_zmod_dvd n (K ⧸ L)
+  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+  exact n.card_addMonoidHom_zmod_dvd (K ⧸ L)
 
 
 variable {n : ℕ} [NeZero n] {M N : Type*} [AddCommGroup M] [AddCommGroup N]
