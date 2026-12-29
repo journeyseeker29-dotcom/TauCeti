@@ -1,0 +1,86 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.TorusMajorant
+
+/-!
+# Integrability of theta in Weil's range
+
+Suppose the source hermitian space is split, its target has rank zero or rank greater than the
+source rank, and the continuous linear form on the data is invariant under the rational vectors.
+For any source point, the theta kernel is then integrable over the target quotient, and its
+integral is a continuous linear form of the datum. The torus majorant at the identity gives
+integrability, and the pointwise integral of continuous linear maps gives continuity in the datum.
+This supplies the convergence part of §2.6(c) of `SiegelWeilAndRallisFormulasOnUnitaryGroups`.
+-/
+
+public section
+noncomputable section
+
+open MeasureTheory NumberField
+open TauCeti.FramedHermitianSpace TauCeti.ReproducingModel
+open TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped ENNReal
+
+namespace TauCeti.IsotropicSplitting
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+  {n n₀ p n' : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀]
+  [Fintype p] [DecidableEq p] [Fintype n'] [DecidableEq n']
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ}
+  {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p) [IsEmpty n₀]
+  (T : FramedHermitianSpace E s') {Φ : CMType E} (W : WeilData Φ)
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  [MeasurableSpace (adelicUnitaryGroup E s')] [BorelSpace (adelicUnitaryGroup E s')]
+  (μ : Measure (adelicUnitaryGroup E s')) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  (hp : Nonempty n' → 2 * Fintype.card p < Fintype.card n')
+  (a b : normOneAutomorphicCharacters E) (g : adelicUnitaryGroup E s)
+
+/-- The theta kernel for a splitting with zero core is integrable over the target quotient
+if the target has rank zero or rank greater than twice the number of hyperbolic planes. -/
+theorem integrable_apply_pairWeilRep_of_isEmpty (f : W.spaceOfData (pairSigns s' s)) :
+    Integrable (fun h ↦ θ (W.pairWeilRep s s' a b h₄ h₇ (g, h) f))
+      (T.rationalPoints.cutoffMeasure μ) := by
+  obtain ⟨N, hN, hN_fin, h_bound⟩ :=
+    D.exists_lintegral_ne_top_enorm_apply_pairWeilRep_dyadicDiagonal_le T W hθ h₄ h₇ μ hp
+  let ω := W.pairWeilRep s s' a b h₄ h₇
+  have h_levi : D.adelicLevi (dyadicDiagonal E (0 : p → ℤ), 1) = 1 := by
+    rw [dyadicDiagonal_zero, Prod.mk_one_one, map_one]
+  have h_translate (h : adelicUnitaryGroup E s') :
+      (1, h) * (g, 1) = (g, h) := by simp
+  have h_le (h : adelicUnitaryGroup E s') :
+      ‖θ (ω (g, h) f)‖ₑ ≤ N h * ‖ω (g, 1) f‖ₑ := by
+    rw [← h_translate h, map_mul, mul_apply_eq_comp]
+    simpa only [Pi.zero_apply, Nat.cast_zero, ← Pi.zero_def, h_levi, Finset.sum_const_zero,
+      mul_zero, pow_zero, one_mul] using h_bound a b h 0 (ω (g, 1) f)
+  have h_cont : Continuous fun h : adelicUnitaryGroup E s' ↦ θ (ω (g, h) f) :=
+    θ.continuous.comp ((ω.continuous_orbit f).comp (continuous_const.prodMk continuous_id))
+  refine ⟨h_cont.aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.mpr ?_⟩
+  refine (lintegral_mono h_le).trans_lt ?_
+  rw [lintegral_mul_const _ hN]
+  exact ENNReal.mul_lt_top hN_fin.lt_top eNorm_lt_top
+
+/-- For a splitting with zero core and target rank zero or greater than the source rank, the
+theta integral over the target quotient agrees with a continuous linear form of the datum. -/
+theorem exists_apply_eq_integral_pairWeilRep_of_isEmpty :
+    ∃ L : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ, ∀ f,
+      L f = ∫ h, θ (W.pairWeilRep s s' a b h₄ h₇ (g, h) f)
+        ∂T.rationalPoints.cutoffMeasure μ := by
+  let ω := W.pairWeilRep s s' a b h₄ h₇
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply, ω] using
+    ContinuousLinearMap.exists_apply_eq_integral
+      (F := fun h ↦ θ.comp (ω.toContRepresentation (g, h))) fun f ↦ by
+        simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply, ω]
+          using D.integrable_apply_pairWeilRep_of_isEmpty T W hθ h₄ h₇ μ hp a b g f
+
+end TauCeti.IsotropicSplitting
