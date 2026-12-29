@@ -13,6 +13,8 @@ public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Group.FunctionSeries
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
@@ -48,6 +50,7 @@ the scalar norm is trivial.
 * `NormedSpace.analyticOnNhd_log_ball_one`: `NormedSpace.log` is analytic on `Metric.ball 1 1`.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
 * `NormedSpace.tendsto_log_of_tendsto_one`: the logarithms of a family tending to `1` tend to `0`.
+* `NormedSpace.norm_log_one_add_sub_self_le`: `‖log (1 + x) - x‖ ≤ ‖x‖²` for `‖x‖ ≤ 1 / 2`.
 * `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
   for `‖y - 1‖ < 1`.
 * `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
@@ -218,6 +221,36 @@ theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing
   exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
 
 end Normed
+
+/-- In a complete normed `ℚ`-algebra, the logarithm series at `1 + x` differs from `x` by at most
+`‖x‖²` when `‖x‖ ≤ 1 / 2`. -/
+theorem norm_log_one_add_sub_self_le {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A] {x : A} (hx : ‖x‖ ≤ 2⁻¹) : ‖log (1 + x) - x‖ ≤ ‖x‖ ^ 2 := by
+  have hball : ‖(1 + x) - 1‖ < 1 := by
+    rw [add_sub_cancel_left]
+    linarith
+  have hlog := hasSum_log_of_norm_sub_one_lt_one ℚ hball
+  rw [add_sub_cancel_left] at hlog
+  have htail : HasSum (fun k : ℕ ↦ ((-1 : ℚ) ^ (k + 2 + 1) / ((k + 2 : ℕ) : ℚ)) •
+      x ^ (k + 2)) (log (1 + x) - x) := by
+    convert (hasSum_nat_add_iff' 2).2 hlog using 1
+    norm_num [Finset.sum_range_succ]
+  have hgeom : HasSum (fun k : ℕ ↦ ‖x‖ ^ 2 / 2 / 2 ^ k) (‖x‖ ^ 2) :=
+    hasSum_geometric_two' _
+  refine htail.norm_le_of_bounded hgeom fun k ↦ ?_
+  have hcoeff : ‖((-1 : ℚ) ^ (k + 2 + 1) / ((k + 2 : ℕ) : ℚ))‖ ≤ (1 : ℝ) / 2 := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, ← Rat.norm_cast_real,
+      Rat.cast_natCast, Real.norm_natCast]
+    exact div_le_div_of_nonneg_left zero_le_one (by norm_num)
+      (by exact_mod_cast Nat.le_add_left 2 k)
+  calc
+    _ ≤ (1 / 2 : ℝ) * ‖x‖ ^ (k + 2) := by
+      rw [norm_smul]
+      exact mul_le_mul hcoeff (norm_pow_le' x (by omega)) (norm_nonneg _) (by norm_num)
+    _ ≤ (1 / 2 : ℝ) * ((2⁻¹ : ℝ) ^ k * ‖x‖ ^ 2) := by
+      rw [pow_add]
+      gcongr
+    _ = _ := by rw [inv_pow]; ring
 
 /-- On the open unit ball about one, `‖log y‖ ≤ -Real.log (1 - ‖y - 1‖)`. -/
 theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
