@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalFram
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.AdeleMatrix
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.RationalFrameStabilizer
 
 /-!
@@ -27,6 +28,8 @@ at `h = diag(1, g′)` this is `∫ Y(diag(g, g′)) dg`. If `Y` is left invaria
 points of `V`, the period does not change when `h` is multiplied on the left by `diag(u, 1)`. These
 elements form the stabilizer of the standard frame of the second summand, so the period at `h`
 depends only on the image of that frame under `h⁻¹`, the right block of columns of `h⁻¹`.
+The period of a jointly rational-invariant pairing is also invariant under simultaneous right
+translation on the two forms by a finite point and its first-summand image, at a real translate.
 
 ## Main definitions
 
@@ -38,6 +41,10 @@ depends only on the image of that frame under `h⁻¹`, the right block of colum
   `∫ Y(diag(g, g′) h) dg`.
 * `TauCeti.FramedHermitianSpace.continuous_sumPeriod`: the period of a bounded continuous function
   is continuous.
+* `TauCeti.FramedHermitianSpace.integral_prod_sumHom_mul_right_eq`: simultaneous translation of
+  the arguments of a jointly rational-invariant pairing preserves its period.
+* `TauCeti.FramedHermitianSpace.integral_prod_sumHom_mul_ofFinite_eq`: finite translation can be
+  applied to both arguments after the archimedean translate.
 * `TauCeti.FramedHermitianSpace.sumPeriod_eq_of_toCols₂_eq`: the period at `h` depends only on the
   right block of columns of `h⁻¹`.
 * `integral_mul_cutoffMeasure_rationalFrameStabilizer_eq_integral_mul_sumPeriod`, in the same
@@ -54,6 +61,11 @@ Adapted from `New.SiegelWeil.blockPeriod`, `New.SiegelWeil.continuous_blockPerio
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the spaces are definite standard spaces
 and the period is over the second block; here the signs and the spaces are arbitrary.
+
+The simultaneous translation identity follows `New.Data.diagonalPeriodForm_formRep` in
+`New/Determinant/AuxiliaryForms/GridFirstColumns.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh)
+(Apache 2.0), where it is used with the two grids and an added line.
 -/
 
 public section
@@ -111,22 +123,58 @@ variable [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] [Measurab
   [BorelSpace F] [MeasurableSpace (adelicUnitaryGroup E (Sum.elim s s'))]
   [BorelSpace (adelicUnitaryGroup E (Sum.elim s s'))]
 
+open adelicUnitaryGroup in
+/-- The diagonal period of a measurable pairing invariant under the simultaneous left action of
+rational points is preserved by translating both arguments. On the second argument the embedded
+point is inserted before the fixed translate `h`. -/
+theorem integral_prod_sumHom_mul_right_eq
+    {P : adelicUnitaryGroup E s × adelicUnitaryGroup E (Sum.elim s s') → F}
+    (hP : Measurable P) (hP_inv : ∀ (γ : V.rationalPoints) g h,
+      P ((γ : adelicUnitaryGroup E s) * g, sumHom E s s' (γ, 1) * h) = P (g, h))
+    (u : adelicUnitaryGroup E s) (v : adelicUnitaryGroup E s')
+    (h : adelicUnitaryGroup E (Sum.elim s s')) :
+    (∫ g, P (g * u, sumHom E s s' (g, v) * (sumHom E s s' (u, 1) * h))
+        ∂V.rationalPoints.cutoffMeasure μ) =
+      ∫ g, P (g, sumHom E s s' (g, v) * h) ∂V.rationalPoints.cutoffMeasure μ := by
+  let f : adelicUnitaryGroup E s → F := fun g ↦ P (g, sumHom E s s' (g, v) * h)
+  have hf : Measurable f := hP.comp (measurable_id.prodMk (Continuous.measurable (by fun_prop)))
+  have hf_inv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) : f (γ * g) = f g := by
+    change P (γ.val * g, sumHom E s s' (γ.val * g, v) * h) = P (g, sumHom E s s' (g, v) * h)
+    rw [← hP_inv γ g (sumHom E s s' (g, v) * h), ← mul_assoc, ← map_mul,
+      Prod.mk_mul_mk, one_mul]
+  simpa only [f, ← mul_assoc, ← map_mul, Prod.mk_mul_mk, mul_one] using
+    V.rationalPoints.integral_cutoffMeasure_mul_right u hf hf_inv
+
+open adelicUnitaryGroup in
+/-- Translating the two inputs of a jointly rational-invariant pairing by a finite point and its
+first-summand image preserves the period at an archimedean translate, with the point `v` on the
+second summand held fixed. -/
+theorem integral_prod_sumHom_mul_ofFinite_eq
+    {P : adelicUnitaryGroup E s × adelicUnitaryGroup E (Sum.elim s s') → F}
+    (hP : Measurable P) (hP_inv : ∀ (γ : V.rationalPoints) g h,
+      P ((γ : adelicUnitaryGroup E s) * g, sumHom E s s' (γ, 1) * h) = P (g, h))
+    (u : finiteAdelicUnitaryGroup E ι) (v : adelicUnitaryGroup E s')
+    (h : infiniteAdelicUnitaryGroup E (Sum.elim s s')) :
+    (∫ g, P (g * ofFinite E s u, sumHom E s s' (g, v) * ofInfinite E _ h *
+        sumHom E s s' (ofFinite E s u, 1)) ∂V.rationalPoints.cutoffMeasure μ) =
+      ∫ g, P (g, sumHom E s s' (g, v) * ofInfinite E _ h) ∂V.rationalPoints.cutoffMeasure μ := by
+  have hu : sumHom E s s' (ofFinite E s u, 1) =
+      ofFinite E _ (finiteAdelicUnitaryGroup.sumHom E ι κ (u, 1)) := by
+    have hone : infiniteAdelicUnitaryGroup.sumHom E s s' (1, 1) = 1 :=
+      map_one (infiniteAdelicUnitaryGroup.sumHom E s s')
+    simpa [hone] using sumHom_mul_eq_ofInfinite_mul_ofFinite (s := s) (s' := s') (1, 1) (u, 1) 1
+  simpa only [hu, mul_assoc, ofInfinite_mul_ofFinite] using
+    V.integral_prod_sumHom_mul_right_eq hP hP_inv (ofFinite E s u) v (ofInfinite E _ h)
+
 /-- If `Y` is left invariant under the rational points of the first summand, its period does not
 change when the argument is multiplied on the left by `diag(u, 1)`. -/
 theorem sumPeriod_sumHom_mk_one_mul (hY : Measurable Y)
     (hY_inv : ∀ γ ∈ V.rationalPoints, ∀ h, Y (adelicUnitaryGroup.sumHom E s s' (γ, 1) * h) = Y h)
     (u : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E (Sum.elim s s')) :
     V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = V.sumPeriod μ Y h := by
-  have hF : Measurable fun g ↦ Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) :=
-    hY.comp (Continuous.measurable (by fun_prop))
-  have hF_inv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
-      Y (adelicUnitaryGroup.sumHom E s s' (γ * g, 1) * h) =
-        Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) := by
-    rw [← hY_inv γ γ.property (adelicUnitaryGroup.sumHom E s s' (g, 1) * h), ← mul_assoc,
-      ← map_mul, Prod.mk_mul_mk, one_mul]
-  rw [sumPeriod_apply, sumPeriod_apply,
-    ← V.rationalPoints.integral_cutoffMeasure_mul_right u hF hF_inv]
-  simp only [← mul_assoc, ← map_mul, Prod.mk_mul_mk, mul_one]
+  simpa only [sumPeriod_apply, Function.comp_apply] using
+    V.integral_prod_sumHom_mul_right_eq (μ := μ)
+    (hY.comp measurable_snd) (fun γ _ h' ↦ hY_inv γ γ.property h') u 1 h
 
 /-- If `Y` is left invariant under the rational points of the first summand, its period at `h`
 depends only on the right block of columns of `h⁻¹`, that is, on the image under `h⁻¹` of the
