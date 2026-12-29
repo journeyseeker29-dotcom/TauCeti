@@ -41,6 +41,7 @@ are `0`, `1`, `-1` and `-N`, so it is defined over any ring containing `N`. It i
   are those of the identity matrix.
 * `TauCeti.gradedGluedBasis_mulVec_inl_inl`, `TauCeti.gradedGluedBasis_mulVec_inl_inr_of_odd`,
   `TauCeti.gradedGluedBasis_mulVec_inr_of_odd`: the action of the glued basis on vectors.
+* `TauCeti.gradedGluedBasis_mulVec_indicator`: the glued basis commutes with grade projections.
 
 ## Attribution
 
@@ -263,5 +264,36 @@ theorem gradedGluedBasis_mulVec_inr_of_odd [Fintype X] [Semiring R] [StarMul R] 
   · simp [gradedGluedOddEquiv,
       show (⟨2 * (s / 2) - (2 * (s / 2) - b.val), by omega⟩ : Fin s) = b from
         Fin.ext (by dsimp; omega)]
+
+/-- The glued basis commutes with projection onto each grade. In an odd string the
+last definite vector and the middle string vector, which can mix, both have grade zero. -/
+theorem gradedGluedBasis_mulVec_indicator [Fintype X] [Semiring R] [StarMul R]
+    (u : unitary R) (a π : Rˣ) (p : ℤ) (v : (X ⊕ Unit) ⊕ Fin s → R) :
+    gradedGluedBasis X s u a π *ᵥ ((gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator v) =
+      (gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator (gradedGluedBasis X s u a π *ᵥ v) := by
+  classical
+  by_cases hs : Even s
+  · rw [gradedGluedBasis_of_even hs, evenGluedBasis_val, submatrix_diagonal_equiv]
+    funext i
+    by_cases hi : i ∈ gradedGrade (X ⊕ Unit) s ⁻¹' {p}
+    · simp only [mulVec_diagonal, Set.indicator_of_mem hi]
+    · simp only [mulVec_diagonal, Set.indicator_of_notMem hi, mul_zero]
+  have ho : Odd s := Nat.not_even_iff_odd.mp hs
+  funext i
+  rcases i with (i | ⟨⟩) | b
+  · simp only [Set.indicator_apply, gradedGluedBasis_mulVec_inl_inl]
+  · simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff,
+      gradedGrade_inl, gradedGluedBasis_mulVec_inl_inr_of_odd ho]
+    split_ifs <;> simp
+  · simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff,
+      gradedGluedBasis_mulVec_inr_of_odd ho]
+    by_cases hb : 2 * b.val + 1 = s
+    · have hgrade : gradedGrade (X ⊕ Unit) s (.inr b) = 0 := by
+        rw [gradedGrade_inr]
+        omega
+      simp only [if_pos hb, hgrade, gradedGrade_inl]
+      split_ifs <;> simp
+    · simp only [if_neg hb]
+      split_ifs <;> simp
 
 end TauCeti
