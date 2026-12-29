@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import Mathlib.Analysis.Complex.Hadamard
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -18,16 +20,18 @@ Let `χ` be a Dirichlet character modulo `N ≥ 1`, primitive or not, and `f_χ`
 L-function (`DirichletCharacter.regularizedLFunction`: `L(s, χ)`, times `(s - 1) / s` if `χ` is
 principal). Then:
 
-* `‖f_χ(s)‖ ≤ 16 N ‖s‖` on `Re s ≥ 1 / 2`
+* `‖f_χ(s)‖ ≤ 4 N ‖s‖` on `Re s ≥ 1 / 2`
   (`DirichletCharacter.norm_regularizedLFunction_le_mul_norm`);
 * if `l ≥ 10¹⁰` and `N ≤ e^l`, then `‖f_χ(s)‖ ≤ l²` on `Re s ≥ 1 - 1 / l`, `‖s‖ ≤ 3 e^l`
   (`DirichletCharacter.norm_regularizedLFunction_le_sq`);
 * under the same hypotheses, `‖f_χ'(s)‖ ≤ 2 l³` on `Re s ≥ 1 - 1 / (2 l)`, `‖s‖ ≤ 2 e^l`
   (`DirichletCharacter.norm_deriv_regularizedLFunction_le`).
 
-The linear bound comes from the level-dependent bound `DirichletCharacter.norm_LFunction_le` for
-the continued L-function. The bound near `Re s = 1` interpolates by the three-lines theorem on a
-vertical strip of width `1 / 3` whose right edge lies in `Re z ≥ 1 + 1 / l`, between the linear
+The linear bound uses the level-dependent estimate for nonprincipal characters. For the
+principal character it uses the centered bound for the regular part of the Riemann zeta
+function and the bound on the deleted Euler factors. The estimate near `Re s = 1` interpolates
+by the three-lines theorem on a strip of width `1 / 3` whose right edge lies in
+`Re z ≥ 1 + 1 / l`, between the linear
 bound on the left edge and the comparison of the Dirichlet series with `ζ(Re z) ≤ 1 + l` on the
 right edge (`DirichletCharacter.norm_LSeries_le_one_add`); the left edge has weight `6 / l` at `s`,
 which reduces its size `e^{3l}` to a constant. The derivative bound is Cauchy's estimate on circles
@@ -37,10 +41,10 @@ of radius `1 / (2 l)`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
 PBC), file `src/Lib/Analytic/PrimeNumberTheorem/LFunctionGrowth.lean`
-(`New.norm_LSeries_le_mul_norm_regularL`, `New.norm_regularL_le_sq`, `New.norm_deriv_regularL_le`);
+(`New.norm_regularL_le_linear`, `New.norm_LSeries_le_mul_norm_regularL`,
+`New.norm_regularL_le_sq`, `New.norm_deriv_regularL_le`);
 `New.norm_LSeries_char_le` from the same file is `DirichletCharacter.norm_LSeries_le_one_add` in
-`TauCeti/NumberTheory/DirichletCharacter/LFunction/Bounds.lean`. There the linear bound is proved by
-partial summation; here it is derived from `DirichletCharacter.norm_LFunction_le`.
+`TauCeti/NumberTheory/DirichletCharacter/LFunction/Bounds.lean`.
 
 ## References
 
@@ -56,58 +60,56 @@ namespace DirichletCharacter
 
 variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
 
-/-- The linear bound away from the pole: `‖f_χ(s)‖ ≤ 16 N ‖s‖` for `Re s ≥ 1 / 2`, when `s ≠ 1` or
-`χ` is not principal. -/
-private theorem norm_regularizedLFunction_le_of_ne (hs : 1 / 2 ≤ s.re) (h1 : s ≠ 1 ∨ χ ≠ 1) :
-    ‖χ.regularizedLFunction s‖ ≤ 16 * N * ‖s‖ := by
-  have hs_pos : 0 < s.re := by linarith
-  have hs_norm : 1 / 2 ≤ ‖s‖ := hs.trans (re_le_norm s)
-  by_cases hχ : χ = 1
-  · subst hχ
-    have hs_ne : s ≠ 1 := h1.resolve_right (not_not.2 rfl)
-    have hs₁ : 0 < ‖s - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 hs_ne)
-    have h_eq : (1 : DirichletCharacter ℂ N).regularizedLFunction s =
-        (s - 1) / s * (1 : DirichletCharacter ℂ N).LFunction s := by
-      rw [regularizedLFunction_one_apply, entireLFunction_one_apply hs_ne]
-      ring
-    have h_sub : ‖s - 1‖ ≤ 3 * ‖s‖ := by
-      linarith [norm_sub_le s 1, norm_one (α := ℂ)]
-    rw [h_eq, norm_mul, norm_div]
-    calc ‖s - 1‖ / ‖s‖ * ‖(1 : DirichletCharacter ℂ N).LFunction s‖
-      _ ≤ ‖s - 1‖ / ‖s‖ * (N * (‖s - 1‖⁻¹ + 1 + ‖s‖ / s.re)) := by
-        gcongr
-        exact norm_LFunction_le _ hs_pos h1
-      _ = N * (1 / ‖s‖ + ‖s - 1‖ / ‖s‖ + ‖s - 1‖ / s.re) := by field
-      _ ≤ N * (4 * ‖s‖ + 3 + 2 * ‖s - 1‖) := by
-        gcongr
-        · rw [div_le_iff₀ (by linarith)]
-          nlinarith
-        · rw [div_le_iff₀ (by linarith)]
-          linarith
-        · rw [div_le_iff₀ hs_pos]
-          nlinarith
-      _ ≤ 16 * N * ‖s‖ := by nlinarith [(N.cast_nonneg : (0 : ℝ) ≤ N)]
-  · rw [regularizedLFunction_of_ne_one χ hχ]
-    calc ‖χ.LFunction s‖ ≤ N * ‖s‖ / s.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hs_pos
-      _ ≤ N * ‖s‖ / (1 / 2) := by gcongr
-      _ ≤ 16 * N * ‖s‖ := by nlinarith [norm_nonneg s, (N.cast_nonneg : (0 : ℝ) ≤ N)]
-
-/-- *Linear growth*: `‖f_χ(s)‖ ≤ 16 N ‖s‖` for `Re s ≥ 1 / 2`. -/
+/-- *Linear growth*: `‖f_χ(s)‖ ≤ 4 N ‖s‖` for `Re s ≥ 1 / 2`. -/
 theorem norm_regularizedLFunction_le_mul_norm (hs : 1 / 2 ≤ s.re) :
-    ‖χ.regularizedLFunction s‖ ≤ 16 * N * ‖s‖ := by
-  by_cases h1 : s ≠ 1 ∨ χ ≠ 1
-  · exact χ.norm_regularizedLFunction_le_of_ne hs h1
-  -- At the pole of the principal character, pass to the limit from nearby points.
-  obtain ⟨rfl, -⟩ : s = 1 ∧ χ = 1 := by simpa [not_or] using h1
-  have h_cont : ContinuousAt (fun z ↦ ‖χ.regularizedLFunction z‖ - 16 * N * ‖z‖) 1 :=
-    ((χ.differentiableAt_regularizedLFunction (.inl one_ne_zero)).continuousAt.norm).sub
-      (continuous_const.mul continuous_norm).continuousAt
-  have h_near : ∀ᶠ z in 𝓝[≠] (1 : ℂ), ‖χ.regularizedLFunction z‖ - 16 * N * ‖z‖ ≤ 0 := by
-    have h_re : ∀ᶠ z in 𝓝 (1 : ℂ), 1 / 2 < z.re :=
-      continuousAt_const.eventually_lt continuous_re.continuousAt (by norm_num)
-    filter_upwards [nhdsWithin_le_nhds h_re, self_mem_nhdsWithin] with z hz (hz₁ : z ≠ 1)
-    linarith [χ.norm_regularizedLFunction_le_of_ne hz.le (.inl hz₁)]
-  linarith [le_of_tendsto (h_cont.tendsto.mono_left nhdsWithin_le_nhds) h_near]
+    ‖χ.regularizedLFunction s‖ ≤ 4 * N * ‖s‖ := by
+  have hs_pos : 0 < s.re := by linarith
+  obtain rfl | hχ := eq_or_ne χ 1
+  · have hs_ne := ne_zero_of_re_pos hs_pos
+    have hs_norm : 1 / 2 ≤ ‖s‖ := hs.trans (re_le_norm s)
+    have hsub : ‖s - 1‖ ≤ ‖s‖ := by
+      rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+      simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, one_re, one_im]
+      nlinarith
+    have hratio : ‖s - 1‖ / ‖s‖ ≤ 1 :=
+      (div_le_one (norm_pos_iff.mpr hs_ne)).mpr hsub
+    have hcenter : ‖riemannZeta₀ s - 1‖ ≤ ‖s‖ + 1 / 2 := by
+      have h := (TauCeti.norm_riemannZeta₀_sub_one_half_le hs_pos).trans
+        (div_le_self (norm_nonneg _) (by linarith))
+      calc
+        ‖riemannZeta₀ s - 1‖ = ‖(riemannZeta₀ s - 1 / 2) - 1 / 2‖ :=
+          congrArg norm (by ring)
+        _ ≤ ‖riemannZeta₀ s - 1 / 2‖ + 1 / 2 := by
+          simpa using norm_sub_le (riemannZeta₀ s - 1 / 2) (1 / 2 : ℂ)
+        _ ≤ _ := add_le_add_right h _
+    have hzeta : LFunctionTrivChar₁ 1 s = 1 + (s - 1) * riemannZeta₀ s := by
+      obtain rfl | hs₁ := eq_or_ne s 1
+      · simp [LFunctionTrivChar₁_one_apply_one]
+      rw [LFunctionTrivChar₁_one_apply_of_ne_one hs₁, riemannZeta_eq_inv_sub_add hs₁, mul_add,
+        mul_inv_cancel₀ (sub_ne_zero.mpr hs₁)]
+    have hdecomp : (1 + (s - 1) * riemannZeta₀ s) / s =
+        1 + (s - 1) / s * (riemannZeta₀ s - 1) := by
+      field_simp [hs_ne] <;> ring
+    have hζnorm : ‖LFunctionTrivChar₁ 1 s / s‖ ≤ 4 * ‖s‖ := by
+      rw [hzeta, hdecomp]
+      calc
+        _ ≤ 1 + (‖s - 1‖ / ‖s‖) * ‖riemannZeta₀ s - 1‖ := by
+          simpa only [norm_one, norm_mul, norm_div] using
+            norm_add_le (1 : ℂ) (((s - 1) / s) * (riemannZeta₀ s - 1))
+        _ ≤ 1 + 1 * (‖s‖ + 1 / 2) := by gcongr
+        _ ≤ _ := by linarith
+    rw [regularizedLFunction_one_apply, entireLFunction_one,
+      LFunctionTrivChar₁_eq_mul_prod_one_sub_prime_cpow, mul_div_right_comm, norm_mul]
+    calc
+      _ ≤ (4 * ‖s‖) * N := mul_le_mul hζnorm
+        (TauCeti.norm_prod_primeFactors_one_sub_cpow_neg_le hs_pos.le)
+        (norm_nonneg _) (Nat.cast_nonneg _)
+      _ = _ := by ring
+  · rw [regularizedLFunction_of_ne_one χ hχ]
+    calc
+      _ ≤ N * ‖s‖ / s.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hs_pos
+      _ ≤ N * ‖s‖ / (1 / 2) := div_le_div_of_nonneg_left (by positivity) (by norm_num) hs
+      _ ≤ _ := by nlinarith [mul_nonneg (Nat.cast_nonneg N) (norm_nonneg s)]
 
 /-- For `l ≥ 1` and `Re s > 1`, at distance at least `1 / l` from `1` if `χ` is principal,
 `‖L(s, χ)‖ ≤ 2 l ‖f_χ(s)‖`. -/
@@ -136,9 +138,9 @@ private theorem norm_div_le_exp_cube (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
   have hz_norm : ‖z‖ ≤ 4 * rexp l * ‖z - (s - 2)‖ := by
     nlinarith [norm_le_norm_sub_add z (s - 2), norm_sub_le s 2, Complex.norm_two]
   rw [norm_div, div_le_iff₀ (by linarith)]
-  calc ‖χ.regularizedLFunction z‖ ≤ 16 * N * ‖z‖ := χ.norm_regularizedLFunction_le_mul_norm hz
-    _ ≤ 16 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
-    _ = 64 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
+  calc ‖χ.regularizedLFunction z‖ ≤ 4 * N * ‖z‖ := χ.norm_regularizedLFunction_le_mul_norm hz
+    _ ≤ 4 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
+    _ = 16 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
     _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
       gcongr
       nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge (by linarith) (by positivity)]
