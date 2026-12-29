@@ -39,6 +39,12 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `TauCeti.map_conj_eq_conj_smul`: the image of `H` under the inner automorphism of `s` is
   `MulAut.conj s • H`, which converts Mathlib's statements phrased with `Subgroup.map`, such as
   `MulAction.stabilizer_smul_eq_stabilizer_map_conj` and `Ideal.inertia_smul`, to this convention.
+* `Subgroup.map_toMulEquiv_eq_smul`: likewise, the image of `H` under the automorphism by which `a`
+  acts is `a • H`.
+* `Subgroup.smul_conj_smul`: an action by endomorphisms satisfies
+  `a • gHg⁻¹ = (a • g) (a • H) (a • g)⁻¹`.
+* `Subgroup.smul_conj_smul_eq_of_mem_fixedPoints_subgroup`: the conjugate of an invariant subgroup
+  by a fixed point is invariant.
 * `Subgroup.conjAct_inv_smul_inf_conjAct_smul`, `Subgroup.conjAct_inv_smul_inf_conjAct_smul_le`:
   the intersection `U ∩ gUg⁻¹`, conjugated back by `g⁻¹`, is `g⁻¹Ug ∩ U`, so it lies in `U`.
 * `Subgroup.subset_mul_inf_of_subset_mul`: if `V ≤ U` and `U ⊆ V K`, then `U ⊆ V (U ∩ K)`.
@@ -141,6 +147,33 @@ theorem equivSMul_conj_symm_apply_coe {G : Type*} [Group G] (H : Subgroup G) (g 
   (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
 
 variable {G : Type*} [Group G] {H K : Subgroup G}
+
+/-- The image of a subgroup under the automorphism `x ↦ a • x` is its translate `a • H`. -/
+theorem map_toMulEquiv_eq_smul {α : Type*} [Group α] [MulDistribMulAction α G] (a : α)
+    (H : Subgroup G) : H.map (MulDistribMulAction.toMulEquiv G a).toMonoidHom = a • H := by
+  ext x
+  simp only [mem_map, mem_smul_pointwise_iff_exists, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, MulDistribMulAction.toMulEquiv_apply]
+
+section SMulConj
+
+variable {α : Type*} [Monoid α] [MulDistribMulAction α G]
+
+/-- An action by endomorphisms carries the conjugate of a subgroup `H` by `g` to the conjugate of
+`a • H` by `a • g`. -/
+theorem smul_conj_smul (a : α) (g : G) (H : Subgroup G) :
+    a • MulAut.conj g • H = MulAut.conj (a • g) • a • H := by
+  ext x
+  simp only [mem_smul_pointwise_iff_exists, exists_exists_and_eq_and, MulAut.smul_def,
+    MulAut.conj_apply, smul_mul', smul_inv']
+
+/-- For an action by endomorphisms, the conjugate of an invariant subgroup by a fixed point is
+invariant. -/
+theorem smul_conj_smul_eq_of_mem_fixedPoints_subgroup (hH : ∀ a : α, a • H = H) {g : G}
+    (hg : g ∈ FixedPoints.subgroup α G) (a : α) : a • MulAut.conj g • H = MulAut.conj g • H := by
+  rw [smul_conj_smul, hH, (FixedPoints.mem_subgroup α G g).1 hg a]
+
+end SMulConj
 
 /-- An element of `H ⊔ K` is a product of an element of `H` followed by an element of `K`, as soon
 as `K` normalizes `H`. -/
