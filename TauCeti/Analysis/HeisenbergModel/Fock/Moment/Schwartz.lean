@@ -33,12 +33,15 @@ the moments of `v` dominate every Schwartz seminorm of `v(y) • G y` by an inte
 (`SchwartzMap.exists_apply_eq_integral_and_seminorm_le`). Its class in `L²(E)` is the
 `L²`-valued integral `∫ v(y) ϱ(y) φ_e dμ(y)` (`MeasureTheory.Integrable.coeFn_integral_Lp`), and
 as `φ_e` is a vacuum vector the coefficients of that integral are those of `v`
-(`TauCeti.HeisenbergDatum.Representation.inner_apply_integrated`).
+(`TauCeti.HeisenbergDatum.Representation.inner_apply_integrated`). The same integral bounds
+each Schwartz seminorm of the preimage by one moment of `v`, so the pullbacks of the moments
+under `ℐ` generate the Schwartz topology.
 
 ## Main definitions
 
 * `TauCeti.Fock.schwartzToFiniteMoments`: `ℐ` as a continuous linear map into the subspace of
   vectors with finite moments.
+* `TauCeti.Fock.schwartzToFiniteMomentsEquiv`: the linear equivalence given by `ℐ`.
 
 ## Main results
 
@@ -49,6 +52,10 @@ as `φ_e` is a vacuum vector the coefficients of that integral are those of `v`
   moments is `ℐ Φ` for a Schwartz function `Φ`.
 * `TauCeti.Fock.hasFiniteMoments_iff_exists_schwartzToFockSpace_eq`: the Fock vectors with finite
   moments are the coefficients of Schwartz functions.
+* `TauCeti.Fock.isBounded_schwartzToFiniteMomentsEquiv_symm`: the inverse of `ℐ` is bounded from
+  the moments to the Schwartz seminorms.
+* `TauCeti.Fock.withSeminorms_momentSeminorm_comp_schwartzToFiniteMoments`: the pulled back
+  moments generate the Schwartz topology.
 
 ## References
 
@@ -134,12 +141,13 @@ theorem isBounded_schwartzToFiniteMoments :
     (Seminorm.continuous_of_le h_cont h_le)
   exact ⟨t, D, hD⟩
 
-/-- **Fock vectors with finite moments are coefficients of Schwartz functions**: if `v` has
-finite moments, then `v = ℐ Φ` for a Schwartz function `Φ`. -/
-theorem exists_schwartzToFockSpace_eq_of_hasFiniteMoments {v : FockSpace ε}
-    (hv : HasFiniteMoments v) : ∃ Φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε Φ = v := by
+private theorem exists_schwartzToFockSpace_eq_and_seminorm_le :
+    ∃ C : ℕ → ℕ → ℝ, ∀ {v : FockSpace ε}, HasFiniteMoments v →
+      ∃ Φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε Φ = v ∧
+        ∀ k n, SchwartzMap.seminorm ℂ k n Φ ≤ C k n * (moment (k + n) v).toReal := by
   obtain ⟨G, hG, hcont, hbound⟩ := exists_toLp_eq_schroedingerRep ε (schroedingerVacuum ι)
   choose C hC using hbound
+  refine ⟨C, fun {v} hv ↦ ?_⟩
   -- The superposition `Φ = ∫ v(y) G(y) dμ(y)` is a Schwartz function: the seminorms of `G y` grow
   -- polynomially in `y`, and `v` has finite moments.
   have hmeas (n : ℕ) (u : EuclideanSpace ℝ ι) : AEStronglyMeasurable
@@ -153,7 +161,7 @@ theorem exists_schwartzToFockSpace_eq_of_hasFiniteMoments {v : FockSpace ε}
       _ = _ := by ring
   have hint (k n : ℕ) : Integrable (fun y ↦ C k n * ((1 + ‖y‖) ^ (k + n) * ‖v y‖)) (measure ι) :=
     (integrable_pow_mul_norm (hasFiniteMoments_iff.1 hv _)).const_mul _
-  obtain ⟨Φ, hΦ, -⟩ := exists_apply_eq_integral_and_seminorm_le (𝕜 := ℂ) hmeas
+  obtain ⟨Φ, hΦ, hΦle⟩ := exists_apply_eq_integral_and_seminorm_le (𝕜 := ℂ) hmeas
     fun k n ↦ ⟨_, hint k n, .of_forall (hle k n)⟩
   -- The class of `Φ` is the `L²`-valued integral `∫ v(y) ϱ(y) φ_e dμ(y)`: pointwise, both are
   -- `∫ v(y) G y u dμ(y)`.
@@ -172,10 +180,25 @@ theorem exists_schwartzToFockSpace_eq_of_hasFiniteMoments {v : FockSpace ε}
     rw [h₁, hΦ]
     exact h₂.symm
   -- The coefficients of `∫ v(y) ϱ(y) φ_e dμ(y)` are those of `v`, as `φ_e` is a vacuum vector.
-  refine ⟨Φ, ReproducingModel.ext fun x ↦ ?_⟩
-  rw [schwartzToFockSpace_apply, schwartzCoefficient_apply, hΦL]
-  exact HeisenbergDatum.Representation.inner_apply_integrated _
-    (inner_toLp_schroedingerVacuum_schroedingerRep ε) v x
+  refine ⟨Φ, ReproducingModel.ext fun x ↦ ?_, fun k n ↦ ?_⟩
+  · rw [schwartzToFockSpace_apply, schwartzCoefficient_apply, hΦL]
+    exact HeisenbergDatum.Representation.inner_apply_integrated _
+      (inner_toLp_schroedingerVacuum_schroedingerRep ε) v x
+  · have hmoment : (∫ y : ι → ℂ, (1 + ‖y‖) ^ (k + n) * ‖v y‖ ∂measure ι) =
+        (moment (k + n) v).toReal := by
+      rw [moment_eq_lintegral_ofReal]
+      exact integral_eq_lintegral_of_nonneg_ae (.of_forall fun y ↦ by positivity)
+        (integrable_pow_mul_norm (hv.moment_ne_top _)).aestronglyMeasurable
+    simpa only [integral_const_mul, hmoment] using
+      hΦle k n _ (hint k n) (.of_forall (hle k n))
+
+/-- **Fock vectors with finite moments are coefficients of Schwartz functions**: if `v` has
+finite moments, then `v = ℐ Φ` for a Schwartz function `Φ`. -/
+theorem exists_schwartzToFockSpace_eq_of_hasFiniteMoments {v : FockSpace ε}
+    (hv : HasFiniteMoments v) : ∃ Φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε Φ = v := by
+  obtain ⟨_, h⟩ := exists_schwartzToFockSpace_eq_and_seminorm_le ε
+  obtain ⟨Φ, hΦ, _⟩ := h hv
+  exact ⟨Φ, hΦ⟩
 
 /-- **The Fock vectors with finite moments are the coefficients of Schwartz functions**: `v` has
 finite moments if and only if `v = ℐ φ` for a Schwartz function `φ`. -/
@@ -183,5 +206,63 @@ theorem hasFiniteMoments_iff_exists_schwartzToFockSpace_eq {v : FockSpace ε} :
     HasFiniteMoments v ↔ ∃ φ : 𝓢(EuclideanSpace ℝ ι, ℂ), schwartzToFockSpace ε φ = v :=
   ⟨exists_schwartzToFockSpace_eq_of_hasFiniteMoments ε, fun ⟨φ, hφ⟩ ↦
     hφ ▸ hasFiniteMoments_schwartzToFockSpace ε φ⟩
+
+/-- The vacuum coefficient map is a linear equivalence between Schwartz functions and Fock
+vectors with finite moments. -/
+def schwartzToFiniteMomentsEquiv : 𝓢(EuclideanSpace ℝ ι, ℂ) ≃ₗ[ℂ] finiteMomentsSubmodule ε :=
+  LinearEquiv.ofBijective (schwartzToFiniteMoments ε).toLinearMap
+    ⟨fun φ ψ h ↦ by
+      have h' : schwartzToFockSpace ε φ = schwartzToFockSpace ε ψ := by
+        simpa only [ContinuousLinearMap.coe_coe, coe_schwartzToFiniteMoments] using
+          congrArg Subtype.val h
+      apply SchwartzMap.injective_toLp (p := 2) two_ne_zero
+      apply (schroedingerEquiv ε).injective
+      rw [schroedingerEquiv_toLp, schroedingerEquiv_toLp, h'],
+    fun v ↦ by
+      have hv := (mem_finiteMomentsSubmodule ε).mp v.property
+      obtain ⟨φ, hφ⟩ := exists_schwartzToFockSpace_eq_of_hasFiniteMoments ε hv
+      exact ⟨φ, Subtype.ext ((coe_schwartzToFiniteMoments ε φ).trans hφ)⟩⟩
+
+/-- The forward map is the vacuum coefficient map with codomain restricted to finite moments. -/
+@[simp] theorem schwartzToFiniteMomentsEquiv_apply (φ : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
+    schwartzToFiniteMomentsEquiv ε φ = schwartzToFiniteMoments ε φ := by
+  exact LinearEquiv.ofBijective_apply _ _
+
+/-- The inverse vacuum coefficient map is bounded from the Fock moments to the Schwartz
+seminorms. -/
+theorem isBounded_schwartzToFiniteMomentsEquiv_symm :
+    Seminorm.IsBounded (momentSeminorm ε) (schwartzSeminormFamily ℂ (EuclideanSpace ℝ ι) ℂ)
+      (schwartzToFiniteMomentsEquiv ε).symm.toLinearMap := by
+  obtain ⟨C, hC⟩ := exists_schwartzToFockSpace_eq_and_seminorm_le ε
+  refine Seminorm.IsBounded.of_real fun ⟨k, n⟩ ↦ ⟨{k + n}, C k n, fun v ↦ ?_⟩
+  obtain ⟨Φ, hΦ, hbound⟩ := hC ((mem_finiteMomentsSubmodule ε).mp v.property)
+  have hΦ' : schwartzToFiniteMomentsEquiv ε Φ = v := by
+    rw [schwartzToFiniteMomentsEquiv_apply]
+    exact Subtype.ext ((coe_schwartzToFiniteMoments ε Φ).trans hΦ)
+  have hsymm : (schwartzToFiniteMomentsEquiv ε).symm v = Φ := by
+    rw [← hΦ', LinearEquiv.symm_apply_apply]
+  simp only [LinearEquiv.coe_toLinearMap, hsymm, Finset.sup_singleton, momentSeminorm_apply,
+    schwartzSeminormFamily_apply]
+  exact hbound k n
+
+/-- Pulling back the Fock moments along the vacuum coefficient map gives the Schwartz
+space topology. -/
+theorem withSeminorms_momentSeminorm_comp_schwartzToFiniteMoments :
+    WithSeminorms (SeminormFamily.comp (momentSeminorm ε)
+      (schwartzToFiniteMoments ε).toLinearMap) := by
+  refine (schwartz_withSeminorms ℂ (EuclideanSpace ℝ ι) ℂ).congr ?_ ?_
+  · intro j
+    obtain ⟨s, C, hC⟩ := isBounded_schwartzToFiniteMoments ε j
+    exact ⟨s, C, fun φ ↦ hC φ⟩
+  · intro j
+    obtain ⟨s, C, hC⟩ := isBounded_schwartzToFiniteMomentsEquiv_symm ε j
+    refine ⟨s, C, fun φ ↦ ?_⟩
+    rw [Seminorm.comp_apply, LinearMap.id_apply, _root_.smul_apply,
+      ← SeminormFamily.finset_sup_comp, Seminorm.comp_apply]
+    have h := hC (schwartzToFiniteMomentsEquiv ε φ)
+    -- Cancel the equivalence before rewriting its forward map as a coefficient map.
+    rw [Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h
+    simpa only [schwartzToFiniteMomentsEquiv_apply, ContinuousLinearMap.coe_coe,
+      _root_.smul_apply] using h
 
 end TauCeti.Fock
