@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 
+import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -15,7 +16,14 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 The invariant derivation of a formal group is conjugate, by its formal exponential, to the
 ordinary derivative. Iterating this identity expresses the exponential's factorial-scaled
 coefficients as integral coefficients. This supplies the denominator estimate needed to
-evaluate formal exponentials over p-adic fields.
+evaluate formal exponentials over p-adic fields. Substituting the exponential separately in
+all variables is injective, so an addition identity in exponential coordinates determines at
+most one bivariate series.
+
+## Main results
+
+* `FormalGroup.subst_exp_toMvPowerSeries_injective`: coordinatewise substitution by the
+  exponential determines the original multivariate series.
 
 The iterated-derivation argument follows `PowerSeries.constantCoeff_iterate_mahlerDerivation`,
 with the invariant derivation in place of the multiplicative group's Mahler derivation. Both
@@ -36,6 +44,23 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 section Rational
 
 variable [Algebra ℚ R] (F : FormalGroup R)
+
+/-- Substituting the exponential of a formal group law separately in every variable is
+injective on multivariate formal power series over a rational algebra. -/
+theorem subst_exp_toMvPowerSeries_injective {σ : Type*} :
+    Function.Injective fun G : MvPowerSeries σ R ↦
+      MvPowerSeries.subst (fun i ↦ F.exp.toMvPowerSeries i) G := by
+  have hexp := MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) F.constantCoeff_exp
+  have hlog := MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) F.constantCoeff_log
+  have hcomp : (fun i : σ ↦ MvPowerSeries.subst (fun j ↦ F.log.toMvPowerSeries j)
+      (F.exp.toMvPowerSeries i)) = MvPowerSeries.X := by
+    funext i
+    rw [PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log, F.subst_log_exp,
+      PowerSeries.toMvPowerSeries_X]
+  refine Function.LeftInverse.injective (g := fun G : MvPowerSeries σ R ↦
+    MvPowerSeries.subst (fun j ↦ F.log.toMvPowerSeries j) G) ?_
+  intro G
+  rw [MvPowerSeries.subst_comp_subst_apply hexp hlog, hcomp, MvPowerSeries.subst_self, id_eq]
 
 /-- Substitution of the exponential conjugates the invariant derivation to the ordinary
 derivative. -/
