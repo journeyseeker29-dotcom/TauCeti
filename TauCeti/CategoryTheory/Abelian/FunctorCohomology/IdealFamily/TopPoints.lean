@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.RelativeProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Excision
 
 /-!
 # Unit-ideal point loci and Zariski locality for families of ideals
@@ -19,6 +21,13 @@ the Zariski-locality comparison criterion
 `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
 (and its specialization `isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup`).
 
+`IdealFamily.exists_relativeProduct_supported_of_eq_on_botLocus` uses this criterion to transport
+the support of a relative cup product. If `L` and `L'` agree on the zero locus of `J`, the diagonal
+pullback of a class relative to the unit loci of `L` and `J` lifts to the relative quotient for
+the unit locus of `L'`. The diagonal first factors through the quotient relative to the
+intersection of the unit locus of `L'` with the union of those of `L` and `J`. Excision extends
+the class to the desired quotient.
+
 ## Provenance
 
 Adapted from `New.Variety.IdealFamily.topPoints` and
@@ -26,13 +35,19 @@ Adapted from `New.Variety.IdealFamily.topPoints` and
 (`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
 arbitrary categories and universe levels.
+
+The support transport theorem adapts the support step in
+`New.Variety.IdealFamily.exists_move_kernel_of_eq_imp_eq`
+(`src/Lib/PadicComparison/Duality/LineIntegration.lean`) in
+[riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6),
+Apache 2.0, Copyright 2026 Anthropic, PBC.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w w' v u v' u'
+universe t w w' v u v' u'
 
 namespace CategoryTheory
 
@@ -136,6 +151,64 @@ theorem isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup
       (I.pullbackSection g s').topLocus.{w}.ι).IsZariskiLocallyTop (g ⋙ ι) :=
   isZariskiLocallyTop_preimage_topLocus_inf_sup hmax fun c' hc' ↦ by
     rw [pullbackSection_ideal, pullbackSection_ideal, hagree c' hc']
+
+section SupportTransport
+
+open Limits Abelian
+
+variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+
+local notation "Q[" U "]" => cokernel (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+local notation "π[" U "]" =>
+  cokernel.π (Functor.whiskerRight (Subfunctor.ι U) AddCommGrpCat.free)
+
+/-- If `L` and `L'` agree wherever `J` is zero, a diagonal pullback of a class from the tensor
+of the relative quotients for `L.topLocus` and `J.topLocus` has a lift to the relative quotient
+for `L'.topLocus`. The two sides are compared after forgetting supports. -/
+theorem exists_relativeProduct_supported_of_eq_on_botLocus
+    {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
+    (hmax : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal →
+      ∃ (d : C) (f : c ⟶ d), RingHom.ker (ι.map f).hom = m)
+    {L L' J : IdealFamily ι} (heq : ∀ c : C, J.ideal c = ⊥ → L.ideal c = L'.ideal c)
+    {n : ℕ} (δ : Ext.{t} (((objectwiseTensor C).obj Q[L.topLocus.{max u v w}]).obj
+      Q[J.topLocus.{max u v w}]) F n) :
+    ∃ γ : Ext.{t} Q[L'.topLocus.{max u v w}] F n,
+      (Ext.mk₀ π[L'.topLocus.{max u v w}]).comp γ (zero_add n) =
+        (Ext.mk₀ (π[⊥] ≫
+          Subfunctor.relFreeToTensor L.topLocus.{max u v w} J.topLocus
+            (𝟙 _) (𝟙 _) bot_le)).comp δ
+          (zero_add n) := by
+  let U := L.topLocus.{max u v w}
+  let U' := L'.topLocus.{max u v w}
+  let V := J.topLocus.{max u v w}
+  let W := U' ⊓ (U ⊔ V)
+  have hW : W ≤ U' := inf_le_left
+  have hWV : W ≤ U.preimage (𝟙 _) ⊔ V.preimage (𝟙 _) :=
+    (inf_le_right : W ≤ U ⊔ V).trans (sup_le_sup U.preimage_id.ge V.preimage_id.ge)
+  let r := W.relativeFreeMap U' (𝟙 _) (hW.trans U'.preimage_id.ge)
+  let d := Subfunctor.relFreeToTensor U V (𝟙 _) (𝟙 _) hWV
+  have hdense : (W.preimage U'.ι).IsDenseFor.{t} F :=
+    (hasZariskiDescent_iff ι F).mp hF _
+      (isZariskiLocallyTop_preimage_topLocus_inf_sup hmax heq)
+  have hr : IsExtEquivFor.{t} F r := hdense.isExtEquivFor_relativeFreeMap_id hW
+  obtain ⟨γ, hγ⟩ := (hr.bijective n).surjective ((Ext.mk₀ d).comp δ (zero_add n))
+  simp only [Ext.precomp, Ext.bilinearComp_apply_apply] at hγ
+  have hπ : π[W] ≫ r = π[U'] := by
+    dsimp only [r]
+    rw [Subfunctor.π_comp_relativeFreeMap, Functor.whiskerRight_id', Category.id_comp]
+  have hdiag : π[W] ≫ d = π[⊥] ≫
+      Subfunctor.relFreeToTensor U V (𝟙 _) (𝟙 _) bot_le := by
+    simp only [d, Subfunctor.relFreeToTensor_def, Subfunctor.π_comp_relativeFreeMap_assoc]
+  refine ⟨γ, ?_⟩
+  calc
+    (Ext.mk₀ π[U']).comp γ (zero_add n) =
+        (Ext.mk₀ π[W]).comp ((Ext.mk₀ r).comp γ (zero_add n)) (zero_add n) := by
+      rw [Ext.mk₀_comp_mk₀_assoc, hπ]
+    _ = (Ext.mk₀ (π[W] ≫ d)).comp δ (zero_add n) := by
+      rw [hγ, Ext.mk₀_comp_mk₀_assoc]
+    _ = _ := by rw [hdiag]
+
+end SupportTransport
 
 end ZariskiLocal
 
