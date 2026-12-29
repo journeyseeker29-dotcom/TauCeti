@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.ClassLawsRigidity
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.UnramifiedKernel
+import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
+import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.Trace
+import TauCeti.AlgebraicGeometry.Modules.Pullback.FlatBaseChange
 
 /-!
 # Rigidity of objects of theta families
@@ -30,6 +33,8 @@ spanning coordinates. For an object with spanning coordinates:
 
 ## Main results
 
+* `TauCeti.PELData.ThetaFamily.Object.isRigid_iff_span_range_coordinate_eq_top`: over a field,
+  rigidity is equivalent to spanning by the coordinates over that field.
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_one_of_mem_pairingKernel`
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_of_hom`
 * `TauCeti.PELData.ThetaFamily.Object.HasSpanningCoords.eq_id_of_hom`
@@ -45,7 +50,8 @@ spanning coordinates. For an object with spanning coordinates:
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry NumberField TauCeti.AlgebraicGeometry
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry NumberField TauCeti.AlgebraicGeometry
+open Opposite
 
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
@@ -85,6 +91,73 @@ theorem IsRigid.hasSpanningCoords {R : Type u} [CommRing R] {x : X.Object (Spec 
     (hx : x.IsRigid) {B : Type u} [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
     (b : Spec (.of B) ⟶ Spec (.of R)) : HasSpanningCoords (X := X) (b ≫ x) :=
   hx b
+
+/-- The spanning condition over a field passes to pullbacks of the theta-family object. -/
+private theorem span_range_coordinate_eq_top_pullback {K B : Type u} [Field K] [CommRing B]
+    [Algebra K B] (x : X.Object (Spec (.of K)))
+    (hx : Submodule.span K (Set.range x.datum.coordinate) = ⊤) :
+    Submodule.span B (Set.range
+      (Object.datum (X := X) (Spec.algebraMap K B ≫ x)).coordinate) = ⊤ := by
+  let b := Spec.algebraMap K B
+  let y : X.Object (Spec (.of B)) := b ≫ x
+  let f := X.toThetaDatum.toOver.hom
+  let H := IsPullback.of_hasPullback f x
+  let g := H.lift (pullback.fst f y) (pullback.snd f y ≫ b)
+    (by rw [pullback.condition, Category.assoc])
+  have hg : IsPullback g y.datum.toOver.hom x.datum.toOver.hom b :=
+    (IsPullback.of_hasPullback f y).of_right' H
+  have hcomp : g ≫ pullback.fst f x = pullback.fst f y := H.lift_fst _ _ _
+  obtain ⟨lift, hlift, hcoord⟩ :=
+    (x.isSectionLift_fst (X := X)).exists_isSectionLift_comp_eq
+      ((y.isSectionLift_fst (X := X)).of_eq hcomp.symm)
+  let M := x.datum.lineBundle.obj
+  let N := (Scheme.Modules.pullback g).obj M
+  have hcompact : CompactSpace x.datum.toOver.left :=
+    QuasiCompact.compactSpace_of_compactSpace x.datum.toOver.hom
+  have hqsep : QuasiSeparatedSpace x.datum.toOver.left :=
+    quasiSeparatedSpace_of_quasiSeparated x.datum.toOver.hom
+  let U := g ⁻¹ᵁ (⊤ : x.datum.toOver.left.Opens)
+  let : Algebra B Γ(y.datum.toOver.left, U) :=
+    ((y.datum.toOver.left.baseRingToStructurePresheaf B).app (op U)).hom.toAlgebra
+  have : IsScalarTower B Γ(y.datum.toOver.left, U) Γ(N, U) := .of_algebraMap_smul fun r t ↦
+    (Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul B _ N r t).symm
+  have hpull : Submodule.span B (Set.range
+      (fun t ↦ g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge t)) = ⊤ := by
+    simpa only [Scheme.Modules.pullbackSectionsLE_top] using
+      g.span_range_pullbackSections_of_isPullback M hg (U := ⊤) isCompact_univ isQuasiSeparated_univ
+  have hspan : Submodule.span B (Set.range lift) = ⊤ :=
+    (hlift.span_range_eq_top_iff (B := B) (s := id)
+      (g.isSectionLift_of_iso (M := M) (Iso.refl N))).2 (by simpa using hpull)
+  let L : Γ(M, ⊤) →ₛₗ[algebraMap K B] Γ(y.datum.lineBundle.obj, ⊤) :=
+    { toFun := lift
+      map_add' := hlift.map_add
+      map_smul' := hlift.map_base_smul_of_comp_eq hg.w }
+  apply top_unique
+  rw [← hspan, Submodule.span_le]
+  intro t ht
+  obtain ⟨s, rfl⟩ := ht
+  have hs : s ∈ Submodule.span K (Set.range x.datum.coordinate) := by
+    rw [hx]
+    exact Submodule.mem_top
+  refine (Submodule.image_span_subset L _ _).2 (fun _ ⟨i, rfl⟩ ↦ ?_) ⟨s, hs, rfl⟩
+  exact Submodule.subset_span ⟨i, (hcoord (X.toThetaDatum.coordinate i)).symm⟩
+
+/-- A theta-family object over a field is rigid exactly when its coordinates span the global
+sections of its line bundle over that field. -/
+theorem isRigid_iff_span_range_coordinate_eq_top {K : Type u} [Field K]
+    (x : X.Object (Spec (.of K))) :
+    x.IsRigid ↔ Submodule.span K (Set.range x.datum.coordinate) = ⊤ := by
+  constructor
+  · intro hx
+    simpa only [Category.id_comp] using (hx (𝟙 (Spec (.of K)))).span_eq_top
+  · intro hx B _ _ _ b
+    obtain ⟨φ, rfl⟩ : ∃ φ, Spec.map φ = b := ⟨Spec.preimage b, Spec.map_preimage b⟩
+    letI : Algebra K B := φ.hom.toAlgebra
+    have hb : Spec.algebraMap K B = Spec.map φ := by
+      rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    let y : X.Object (Spec (.of B)) := Spec.map φ ≫ x
+    exact ⟨y.datum.toAbelianScheme.baseRingToGlobalSections_bijective.surjective, by
+      simpa only [hb] using span_range_coordinate_eq_top_pullback x hx (B := B)⟩
 
 /-- The projective map of the coordinates of an object over `Spec B` is a monomorphism, as the
 coordinates separate points. -/
