@@ -46,6 +46,8 @@ commutative monoid.
   `TauCeti.IsCuspidalAt.map`, `TauCeti.IsCuspidalAt.smul`, `TauCeti.IsCuspidalAt.neg`,
   `TauCeti.IsCuspidalAt.sub`: cuspidal functions are closed under sums, additive maps of the
   values, scalar multiples and differences.
+* `TauCeti.IsCuspidalAt.smul_of_rightInvariant`: a pointwise scalar multiple of a cuspidal
+  function is cuspidal if the multiplier is right invariant under the integral split subgroup.
 * `TauCeti.IsCuspidalAt.comp_mul_left`: left translates of cuspidal functions are cuspidal.
 * `TauCeti.IsCuspidalAt.indicator`: restricting a cuspidal function to a set stable under right
   translation by `ι_w(GL_n(E_w))` gives a cuspidal function.
@@ -149,6 +151,22 @@ theorem IsCuspidalAt.map {N F : Type*} [AddCommMonoid N] [FunLike F M N] [AddMon
 theorem IsCuspidalAt.smul {R : Type*} [DistribSMul R M] (hφ : IsCuspidalAt hw φ) (c : R) :
     IsCuspidalAt hw (c • φ) :=
   hφ.map (DistribSMul.toAddMonoidHom M c)
+
+/-- Pointwise scalar multiplication by a function invariant under right translation by the
+image of `GL_n(𝒪_w)` preserves cuspidality at `w`. -/
+theorem IsCuspidalAt.smul_of_rightInvariant {R : Type*} [DistribSMul R M]
+    (hφ : IsCuspidalAt hw φ) {c : finiteAdelicUnitaryGroup E ι → R}
+    (hc : ∀ (g : finiteAdelicUnitaryGroup E ι) (k : GL ι (w.adicCompletionIntegers E)),
+      c (g * (integralAdelicUnitaryGroup.ofSplitPlace E ι w hw k :
+        finiteAdelicUnitaryGroup E ι)) = c g) :
+    IsCuspidalAt hw (fun g ↦ c g • φ g) := by
+  refine isCuspidalAt_iff.mpr fun T hT hT' t ℓ hℓ g ↦ ?_
+  have hcg (k : GL ι (w.adicCompletionIntegers E)) :
+      c (g * finiteAdelicUnitaryGroup.ofSplitPlace E ι w hw
+        (GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype k)) = c g := by
+    simpa only [integralAdelicUnitaryGroup.coe_ofSplitPlace] using hc g k
+  simpa only [Pi.smul_apply, hcg] using
+    isCuspidalAt_iff.mp (hφ.smul (c g)) T hT hT' t ℓ hℓ g
 
 /-- The negative of a cuspidal function is cuspidal. -/
 theorem IsCuspidalAt.neg {M : Type*} [AddCommGroup M] {φ : finiteAdelicUnitaryGroup E ι → M}
