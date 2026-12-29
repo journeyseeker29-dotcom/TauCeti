@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.FormalExponential
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 
+import TauCeti.RingTheory.FormalGroup.Exponential.Basic
+
 /-!
 # The Taylor series of a normalised pointed lattice and the formal exponential
 
@@ -20,7 +22,8 @@ parameter `ξ = -x / y` at the point at infinity and `Ê^y` the same law written
 `ι : ℂ →+* R` into a `ℚ`-algebra (for instance `ι = RingHom.id ℂ`). Then:
 
 * the Taylor series of `y` is the formal exponential of `Ê^y`, and so
-  `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`;
+  `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`. This identity determines `Ê^y` uniquely among all bivariate
+  formal power series over `R`.
 * the formal exponential `ξ̂` of `Ê` satisfies `ξ̂ · (y + a₁ x) = x`: it is the Taylor series of
   `x / (y + a₁ x)`.
 
@@ -30,6 +33,8 @@ parameter `ξ = -x / y` at the point at infinity and `Ê^y` the same law written
   is the exponential of `Ê^y`.
 * `PeriodPair.IsNormalizedPointed.subst_X_add_X_map_taylorSeries_translatedY`: the addition law
   `y(z₀ + z₁) = Ê^y(y(z₀), y(z₁))`.
+* `PeriodPair.IsNormalizedPointed.subst_X_add_X_map_taylorSeries_translatedY_eq_subst_iff`:
+  the addition identity determines its bivariate series uniquely.
 * `PeriodPair.IsNormalizedPointed.exp_formalGroup_mul_map_taylorSeries`: `ξ̂ · (y + a₁ x) = x` for
   the exponential `ξ̂` of `Ê`.
 
@@ -70,6 +75,24 @@ theorem subst_X_add_X_map_taylorSeries_translatedY (h : L.IsNormalizedPointed t 
         ((orderTwoForm (ι a₁)).formalTranslate (isUnit_orderTwoForm_a₄ _) •
           (orderTwoForm (ι a₁)).formalGroup).toPowerSeries :=
   (h.isNormalizedCubicParametrization_taylorSeries.map ι).subst_X_add_X
+
+/-- For a normalised pointed lattice and a coefficient map into a rational algebra, a bivariate
+series `G` satisfies the addition identity for the mapped Taylor series of the translated
+coordinate `y` exactly when `G` is the curve's formal group law in the coordinate `y`. -/
+theorem subst_X_add_X_map_taylorSeries_translatedY_eq_subst_iff
+    (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* R) (G : MvPowerSeries (Fin 2) R) :
+    ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (MvPowerSeries.X 0 + MvPowerSeries.X 1) =
+        MvPowerSeries.subst
+          (fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).toMvPowerSeries i) G ↔
+      G = ((orderTwoForm (ι a₁)).formalTranslate (isUnit_orderTwoForm_a₄ _) •
+        (orderTwoForm (ι a₁)).formalGroup).toPowerSeries := by
+  constructor
+  · intro hG
+    have heq := hG.symm.trans (h.subst_X_add_X_map_taylorSeries_translatedY ι)
+    rw [h.map_taylorSeries_translatedY_eq_exp ι] at heq
+    exact FormalGroup.subst_exp_toMvPowerSeries_injective _ heq
+  · rintro rfl
+    exact h.subst_X_add_X_map_taylorSeries_translatedY ι
 
 /-- **The exponential of `Ê` is the Taylor series of `x / (y + a₁ x)`**: for a normalised pointed
 lattice `(Λ, t, a₁)` and a ring homomorphism `ι : ℂ →+* R` into a `ℚ`-algebra, the formal
