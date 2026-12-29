@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.LSeries.HurwitzZeta
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
+import Mathlib.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
@@ -32,6 +34,8 @@ in `(s, c)`, and the Gamma integral below is the starting point of that continua
 * `TauCeti.complexHurwitzSeries_eq_tsum_cpow`: the terms are principal powers `(n + c) ^ (-s)`
   when `c` is not a nonpositive integer; `TauCeti.complexHurwitzSeries_eq_tsum_cpow_of_re_pos`
   specializes this to `0 < re c`.
+* `TauCeti.hasDerivAt_complexHurwitzSeries_right`: on `1 < re s`, `0 < re c`, the derivative in
+  `c` is `-s * ζ_H(s + 1, c)`.
 * `TauCeti.complexHurwitzSeries_add_natCast`, `TauCeti.complexHurwitzSeries_add_one`: the shift
   `ζ_H(s, c + 1) = ζ_H(s, c) - exp (-s log c)` and its iterates.
 * `TauCeti.complexHurwitzSeries_ofReal`: for real `0 < a ≤ 1` the series is Mathlib's
@@ -121,6 +125,50 @@ theorem complexHurwitzSeries_eq_tsum_cpow_of_re_pos (s : ℂ) {c : ℂ} (hc : 0 
   have := congrArg re h
   simp only [neg_re, natCast_re] at this
   linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+
+/-- On `1 < re s` and `0 < re c`, the derivative of the Hurwitz series in `c` raises its order
+from `s` to `s + 1`. -/
+theorem hasDerivAt_complexHurwitzSeries_right {s c : ℂ} (hs : 1 < s.re) (hc : 0 < c.re) :
+    HasDerivAt (complexHurwitzSeries s) (-s * complexHurwitzSeries (s + 1) c) c := by
+  let a := c.re / 2
+  have ha : 0 < a := half_pos hc
+  have hac : c ∈ {w : ℂ | a < w.re} := half_lt_self hc
+  have hs' : 1 < (s + 1).re := by simp only [add_re, one_re]; linarith
+  have hb (n : ℕ) : 0 < (n : ℝ) + a := add_pos_of_nonneg_of_pos n.cast_nonneg ha
+  have hu : Summable fun n : ℕ ↦ (‖s‖ * Real.exp (Real.pi * |(s + 1).im|)) *
+      (1 / ((n : ℝ) + a) ^ (s + 1).re) :=
+    (((Real.summable_one_div_nat_add_rpow a _).mpr hs').mul_left _).congr fun n ↦ by
+      rw [abs_of_pos (hb n)]
+  have hopen : IsOpen {w : ℂ | a < w.re} := isOpen_lt continuous_const continuous_re
+  have hd := hasDerivAt_tsum_of_isPreconnected
+    (g := fun n : ℕ ↦ fun w : ℂ ↦ ((n : ℂ) + w) ^ (-s))
+    (g' := fun n : ℕ ↦ fun w : ℂ ↦ -s * ((n : ℂ) + w) ^ (-(s + 1)))
+    hu hopen (convex_halfSpace_re_gt a).isPreconnected ?_ ?_ hac ?_ hac
+  · rw [tsum_mul_left, ← complexHurwitzSeries_eq_tsum_cpow_of_re_pos _ hc] at hd
+    refine hd.congr_of_eventuallyEq ?_
+    filter_upwards [hopen.mem_nhds hac] with w hw
+    exact complexHurwitzSeries_eq_tsum_cpow_of_re_pos s (ha.trans hw)
+  · intro n w hw
+    have hslit : (n : ℂ) + w ∈ slitPlane := mem_slitPlane_iff.mpr <| Or.inl <| by
+      simpa only [add_re, natCast_re] using add_pos_of_nonneg_of_pos n.cast_nonneg (ha.trans hw)
+    simpa only [mul_one, neg_add, sub_eq_add_neg] using
+      (((hasDerivAt_id' w).const_add (n : ℂ)).cpow_const (c := -s) hslit)
+  · intro n w hw
+    have hw' : (n : ℝ) + a ≤ ‖(n : ℂ) + w‖ := by
+      refine (add_le_add (le_refl (n : ℝ)) (le_of_lt hw)).trans ?_
+      simpa only [add_re, natCast_re] using re_le_norm ((n : ℂ) + w)
+    have hp := Real.rpow_le_rpow_of_nonpos (hb n) hw' (by linarith : -(s + 1).re ≤ 0)
+    have he : ‖((n : ℂ) + w) ^ (-(s + 1))‖ ≤
+        (1 / ((n : ℝ) + a) ^ (s + 1).re) * Real.exp (Real.pi * |(s + 1).im|) := by
+      refine (norm_cpow_le_mul_exp _ _).trans ?_
+      rw [neg_re, neg_im, abs_neg, one_div, ← Real.rpow_neg (hb n).le]
+      exact mul_le_mul_of_nonneg_right hp (Real.exp_pos _).le
+    rw [norm_mul, norm_neg, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (he.trans_eq (mul_comm _ _)) (norm_nonneg _)
+  · refine (summable_complexHurwitzSeries c hs).congr fun n ↦ ?_
+    have hp : 0 < ((n : ℂ) + c).re := by
+      simpa only [add_re, natCast_re] using add_pos_of_nonneg_of_pos n.cast_nonneg hc
+    rw [cpow_def_of_ne_zero (slitPlane_ne_zero (mem_slitPlane_iff.mpr (Or.inl hp))), mul_comm]
 
 /-- Shifting the parameter by `k : ℕ` removes the first `k` terms of the Hurwitz series. -/
 theorem complexHurwitzSeries_add_natCast (c : ℂ) {s : ℂ} (hs : 1 < s.re) (k : ℕ) :
