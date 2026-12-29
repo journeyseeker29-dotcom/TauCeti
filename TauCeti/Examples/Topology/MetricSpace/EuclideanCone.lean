@@ -25,14 +25,14 @@ import TauCeti.Analysis.Normed.Module.Ball
 * The cone over two points at distance at least `π` is the line. Without the truncation of the
   distance at `π`, two points at distance `4` would put `[1, a]` and `[1, b]` at a distance less
   than `2`.
-* Over the unit sphere with its chordal metric, the points `[1, u]` and `[1, -u]` of the cone are at
-  distance `2 sin 1 < 2`, so `[r, u] ↦ r • u` is not an isometry: the angle metric of
-  `TauCeti.AngleSphere` is needed in `TauCeti.AngleSphere.euclideanConeIsometryEquiv`.
+* If the unit sphere with its chordal metric contains a point `u`, the points `[1, u]` and
+  `[1, -u]` of the cone are at distance `2 sin 1 < 2`. Thus `[r, u] ↦ r • u` fails to be an
+  isometry from this cone.
 * The unit sphere of `ℝ` is the two-point space of diameter `π` for the angle metric, while no path
   joins its two points: the dimension hypothesis of `TauCeti.AngleSphere.intrinsicEDist_val_val`
   is necessary.
-* The cone over the circle of length `2π / k` is the quotient of the plane by the group of
-  rotations by multiples of `2π / k`.
+* For a positive integer `k`, the cone over the circle of length `2π / k` is the quotient of the
+  plane by the group of rotations by multiples of `2π / k`.
 -/
 
 public section
@@ -229,9 +229,9 @@ private theorem dist_mk_circleMap {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (α 
     gcongr
     exact cos_le_cos_norm_addCircle _ k
 
-/-- **The cone over the circle of length `2π / k` is the quotient of the plane by the group
-of rotations by multiples of `2π / k`**, with the distance between orbits. The point `[r, θ]`
-corresponds to the orbit of `r e^{iθ}`. -/
+/-- For a positive integer `k`, the cone over the circle of length `2π / k` is the quotient of
+the plane by rotations by multiples of `2π / k`, with the distance between orbits. The point
+`[r, θ]` corresponds to the orbit of `r e^{iθ}`. -/
 theorem exists_isometryEquiv_orbitRel_quotient :
     ∃ e : EuclideanCone (AddCircle (2 * π / k)) ≃ᵢ MulAction.orbitRel.Quotient (rotations k) ℂ,
       e vertex = ⟦0⟧ ∧ ∀ r θ : ℝ, 0 ≤ r → e (mk r θ) = ⟦circleMap 0 r θ⟧ := by
