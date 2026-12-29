@@ -44,6 +44,8 @@ attains the bound.
   for a multiplicative norm,
   multiplicativity of the norm and additivity of the length along three lattices, with no
   inclusion among them.
+* `Submodule.latticeDetNorm_eq_one_iff_of_le`, `Submodule.normalizedLength_eq_zero_iff_of_le`:
+  for nested lattices, determinant norm one or normalized length zero detects equality.
 * `Submodule.latticeDetNorm_anti_left`, `Submodule.normalizedLength_mono_left`: for `N ≤ P`,
   `latticeDetNorm place P M ≤ latticeDetNorm place N M` and `len(N/M) ≤ len(P/M)`; with
   `Submodule.normalizedLength_nonneg`, `len(N/M) ≥ 0` for `M ≤ N`.
@@ -238,6 +240,57 @@ theorem exists_exp_neg_le_norm_det_iff {ℓ : ℕ} (hℓ : 1 < ℓ) {t : ℝ} :
   exact _root_.neg_le
 
 variable [NormMulClass F]
+
+/-- For nested free full lattices, the determinant norm is one exactly when they coincide. -/
+theorem latticeDetNorm_eq_one_iff_of_le (hMN : M ≤ N) :
+    latticeDetNorm place N M = 1 ↔ M = N := by
+  refine ⟨fun h ↦ le_antisymm hMN ?_, ?_⟩
+  swap
+  · rintro rfl
+    exact latticeDetNorm_self
+  let e := (nonempty_linearEquiv_of_isFullLattice K N M).some
+  let a := (inclusion hMN).comp e.toLinearMap
+  let d : place.integralScalarSubring := LinearMap.det a
+  let u := LinearEquiv.det (e.extendOfIsFullLattice (K := K))
+  have hu : (u : K) = (d : K) := calc
+    (u : K) = LinearMap.det (e.extendOfIsFullLattice (K := K)).toLinearMap :=
+      LinearEquiv.coe_det _
+    _ = algebraMap place.integralScalarSubring K d :=
+      LinearMap.det_eq_algebraMap_det_of_isFullLattice _ a fun x ↦ by
+        dsimp only [a]
+        rw [LinearEquiv.coe_toLinearMap, e.extendOfIsFullLattice_apply, LinearMap.comp_apply,
+          coe_inclusion, LinearEquiv.coe_toLinearMap]
+    _ = (d : K) := rfl
+  have hn : ‖place (u : K)‖ = 1 := by
+    simpa only [latticeDetNorm_eq e, u, LinearEquiv.coe_det] using h
+  have hmul : (u : K) * (↑(u⁻¹) : K) = 1 := u.mul_inv
+  have hinv : ‖place (↑(u⁻¹) : K)‖ ≤ 1 := by
+    simpa only [map_mul, norm_mul, hn, one_mul, map_one, norm_one] using
+      (congrArg (fun x : K ↦ ‖place x‖) hmul).le
+  have hunit : IsUnit d := by
+    refine isUnit_iff_exists_inv.mpr ⟨⟨↑(u⁻¹), RingHom.mem_integralScalarSubring.mpr hinv⟩, ?_⟩
+    apply Subtype.ext
+    simpa only [Subring.coe_mul, Subring.coe_one, ← hu] using hmul
+  have := IsLattice.finite K N
+  have ha := (Module.End.isUnit_iff a).mp ((LinearMap.isUnit_iff_isUnit_det a).mpr hunit)
+  intro x hx
+  obtain ⟨y, hy⟩ := ha.surjective ⟨x, hx⟩
+  have hy' : (e y : V) = x := by
+    simpa only [a, LinearMap.comp_apply, coe_inclusion, LinearEquiv.coe_toLinearMap] using
+      congrArg Subtype.val hy
+  exact hy' ▸ (e y).property
+
+/-- For nested free full lattices and a base `ℓ > 1`, their normalized length vanishes exactly
+when they coincide. -/
+theorem normalizedLength_eq_zero_iff_of_le {ℓ : ℕ} (hℓ : 1 < ℓ) (hMN : M ≤ N) :
+    normalizedLength place N M ℓ = 0 ↔ M = N := by
+  constructor
+  · intro h
+    rw [normalizedLength_def, neg_eq_zero] at h
+    exact (latticeDetNorm_eq_one_iff_of_le hMN).mp
+      (Real.eq_one_of_pos_of_logb_eq_zero (by exact_mod_cast hℓ) latticeDetNorm_pos h)
+  · rintro rfl
+    exact normalizedLength_self ℓ
 
 /-- **Multiplicativity.** For a multiplicative norm and free full lattices `N`, `M`, `P`, with no
 inclusion among them,

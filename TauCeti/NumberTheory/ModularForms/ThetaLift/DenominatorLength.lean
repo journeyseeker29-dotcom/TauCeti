@@ -41,6 +41,10 @@ gives the whole denominator bound, through `Λ = n • ê` for an `ê` attaining
 
 * `TauCeti.ThetaLift.subspaceIntegralSubmodule_le_projectedIntegralSubmodule`: for `Z ≤ A`,
   `L ∩ Z ≤ pr_Z (L ∩ A)`.
+* `TauCeti.ThetaLift.normalizedLength_projectedIntegralSubmodule_le`: enlarging the admissible
+  subspace increases the normalized length of its full projected lattice modulo `L ∩ Z`.
+* `TauCeti.ThetaLift.normalizedLength_projectedIntegralSubmodule_eq_iff`: for base `ℓ > 1`,
+  equality of these lengths detects equality of the projected lattices.
 * `TauCeti.ThetaLift.exists_exp_neg_le_norm_det_iff_normalizedLength_mul_log_le`: when
   `pr_Z (L ∩ A)` is a full lattice of `Z` (for instance `Z ≤ A`), for `1 < ℓ`, some `Λ` with
   `exp(-(dim Z * r) * β) ≤ ‖place (det Λ)‖` makes every `Λ (pr_Z y)`, `y ∈ L ∩ A`, integral if
@@ -165,6 +169,33 @@ theorem isFullLattice_projectedIntegralSubmodule (hZA : Z ≤ A) :
 instance isFullLattice_projectedIntegralSubmodule_top :
     (projectedIntegralSubmodule place b Z ⊤).IsFullLattice ℂ :=
   isFullLattice_projectedIntegralSubmodule le_top
+
+variable {A' : Submodule ℂ E} [(projectedIntegralSubmodule place b Z A).IsFullLattice ℂ]
+  [(projectedIntegralSubmodule place b Z A').IsFullLattice ℂ]
+
+/-- Enlarging the admissible subspace increases the normalized length of its full projected
+lattice modulo `L ∩ Z`. -/
+theorem normalizedLength_projectedIntegralSubmodule_le (hAA' : A ≤ A') (ℓ : ℕ) :
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A)
+      (subspaceIntegralSubmodule place b Z) ℓ ≤
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A')
+      (subspaceIntegralSubmodule place b Z) ℓ := by
+  exact Submodule.normalizedLength_mono_left ℓ (projectedIntegralSubmodule_mono hAA')
+
+/-- For `ℓ > 1`, enlarging the admissible subspace preserves normalized length exactly when it
+preserves the lattice of projected integral vectors. -/
+theorem normalizedLength_projectedIntegralSubmodule_eq_iff (hAA' : A ≤ A') {ℓ : ℕ}
+    (hℓ : 1 < ℓ) :
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A)
+      (subspaceIntegralSubmodule place b Z) ℓ =
+    Submodule.normalizedLength place (projectedIntegralSubmodule place b Z A')
+      (subspaceIntegralSubmodule place b Z) ℓ ↔
+    projectedIntegralSubmodule place b Z A = projectedIntegralSubmodule place b Z A' := by
+  have hlen := Submodule.normalizedLength_add_normalizedLength (place := place)
+    (N := projectedIntegralSubmodule place b Z A') (M := projectedIntegralSubmodule place b Z A)
+    (P := subspaceIntegralSubmodule place b Z) ℓ
+  rw [← hlen, right_eq_add]
+  exact Submodule.normalizedLength_eq_zero_iff_of_le hℓ (projectedIntegralSubmodule_mono hAA')
 
 end Lattices
 
