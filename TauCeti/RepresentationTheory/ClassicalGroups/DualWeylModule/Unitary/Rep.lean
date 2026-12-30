@@ -212,23 +212,10 @@ theorem unitaryRep_extremalWeightVector_of_diagonal [∀ τ, DecidableEq (Bounde
           Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) ℂ) =
         (∏ a, d τ a) ^ e τ • schurMatrix (μ τ) (diagonal (d τ)) := by
       simp [coe_schurRep_apply, hd]
-    -- the weight without the determinant twist
-    have hweight : schurMatrix (μ τ) (diagonal (d τ)) *ᵥ
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) =
-        (∏ a, d τ a ^ (μ τ).rowLen (p τ a)) •
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
-      have hperm : schurMatrix (μ τ) ((p τ).permMatrix ℂ) *ᵥ evalVector (μ τ) (hμ τ) 1 =
-          evalVector (μ τ) (hμ τ) ((p τ).permMatrix ℂ) := by
-        rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
-      rw [← hperm]
-      exact schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
-        (w := fun a ↦ (μ τ).rowLen a) (fun x ↦ by
-          simpa only [diagonal_apply_eq] using schurMatrix_mulVec_evalVector_one_of_blockTriangular
-            (μ τ) (hμ τ) (blockTriangular_diagonal x)) (p τ) (d τ)
     have hscalar : (∏ a, d τ a) ^ e τ * ∏ a, d τ a ^ (μ τ).rowLen (p τ a) =
         ∏ a, d τ a ^ (e τ + ((μ τ).rowLen (p τ a) : ℤ)) := by
       simp [zpow_add₀ (hd0 _), prod_mul_distrib, prod_zpow]
-    rw [hrep, smul_mulVec, hweight, smul_smul, hscalar]
+    rw [hrep, smul_mulVec, schurMatrix_diagonal_mulVec_evalVector_permMatrix, smul_smul, hscalar]
   ext : 1
   rw [coords_unitaryRep, coords_smul, coords_extremalWeightVector, coe_prodSchurRep_eq_kroneckerPi,
     prodEvalVector_def, kroneckerPi_mulVec_prod]
