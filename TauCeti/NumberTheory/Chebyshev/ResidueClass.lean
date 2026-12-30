@@ -50,6 +50,8 @@ from the exponential sum `∑_{n ≤ x} Λ(n) e(an/q)` to `ψ(x; q, b)` for unit
   residue classes modulo `q ≠ 0` recovers `ψ`, `θ` and `π`.
 * `Chebyshev.sum_primeCountAP_le_of_castHom_eq`: the counts in distinct classes modulo `M` that
   reduce to `a` modulo `m ∣ M` add up to at most `π(x; m, a)`.
+* `Chebyshev.exists_prime_of_primeCountAP_lt`: a strict increase in the prime count between
+  two cutoffs detects a prime of the class in the corresponding half-open interval.
 * `Chebyshev.sum_psiAP_smul`: `∑_a ψ(x; q, a) • f(a) = ∑_{n ≤ x} Λ(n) • f(n)`.
 * `Chebyshev.psiAP_zero_of_prime`, `Chebyshev.thetaAP_zero_of_prime`,
   `Chebyshev.primeCountAP_zero_of_prime`: the zero class modulo a prime `p`.
@@ -167,6 +169,22 @@ theorem card_filter_primesLE_sdiff_eq_primeCountAP_sub (q : ℕ) (a : ZMod q) {x
     tauto
   rw [hfilter, primeCountAP_def, primeCountAP_def]
   exact cast_card_sdiff (filter_subset_filter _ (Nat.primesLE_mono (Nat.floor_mono hxy)))
+
+/-- If the prime count in the class `a` increases strictly from `x` to `y`, some prime in
+that class lies in `(x, y]`. -/
+theorem exists_prime_of_primeCountAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
+    (h : primeCountAP q a x < primeCountAP q a y) :
+    ∃ p : ℕ, p.Prime ∧ (p : ZMod q) = a ∧ (p : ℝ) ∈ Set.Ioc x y := by
+  have hxy := (primeCountAP_mono q a).reflect_lt h
+  have hcard := card_filter_primesLE_sdiff_eq_primeCountAP_sub q a hxy.le
+  have hpos : 0 < (primeCountAP q a y : ℝ) - primeCountAP q a x :=
+    sub_pos.mpr (Nat.cast_lt.mpr h)
+  rw [← hcard] at hpos
+  obtain ⟨p, hp⟩ := card_pos.mp (Nat.cast_pos.mp hpos)
+  obtain ⟨⟨hpy, hpx⟩, hpa⟩ := mem_filter.mp hp |>.imp_left mem_sdiff.mp
+  obtain ⟨hpR, hpP⟩ := Nat.mem_primesLE.mp hpy
+  refine ⟨p, hpP, hpa, lt_of_not_ge ?_, (Nat.le_floor_iff' hpP.ne_zero).mp hpR⟩
+  exact fun hpL ↦ hpx (Nat.mem_primesLE.mpr ⟨(Nat.le_floor_iff' hpP.ne_zero).mpr hpL, hpP⟩)
 
 /-! ### Comparison with the unrestricted functions -/
 
