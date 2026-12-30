@@ -8,10 +8,13 @@ module
 public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 public import Mathlib.AlgebraicGeometry.Morphisms.SurjectiveOnStalks
+public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Henselian
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Henselian.IntegrallyClosed
+public import TauCeti.RingTheory.TestRing
 import Mathlib.AlgebraicGeometry.Sites.EtalePoint
+import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.LocalIso
 
@@ -27,6 +30,14 @@ field, including nonreduced closed subschemes. In fact only surjectivity on stal
 of the map to the normal scheme. This is the local input for comparing étale and Zariski
 sheaves on such subschemes.
 
+Over the spectrum of a test ring, the local sections of an étale surjection glue along a
+disjoint clopen refinement to give a global section.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.exists_section_of_etale_of_isTestRing`: every étale surjection
+  onto the spectrum of a test ring has a section.
+
 ## References
 
 * R. Huber, *Étale cohomology of henselian rings and cohomology of abstract Riemann surfaces
@@ -35,7 +46,7 @@ sheaves on such subschemes.
 
 public section
 
-open CategoryTheory IsLocalRing TauCeti.AlgebraicGeometry
+open CategoryTheory CategoryTheory.Limits IsLocalRing TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 
@@ -72,6 +83,39 @@ theorem Hom.isLocalIso_of_etale_of_isStrictlyHenselianLocalRing (f : Z ⟶ Y) [E
   have := h z
   obtain ⟨U, -, s, hs⟩ := f.exists_section_of_isStrictlyHenselianLocalRing z
   exact ⟨U, s, hs⟩
+
+/-- Every étale surjective morphism to the spectrum of a test ring has a section. -/
+theorem Hom.exists_section_of_etale_of_isTestRing {A : CommRingCat.{u}} [TauCeti.IsTestRing A]
+    (f : Z ⟶ Spec A) [Etale f] [Surjective f] :
+    ∃ s : Spec A ⟶ Z, s ≫ f = 𝟙 (Spec A) := by
+  have hlocal (x : Spec A) : ∃ (U : (Spec A).Opens) (s : U.toScheme ⟶ Z),
+      x ∈ U ∧ s ≫ f = U.ι := by
+    obtain ⟨z, rfl⟩ := f.surjective x
+    haveI : (f z).asIdeal.IsPrime := (f z).isPrime
+    have : TauCeti.IsStrictlyHenselianLocalRing (Localization.AtPrime (f z).asIdeal) :=
+      TauCeti.ValuationRing.isStrictlyHenselianLocalRing _
+        (FractionRing (Localization.AtPrime (f z).asIdeal))
+    have : TauCeti.IsStrictlyHenselianLocalRing ((Spec A).presheaf.stalk (f z)) :=
+      (Spec.stalkIso A (f z)).symm.commRingCatIsoToRingEquiv.isStrictlyHenselianLocalRing
+    obtain ⟨U, -, s, hs, y, hy⟩ := f.exists_section_of_isStrictlyHenselianLocalRing z
+    refine ⟨U, s, ?_, hs⟩
+    rw [← hy, ← Scheme.Hom.comp_apply, hs, Opens.ι_apply U y]
+    exact y.property
+  choose U s hx hs using hlocal
+  obtain ⟨t, D, i, hD_cover, hD_disj, hD_le⟩ :=
+    exists_disjoint_clopen_refinement_of_idempotent_comparability A
+      TauCeti.IsTestRing.exists_isIdempotentElem_dvd_mul U (fun x ↦ ⟨x, hx x⟩)
+  obtain ⟨c⟩ := nonempty_isColimit_cofanMk_of (fun x : t ↦ Scheme.Opens.ι (D x).toOpens)
+    (by simpa only [Opens.opensRange_ι] using hD_cover)
+    (by simpa only [Opens.opensRange_ι] using hD_disj)
+  let piece (x : t) := (Spec A).homOfLE (hD_le x) ≫ s (i x)
+  refine ⟨Cofan.IsColimit.desc c piece, Cofan.IsColimit.hom_ext c _ _ fun x ↦ ?_⟩
+  have hfac : Scheme.Opens.ι (D x).toOpens ≫ Cofan.IsColimit.desc c piece = piece x := by
+    simpa only [cofan_mk_inj] using Cofan.IsColimit.fac c piece x
+  rw [cofan_mk_inj, reassoc_of% hfac]
+  dsimp only [piece]
+  rw [Category.assoc, hs, Scheme.homOfLE_ι]
+  exact (Category.comp_id (Scheme.Opens.ι (D x).toOpens)).symm
 
 /-- If a map to a normal integral scheme with separably closed function field is surjective
 on stalks, then every local ring of its source is strictly henselian. -/
