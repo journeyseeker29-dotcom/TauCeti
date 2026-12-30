@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Ray
@@ -35,6 +36,27 @@ from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
+For `0 < z`, `z ≤ t`, and `z ≤ B`, an automorphic weight-zero character `μ` with tame part `ψ`
+yields an empty-row pair at `z` with constant negative weight `z` and tame part `ψ`. Its character
+is `υ₁ ^ (-z) * μ` for a Hecke character `υ` whose norm-one restriction `υ₁` has weight one and
+trivial tame part, as holds for a splitting character.
+
+## Main definitions and results
+
+* `TauCeti.CriticalPair.ofWeightZero`: the empty-row pair for `μ` and `υ` under these hypotheses.
+
+* `TauCeti.CriticalPair.ofWeightZero_point`, `TauCeti.CriticalPair.ofWeightZero_character`:
+  the point and character of the constructed pair.
+* `TauCeti.CriticalPair.hasWeightTamePart_ofWeightZero`: its weight `-z` and tame part `ψ`.
+* `TauCeti.CriticalPair.exists_emptyRow`: the pair exists and twisting back recovers `μ`.
+
+## References
+
+The construction follows `New.Data.exists_hasEmptyRow` in
+`grh/src/New/OneLift/HeckeValues/AlgebraicPartSize.lean` of
+[source](https://github.com/lsernau/grh-lean) at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
@@ -49,7 +71,7 @@ public section
 
 open NumberField IsDedekindDomain
 open IsDedekindDomain.FiniteAdeleRing (integralUnits)
-open TauCeti.GlobalNumberFields
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti
 
@@ -149,6 +171,72 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
+
+section WeightZero
+
+variable {υ : HeckeCharacter E} (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ.normOneRestriction)
+  {μ : U →ₜ* Circle}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  (hμ : Φ.HasWeightTamePart 0 ψ μ) {z : ℕ}
+
+private theorem hasWeightTamePart_emptyRowChar :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ (υ.normOneRestriction ^ (-(z : ℤ)) * μ) := by
+  have hw : (-(z : ℤ)) • (1 : InfinitePlace E → ℤ) = fun _ ↦ -(z : ℤ) := funext fun _ ↦ by simp
+  simpa only [hw, one_zpow, add_zero, one_mul] using
+    (hυ.zpow (-(z : ℤ))).mul hμ
+
+variable (hprincipal : ∀ x : U,
+    x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1)
+  (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B)
+
+/-- At `0 < z`, `z ≤ t`, and `z ≤ B`, an automorphic weight-zero character `μ` with tame part `ψ`
+and a Hecke character `υ` whose norm-one restriction `υ₁` has weight one and trivial tame part
+form the empty-row critical pair with character `υ₁ ^ (-z) * μ`. -/
+noncomputable def ofWeightZero : CriticalPair Φ Q t B where
+  character := υ.normOneRestriction ^ (-(z : ℤ)) * μ
+  point := z
+  apply_principal x hx := by
+    rw [ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.zpow_apply,
+      υ.normOneRestriction_apply_of_mem_principalSubgroup x hx, hprincipal x hx, one_zpow, mul_one]
+  point_pos := hz
+  point_le := hzt
+  exists_presentation :=
+    ⟨fun _ ↦ z, ψ, fun _ ↦ ⟨le_rfl, hzB⟩, hasWeightTamePart_emptyRowChar hυ hμ⟩
+
+/-- The pair built at `0 < z`, `z ≤ t`, and `z ≤ B` has point `z`, for an automorphic weight-zero
+character with tame part `ψ` and a Hecke character of restricted weight one and trivial tame. -/
+@[simp] theorem ofWeightZero_point : (ofWeightZero hυ hμ hprincipal hz hzt hzB).point = z := rfl
+
+/-- At `0 < z`, `z ≤ t`, and `z ≤ B`, the constructed pair has character `υ₁ ^ (-z) * μ`, for an
+automorphic weight-zero `μ` with tame part `ψ` and a Hecke character with norm-one restriction `υ₁`
+of weight one and trivial tame part. -/
+@[simp] theorem ofWeightZero_character :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).character =
+      υ.normOneRestriction ^ (-(z : ℤ)) * μ := rfl
+
+/-- For `0 < z`, `z ≤ t`, and `z ≤ B`, the pair has constant weight `-z` and tame part `ψ` when
+built from an automorphic weight-zero character with tame part `ψ` and a Hecke character of
+restricted weight one and trivial tame part. -/
+theorem hasWeightTamePart_ofWeightZero :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ
+      (ofWeightZero hυ hμ hprincipal hz hzt hzB).character := by
+  rw [ofWeightZero_character]
+  exact hasWeightTamePart_emptyRowChar hυ hμ
+
+/-- For `0 < z`, `z ≤ t`, and `z ≤ B`, an automorphic weight-zero `μ` with tame part `ψ` gives a
+critical pair of point `z`, constant negative weight `z`, and tame part `ψ`. Twisting its character
+by `υ₁ ^ z` recovers `μ` when `υ₁` is the norm-one restriction of a Hecke character with restricted
+weight one and trivial tame part. -/
+theorem exists_emptyRow :
+    ∃ p : CriticalPair Φ Q t B, p.point = z ∧ p.negWeight = (fun _ ↦ z) ∧
+      Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ p.character ∧
+      p.character * υ.normOneRestriction ^ z = μ := by
+  have hweight := hasWeightTamePart_ofWeightZero hυ hμ hprincipal hz hzt hzB
+  refine ⟨ofWeightZero hυ hμ hprincipal hz hzt hzB, ofWeightZero_point ..,
+    negWeight_eq_of_hasWeightTamePart _ hweight, hweight, ?_⟩
+  rw [ofWeightZero_character, mul_right_comm, zpow_neg, zpow_natCast, inv_mul_cancel, one_mul]
+
+end WeightZero
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
