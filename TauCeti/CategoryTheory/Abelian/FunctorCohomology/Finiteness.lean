@@ -48,7 +48,7 @@ variable {C : Type u} [Category.{v} C]
 section General
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-  {S : Type w} [CommRing S] {I : Ideal S} {Φ : C ⥤ ModuleCat.{w} S}
+  {S : Type*} [CommRing S] {I : Ideal S} {Φ : C ⥤ ModuleCat.{w} S}
   {N G : C ⥤ AddCommGrpCat.{w}} {a : S} {q : Functor.moduleCoeff Φ ⟶ G} {n : ℕ}
 
 /-- **Finiteness lifting for derived-complete functor cohomology.** If `0 → Φ —a→ Φ —q→ G → 0` is

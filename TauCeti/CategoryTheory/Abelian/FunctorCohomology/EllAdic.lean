@@ -9,6 +9,10 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.DerivedComplete
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.TestRing
 public import TauCeti.RingTheory.WittVector.LocallyConstant
 
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Finiteness
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.WittVector.Complete
+
 /-!
 # The coefficient `ℤ_ℓ` on test rings
 
@@ -37,6 +41,11 @@ rings is `ℚ_ℓ` tensored with it.
   `ℓ ^ k`, is short exact.
 * `TauCeti.TestRingCat.modShortExact_ellAdicConstantCoeff`: the case `k = 1`, with last term
   `LC_{𝔽_ℓ}`.
+* `TauCeti.TestRingCat.isDerivedComplete_extWithAction_ellAdicCoeff`: cohomology with coefficients
+  `ℤ_ℓ` is derived `ℓ`-complete in every degree.
+* `TauCeti.TestRingCat.finite_extWithAction_ellAdicCoeff`: if cohomology with coefficients
+  `LC_{𝔽_ℓ}` is finite in a given degree, the cohomology with coefficients `ℤ_ℓ` in that degree is a
+  finitely generated `ℤ_ℓ`-module.
 
 ## Provenance
 
@@ -50,9 +59,9 @@ The reductions are stated here as explicit maps rather than as existence stateme
 
 public section
 
-open CategoryTheory WittVector
+open CategoryTheory Abelian TauCeti.Abelian WittVector
 
-universe u v
+universe t u v
 
 namespace TauCeti.TestRingCat
 
@@ -145,5 +154,31 @@ theorem modShortExact_ellAdicConstantCoeff :
     (fun A ↦ pow_one (ℓ : ℤ_[ℓ]) ▸
       WittVector.isSMulRegular_locallyConstant (X := PrimeSpectrum A.obj) ℓ 1)
     fun _ ↦ WittVector.isSMulReductionMod_coeff_zero_locallyConstant ℓ
+
+section Cohomology
+
+variable [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{u})]
+
+/-- For a functor `N` from test rings to abelian groups and any degree `n`, its cohomology with
+coefficients `ℤ_ℓ` is derived `ℓ`-complete. -/
+theorem isDerivedComplete_extWithAction_ellAdicCoeff
+    (N : TestRingCat.{u} ⥤ AddCommGrpCat.{u}) (n : ℕ) :
+    IsDerivedComplete (Ideal.span {(ℓ : ℤ_[ℓ])})
+      (ExtWithAction.{t} (Functor.moduleScalarAction (ellAdicCoeff ℓ)) N n) := by
+  refine Functor.isDerivedComplete_extWithAction (Φ := ellAdicCoeff ℓ) ?_ N n
+  intro A
+  rw [ellAdicCoeff_obj]
+  exact _root_.WittVector.isDerivedComplete_span_natCast ℤ_[ℓ]
+
+/-- Let `N` be a functor from test rings to abelian groups. If its degree-`n` cohomology with
+coefficients in locally constant `𝔽_ℓ`-valued functions is finite, then its degree-`n` cohomology
+with coefficients `ℤ_ℓ` is a finitely generated `ℤ_ℓ`-module. -/
+theorem finite_extWithAction_ellAdicCoeff {N : TestRingCat.{u} ⥤ AddCommGrpCat.{u}} {n : ℕ}
+    (hfin : Finite (Ext.{t} N (locallyConstant (ZMod ℓ)) n)) :
+    Module.Finite ℤ_[ℓ] (ExtWithAction.{t} (Functor.moduleScalarAction (ellAdicCoeff ℓ)) N n) :=
+  (modShortExact_ellAdicConstantCoeff ℓ).finite_extWithAction (Ideal.subset_span rfl)
+    IsDerivedComplete.of_isAdicComplete (isDerivedComplete_extWithAction_ellAdicCoeff ℓ N n) hfin
+
+end Cohomology
 
 end TauCeti.TestRingCat
