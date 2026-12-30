@@ -35,6 +35,20 @@ from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
+For `0 < z`, `z ≤ t`, and `z ≤ B`, the twist `υ₁ ^ (-z) * μ` gives a pair of weight `-z` and tame
+part `ψ` if it is trivial on principal ideles, `υ₁` has weight one and trivial tame part, and `μ`
+has weight zero and tame part `ψ`.
+
+`TauCeti.CriticalPair.ofWeightZero` constructs the pair. `ofWeightZero_point`,
+`ofWeightZero_character` and `ofWeightZero_negWeight` give its point, character and negative
+weight. `TauCeti.CriticalPair.exists_emptyRow` gives the pair and recovers `μ` by twisting back.
+
+## References
+
+`New.Data.exists_hasEmptyRow` in `grh/src/New/OneLift/HeckeValues/AlgebraicPartSize.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
@@ -149,6 +163,61 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
+
+section WeightZero
+
+variable {υ₁ μ : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)) →ₜ* Circle} {z : ℕ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁) (hμ : Φ.HasWeightTamePart 0 ψ μ)
+  (hprincipal : ∀ x : MonoidHom.ker (ContinuousMonoidHom.toMonoidHom
+    (ideleNormMap (maximalRealSubfield E) E)),
+    ↑x ∈ IdeleGroup.principalSubgroup (𝓞 E) E → (υ₁ ^ (-(z : ℤ)) * μ) x = 1)
+  (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B)
+
+/-- The empty-row pair at `0 < z`, `z ≤ t`, and `z ≤ B` for `υ₁` of weight one and trivial tame
+part and `μ` of weight zero and tame part `ψ`, when `υ₁ ^ (-z) * μ` kills the principal ideles. -/
+noncomputable def ofWeightZero : CriticalPair Φ Q t B where
+  character := υ₁ ^ (-(z : ℤ)) * μ
+  point := z
+  apply_principal := hprincipal
+  point_pos := hz
+  point_le := hzt
+  exists_presentation := ⟨fun _ ↦ z, ψ, fun _ ↦ ⟨le_rfl, hzB⟩,
+    by simpa only [Pi.zero_apply, add_zero] using hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))⟩
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has point `z`. -/
+@[simp] theorem ofWeightZero_point : (ofWeightZero hυ hμ hprincipal hz hzt hzB).point = z := (rfl)
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has character
+`υ₁ ^ (-z) * μ`. -/
+@[simp] theorem ofWeightZero_character :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).character = υ₁ ^ (-(z : ℤ)) * μ := (rfl)
+
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, the pair at `0 < z`, `z ≤ t`, `z ≤ B` has constant
+negative weight `z`. -/
+@[simp] theorem ofWeightZero_negWeight :
+    (ofWeightZero hυ hμ hprincipal hz hzt hzB).negWeight = (fun _ ↦ z) :=
+  negWeight_eq_of_hasWeightTamePart _
+    (by simpa only [ofWeightZero_character, Pi.zero_apply, add_zero] using
+      hυ.zpow_mul_of_weight_one hμ (-(z : ℤ)))
+
+include hυ hμ hprincipal hz hzt hzB in
+/-- For `υ₁` of weight one and trivial tame part, `μ` of weight zero and tame part `ψ`, and
+`υ₁ ^ (-z) * μ` trivial on principal ideles, at `0 < z`, `z ≤ t`, `z ≤ B` there is a critical pair
+with point `z`, constant negative weight `z`, and tame part `ψ`. Twisting back recovers `μ`. -/
+theorem exists_emptyRow :
+    ∃ p : CriticalPair Φ Q t B, p.point = z ∧ p.negWeight = (fun _ ↦ z) ∧
+      Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ p.character ∧ p.character * υ₁ ^ z = μ := by
+  refine ⟨ofWeightZero hυ hμ hprincipal hz hzt hzB, by simp, by simp, ?_, ?_⟩
+  · simpa only [ofWeightZero_character, Pi.zero_apply, add_zero] using
+      hυ.zpow_mul_of_weight_one hμ (-(z : ℤ))
+  · rw [ofWeightZero_character, mul_right_comm, zpow_neg, zpow_natCast, inv_mul_cancel, one_mul]
+
+end WeightZero
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
