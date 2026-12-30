@@ -41,7 +41,11 @@ on `G ⧸ U` sends it to a locally constant function with compact support. The m
 as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
 structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
-operator, with the plain convolution and integrated action at volume one. The adjoint form
+operator, with the plain convolution and integrated action at volume one. For a smooth Banach
+representation over `ℝ` or `ℂ` of a Hausdorff topological group, the Hecke operator on a fixed
+vector is the Bochner integral against a left-invariant Borel measure giving the compact open
+subgroup volume one
+(`Subgroup.HeckeFunctionAlgebra.integral_smul_apply_eq_heckeOp_of_volume_one`). The adjoint form
 of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -345,6 +349,26 @@ theorem integratedAction_toCompactlySupported_of_volume_one
     μ.integratedAction ρ (toCompactlySupported U hU f) v =
       ρ.heckeOp (U : Subgroup G) f v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
+
+open MeasureTheory TauCeti.HaarMeasureWithValues in
+include hU in
+omit [ContinuousConstSMul G G] in
+/-- For a compact open subgroup of a Hausdorff topological group and a left-invariant Borel
+measure giving the subgroup volume one, the Hecke operator on a fixed vector of a smooth real
+or complex Banach representation is the Bochner integral of the Hecke function times the
+orbit of the vector. -/
+theorem integral_smul_apply_eq_heckeOp_of_volume_one {𝕜 E : Type*} [RCLike 𝕜]
+    [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [CompleteSpace E] (m : Measure G) [m.IsMulLeftInvariant]
+    (hm : m (U : Set G) = 1) (ρ : Representation 𝕜 G E) [ρ.IsSmooth]
+    (f : (U : Subgroup G).HeckeFunctionAlgebra 𝕜) {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
+    ∫ g, f g • ρ g v ∂m = ρ.heckeOp (U : Subgroup G) f v := by
+  let : IsLocallyFiniteMeasure m :=
+    isLocallyFiniteMeasure_of_smulInvariant G U.isOpen ⟨1, U.one_mem⟩ (by simp [hm])
+  have hvol : ofMeasureRCLike 𝕜 m (U.toCompactOpens hU) = 1 := by
+    simp [Measure.real_def, hm]
+  simpa only [integratedAction_ofMeasureRCLike_apply, toCompactlySupported_apply] using
+    integratedAction_toCompactlySupported_of_volume_one U hU (ofMeasureRCLike 𝕜 m) hvol ρ f hv
 
 end Subgroup.HeckeFunctionAlgebra
 
