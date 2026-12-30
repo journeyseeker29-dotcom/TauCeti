@@ -268,11 +268,13 @@ variable {G E : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [Opens
   [MeasurableMul G] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (μ : Measure G)
   (H : OpenSubgroup G) {f : G → E} {T : Finset (G ⧸ H.toSubgroup)}
 
-/-- **Integral of a function invariant under an open subgroup.** If an integrable `f` is invariant
-under right translation by an open subgroup `H` and vanishes off the cosets in a finite set `T`, its
-integral against a left invariant measure `μ` is `μ.real H` times the sum of the values of `f` at
-the representatives of these cosets. -/
-theorem integral_eq_measureReal_smul_sum [μ.IsMulLeftInvariant] (hf : Integrable f μ)
+omit [MeasurableMul G] in
+/-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
+measurable and `μ` is left invariant. If an integrable `f` is invariant under right translation by
+an open subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H`
+times the sum of the values of `f` at the representatives of these cosets. -/
+theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeftInvariant]
+    (hf : Integrable f μ)
     (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a) (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) :
     ∫ a, f a ∂μ = μ.real H • ∑ q ∈ T, f q.out := by
   classical
@@ -290,11 +292,11 @@ theorem integral_eq_measureReal_smul_sum [μ.IsMulLeftInvariant] (hf : Integrabl
         integral_finsetSum _ fun q _ => hf.indicator (hs q)
     _ = ∑ q ∈ T, μ.real H • f q.out := by
         refine Finset.sum_congr rfl fun q _ => ?_
-        -- The integral over the coset `q.out • H` is an integral over `H`, where `f` is constant.
-        have hc (y : H) : f (q.out * (y : G)) = f q.out := hfH q.out _ y.property
-        rw [integral_indicator (hs q), H.setIntegral_smul_eq_integral_comap, funext hc,
-          integral_const, measureReal_def, measureReal_def,
-          H.measurableEmbedding_coe.comap_apply, image_univ, Subtype.range_coe]
+        have hc : Set.EqOn f (fun _ ↦ f q.out) (q.out • (H : Set G)) := by
+          intro a ha
+          rw [← mul_inv_cancel_left q.out a, hfH q.out _ ((hmem q a).mp ha)]
+        rw [integral_indicator (hs q), setIntegral_congr_fun (hs q) hc, setIntegral_const]
+        simp only [measureReal_def, measure_smul]
     _ = μ.real H • ∑ q ∈ T, f q.out := (Finset.smul_sum ..).symm
 
 /-- **Vanishing coset sums.** If a compactly supported `f` is invariant under right translation by
