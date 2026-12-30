@@ -7,10 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Ring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Proper
+import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.AlgebraicGeometry.AffineScheme.ComparableCover
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
+import TauCeti.RingTheory.IntegralClosure.TensorProduct
 import TauCeti.RingTheory.TestRing
 
 /-!
@@ -27,12 +31,23 @@ algebraically closed field `K` whose structure map sends `R` into a valuation ri
 extends to an `O`-point by the valuative criterion for the universally closed `s`, and every
 `O`-point factors through `a`, since any two elements of `O` are comparable for divisibility.
 
+The spectrum of the algebraic integers has a proper functor of points over `ℤ`, although its
+structure morphism fails to be locally of finite type. More generally, if an algebraic algebra over
+the fraction field has infinite module dimension, the spectrum map from its integral closure has
+the same failure of finite type.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isProperOver_ringPointsToBase`: for a separated and universally
   closed morphism `s`, the functor of points of `X` (`AlgebraicGeometry.Scheme.ringPoints`, with
   the structure maps `AlgebraicGeometry.Scheme.Hom.ringPointsToBase`) is proper over `R`. In
   particular this holds for a proper `s`.
+* `TauCeti.not_locallyOfFiniteType_specMap_integralClosure_of_not_finite`: the spectrum map of the
+  integral closure fails to be locally of finite type if the algebraic algebra over the fraction
+  field is not a finite module.
+* `TauCeti.isProperOver_ringPoints_and_not_locallyOfFiniteType_algebraicIntegers`: the functor of
+  points of the spectrum of the algebraic integers is proper over `ℤ`, and the structure morphism
+  fails to be locally of finite type.
 
 ## References
 
@@ -85,3 +100,53 @@ theorem isProperOver_ringPointsToBase [IsSeparated s] [UniversallyClosed s] :
     exact lifting.fac_left
 
 end AlgebraicGeometry.Scheme.Hom
+
+open AlgebraicGeometry
+
+namespace TauCeti
+
+/-- Let `F` be the fraction field of a commutative ring `A`, and `L` an algebraic commutative
+`F`-algebra with compatible `A`-algebra structure. If `L` is not a finite `F`-module, the morphism
+`Spec (integralClosure A L) ⟶ Spec A` is not locally of finite type. -/
+theorem not_locallyOfFiniteType_specMap_integralClosure_of_not_finite
+    (A F L : Type u) [CommRing A] [Field F] [Algebra A F] [IsFractionRing A F]
+    [CommRing L] [Algebra A L] [Algebra F L] [IsScalarTower A F L] [Algebra.IsAlgebraic F L]
+    (hL : ¬ Module.Finite F L) :
+    ¬ LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap A (integralClosure A L)))) := by
+  intro hType
+  have hIntegral :
+      IsIntegralHom (Spec.map (CommRingCat.ofHom (algebraMap A (integralClosure A L)))) :=
+    IsIntegralHom.SpecMap_iff.mpr (algebraMap_isIntegral_iff.mpr inferInstance)
+  have hFinite : IsFinite
+      (Spec.map (CommRingCat.ofHom (algebraMap A (integralClosure A L)))) := by
+    rw [IsFinite.iff_isIntegralHom_and_locallyOfFiniteType]
+    exact ⟨hIntegral, hType⟩
+  have hModule : Module.Finite A (integralClosure A L) :=
+    RingHom.finite_algebraMap.mp ((IsFinite.SpecMap_iff _).mp hFinite)
+  have hGenerators : (integralClosure A L).toSubmodule.FG :=
+    (Module.Finite.iff_fg (N := (integralClosure A L).toSubmodule)).mp hModule
+  have hSpan : (Submodule.span F ((integralClosure A L).toSubmodule : Set L)).FG := hGenerators.span
+  rw [Subalgebra.coe_toSubmodule, span_integralClosure_eq_top] at hSpan
+  exact hL ⟨hSpan⟩
+
+/-- The points functor of the spectrum of the algebraic integers is proper over `ℤ`, but its
+structure morphism fails to be locally of finite type. -/
+theorem isProperOver_ringPoints_and_not_locallyOfFiniteType_algebraicIntegers :
+    let A := integralClosure ℤ (AlgebraicClosure ℚ)
+    let s := Spec.map (CommRingCat.ofHom (algebraMap ℤ A))
+    (Spec (CommRingCat.of A)).ringPoints.IsProperOver s.ringPointsToBase ∧
+      ¬ LocallyOfFiniteType s := by
+  dsimp only
+  have : IsIntegralHom (Spec.map (CommRingCat.ofHom
+      (algebraMap ℤ (integralClosure ℤ (AlgebraicClosure ℚ))))) :=
+    IsIntegralHom.SpecMap_iff.mpr (algebraMap_isIntegral_iff.mpr inferInstance)
+  refine ⟨Scheme.Hom.isProperOver_ringPointsToBase _, ?_⟩
+  refine not_locallyOfFiniteType_specMap_integralClosure_of_not_finite ℤ ℚ (AlgebraicClosure ℚ) ?_
+  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  exact (Rat.padicValuation 2).not_finite_of_isAlgClosed (x := ((2 : ℕ) : ℚ))
+    (by rw [Rat.padicValuation_self]; exact WithZero.exp_ne_zero)
+    (by
+      rw [Rat.padicValuation_self]
+      exact fun h ↦ (by decide : (-1 : ℤ) ≠ 0) (WithZero.exp_eq_one.mp h))
+
+end TauCeti
