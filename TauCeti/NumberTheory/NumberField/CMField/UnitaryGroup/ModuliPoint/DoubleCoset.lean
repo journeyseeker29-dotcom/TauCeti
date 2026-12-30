@@ -50,6 +50,8 @@ moduli points without marked vectors modulo isomorphism at level `K`.
 * `TauCeti.ModuliPoint.exists_mem_isLevelIso_ofFrame`,
   `TauCeti.ModuliPoint.exists_isLevelIso_ofFrame_iff_of_mem`: the comparison for a set `𝓑` of
   representatives.
+* `TauCeti.ModuliPoint.equivLevelIsoQuotOfFrame`: the induced bijection of quotient types, for a
+  choice of one frame per congruence class of signed-frame forms and a level contained in `GU¹`.
 -/
 
 public section
@@ -224,6 +226,103 @@ theorem exists_isLevelIso_ofFrame_iff_of_mem {K : Subgroup (GL n 𝔸ᶠ[E])}
   · rintro ⟨rfl, u, hu, hJJ', hk⟩
     exact ⟨u, (isLevelIso_ofFrame_iff hK _ _ _ _ g g' hJ hJ' hβJ hβJ').2
       ⟨by rw [← star_eq_conjTranspose]; exact mem_unitaryGroupOf_iff.1 hu, hJJ', hk⟩⟩
+
+
+/-- On moduli points without marked vectors, level isomorphism is an equivalence relation for
+any level subgroup. -/
+private theorem isLevelIso_equivalence_of_isEmpty [IsEmpty ι] (K : Subgroup (GL n 𝔸ᶠ[E])) :
+    Equivalence fun a b : ModuliPoint Φ φ₀ n ι ↦ ∃ z, IsLevelIso K z a b := by
+  refine ⟨fun a ↦ ⟨1, .refl K a⟩, ?_, ?_⟩
+  · rintro a b ⟨z, h⟩
+    refine ⟨z⁻¹, ⟨?_, ?_, fun i ↦ isEmptyElim i⟩⟩
+    · simpa [mul_assoc] using inv_mem h.mem_level
+    · rw [← h.reflection_eq, map_inv, map_inv, inv_smul_smul]
+  · rintro a b c ⟨z, h⟩ ⟨z', h'⟩
+    refine ⟨z' * z, ⟨?_, ?_, fun i ↦ isEmptyElim i⟩⟩
+    · simpa [mul_assoc] using mul_mem h'.mem_level h.mem_level
+    · rw [map_mul, map_mul, mul_smul, h.reflection_eq, h'.reflection_eq]
+
+section DoubleQuotient
+
+variable [IsEmpty ι] {K : Subgroup (GL n 𝔸ᶠ[E])}
+  (hK : K ≤ unitarySimilitudesOne E n) (hx : ∀ β ∈ 𝓑, IsFrameFor E β (xf β))
+  (hβ : ∀ β ∈ 𝓑, ∀ φ : Φ, φ ≠ φ₀ → (β.map (φ : E →+* ℂ)).PosDef)
+  (hcover : ∀ (β' : Matrix n n E) (x' : GL n 𝔸ᶠ[E]) (J' : Matrix n n ℂ),
+    IsFrameFor E β' x' → J'.IsNegReflection → (β'.map (φ₀ : E →+* ℂ) * J').PosDef →
+    (∀ φ : Φ, φ ≠ φ₀ → (β'.map (φ : E →+* ℂ)).PosDef) →
+    ∃ β ∈ 𝓑, ∃ z : GL n E, star (z : Matrix n n E) * β * (z : Matrix n n E) = β')
+  (hunique : ∀ β ∈ 𝓑, ∀ β' ∈ 𝓑, ∀ z : GL n E,
+    star (z : Matrix n n E) * β' * (z : Matrix n n E) = β → β = β')
+
+local notation "ReflectionPair" β =>
+  {J : Matrix n n ℂ // Matrix.IsNegReflection J ∧
+    Matrix.PosDef (Matrix.map (β : Matrix n n E) (φ₀ : E →+* ℂ) * J)} × unitarySimilitudesOne E n
+local notation "frameRel" β => fun p q : ReflectionPair β ↦
+  ∃ u ∈ unitaryGroupOf (β : Matrix n n E),
+    ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) •
+      Subtype.val (Prod.fst p) = Subtype.val (Prod.fst q) ∧
+    (Subtype.val (Prod.snd q))⁻¹ *
+      ((xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β) *
+        Subtype.val (Prod.snd p) ∈ K
+
+/-- For a level `K ⊆ GU¹` and a set `𝓑` containing exactly one representative of each congruence
+class of signed-frame forms, with a chosen frame `x_β` and positivity at the other places,
+the disjoint union of the double quotients is equivalent to the unmarked level-isomorphism
+classes. In each summand, the relation on pairs `(J, g)` simultaneously identifies the
+right `K`-cosets of `g` and the left `U_β`-orbits, where `U_β` conjugates `J`. The equivalence
+sends the class of `(J, g)` to the class of `(x_β g, J)`. -/
+def equivLevelIsoQuotOfFrame :
+    (Σ β : 𝓑, Quot (frameRel β)) ≃
+      Quot (fun a b : ModuliPoint Φ φ₀ n ι ↦ ∃ z, IsLevelIso K z a b) := by
+  let point (β : 𝓑) (p : ReflectionPair β) : ModuliPoint Φ φ₀ n ι :=
+    ofFrame (hx β β.property) (hβ β β.property) p.2 p.1.property.1 p.1.property.2
+  have criterion (β β' : 𝓑) (p : ReflectionPair β) (q : ReflectionPair β') :
+      (∃ z, IsLevelIso K z (point β p) (point β' q)) ↔
+        (β : Matrix n n E) = β' ∧ ∃ u ∈ unitaryGroupOf (β : Matrix n n E),
+          ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) • p.1.val = q.1.val ∧
+          q.2.val⁻¹ *
+            ((xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β) * p.2.val ∈ K := by
+    simpa only [point] using
+      exists_isLevelIso_ofFrame_iff_of_mem (ι := ι) hK hx hβ hunique β.property β'.property
+        p.2 q.2 p.1.property.1 q.1.property.1 p.1.property.2 q.1.property.2
+  let f (z : Σ β : 𝓑, Quot (frameRel β)) :
+      Quot (fun a b : ModuliPoint Φ φ₀ n ι ↦ ∃ w, IsLevelIso K w a b) :=
+    Quot.lift (fun p ↦ Quot.mk _ (point z.1 p))
+      (fun p q hpq ↦ Quot.sound ((criterion z.1 z.1 p q).2 ⟨rfl, hpq⟩)) z.2
+  have f_mk (β : 𝓑) (p : ReflectionPair β) :
+      f ⟨β, Quot.mk (frameRel β) p⟩ = Quot.mk _ (point β p) := by
+    -- The sigma projections compute on the pair, and `Quot.lift` computes on `Quot.mk`.
+    rfl
+  refine Equiv.ofBijective f ⟨?_, ?_⟩
+  · rintro ⟨β, a⟩ ⟨β', b⟩
+    obtain ⟨p, rfl⟩ := Quot.mk_surjective a
+    obtain ⟨q, rfl⟩ := Quot.mk_surjective b
+    intro hab
+    simp only [f_mk] at hab
+    obtain ⟨hββ', hpq⟩ := (criterion β β' p q).1
+      ((isLevelIso_equivalence_of_isEmpty K).eqvGen_iff.1 (Quot.eqvGen_exact hab))
+    have heq : β = β' := Subtype.ext hββ'
+    subst β'
+    exact congrArg (Sigma.mk β) (Quot.sound hpq)
+  · intro a
+    obtain ⟨A, rfl⟩ := Quot.mk_surjective a
+    obtain ⟨β, hm, g, J, hJ, hβJ, z, hz⟩ := exists_mem_isLevelIso_ofFrame K hx hβ hcover A
+    refine ⟨⟨⟨β, hm⟩, Quot.mk _ (⟨J, hJ, hβJ⟩, g)⟩, ?_⟩
+    simp only [f_mk, point]
+    symm
+    exact Quot.sound ⟨z, hz⟩
+
+/-- The bijection on quotients sends the class of a frame pair `(J, g)` at `β` to the
+level-isomorphism class of the moduli point `(x_β g, J)`. -/
+@[simp]
+theorem equivLevelIsoQuotOfFrame_apply_mk (β : 𝓑) (p : ReflectionPair β) :
+    equivLevelIsoQuotOfFrame (ι := ι) hK hx hβ hcover hunique ⟨β, Quot.mk (frameRel β) p⟩ =
+      Quot.mk _ (ofFrame (hx β β.property) (hβ β β.property) p.2
+        p.1.property.1 p.1.property.2) := by
+  -- Its forward function is, by definition, the quotient lift of `ofFrame`.
+  rfl
+
+end DoubleQuotient
 
 end ModuliPoint
 
