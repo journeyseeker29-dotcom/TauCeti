@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.GaloisRepresentation.GlobalRamification
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached.Basic
+
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
+import TauCeti.RepresentationTheory.Continuous.BrauerNesbitt
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+
+/-!
+# Comparing attachment at almost all places with attachment along most Frobenii
+
+A finite-dimensional continuous semisimple representation is attached to a polynomial system at
+almost all places if it is unramified and its geometric Frobenius characteristic polynomials
+agree with the system at all but finitely many places of prime norm.
+
+Such a representation is attached along most Frobenii. Over a number field and a Hausdorff
+topological coefficient field, suppose that two finite-dimensional continuous representations
+carry their module topologies and one is attached at almost all places. The other is attached
+along most Frobenii exactly if the representations are continuously isomorphic. A continuous
+equivariant isomorphism transfers exact attachment with the same exceptions.
+
+## Main definitions
+
+* `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces`: semisimplicity, unramifiedness and exact
+  agreement of geometric Frobenius characteristic polynomials outside a finite set of places of
+  prime norm.
+
+## Main results
+
+* `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached`: exact attachment of a
+  finite-dimensional continuous representation implies attachment along most Frobenii.
+* `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.of_iso`: transfer attachment at almost all
+  places across a continuous equivariant isomorphism of finite-dimensional representations.
+* `TauCeti.ContinuousRep.IsAttachedAtAlmostAllPlaces.isAttached_iff_nonempty_iso`: if one
+  finite-dimensional continuous representation of the Galois group of a number field is
+  attached at almost all places, another is attached along most Frobenii exactly if it is
+  continuously isomorphic to the first, over a Hausdorff topological coefficient field and for
+  representations with the module topology.
+
+## References
+
+* R. Taylor, *Galois representations*, Ann. Fac. Sci. Toulouse Math. (6) **13** (2004), §1,
+  for the use of Frobenius characteristic polynomials to specify a Galois representation.
+-/
+
+public section
+
+open Filter IsDedekindDomain NumberField Topology
+open scoped Polynomial
+
+namespace TauCeti.ContinuousRep
+
+open GaloisRep
+
+variable {F K M N : Type*} [Field F] [Field K] [TopologicalSpace K]
+  [AddCommGroup M] [Module K M] [TopologicalSpace M] [FiniteDimensional K M]
+  [AddCommGroup N] [Module K N] [TopologicalSpace N] [FiniteDimensional K N]
+  {ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M}
+  {σ : ContinuousRep (Field.absoluteGaloisGroup F) K N}
+  {P : HeightOneSpectrum (𝓞 F) → K[X]}
+
+/-- A finite-dimensional continuous representation `ρ` is attached to `P` at almost all places
+if it is semisimple and, at all but finitely many finite places of prime norm, it is unramified
+and has the prescribed characteristic polynomial at every geometric Frobenius element. -/
+structure IsAttachedAtAlmostAllPlaces (ρ : ContinuousRep (Field.absoluteGaloisGroup F) K M)
+    (P : HeightOneSpectrum (𝓞 F) → K[X]) : Prop where
+  /-- The representation is semisimple. -/
+  isSemisimple : ρ.toRepresentation.IsSemisimpleRepresentation
+  /-- At almost all prime-norm places, inertia acts trivially and the Frobenius polynomials
+  agree with the system. -/
+  eventually_unramified_charpoly_eq :
+    ∀ᶠ w : HeightOneSpectrum (𝓞 F) in cofinite, (Nat.card (𝓞 F ⧸ w.asIdeal)).Prime →
+      ρ.IsUnramifiedAt w ∧ ∀ y : FrobeniusDatum F, y.place = w → (ρ y.frob).charpoly = P w
+
+namespace IsAttachedAtAlmostAllPlaces
+
+/-- A finite-dimensional continuous representation attached at almost all places is attached
+along most Frobenii. -/
+theorem isAttached (hρ : ρ.IsAttachedAtAlmostAllPlaces P) :
+    ρ.IsAttached P id := by
+  refine IsAttached.of_eventually_charpoly_eq hρ.isSemisimple IsOpenMap.id ?_
+  filter_upwards [eventually_mostFrobenii hρ.eventually_unramified_charpoly_eq] with y hy x hx
+  rw [id_eq] at hx
+  rw [hx]
+  exact (hy y.prime_natCard).2 y rfl
+
+/-- A finite-dimensional continuous representation isomorphic to one attached at almost all
+places is attached at almost all places, with the same exceptional places. -/
+theorem of_iso (hρ : ρ.IsAttachedAtAlmostAllPlaces P) (e : Iso σ ρ) :
+    σ.IsAttachedAtAlmostAllPlaces P where
+  isSemisimple := e.toRepresentationEquiv.isSemisimpleRepresentation_iff.mpr hρ.isSemisimple
+  eventually_unramified_charpoly_eq :=
+    hρ.eventually_unramified_charpoly_eq.mono fun w hw hp ↦
+      ⟨e.isUnramifiedAt_iff.mpr (hw hp).1, fun y hy ↦
+        (e.charpoly_apply_eq y.frob).trans ((hw hp).2 y hy)⟩
+
+/-- Over a number field, if one finite-dimensional continuous representation is attached at
+almost all places, another is attached along most Frobenii exactly if it is continuously
+isomorphic to the first. The coefficient field is Hausdorff and the representation spaces
+carry their module topologies. -/
+theorem isAttached_iff_nonempty_iso [NumberField F] [IsTopologicalRing K] [T2Space K]
+    [IsModuleTopology K M] [IsModuleTopology K N]
+    (hρ : ρ.IsAttachedAtAlmostAllPlaces P) : σ.IsAttached P id ↔ Nonempty (Iso σ ρ) := by
+  refine ⟨fun hσ ↦ ?_, fun ⟨e⟩ ↦ (hρ.of_iso e).isAttached⟩
+  letI := hρ.isSemisimple
+  letI := hσ.isSemisimple
+  exact σ.nonempty_iso_of_charpoly_eq ρ fun g ↦
+    hσ.charpoly_eq hρ.isAttached (x := g) (x' := g) rfl
+
+end IsAttachedAtAlmostAllPlaces
+
+end TauCeti.ContinuousRep
