@@ -34,8 +34,10 @@ its **coset function** is `a ⋆ 1_K = ∑_b c_b 1_{bK}`, the function
 * Two elements of `𝔄(Δ, K)` have the same image exactly when they have the same coset function
   (`Submonoid.cosetFunctionHom_eq_cosetFunctionHom_iff`), so the kernel consists of the elements
   of coset function `0` (`Submonoid.cosetFunctionHom_eq_zero_iff`), that is, `𝔄(Δ, K) ∩ 𝔍_K` for
-  the left ideal `𝔍_K = Subgroup.cosetFunctionKer K A` (`Submonoid.ker_cosetFunctionHom`). Over a
-  commutative ring, the Hecke ring is the quotient of `𝔄(Δ, K)` by this kernel
+  the left ideal `𝔍_K = Subgroup.cosetFunctionKer K A` (`Submonoid.ker_cosetFunctionHom`). These
+  are exactly the representatives acting by `0` on the `K`-fixed vectors in every representation
+  over `A` whose carrier lies in the universe of `A[G]`. Over a commutative ring, the Hecke ring
+  is the quotient of `𝔄(Δ, K)` by this kernel
   (`Submonoid.quotientKerCosetFunctionHomEquiv`).
 * For `a ∈ A[G]` and `a′ ∈ 𝔄(Δ, K)` with image `f`, the coset function of `a a′` is the right
   action `(a ⋆ 1_K) ∗ f` of `f` on the coset function of `a`
@@ -80,6 +82,11 @@ cosets, which is Shimura's multiplicity (`HeckeCoset.sum_indicator_mul`).
   `Submonoid.cosetFunctionHom_eq_zero_iff`: the homomorphism is onto, and its fibres are the
   elements with a given coset function.
 * `Submonoid.ker_cosetFunctionHom`: the kernel is `𝔄(Δ, K) ∩ 𝔍_K`.
+* `Subgroup.mem_cosetFunctionKer_iff_forall_asAlgebraHom_apply_eq_zero`: a group-ring element
+  belongs to `𝔍_K` precisely when it kills the `K`-fixed vectors in every representation over
+  `A` whose carrier lies in the universe of `A[G]`.
+* `Submonoid.cosetFunctionHom_eq_zero_iff_forall_asAlgebraHom_apply_eq_zero`: a representative
+  maps to `0` in the Hecke ring of a Hecke pair precisely when it kills those fixed vectors.
 * `MonoidAlgebra.mapDomain_coeff_mul_apply_cosetFunctionHom`: the product formula
   `(a a′) ⋆ 1_K = (a ⋆ 1_K) ∗ f` for `a′ ∈ 𝔄(Δ, K)` with image `f`.
 * `Representation.asAlgebraHom_apply_eq_heckeOperator_cosetFunctionHom`,
@@ -470,6 +477,36 @@ theorem ker_cosetFunctionHom :
   ext a
   rw [RingHom.mem_ker, Ideal.mem_comap, Subgroup.mem_cosetFunctionKer]
   exact cosetFunctionHom_eq_zero_iff a
+
+universe u v
+
+/-- An element of the group algebra has zero coset function if and only if it annihilates the
+`K`-fixed vectors in every representation over the commutative semiring `A` whose carrier lies in
+the universe of `A[G]`. -/
+theorem _root_.Subgroup.mem_cosetFunctionKer_iff_forall_asAlgebraHom_apply_eq_zero
+    {A : Type u} {G : Type v} [CommSemiring A] [Group G] (K : Subgroup G) {a : MonoidAlgebra A G} :
+    a ∈ K.cosetFunctionKer A ↔
+      ∀ (V : Type (max u v)) [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+        (x : weightSpace (ρ.comp K.subtype) 1), ρ.asAlgebraHom a x = 0 := by
+  refine ⟨fun ha _ _ _ ρ x ↦ ρ.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer ha x, ?_⟩
+  intro h
+  have hz := h _ (ofMulAction A G (G ⧸ K)) ⟨_, single_one_mem_weightSpace_ofMulAction A K⟩
+  have hc := congrArg MonoidAlgebra.coeff hz
+  apply Subgroup.mem_cosetFunctionKer.mpr
+  rwa [Submodule.coe_mk, MonoidAlgebra.coeff_asAlgebraHom_ofMulAction_single_one,
+    MonoidAlgebra.coeff_zero] at hc
+
+/-- For a Hecke pair over a commutative semiring `A`, a group-ring representative has zero image
+in the Hecke ring precisely when it annihilates the `K`-fixed vectors in all representations over
+`A` whose carriers lie in the universe of `A[G]`. -/
+theorem cosetFunctionHom_eq_zero_iff_forall_asAlgebraHom_apply_eq_zero
+    {A : Type u} {G : Type v} [CommSemiring A] [Group G] {Δ : Submonoid G} {K : Subgroup G}
+    [IsHeckeTriple Δ K K] (a : Δ.heckeRepresentatives K A) :
+    cosetFunctionHom Δ K A a = 0 ↔
+      ∀ (V : Type (max u v)) [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+        (x : weightSpace (ρ.comp K.subtype) 1), ρ.asAlgebraHom (a : MonoidAlgebra A G) x = 0 := by
+  rw [cosetFunctionHom_eq_zero_iff, ← Subgroup.mem_cosetFunctionKer,
+    K.mem_cosetFunctionKer_iff_forall_asAlgebraHom_apply_eq_zero]
 
 /-- **The product formula `(a a′) ⋆ 1_K = (a ⋆ 1_K) ∗ f`.** For `a ∈ A[G]` and `a′ ∈ 𝔄(Δ, K)` with
 image `f` in the Hecke ring, the coset function of `a a′` is the right action of `f` on the coset
