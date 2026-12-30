@@ -28,8 +28,13 @@ remaining reference costs can then be written using the main amount, the total r
 the log-weighted local prime gains. This is the exponent needed in bounding the sizes of the
 composite-lift kernels.
 
+For admissible data, `AdmissibleData.abs_log_auxiliaryLevel_mul_rootDiscr_div_le` bounds
+the absolute value of `log(M * rd_E / (2 * π))` by `23 * log b`, where `M` is the product of the
+two auxiliary primes and `rd_E` is the root discriminant of the host field.
+
 The estimate corresponds to `New.Data.chainSize_sub_le` in [lsernau/grh-lean,
-`New/UpperBound/Size/ArchimedeanSize.lean`][short-proof].
+`New/UpperBound/Size/ArchimedeanSize.lean`][short-proof]. The absolute logarithm bound follows
+`New.Data.abs_log_M_mul_rootDisc_le` in `New/Reduction/Data/Sizes.lean` of the same formalization.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ArchimedeanSize.lean
 -/
@@ -126,18 +131,32 @@ private theorem log_auxiliaryLevel_div_jetScale_eq :
     log_div (mul_ne_zero hM.ne' hrd.ne') hπ.ne', log_mul hM.ne' hrd.ne', hconst]
   ring
 
--- The upper auxiliary-prime window and the discriminant bound supply the level cost bound.
-private theorem log_auxiliaryLevel_mul_rootDiscr_div_le :
-    log ((D.p₀ : ℝ) * D.p₁ * rootDiscr (P.hostField (22 * D.e)) / (2 * π)) ≤
+/-- For admissible data, the absolute value of `log(M * rd_E / (2 * π))` is at most
+`23 * log b`, with `M` the product of the auxiliary primes and `rd_E` the host root discriminant. -/
+theorem abs_log_auxiliaryLevel_mul_rootDiscr_div_le :
+    |log ((D.p₀ : ℝ) * D.p₁ * rootDiscr (P.hostField (22 * D.e)) / (2 * π))| ≤
       23 * log (D.b : ℝ) := by
-  have hrd := zero_lt_one.trans_le (TauCeti.NumberField.one_le_rootDiscr (P.hostField (22 * D.e)))
+  have hrd := TauCeti.NumberField.one_le_rootDiscr (P.hostField (22 * D.e))
+  obtain ⟨hxx₁, hx₁b⟩ := D.x_le_x₁_and_x₁_le_b
+  have hb : (8 : ℝ) ≤ D.b := by
+    exact_mod_cast (by decide : 8 ≤ 3 ^ 8).trans
+      (D.three_pow_eight_le_cutoff.trans (hxx₁.trans hx₁b))
+  have hM : 2 * π ≤ (D.p₀ : ℝ) * D.p₁ := calc
+    _ ≤ (8 : ℝ) := by linarith [Real.pi_lt_four]
+    _ ≤ (D.b : ℝ) := hb
+    _ ≤ (D.b : ℝ) ^ 20 := le_self_pow₀ (by linarith) (by decide)
+    _ ≤ _ := D.auxiliaryLevel_mem_Icc.1
+  have hM₀ : 0 ≤ (D.p₀ : ℝ) * D.p₁ := by positivity
+  have hrd₀ := zero_le_one.trans hrd
+  have hquot : 1 ≤ (D.p₀ : ℝ) * D.p₁ * rootDiscr (P.hostField (22 * D.e)) / (2 * π) := by
+    rw [le_div_iff₀ (by positivity : 0 < 2 * π), one_mul]
+    exact hM.trans (le_mul_of_one_le_right hM₀ hrd)
+  rw [abs_of_nonneg (log_nonneg hquot)]
   calc
     _ ≤ log ((D.b : ℝ) ^ 22 * D.b) := by
-      have hM := mul_pos (Nat.cast_pos.mpr D.prime_p₀.pos : 0 < (D.p₀ : ℝ))
-        (Nat.cast_pos.mpr D.prime_p₁.pos : 0 < (D.p₁ : ℝ))
-      apply log_le_log (div_pos (mul_pos hM hrd) (by positivity))
-      exact (div_le_self (mul_pos hM hrd).le (by linarith [pi_gt_three])).trans
-        (mul_le_mul D.auxiliaryLevel_mem_Icc.2 D.rootDiscr_hostField_le_b hrd.le (by positivity))
+      apply log_le_log (zero_lt_one.trans_le hquot)
+      exact (div_le_self (mul_nonneg hM₀ hrd₀) (by linarith [pi_gt_three])).trans
+        (mul_le_mul D.auxiliaryLevel_mem_Icc.2 D.rootDiscr_hostField_le_b hrd₀ (by positivity))
     _ = _ := by rw [← pow_succ, log_pow]; norm_num
 
 -- The long order is at most the square of the large cutoff.
@@ -185,7 +204,8 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     (c := (logDerivMean P.d 1 1).re)
     (D.chainLength_le_cutoff.trans (Nat.le_mul_of_pos_right _ D.b_pos))
     ((by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b) D.log_longOrder_le
-    D.log_auxiliaryLevel_mul_rootDiscr_div_le D.logLevelMin_le_log_N hG
+    ((le_abs_self _).trans D.abs_log_auxiliaryLevel_mul_rootDiscr_div_le)
+    D.logLevelMin_le_log_N hG
   dsimp only at hcost
   rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← D.mainPrimeSum_def, ← hrem] at hcost
   have hcard : (D.aPlaces.card : ℝ) ≤ f := by
