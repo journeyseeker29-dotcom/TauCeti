@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.StickelbergerSystem.SingletonValuation
 public import TauCeti.NumberTheory.Cyclotomic.Stickelberger.Line
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.System
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.OneAddXPowCongruence
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.Algebra.BigOperators.Fin
@@ -45,6 +46,10 @@ circle `v(x) = v(c)` with `0 ≤ v(c) ≤ v(p)` small enough against `N`: there
   of `P_J` with `P_{P₀}` times the cleared Euler product.
 * `TauCeti.IsStickelbergerSystem.exists_addValuation_eval_evalMonoidAlgebra_le`: the bound
   `v(P_J(x)) ≤ β + 2r |J \ {P₀}| v(c)` at some `x` with `v(x) = v(c)`.
+
+* `TauCeti.IsStickelbergerSystem.exists_addValuation_aeval_evalMonoidAlgebra_le`: under the same
+  hypotheses for the character at `P₀`, the bound holds for the multivariate polynomial of a
+  family of characters indexed by `J`, at a point with all coordinate valuations at least `v(c)`.
 
 ## Provenance
 
@@ -266,6 +271,77 @@ theorem exists_addValuation_eval_evalMonoidAlgebra_le
     (by rw [hs]; exact (add_le_add hA0 le_rfl).trans_lt hsep)
     (by rw [ENat.card_eq_top_of_infinite]; exact ENat.natCast_lt_top _)
   exact ⟨x, hx, hs ▸ hPx.trans (add_le_add hA0 le_rfl)⟩
+
+/-- **The multivariate value of a Stickelberger element.** Let `v` be an additive valuation of `K`
+with infinite residue field, nonnegative on `O`, under which the twisting character `ϑ` has unit
+values. Let `J` be an auxiliary set containing `P₀`, with Frobenius elements `φ_w` and characters
+`χ_w : G → ℤ/p^N` for `w ∈ J`, where `p ≠ 0` and `K` contains a primitive `p^N`-th root of unity.
+Assume auxiliary sets are closed under subsets, admissibility for a modulus persists under
+enlargement, and the trivial character is admissible for the empty modulus. Suppose
+`ζ ^ χ_P₀` has modulus `{P₀}` for every `p^N`-th root `ζ`, `χ_P₀(φ_w) = 1` for `w ≠ P₀`,
+and the parameters `q_w` are units for `w ≠ P₀`. Let `β = v(1(Θ_∅)) + 2r v(ϑ(g₀) - 1)`,
+where `r` is the number of exponents, and suppose `β < M`, `v(ϑ(φ_P₀) - ϑ(g₀)) ≥ M`
+and `v(q_P₀ - 1) ≥ M`. If
+`0 ≤ v(c) ≤ v(p)` and `β + 2r|J \ {P₀}| v(c) < (N + 1) v(c)`, there is a point with each
+coordinate of valuation at least `v(c)` at which the evaluation of `∏_w (1 + X_w) ^ χ_w` on
+`Θ_J` has valuation at most `β + 2r|J \ {P₀}| v(c)`. -/
+theorem exists_addValuation_aeval_evalMonoidAlgebra_le
+    (h : IsStickelbergerSystem O C lift IsAux HasModulus q IsFrob g₀ twistChar exponents element)
+    (v : AddValuation K (WithTop Γ))
+    [Infinite (IsLocalRing.ResidueField v.toValuation.valuationSubring)]
+    (hAux_anti : ∀ {A B : Finset ι}, A ⊆ B → IsAux B → IsAux A)
+    (hMod_mono : ∀ {A B : Finset ι} {ψ : G →* K}, A ⊆ B → HasModulus A ψ → HasModulus B ψ)
+    (hMod_one : HasModulus ∅ 1)
+    {p N : ℕ} [NeZero p] {ζ₀ : K} (hζ₀ : IsPrimitiveRoot ζ₀ (p ^ N))
+    {J : Finset ι} {P₀ : ι} (hP₀ : P₀ ∈ J) (hJ : IsAux J)
+    (χ : J → G →* Multiplicative (ZMod (p ^ N)))
+    (hmod : ∀ (ζ : K) (hζ : ζ ^ (p ^ N) = 1),
+      HasModulus {P₀} ((AddChar.zmodChar (p ^ N) hζ).toMonoidHom.comp (χ ⟨P₀, hP₀⟩)))
+    {φ : ι → G} (hφ : ∀ w ∈ J, IsFrob w (φ w))
+    (hχ : ∀ w ∈ J.erase P₀, χ ⟨P₀, hP₀⟩ (φ w) = Multiplicative.ofAdd 1)
+    (hO : ∀ o : O, 0 ≤ v (algebraMap O K o)) (hϑ : ∀ g, v (twistChar g : K) = 0)
+    (hq : ∀ w ∈ J.erase P₀, v (q w) = 0)
+    {M : WithTop Γ} (hφM : M ≤ v ((twistChar (φ P₀) : K) - twistChar g₀))
+    (hqM : M ≤ v (q P₀ - 1))
+    (hβ : v (evalMonoidAlgebra (lift ∅) (1 : G →* K) (element ∅)) +
+        (2 * exponents.length) • v ((twistChar g₀ : K) - 1) < M)
+    {c : K} (hc : 0 ≤ v c) (hcp : v c ≤ v (p : K))
+    (hsep : v (evalMonoidAlgebra (lift ∅) (1 : G →* K) (element ∅)) +
+        (2 * exponents.length) • v ((twistChar g₀ : K) - 1) +
+        (2 * exponents.length * #(J.erase P₀)) • v c < (N + 1) • v c) :
+    ∃ y : J → K, (∀ w, v c ≤ v (y w)) ∧
+      v (MvPolynomial.aeval (R := O) y
+        (evalMonoidAlgebra (lift J) (polynomialTwist (fun w g ↦ (χ w g).toAdd)) (element J))) ≤
+        v (evalMonoidAlgebra (lift ∅) (1 : G →* K) (element ∅)) +
+          (2 * exponents.length) • v ((twistChar g₀ : K) - 1) +
+          (2 * exponents.length * #(J.erase P₀)) • v c := by
+  obtain ⟨x, hx, hval⟩ := h.exists_addValuation_eval_evalMonoidAlgebra_le v hAux_anti hMod_mono
+    hMod_one hζ₀ (χ ⟨P₀, hP₀⟩) hP₀ hJ hmod hφ hχ hO hϑ hq hφM hqM hβ hc hcp hsep
+  let first : J := ⟨P₀, hP₀⟩
+  let y := Function.update (0 : J → K) first x
+  refine ⟨y, ?_, ?_⟩
+  · intro w
+    by_cases hw : w = first
+    · subst w
+      simp only [y, Function.update_self, hx, le_refl]
+    · simp only [y, Function.update_of_ne hw, Pi.zero_apply, v.map_zero, le_top]
+  · have hEval := map_evalMonoidAlgebra (lift J) (MvPolynomial.aeval (R := O) y).toLinearMap
+      (polynomialTwist fun w g ↦ (χ w g).toAdd) (element J)
+    simp only [AlgHom.toLinearMap_apply, MvPolynomial.aeval_def, eval₂_polynomialTwist] at hEval
+    rw [MvPolynomial.aeval_def, hEval]
+    have hProd (g : G) : ∏ w, (1 + y w) ^ (χ w g).toAdd.val =
+        (1 + x) ^ (χ first g).toAdd.val := by
+      rw [Finset.prod_eq_single_of_mem first (Finset.mem_univ _)]
+      · simp only [y, Function.update_self]
+      · intro w _ hw
+        simp only [y, Function.update_of_ne hw, Pi.zero_apply, add_zero, one_pow]
+    -- The univariate evaluation map sends `(1 + X) ^ k` to `(1 + x) ^ k`.
+    have hLine := map_evalMonoidAlgebra (lift J) ((leval x).restrictScalars O)
+      (fun g ↦ (1 + X : K[X]) ^ (χ first g).toAdd.val) (element J)
+    simp only [LinearMap.restrictScalars_apply, leval_apply, eval_pow, eval_add, eval_one,
+      eval_X] at hLine
+    rw [funext hProd, ← hLine]
+    exact hval
 
 end IsStickelbergerSystem
 
