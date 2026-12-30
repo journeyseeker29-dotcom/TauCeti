@@ -21,8 +21,9 @@ The pullback on functions, weighted by the edge characters at `det g_q / det g_p
 representation. Summing this representation over cosets of the seed's level makes the datum
 invariant under weighted pullback. This preserves left-invertible support on the required edges.
 When the basis-change group is finite, each coefficient for an indicator seed is a sum of at most
-as many roots of unity as there are cosets. In the period pairing each coset contributes the same
-value, rather than a new period.
+as many roots of unity as there are cosets. The same bound holds for a finite-index seed level
+whose weighted action fixes the indicator (`isSumOfRootsOfUnity_relNorm_indicator_of_fixed`).
+In the period pairing each coset contributes the same value, rather than a new period.
 
 This is the finite symmetrization used by `New.Data.firstPathDatum` and
 `New.Data.sum_firstPathDatum_mul` in [grh-lean, GridFirstColumns.lean][short-proof].
@@ -135,9 +136,12 @@ theorem exists_mul_eq_one_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
   apply (S e).exists_mul_eq_one_units_mul_units_iff (g x.out (q e))⁻¹ (g x.out (p e)) |>.mp
   simpa only [changeEdgeBases_apply] using hf _ (right_ne_zero_of_mul hx)
 
-/-- A coefficient of the symmetrized indicator is a sum of at most `[G : J]` roots of unity. -/
-theorem isSumOfRootsOfUnity_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r p q))
-    (S : EdgeTuple R r p q) :
+/-- If each contributing translate has a finite-order weight, a coefficient of the symmetrized
+indicator is a sum of at most `[G : J]` roots of unity. -/
+theorem isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder (A : Set (EdgeTuple R r p q))
+    (S : EdgeTuple R r p q)
+    (hχ : ∀ k : G, changeEdgeBases p q (g k) S ∈ A →
+      IsOfFinOrder (edgeDetCharacter p q g χ k)) :
     IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
       ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) := by
   classical
@@ -148,9 +152,36 @@ theorem isSumOfRootsOfUnity_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     by_cases h : changeEdgeBases p q (g x.out) S ∈ A <;> simp [h, Set.indicator]
   rw [hsum]
-  refine (IsSumOfRootsOfUnity.sum fun x _ ↦ .of_isOfFinOrder ?_).mono ?_
-  · exact (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite x.out)
+  refine (IsSumOfRootsOfUnity.sum fun x hx ↦ .of_isOfFinOrder ?_).mono ?_
+  · exact hχ x.out (Finset.mem_filter.mp hx).2
   · simpa using Finset.card_le_univ _
+
+/-- For a finite basis-change group, a coefficient of the symmetrized indicator is a sum of at
+most `[G : J]` roots of unity. -/
+theorem isSumOfRootsOfUnity_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r p q))
+    (S : EdgeTuple R r p q) :
+    IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
+      ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) :=
+  isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun k _ ↦
+    (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite k)
+
+/-- If the weighted action of the finite-index seed level fixes the indicator, every coefficient
+of its symmetrization is a sum of at most `[G : J]` roots of unity. -/
+theorem isSumOfRootsOfUnity_relNorm_indicator_of_fixed (A : Set (EdgeTuple R r p q))
+    (hf : ∀ j : J, edgeDatumRepresentation p q g χ j (A.indicator 1) = A.indicator 1)
+    (S : EdgeTuple R r p q) :
+    IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
+      ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) := by
+  refine isSumOfRootsOfUnity_relNorm_indicator_of_isOfFinOrder A S fun k hT ↦ ?_
+  obtain ⟨n, hn, _, hkn⟩ := J.exists_pow_mem_of_index_ne_zero J.index_ne_zero_of_finite k
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
+  let T := changeEdgeBases p q (g k) S
+  have hfixed := congrFun (hf ⟨k ^ n, hkn⟩) T
+  rw [edgeDatumRepresentation_apply, Set.indicator_of_mem hT, Pi.one_apply] at hfixed
+  by_cases hmem : changeEdgeBases p q (g (k ^ n)) T ∈ A
+  · rwa [Set.indicator_of_mem hmem, Pi.one_apply, mul_one, map_pow] at hfixed
+  · rw [Set.indicator_of_notMem hmem, mul_zero] at hfixed
+    exact eq_of_zero_eq_one hfixed _ _
 
 /-- Pairing the coset sum with a period that transforms by the edge character multiplies the
 original pairing by the number of cosets. -/
