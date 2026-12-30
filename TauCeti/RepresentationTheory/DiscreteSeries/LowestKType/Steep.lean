@@ -21,6 +21,8 @@ that Laplace's method for periods of discrete series coefficients requires.
 ## Main results
 
 * `TauCeti.DiscreteSeries.IsSteep.lowestKType_neg`: for `0 < B`, the weights off `X` are negative.
+* `TauCeti.DiscreteSeries.IsSteep.of_comp_equiv`: renumbering signs and parameters preserves
+  steepness.
 
 ## References
 
@@ -50,6 +52,24 @@ structure IsSteep (ε : n → ℤˣ) (l : n → ℤ) (B : ℝ) {M : ℕ} (e : X 
   strictAnti_weight_inr : StrictAnti fun i : Fin M ↦ lowestKType ε l (e (.inr i))
   /-- On the other `M` coordinates the lowest `K`-type lies in `[-3 B, -B]`. -/
   weight_inr_mem_Icc (i : Fin M) : (lowestKType ε l (e (.inr i)) : ℝ) ∈ Set.Icc (-3 * B) (-B)
+
+/-- If the signature and parameter pulled back along `f` are steep in a splitting `e`, then the
+original signature and parameter are steep in the splitting `e.trans f`. -/
+theorem IsSteep.of_comp_equiv {n' : Type*} [Fintype n'] {ε : n → ℤˣ} {l : n → ℤ} {B : ℝ}
+    {M : ℕ} {e : X ⊕ Fin M ≃ n'} {f : n' ≃ n} (h : IsSteep (ε ∘ f) (l ∘ f) B e) :
+    IsSteep ε l B (e.trans f) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    simpa only [Function.comp_apply, Equiv.trans_apply] using h.sign_inl x
+  · intro i
+    simpa only [Function.comp_apply, Equiv.trans_apply] using h.sign_inr i
+  · intro x
+    simpa only [lowestKType_comp_equiv, Function.comp_apply, Equiv.trans_apply] using h.weight_inl x
+  · simpa only [lowestKType_comp_equiv, Function.comp_apply, Equiv.trans_apply]
+      using h.strictAnti_weight_inr
+  · intro i
+    simpa only [lowestKType_comp_equiv, Function.comp_apply, Equiv.trans_apply]
+      using h.weight_inr_mem_Icc i
 
 /-- For `0 < B`, the lowest `K`-type of a steep parameter is negative off `X`. -/
 theorem IsSteep.lowestKType_neg {ε : n → ℤˣ} {l : n → ℤ} {B : ℝ} {M : ℕ} {e : X ⊕ Fin M ≃ n}
