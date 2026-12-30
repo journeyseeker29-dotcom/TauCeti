@@ -35,6 +35,26 @@ from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
 lowers the point when it can and does nothing otherwise. The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
+For `0 < z`, `z ≤ t`, and `z ≤ B`, an automorphic weight-zero character `μ` with tame part `ψ`
+yields an empty-row pair at `z` with constant negative weight `z` and tame part `ψ`. Its character
+is `υ₁ ^ (-z) * μ` for an automorphic `υ₁` of weight one and trivial tame part, such as the
+norm-one restriction of a splitting character.
+
+## Main definitions and results
+
+* `TauCeti.CriticalPair.ofWeightZero`: the empty-row pair for `μ` and `υ₁` under these hypotheses.
+* `TauCeti.CriticalPair.ofWeightZero_point`, `TauCeti.CriticalPair.ofWeightZero_character`:
+  the point and character of the constructed pair.
+* `TauCeti.CriticalPair.hasWeightTamePart_ofWeightZero`: its weight `-z` and tame part `ψ`.
+* `TauCeti.CriticalPair.exists_emptyRow`: the pair exists and twisting back recovers `μ`.
+
+## References
+
+The construction follows `New.Data.exists_hasEmptyRow` in
+`grh/src/New/OneLift/HeckeValues/AlgebraicPartSize.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
@@ -149,6 +169,74 @@ theorem negWeight_eq_of_character_eq_on_trivialFinite
     (h x hx).trans (p'.character_apply_of_toFiniteIdele_eq_one x hx)
   funext w
   exact_mod_cast neg_injective (congrFun hw w)
+
+section WeightZero
+
+variable {υ₁ μ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} {z : ℕ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+private theorem hasWeightTamePart_emptyRowChar (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁)
+    (hμ : Φ.HasWeightTamePart 0 ψ μ) :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ (υ₁ ^ (-(z : ℤ)) * μ) := by
+  have hw : (-(z : ℤ)) • (1 : InfinitePlace E → ℤ) = fun _ ↦ -(z : ℤ) := funext fun _ ↦ by simp
+  simpa only [hw, one_zpow, add_zero, one_mul] using (hυ.zpow (-(z : ℤ))).mul hμ
+
+section Constructor
+
+variable (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁) (hμ : Φ.HasWeightTamePart 0 ψ μ)
+  (hυprincipal : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → υ₁ x = 1)
+  (hμprincipal : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1)
+  (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B)
+
+/-- The empty-row pair at `0 < z`, `z ≤ t`, and `z ≤ B` has character `υ₁ ^ (-z) * μ` for
+an automorphic `υ₁` of weight one with trivial tame part and an automorphic weight-zero `μ`
+with tame part `ψ`. -/
+noncomputable def ofWeightZero : CriticalPair Φ Q t B where
+  character := υ₁ ^ (-(z : ℤ)) * μ
+  point := z
+  apply_principal x hx := by
+    rw [mul_apply, ContinuousMonoidHom.zpow_apply, hυprincipal x hx, hμprincipal x hx,
+      one_zpow, mul_one]
+  point_pos := hz
+  point_le := hzt
+  exists_presentation :=
+    ⟨fun _ ↦ z, ψ, fun _ ↦ ⟨le_rfl, hzB⟩, hasWeightTamePart_emptyRowChar hυ hμ⟩
+
+/-- For automorphic `υ₁` of weight one with trivial tame part and automorphic `μ` of weight zero
+with tame part `ψ`, the pair constructed at `0 < z`, `z ≤ t`, and `z ≤ B` has point `z`. -/
+@[simp] theorem ofWeightZero_point :
+    (ofWeightZero hυ hμ hυprincipal hμprincipal hz hzt hzB).point = z := rfl
+
+/-- For automorphic `υ₁` of weight one with trivial tame part and automorphic `μ` of weight zero
+with tame part `ψ`, the pair at `0 < z`, `z ≤ t`, and `z ≤ B` has character `υ₁ ^ (-z) * μ`. -/
+@[simp] theorem ofWeightZero_character :
+    (ofWeightZero hυ hμ hυprincipal hμprincipal hz hzt hzB).character = υ₁ ^ (-(z : ℤ)) * μ := rfl
+
+/-- For automorphic `υ₁` of weight one with trivial tame part and automorphic `μ` of weight zero
+with tame part `ψ`, the pair at `0 < z`, `z ≤ t`, and `z ≤ B` has weight `-z` and tame part `ψ`. -/
+theorem hasWeightTamePart_ofWeightZero :
+    Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ
+      (ofWeightZero hυ hμ hυprincipal hμprincipal hz hzt hzB).character := by
+  rw [ofWeightZero_character]
+  exact hasWeightTamePart_emptyRowChar hυ hμ
+
+end Constructor
+
+/-- For an automorphic `υ₁` of weight one with trivial tame part, an automorphic `μ` of weight
+zero with tame part `ψ`, and `0 < z`, `z ≤ t`, and `z ≤ B`, there is a critical pair with point `z`,
+constant negative weight `z`, and tame part `ψ`. Twisting its character by `υ₁ ^ z` recovers `μ`. -/
+theorem exists_emptyRow (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ₁) (hμ : Φ.HasWeightTamePart 0 ψ μ)
+    (hυprincipal : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → υ₁ x = 1)
+    (hμprincipal : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1)
+    (hz : 0 < z) (hzt : z ≤ t) (hzB : z ≤ B) :
+    ∃ p : CriticalPair Φ Q t B, p.point = z ∧ p.negWeight = (fun _ ↦ z) ∧
+      Φ.HasWeightTamePart (fun _ ↦ -(z : ℤ)) ψ p.character ∧ p.character * υ₁ ^ z = μ := by
+  have hweight := hasWeightTamePart_ofWeightZero hυ hμ hυprincipal hμprincipal hz hzt hzB
+  refine ⟨ofWeightZero hυ hμ hυprincipal hμprincipal hz hzt hzB, ofWeightZero_point ..,
+    negWeight_eq_of_hasWeightTamePart _ hweight, hweight, ?_⟩
+  rw [ofWeightZero_character, mul_right_comm, zpow_neg, zpow_natCast, inv_mul_cancel, one_mul]
+
+end WeightZero
 
 /-- A critical point can be lowered to any positive integer at most the original point. -/
 def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p.point) :
