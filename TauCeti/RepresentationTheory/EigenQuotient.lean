@@ -64,6 +64,8 @@ a semilinear map along a ring map out of `L`
 * `TauCeti.IsEigenQuotient.linearMap_ext`: (semi)linear maps out of an eigenquotient agreeing
   after every `F i` are equal.
 * `TauCeti.IsEigenQuotient.isIntertwiningMap`: the factor map of an eigenfamily is equivariant.
+* `TauCeti.IsEigenQuotient.span_range_smul_eq_top_of_isScalarTower`: the scalar multiples of the
+  images of the `F i` span over any compatible scalar semiring `R`.
 * `TauCeti.IsEigenQuotient.span_range_smul_eq_top`: the images of the maps `x ↦ l • F i x` span
   over `K`.
 * `TauCeti.IsEigenQuotient.liftBaseChange_surjective`,
@@ -194,18 +196,27 @@ variable [CommSemiring K] [CommSemiring L] [Algebra K L] [Monoid Γ]
   {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
   {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q}
 
+/-- If `R` acts on `L` and `Q` compatibly, the `L`-scalar multiples of the images of the maps
+`F i` of an eigenquotient span its module over `R`. -/
+theorem IsEigenQuotient.span_range_smul_eq_top_of_isScalarTower
+    {R : Type*} [Semiring R] [Module R L] [Module R Q] [IsScalarTower R L Q]
+    (h : IsEigenQuotient ρ T θ r F) :
+    Submodule.span R (Set.range fun x : Σ t : L × ι, V t.2 ↦ x.1.1 • F x.1.2 x.2) = ⊤ := by
+  have hspan := Submodule.span_smul_of_span_eq_top (R := R)
+    (Submodule.span_univ (R := R) (M := L)) (Set.range fun x : Σ i, V i ↦ F x.1 x.2)
+  rw [h.span_range_sigma_eq_top, Submodule.restrictScalars_top] at hspan
+  refine eq_top_iff.2 (hspan ▸ Submodule.span_mono ?_)
+  rintro _ ⟨c, -, _, ⟨⟨i, x⟩, rfl⟩, rfl⟩
+  exact ⟨⟨(c, i), x⟩, rfl⟩
+
 /-- The images of the `K`-linear maps `x ↦ l • F i x`, for `l : L`, of an eigenquotient span its
 module over `K`. -/
 theorem IsEigenQuotient.span_range_smul_eq_top (h : IsEigenQuotient ρ T θ r F) :
     Submodule.span K
       (⋃ p : L × ι, Set.range ((LinearMap.lsmul L Q p.1).restrictScalars K ∘ₗ F p.2)) = ⊤ := by
-  have htop := Submodule.span_smul_of_span_eq_top (R := K) (Submodule.span_univ (R := K) (M := L))
-    (⋃ i, Set.range (F i))
-  rw [h.span_eq_top, Submodule.restrictScalars_top] at htop
-  refine eq_top_iff.2 (htop ▸ Submodule.span_mono ?_)
-  rintro _ ⟨l, -, _, hx, rfl⟩
-  obtain ⟨i, v, rfl⟩ := Set.mem_iUnion.1 hx
-  exact Set.mem_iUnion.2 ⟨(l, i), v, rfl⟩
+  simpa only [Set.range_sigma_eq_iUnion_range, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
+    Function.comp_def, LinearMap.lsmul_apply] using
+    h.span_range_smul_eq_top_of_isScalarTower (R := K)
 
 variable [DecidableEq ι]
 
