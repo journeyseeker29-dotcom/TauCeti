@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Link.Basic
@@ -48,6 +49,11 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   `F_{<j}`.
 * `TauCeti.BesselNormOnePairOccursFrom.besselFlagSpan_sup_besselCommonIsotropic`,
   `TauCeti.BesselNormOnePairOccursFrom.besselFlagSpan_one_sup_besselCommonIsotropic`.
+* `TauCeti.linearIndependent_mkQ_besselSubframe_of_frameMinor_ne_zero`: when the leading minor of
+  order `j` is nonzero and the translated frame is independent, its first `min(ϱ, j)` and last
+  columns are independent modulo `I_γ`.
+* `TauCeti.BesselNormOnePairOccursFrom.span_besselSubframe_sup_eq`: when norm-one pairs occur
+  from `j`, those columns and `I_γ` generate the translated frame span.
 * `TauCeti.besselIsotropicSpan_one_eq_iff_finrank_besselCommonIsotropic_eq`.
 * `TauCeti.besselCommonIsotropic_mul_mul_of_mem_besselS`,
   `TauCeti.finrank_besselCommonIsotropic_mul_mul_of_mem_besselS`.
@@ -60,6 +66,8 @@ Let `f = (e₀, …, e_{ϱ-1}, z)` be the standard Bessel frame (`TauCeti.bessel
   file `src/New/Spanning/Unfolding/TermStructure.lean`), which descends from
   https://github.com/lsernau/grh-lean, stated here for matrices over a
   commutative ring instead of the rational points of the filling data.
+* The quotient basis follows `New.Filling.HasCellRank.linearIndependent_mkQ_frameImage_and_sup_eq`
+  (`src/New/Spanning/RemainingTerms/Denominators.lean`) in the same source.
 -/
 
 public section
@@ -205,6 +213,53 @@ theorem besselIsotropicSpan_one_eq_iff_finrank_besselCommonIsotropic_eq {F : Typ
     (hone.trans h.symm).le).symm.trans (Submodule.eq_of_le_of_finrank_le
       (besselCommonIsotropic_le_besselIsotropicSpan γ) (hle.trans h.ge))
 
+/-- If the translated Bessel frame has independent columns and the leading minor of order `j`
+of its frame Gram matrix is nonzero, its first `min(ϱ, j)` isotropic columns and its last column
+are linearly independent modulo the common isotropic span. -/
+theorem linearIndependent_mkQ_besselSubframe_of_frameMinor_ne_zero [IsDomain K]
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K} {j : Fin (ϱ + 2)}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hγ : Function.Injective (γ * besselFrameMatrix).mulVec) (hminor : frameMinor T γ j ≠ 0) :
+    LinearIndependent K (fun a ↦ (besselCommonIsotropic γ).mkQ
+      ((γ * besselFrameMatrix).col (besselSubframe (Nat.min_le_left ϱ j.val) a))) := by
+  classical
+  let e := besselSubframe (Nat.min_le_left ϱ j.val)
+  let C := (γ * besselFrameMatrix).submatrix id e
+  have he : Function.Injective e := besselSubframe_injective _
+  refine Fintype.linearIndependent_iff.2 fun c hc a ↦ ?_
+  have hC : C *ᵥ c = (γ * besselFrameMatrix) *ᵥ e.extend c 0 := by
+    rw [mulVec_extend_zero he]
+  have hcols : Cᵀ = (γ * besselFrameMatrix).col ∘ e := by
+    ext i k
+    simp only [C, transpose_apply, submatrix_apply, id_eq, Function.comp_apply, col_apply]
+  have hquot : (besselCommonIsotropic γ).mkQ (C *ᵥ c) = 0 := by
+    rw [mulVec_eq_sum, map_sum]
+    simpa only [op_smul_eq_smul, map_smul, hcols, Function.comp_apply] using hc
+  have hmem : C *ᵥ c ∈ besselCommonIsotropic γ :=
+    (Submodule.Quotient.mk_eq_zero _).1 hquot
+  obtain ⟨hxmem, hymem⟩ := mem_besselCommonIsotropic.1 hmem
+  obtain ⟨x, hx, hxC⟩ := mem_besselIsotropicSpan.1 hxmem
+  obtain ⟨y, hy, hyC⟩ := mem_besselIsotropicSpan.1 hymem
+  have hy' : (γ * besselFrameMatrix) *ᵥ y = (γ * besselFrameMatrix) *ᵥ e.extend c 0 := by
+    rw [← hC, ← mulVec_mulVec, hyC]
+  have hlast : e.extend c 0 (Fin.last ϱ) = 0 := by rw [← hγ hy', hy]
+  have hxy : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =
+      γ.submatrix id besselFrame *ᵥ e.extend c 0 := by
+    rw [submatrix_besselFrame_mulVec, submatrix_besselFrame_mulVec, hxC, hC, mulVec_mulVec]
+  have hGram : frameGram T γ *ᵥ e.extend c 0 = 0 := by
+    simpa only [hx, mul_zero, Pi.single_zero] using frameGram_mulVec_eq_single_of_mulVec_eq T hxy
+  -- A combination of the selected columns in the intersection has zero last coefficient and
+  -- is therefore supported below `j`. The leading minor then forces every coefficient to vanish.
+  have hcoeff : e.extend c 0 = 0 := by
+    by_contra hne
+    refine hminor (frameMinor_eq_zero_of_mulVec_eq_zero hne hGram fun b hb ↦ ?_)
+    by_cases hlast' : b = Fin.last ϱ
+    · rwa [hlast']
+    · have hnot : b ∉ Set.range e := fun hb' ↦ ((mem_range_besselSubframe_iff _).1 hb').elim
+        (fun hlt ↦ (not_lt_of_ge (le_trans (Nat.min_le_right ϱ j.val) hb)) hlt) hlast'
+      rw [Function.extend_apply' _ _ _ hnot, Pi.zero_apply]
+  rw [← he.extend_apply c 0 a, hcoeff, Pi.zero_apply]
+
 end Flags
 
 section Pairs
@@ -252,6 +307,30 @@ theorem BesselNormOnePairOccursFrom.besselFlagSpan_one_sup_besselCommonIsotropic
   refine ⟨x, hx, ?_⟩
   rw [one_mulVec]
   exact besselFrameMatrix_mulVec_mem_besselCommonIsotropic_of_last_eq_zero hxx' h h'
+
+/-- If norm-one pairs occur from `j`, the first `min(ϱ, j)` isotropic columns and the last column
+of the translated frame span it together with the common isotropic span. -/
+theorem BesselNormOnePairOccursFrom.span_besselSubframe_sup_eq {j : ℕ}
+    (h : BesselNormOnePairOccursFrom j γ) :
+    Submodule.span K (Set.range ((γ * besselFrameMatrix).col ∘
+      besselSubframe (Nat.min_le_left ϱ j))) ⊔
+        besselCommonIsotropic γ = besselFlagSpan γ (ϱ + 1) := by
+  let c := (γ * besselFrameMatrix).col
+  have hcolumns : Set.range (c ∘ besselSubframe (Nat.min_le_left ϱ j)) =
+      c '' {k | (k : ℕ) < min ϱ j} ∪ {c (Fin.last ϱ)} := by
+    rw [Set.range_comp, range_besselSubframe, Set.ofPred_or, Set.ofPred_eq_eq_singleton,
+      Set.image_union, Set.image_singleton]
+  have hspan : besselFlagSpan γ (min ϱ j) ⊔ besselCommonIsotropic γ = besselIsotropicSpan γ := by
+    rcases le_or_gt j ϱ with hj | hj
+    · simpa only [min_eq_right hj] using h.besselFlagSpan_sup_besselCommonIsotropic hj
+    · simpa only [min_eq_left hj.le] using
+        sup_eq_left.mpr (besselCommonIsotropic_le_besselIsotropicSpan γ)
+  have hselected : Submodule.span K (Set.range (c ∘ besselSubframe (Nat.min_le_left ϱ j))) =
+      besselFlagSpan γ (min ϱ j) ⊔ K ∙ c (Fin.last ϱ) := by
+    rw [hcolumns, Submodule.span_union, besselFlagSpan, spanFlag_def]
+  rw [hselected, sup_right_comm, hspan]
+  simpa only [besselFlagSpan, Fin.val_last] using
+    (spanFlag_succ (R := K) (x := c) (Fin.last ϱ)).symm
 
 end Pairs
 
