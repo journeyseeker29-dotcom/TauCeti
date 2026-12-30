@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.LinearMap
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
 /-!
-# Change of period ring, cohomology comparison, and rank for period-trivialized cocycles
+# Comparison, continuity, and rank for period-trivialized cocycles
 
 Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of `G` on an
 `F`-module `V` and a commutative `F`-algebra `B` with a `G`-action by `F`-algebra endomorphisms:
@@ -26,6 +27,10 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
   (`smul_mem_periodCocycles_iff_of_isUnit`, `smul_mem_periodCocycles_iff_of_ne_zero`); in
   particular every map whose `a`-multiple is a coboundary is `B`-trivialized
   (`mem_periodCocycles_of_smul_eq_coboundary`).
+* **Continuity**: `Representation.continuous_of_mem_periodCocycles_of_compactSpace` gives
+  continuity on a compact coefficient module with a basis, after comparison with a Hausdorff
+  topological period algebra with continuous orbits, an injective scalar map, and continuous
+  scalar-extended coordinate functions, when the representation also has continuous orbits.
 * **Group cohomology and dimension**: `c ∈ ρ.periodCocycles B` iff `1 ⊗ c` lies in
   `groupCohomology.coboundaries₁ (Rep.of (ρ.periodRepresentation B))`, `ρ.periodCocycles B`
   lies in `cocycles₁` for nontrivial `B` over a field, and
@@ -104,6 +109,48 @@ theorem periodCocycles_eq_of_range_subset {B₀ : Type*} [CommRing B₀] [Algebr
   have hψ (g : G) (b : B) : ψ (g • b) = g • ψ b :=
     hι_inj (by rw [hι, hιψ, hιψ, hφ])
   exact periodCocycles_eq_of_algHom ρ ι hι ψ hψ
+
+/-- A period-trivialized cocycle in a compact coefficient module with a basis is continuous if
+both the representation and the comparison algebra have continuous orbit maps. The comparison
+algebra is a Hausdorff topological ring receiving an equivariant algebra map from the period ring.
+Its scalar map is injective, and the basis coordinates are continuous after applying that map. -/
+theorem continuous_of_mem_periodCocycles_of_compactSpace
+    {C ι : Type*} [CommRing C] [Algebra F C] [MulSemiringAction G C] [SMulCommClass G F C]
+    [TopologicalSpace G] [TopologicalSpace V] [CompactSpace V] [TopologicalSpace C]
+    [T2Space C] [IsTopologicalRing C] {ρ : Representation F G V} {c : G → V}
+    (hc : c ∈ ρ.periodCocycles B) (φ : B →ₐ[F] C)
+    (hφ : ∀ (g : G) (b : B), φ (g • b) = g • φ b)
+    (e : Basis ι F V) (hscalar : Function.Injective (algebraMap F C))
+    (hcoord : ∀ i, Continuous fun v ↦ algebraMap F C (e.repr v i))
+    (hρ : ∀ v, Continuous fun g ↦ ρ g v) (hC : ∀ b : C, Continuous fun g : G ↦ g • b) :
+    Continuous c := by
+  obtain ⟨y, hy⟩ := mem_periodCocycles_iff.mp (periodCocycles_le_of_algHom ρ φ hφ hc)
+  let coords (v : V) (i : ι) := algebraMap F C (e.repr v i)
+  have he_cont : Continuous coords := by
+    simpa only [coords] using continuous_pi hcoord
+  have he_inj : Function.Injective coords := by
+    intro v w h
+    apply e.repr.injective
+    refine Finsupp.ext fun i ↦ hscalar ?_
+    simpa only [coords] using congrFun h i
+  have hOrbit (z : C ⊗[F] V) (i : ι) :
+      Continuous fun g ↦ (e.baseChange C).repr (ρ.periodAction C g z) i := by
+    induction z using TensorProduct.inductionOn with
+    | tmul b v =>
+      simp only [periodAction_tmul, Basis.baseChange_repr_tmul, Algebra.smul_def]
+      exact ((hcoord i).comp (hρ v)).fun_mul (hC b)
+    | add z w hz hw =>
+      simpa only [map_add, add_apply] using hz.fun_add hw
+  refine (he_cont.isClosedEmbedding he_inj).isEmbedding.continuous_iff.mpr (continuous_pi ?_)
+  intro i
+  have hformula : (fun g ↦ coords (c g) i) =
+      fun g ↦ (e.baseChange C).repr (ρ.periodAction C g y) i - (e.baseChange C).repr y i := by
+    funext g
+    have h := congrArg (fun z : C ⊗[F] V ↦ (e.baseChange C).repr z i) (hy g)
+    simpa only [coords, Basis.baseChange_repr_tmul, Algebra.smul_def, mul_one,
+      map_sub, sub_apply] using h
+  simpa only [Function.comp_apply, ← hformula] using
+    (hOrbit y i).fun_sub (continuous_const (y := (e.baseChange C).repr y i))
 
 /-- Any scalar action on `V` commuting with `F` and `G` preserves `ρ.periodCocycles B`. -/
 theorem smul_mem_periodCocycles {R : Type*} [DistribSMul R V] [SMulCommClass F R V]
