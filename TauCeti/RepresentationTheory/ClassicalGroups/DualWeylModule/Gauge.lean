@@ -31,6 +31,11 @@ so that the bounds for delta forms in nonarchimedean point-dependent seminorms a
 
 ## Main results
 
+* `TauCeti.DualWeylModule.weylGauge_le_norm_iff_mem_smul`: the gauge at `g` is at most
+  `‖c‖` exactly when the coefficient vector belongs to the `c`-dilation of the unit ball
+  transported by `ρ(π(g))`.
+* `TauCeti.DualWeylModule.isLeast_norm_smul_weylGauge`: the gauge is the least norm of a
+  scalar whose dilation of the transported unit ball contains the coefficient vector.
 * `TauCeti.DualWeylModule.weylGauge_mul_apply_of_comp_eq`: `γ_{h g}(ξ') = γ_g(ξ)` when
   `ι(ξ') = ρ(π(h)) ι(ξ)`; for a rational point `h` acting on `ξ` this is invariance under
   rational points.
@@ -94,6 +99,60 @@ variable {ι μ e π}
 theorem weylGauge_apply (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
     weylGauge ι μ e π g ξ = ‖(prodSchurRep μ e (π g⁻¹)).val *ᵥ (ι ∘ ξ)‖ :=
   (rfl)
+
+open scoped Pointwise in
+/-- The gauge of `ξ` at `g` is at most `‖c‖` exactly when the coefficient vector `ι ∘ ξ` belongs
+to the `c`-dilation of the coordinate unit ball transported by the Schur matrix at `π g`. -/
+theorem weylGauge_le_norm_iff_mem_smul (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S)
+    (c : R) : weylGauge ι μ e π g ξ ≤ ‖c‖ ↔
+      ι ∘ ξ ∈ c • ((fun v ↦ (prodSchurRep μ e (π g)).val *ᵥ v) '' Metric.closedBall 0 1) := by
+  set A := prodSchurRep μ e (π g) with hA
+  have h_inv : prodSchurRep μ e (π g⁻¹) = A⁻¹ := by rw [hA, map_inv, map_inv]
+  have h_forward (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+      A.val *ᵥ ((A⁻¹).val *ᵥ v) = v := by
+    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+  have h_backward (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+      (A⁻¹).val *ᵥ (A.val *ᵥ v) = v := by
+    rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+  rw [weylGauge_apply, h_inv]
+  constructor
+  · intro hn
+    by_cases hc : c = 0
+    · subst c
+      have hz : (A⁻¹).val *ᵥ (ι ∘ ξ) = 0 := by
+        rwa [norm_zero, norm_le_zero_iff] at hn
+      refine Set.mem_smul_set.mpr ⟨_, ⟨0, Metric.mem_closedBall_self zero_le_one, rfl⟩, ?_⟩
+      simpa only [zero_smul, hz, mulVec_zero] using h_forward (ι ∘ ξ)
+    · have h_unit : c⁻¹ • ((A⁻¹).val *ᵥ (ι ∘ ξ)) ∈ Metric.closedBall 0 1 := by
+        rwa [mem_closedBall_zero_iff, norm_smul, norm_inv,
+          inv_mul_le_iff₀ (norm_pos_iff.mpr hc), mul_one]
+      refine Set.mem_smul_set.mpr ⟨_, ⟨_, h_unit, rfl⟩, ?_⟩
+      rw [mulVec_smul, smul_inv_smul₀ hc, h_forward]
+  · intro hx
+    obtain ⟨_, ⟨v, hv, rfl⟩, h⟩ := Set.mem_smul_set.mp hx
+    rw [← h, mulVec_smul, h_backward, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg _) (mem_closedBall_zero_iff.mp hv)
+
+open scoped Pointwise in
+/-- The gauge of `ξ` at `g` is the least norm of a scalar `c` for which the coefficient vector
+`ι ∘ ξ` belongs to the `c`-dilation of the coordinate unit ball transported by the Schur matrix
+at `π g`. The minimum is attained, including when there are no coordinates. -/
+theorem isLeast_norm_smul_weylGauge (g : G) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → S) :
+    IsLeast {r : ℝ | ∃ c : R,
+      ι ∘ ξ ∈ c • ((fun v ↦ (prodSchurRep μ e (π g)).val *ᵥ v) '' Metric.closedBall 0 1) ∧
+      ‖c‖ = r} (weylGauge ι μ e π g ξ) := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨c, hc⟩ : ∃ c : R, ‖c‖ = weylGauge ι μ e π g ξ := by
+      rw [weylGauge_apply]
+      set v := (prodSchurRep μ e (π g⁻¹)).val *ᵥ (ι ∘ ξ)
+      rcases isEmpty_or_nonempty (∀ τ, BoundedSSYT (N τ) (μ τ)) with h | h
+      · have hv : v = 0 := funext fun i ↦ isEmptyElim i
+        exact ⟨0, by rw [hv]⟩
+      · obtain ⟨i, hi⟩ := (IsGreatest.pi_norm v).1
+        exact ⟨v i, hi⟩
+    exact ⟨c, (weylGauge_le_norm_iff_mem_smul g ξ c).mp hc.ge, hc⟩
+  · rintro _ ⟨c, hc, rfl⟩
+    exact (weylGauge_le_norm_iff_mem_smul g ξ c).mpr hc
 
 /-- At `1`, the gauge is the sup norm of `ι(ξ)`. -/
 @[simp]
