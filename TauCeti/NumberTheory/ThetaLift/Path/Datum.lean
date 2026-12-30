@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.Data.Finset.Pi
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.ThetaLift.FirstPath
 
@@ -24,10 +24,15 @@ edge characters at `det (g q) / det (g p)` over the edges of `w`
 (`TauCeti.ThetaLift.edgeCharProd`), if it vanishes unless the matrices on the vertical edges
 of `w` have left inverses, and if its values are sums of at most `N` roots of unity.
 
+The representation `TauCeti.ThetaLift.pathDatumRepresentation` acts on data indexed by the
+chosen edges. The relative norm of an indicator fixed by a finite-index seed level, pulled back
+to full tuples, is a path datum when the seed has left-invertible vertical matrices.
+
 ## Main definitions
 
 * `TauCeti.ThetaLift.edgeCharProd`: the product of the edge characters of `w` at a family.
 * `TauCeti.ThetaLift.IsPathDatum`: path data with bound `N` on the edges `w`.
+* `TauCeti.ThetaLift.pathDatumRepresentation`: the weighted action on tuples indexed by `w`.
 
 ## Main results
 
@@ -36,16 +41,22 @@ of `w` have left inverses, and if its values are sums of at most `N` roots of un
 * `TauCeti.ThetaLift.edgeCharProd_insert`: adding an edge multiplies by its character.
 * `TauCeti.ThetaLift.IsPathDatum.mono`: a path datum with bound `N` has every larger bound.
 * `TauCeti.ThetaLift.isPathDatum_one_empty`: the constant `1` is a path datum on no edges.
+* `TauCeti.ThetaLift.pathDatumRepresentation_apply`: the action on a restricted tuple.
+* `TauCeti.ThetaLift.isPathDatum_relNorm_indicator`: the path datum from a finite-index seed
+  level and its fixed indicator, supported on left-invertible vertical matrices.
 
-## Attribution
+## References
 
 Adapted from `New.Data.IsPathDatum`, `New.Data.edgeCharProd` and `New.Data.edgeCharProd_mul` in
 `src/New/Determinant/AuxiliaryForms/PathData.lean` of
 [leanprover-community/riemann-hypothesis][source] at `bc0e48a9c6` (Apache 2.0), which descends
 from [lsernau/grh-lean](https://github.com/lsernau/grh-lean). There the nodes, ranks, admissible
 families and edge characters are those of two grids of theta lifts; here they are parameters.
+The relative norm construction follows `New.Data.isPathDatum_firstPathDatum` in
+`src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean` of [grh-lean][first-path].
 
 [source]: https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c669ade0e5ddea93cbacb03a83c353d5/src/New/Determinant/AuxiliaryForms/PathData.lean
+[first-path]: https://github.com/lsernau/grh-lean/tree/72fead102f
 -/
 
 public section
@@ -135,5 +146,56 @@ theorem isPathDatum_one_empty : IsPathDatum G χ vertical 1 ∅ (1 : PairTuple R
   edgeCharProd_mul_apply_changeEdgeBases _ _ _ := by simp
   exists_mul_eq_one _ _ _ he := by simp at he
   isSumOfRootsOfUnity _ := by simpa using IsSumOfRootsOfUnity.natCast (R := C) 1
+
+/-- The admissible basis-change representation on functions of the edges in `w`, weighted by
+the product of those edges' determinant characters. -/
+noncomputable def pathDatumRepresentation (G : Subgroup (∀ v, GL (Fin (r v)) R))
+    (χ : V × V → MulChar R C) (w : Finset (V × V)) :
+    Representation C G (EdgeTuple R r (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) → C) :=
+  edgeDatumRepresentation _ _ G.subtype
+    (fun e ↦ (χ e.val).toMonoidHom.comp (Units.coeHom R))
+
+/-- On a restricted full tuple the representation changes the bases before restricting and
+multiplies by the product of the edge characters. -/
+theorem pathDatumRepresentation_apply (g : G)
+    (f : EdgeTuple R r (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) → C) (S : PairTuple R r) :
+    pathDatumRepresentation G χ w g f (w.restrict S) =
+      edgeCharProd χ g.val w * f (w.restrict (changeEdgeBases Prod.fst Prod.snd g.val S)) := by
+  have hchange : changeEdgeBases (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2) g.val
+      (w.restrict S) = w.restrict (changeEdgeBases Prod.fst Prod.snd g.val S) := by
+    funext e
+    simp only [Finset.restrict_def, changeEdgeBases_apply]
+  rw [pathDatumRepresentation, edgeDatumRepresentation_apply, edgeCharProd_def,
+    ← prod_coe_sort w]
+  simp only [edgeDetCharacter_apply, Subgroup.subtype_apply, hchange, MonoidHom.coe_comp,
+    Function.comp_apply, Units.coeHom_apply, MulChar.coe_toMonoidHom]
+
+/-- Let a finite-index seed level fix an indicator under the weighted action on `w`. If the seed
+has left-invertible vertical matrices, its relative norm, pulled back to full tuples, is a path
+datum with bound the number of seed-level cosets. -/
+theorem isPathDatum_relNorm_indicator (J : Subgroup G) [Fintype (G ⧸ J)]
+    (A : Set (EdgeTuple R r (fun e : w ↦ e.val.1) (fun e : w ↦ e.val.2)))
+    (hfix : ∀ j : J, pathDatumRepresentation G χ w j (A.indicator 1) = A.indicator 1)
+    (hsupport : ∀ S ∈ A, ∀ e : w, (e : V × V) ∈ vertical →
+      ∃ L : Matrix (Fin (r e.val.1)) (Fin (r e.val.2)) R, L * S e = 1) :
+    IsPathDatum G χ vertical (Fintype.card (G ⧸ J)) w
+      (fun S ↦ (pathDatumRepresentation G χ w).relNorm J (A.indicator 1) (w.restrict S)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro S T h
+    exact congrArg _ (w.dependsOn_restrict h)
+  · intro g hg S
+    let k : G := ⟨g, hg⟩
+    have h := congrFun ((pathDatumRepresentation G χ w).relNorm_apply_eq_self hfix k)
+      (w.restrict S)
+    rw [pathDatumRepresentation_apply] at h
+    simpa only [k] using h
+  · intro S hS e he hv
+    rw [pathDatumRepresentation] at hS
+    have h := exists_mul_eq_one_of_relNorm_ne_zero (e := ⟨e, he⟩)
+      (fun T hT ↦ hsupport T (Set.mem_of_indicator_ne_zero hT) ⟨e, he⟩ hv) hS
+    simpa only [Finset.restrict_def] using h
+  · intro S
+    rw [pathDatumRepresentation] at hfix ⊢
+    exact isSumOfRootsOfUnity_relNorm_indicator_of_fixed A hfix (w.restrict S)
 
 end TauCeti.ThetaLift
