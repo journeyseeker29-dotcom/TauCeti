@@ -169,6 +169,17 @@ def braessZ0 (n : ℕ) : ℝ :=
 def braessZeta (n k : ℕ) : ℝ :=
   max (braessZ0 n) (braessPhi (braessXi n k))
 
+theorem braessA_def (n : ℕ) : braessA n = π / (2 * √n) := (rfl)
+
+theorem braessZ_def (n : ℕ) (k : ℝ) : braessZ n k = 2 * n - 2 * √(n * (n - k)) := (rfl)
+
+theorem braessXi_def (n k : ℕ) : braessXi n k = exp (-(braessA n * braessZ n k)) := (rfl)
+
+theorem braessZ0_def (n : ℕ) : braessZ0 n = 3 * n * exp (-(π * √n) + 5) := (rfl)
+
+theorem braessZeta_def (n k : ℕ) :
+    braessZeta n k = max (braessZ0 n) (braessPhi (braessXi n k)) := (rfl)
+
 theorem braessA_pos {n : ℕ} (hn : 0 < n) : 0 < braessA n := by
   have : (0 : ℝ) < n := Nat.cast_pos.2 hn
   rw [braessA]
