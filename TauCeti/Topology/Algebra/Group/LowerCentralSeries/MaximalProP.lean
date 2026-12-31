@@ -33,6 +33,9 @@ maximal pro-`p` extension that is two-step nilpotent.
 * `TauCeti.existsUnique_continuousMonoidHom_maximalProPQuotient_maximalNilpotentQuotient`: the
   universal property.
 
+* `TauCeti.maximalProPQuotient.liftMaximalNilpotentQuotient`: the bundled continuous
+  factorisation for the maximal pro-`p` quotient of class at most `n`.
+
 ## References
 
 * P. Koymans and C. Pagano, *Two-step nilpotent extensions are not anabelian*, Math. Z. **306**
@@ -62,6 +65,32 @@ theorem existsUnique_continuousMonoidHom_maximalProPQuotient_maximalNilpotentQuo
     fun x ↦ by simp [f']⟩, fun g hg ↦ maximalProPQuotient.lift_unique hP f' hf' fun y ↦ ?_⟩
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective n G y
   simpa [f'] using hg.2 x
+
+/-- The continuous factorisation of `f : G → P` through the maximal pro-`p` quotient of the
+maximal quotient of `G` of class at most `n`. Here `P` is a profinite group, `hP` says it is
+pro-`p`, and `hPn` says its `n`-th lower central term is trivial. -/
+def maximalProPQuotient.liftMaximalNilpotentQuotient
+    {P : Type*} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [CompactSpace P]
+    [TotallyDisconnectedSpace P] (hP : IsProP p P)
+    (hPn : (⊤ : Subgroup P).lowerCentralSeries n = ⊥) (f : G →ₜ* P) :
+    maximalProPQuotient p (maximalNilpotentQuotient n G) →ₜ* P :=
+  ⟨maximalProPQuotient.lift hP (maximalNilpotentQuotient.lift hPn f.toMonoidHom f.continuous_toFun)
+      (maximalNilpotentQuotient.continuous_lift hPn f.toMonoidHom f.continuous_toFun),
+    maximalProPQuotient.continuous_lift _ _ _⟩
+
+/-- The continuous factorisation through the maximal pro-`p` quotient of class at most `n`
+is computed on projected elements by the original homomorphism. -/
+@[simp]
+theorem maximalProPQuotient.liftMaximalNilpotentQuotient_mk
+    {P : Type*} [Group P] [TopologicalSpace P] [IsTopologicalGroup P] [CompactSpace P]
+    [TotallyDisconnectedSpace P] (hP : IsProP p P)
+    (hPn : (⊤ : Subgroup P).lowerCentralSeries n = ⊥) (f : G →ₜ* P) (x : G) :
+    maximalProPQuotient.liftMaximalNilpotentQuotient hP hPn f
+      (maximalProPQuotient.mk p (maximalNilpotentQuotient n G)
+        (maximalNilpotentQuotient.mk n G x)) = f x := by
+  -- Both factors are the existing factorisations through the two successive quotients.
+  exact (maximalProPQuotient.lift_mk hP _ _ (maximalNilpotentQuotient.mk n G x)).trans
+    (maximalNilpotentQuotient.lift_mk hPn f.toMonoidHom f.continuous_toFun x)
 
 section Profinite
 

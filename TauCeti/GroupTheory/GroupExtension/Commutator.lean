@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+public import Mathlib.GroupTheory.Nilpotent.LowerCentralSeries
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.GroupExtension.Basic
 
@@ -61,6 +62,9 @@ The class map of a central extension evaluates the homological commutator of `x`
   `κ_E(r, t)` with `r` running over representatives of the conjugacy classes meeting `c` and `t`
   over generators of the centralizer of `r`.
 * `GroupExtension.liftCommutatorClosure_le_comap`: naturality of `R_c` for maps of extensions.
+
+* `GroupExtension.lowerCentralSeries_two_eq_bot`: a central extension of a commutative group
+  is nilpotent of class at most two.
 
 ## References
 
@@ -368,5 +372,20 @@ theorem liftCommutatorClosure_le_comap {A' E' G' : Type*} [Group A'] [Group E'] 
     exact S'.liftCommutator_mem_liftCommutatorClosure (hcd hx) _
 
 end Closure
+
+/-- **A central extension of a commutative group has class at most two.** If the kernel of
+the extension `S : 1 → A → E → G → 1` lies in the centre of `E` and `G` is commutative, then
+the second term of the lower central series of `E` is trivial. The series starts at index zero
+with `E`, and its first term is the commutator subgroup of `E`. -/
+theorem lowerCentralSeries_two_eq_bot [IsMulCommutative G]
+    (hS : S.inl.range ≤ Subgroup.center E) :
+    (⊤ : Subgroup E).lowerCentralSeries 2 = ⊥ := by
+  refine (⊤ : Subgroup E).lowerCentralSeries_succ_eq_bot (n := 1) ?_
+  rw [Subgroup.top_lowerCentralSeries_one]
+  have hmap : (_root_.commutator E).map S.rightHom = _root_.commutator G :=
+    map_commutator_of_surjective S.rightHom_surjective
+  have hker : _root_.commutator E ≤ S.rightHom.ker :=
+    (Subgroup.map_eq_bot_iff _).1 (hmap.trans (_root_.commutator_eq_bot (G := G)))
+  exact (S.range_inl_eq_ker_rightHom ▸ hker).trans hS
 
 end GroupExtension
