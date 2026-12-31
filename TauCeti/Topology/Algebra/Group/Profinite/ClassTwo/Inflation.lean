@@ -123,7 +123,9 @@ theorem exists_continuous_lift_iff_explicitMap2_eq_zero (ρ : G →ₜ* A)
     have he := hmul (fun g => (b g)⁻¹) g h
     rw [hlx, hlx, ← map_mul, ← hlx (g * h)] at he
     rw [hcomm, smul_inv']
-    exact S.inl_injective (mul_right_cancel he)
+    apply S.inl_injective
+    have hcancel := congrArg (fun z => z * (σ (ρ (g * h)))⁻¹) he
+    simpa only [mul_inv_cancel_right] using hcancel
   · rintro ⟨x, hxc, hx⟩
     let l : G →* X.E := MonoidHom.mk' (fun g => S.inl (x g)⁻¹ * σ (ρ g)) fun g h => by
       rw [hmul, (hcomm _ _ _ _).1 (hx g h), smul_inv']
@@ -203,6 +205,7 @@ private theorem profiniteGroupExtension_class_two (X : ProfiniteGroupExtension A
   X.toGroupExtension.lowerCentralSeries_two_eq_bot
     (X.inducesAction.range_inl_le_center_iff.2 (fun _ _ => rfl))
 
+omit [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G] in
 /-- **Inflation from an abelian quotient vanishes on `G` if and only if it vanishes on `G²`.**
 Here `G` is profinite, `ρ : G → A` is a continuous homomorphism to a profinite abelian group,
 `M` is a profinite abelian group with trivial action, and `c ∈ H²(A, M)`. The right-hand side
@@ -219,6 +222,7 @@ theorem trivialInflH2_eq_zero_iff_maximalNilpotentQuotient :
   exact ⟨maximalNilpotentQuotient.lift hX l hl, maximalNilpotentQuotient.continuous_lift hX l hl,
     fun g => maximalNilpotentQuotient.lift_mk hX l hl g⟩
 
+omit [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G] in
 /-- **When `A` and `M` are pro-`ℓ`, inflation vanishes on `G` if and only if it vanishes on
 `G²(ℓ)`.** Here `G` is profinite, `ρ : G → A` is continuous with `A` profinite abelian,
 `M` is profinite abelian with trivial action, and `c ∈ H²(A, M)`. The parameters `ℓ` and `hA`,
@@ -299,68 +303,63 @@ theorem characterCup_eq_explicitMap2_prod (χ χ' : K →ₜ* Multiplicative (ZM
       (Multiplicative (ZMod n))).comp (χ.prod χ') = χ' := ContinuousMonoidHom.ext fun _ => rfl
   rw [← characterCup_comp, hfst, hsnd]
 
-local instance {U : Type*} [Group U] : DistribMulAction U (Additive (Multiplicative (ZMod n))) :=
-  Additive.distribMulAction
-local instance {U : Type*} [Group U] [TopologicalSpace U] :
-    ContinuousSMul U (Additive (Multiplicative (ZMod n))) :=
-  ⟨continuous_snd⟩
--- The coefficient identification between `ℤ/n` and its double type tag.
-private noncomputable def characterCoeff {U : Type*} [Group U] [TopologicalSpace U]
-    [ContinuousMul U] (c : H2 U (ZMod n)) :
-    H2 U (Additive (Multiplicative (ZMod n))) :=
-  explicitMap2 U (ZMod n) U (Additive (Multiplicative (ZMod n))) (ContinuousMonoidHom.id U)
-    (AddEquiv.additiveMultiplicative (ZMod n)).symm.toAddMonoidHom continuous_id (fun _ _ => rfl) c
+-- Transport coefficients along an additive equivalence continuous in both directions.
+private noncomputable def characterCoeff {M : Type*} [CommGroup M] [TopologicalSpace M]
+    [IsTopologicalGroup M] (e : ZMod n ≃+ Additive M) (he : Continuous e)
+    (he' : Continuous e.symm)
+    {U : Type*} [Group U] [TopologicalSpace U] [ContinuousMul U] :
+    H2 U (ZMod n) ≃+ H2 U (Additive M) :=
+  explicitMap2Equiv U (ZMod n) U (Additive M) (ContinuousMulEquiv.refl U) e he he'
+    (fun _ _ => rfl)
 
-private theorem characterCoeff_eq_zero_iff (c : H2 K (ZMod n)) :
-    characterCoeff c = 0 ↔ c = 0 := by
-  let f := (AddEquiv.additiveMultiplicative (ZMod n)).symm.toAddMonoidHom
-  let g := (AddEquiv.additiveMultiplicative (ZMod n)).toAddMonoidHom
-  refine ⟨fun h => ?_, fun h => ?_⟩
-  · have hleft : g.comp f = AddMonoidHom.id _ := AddMonoidHom.ext fun _ => rfl
-    have he := explicitMap2_comp K (ZMod n) K (Additive (Multiplicative (ZMod n)))
-      (ContinuousMonoidHom.id K) f continuous_id (fun _ _ => rfl)
-      K (ZMod n) (ContinuousMonoidHom.id K) g continuous_id (fun _ _ => rfl)
-    have hc := explicitMap2_congr_of_eq (G := K) (M := ZMod n) (H := K) (N := ZMod n)
-      ((ContinuousMonoidHom.id K).comp (ContinuousMonoidHom.id K)) (ContinuousMonoidHom.id K)
-      (g.comp f) (AddMonoidHom.id _)
-      (hf := continuous_id.comp continuous_id) (hq := continuous_id)
-      (hφ := fun _ _ => rfl) (hψ := fun _ _ => rfl)
-      (ContinuousMonoidHom.ext fun _ => rfl) hleft
-    have hid := DFunLike.congr_fun
-      ((hc.symm.trans he).symm) c
-    rw [explicitMap2_id] at hid
-    rw [← hid]
-    change explicitMap2 K (Additive (Multiplicative (ZMod n))) K (ZMod n)
-      (ContinuousMonoidHom.id K) g continuous_id (fun _ _ => rfl) (characterCoeff c) = 0
-    rw [h, map_zero]
-  · rw [h]
-    exact map_zero _
+private theorem characterCoeff_eq_zero_iff {M : Type*} [CommGroup M] [TopologicalSpace M]
+    [IsTopologicalGroup M] (e : ZMod n ≃+ Additive M) (he : Continuous e)
+    (he' : Continuous e.symm)
+    (c : H2 K (ZMod n)) :
+    characterCoeff e he he' c = 0 ↔ c = 0 :=
+  (characterCoeff e he he').map_eq_zero_iff
 
-private theorem characterCoeff_explicitMap2 (φ : H →ₜ* K) (c : H2 K (ZMod n)) :
-    characterCoeff (explicitMap2 K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
-      (fun _ _ => rfl) c) = trivialInflH2 φ (characterCoeff c) := by
-  let f := (AddEquiv.additiveMultiplicative (ZMod n)).symm.toAddMonoidHom
+private theorem characterCoeff_explicitMap2 {M : Type*} [CommGroup M] [TopologicalSpace M]
+    [IsTopologicalGroup M] (e : ZMod n ≃+ Additive M) (he : Continuous e)
+    (he' : Continuous e.symm)
+    (φ : H →ₜ* K) (c : H2 K (ZMod n)) :
+    characterCoeff e he he' (explicitMap2 K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
+      (fun _ _ => rfl) c) = trivialInflH2 φ (characterCoeff e he he' c) := by
+  let f := e.toAddMonoidHom
   have h₁ := explicitMap2_comp K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
-    (fun _ _ => rfl) H (Additive (Multiplicative (ZMod n)))
-    (ContinuousMonoidHom.id H) f continuous_id (fun _ _ => rfl)
-  have h₂ := explicitMap2_comp K (ZMod n) K (Additive (Multiplicative (ZMod n)))
-    (ContinuousMonoidHom.id K) f continuous_id (fun _ _ => rfl)
-    H (Additive (Multiplicative (ZMod n))) φ (AddMonoidHom.id _) continuous_id (fun _ _ => rfl)
+    (fun _ _ => rfl) H (Additive M)
+    (ContinuousMonoidHom.id H) f he (fun _ _ => rfl)
+  have h₂ := explicitMap2_comp K (ZMod n) K (Additive M)
+    (ContinuousMonoidHom.id K) f he (fun _ _ => rfl)
+    H (Additive M) φ (AddMonoidHom.id _) continuous_id (fun _ _ => rfl)
   have hc := explicitMap2_congr_of_eq (G := K) (M := ZMod n) (H := H)
-    (N := Additive (Multiplicative (ZMod n)))
+    (N := Additive M)
     (φ.comp (ContinuousMonoidHom.id H)) ((ContinuousMonoidHom.id K).comp φ)
     (f.comp (AddMonoidHom.id _)) ((AddMonoidHom.id _).comp f)
-    (hf := continuous_id.comp continuous_id) (hq := continuous_id.comp continuous_id)
+    (hf := he.comp continuous_id) (hq := continuous_id.comp he)
     (hφ := fun _ _ => rfl) (hψ := fun _ _ => rfl)
     (ContinuousMonoidHom.ext fun _ => rfl) (AddMonoidHom.ext fun _ => rfl)
+  -- Unfold the coefficient equivalence to its forward map on both sides.
+  change explicitMap2 H (ZMod n) H (Additive M) (ContinuousMonoidHom.id H) f he
+      (fun _ _ => rfl) (explicitMap2 K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
+        (fun _ _ => rfl) c) =
+    trivialInflH2 φ (explicitMap2 K (ZMod n) K (Additive M) (ContinuousMonoidHom.id K) f he
+      (fun _ _ => rfl) c)
   exact DFunLike.congr_fun (h₁.symm.trans (hc.trans h₂)) c
 
 private theorem characterCup_eq_zero_iff_trivialInflH2 (χ χ' : K →ₜ* Multiplicative (ZMod n)) :
     characterCup χ χ' = 0 ↔ trivialInflH2 (M := Multiplicative (ZMod n)) (χ.prod χ')
-        (characterCoeff (characterCup
-          (K := Multiplicative (ZMod n) × Multiplicative (ZMod n))
-          (ContinuousMonoidHom.fst _ _) (ContinuousMonoidHom.snd _ _))) = 0 := by
-  rw [characterCup_eq_explicitMap2_prod, ← characterCoeff_eq_zero_iff, characterCoeff_explicitMap2]
+        (characterCoeff (M := Multiplicative (ZMod n))
+          (AddEquiv.additiveMultiplicative (ZMod n)).symm continuous_id continuous_id
+          (characterCup
+            (K := Multiplicative (ZMod n) × Multiplicative (ZMod n))
+            (ContinuousMonoidHom.fst _ _) (ContinuousMonoidHom.snd _ _))) = 0 := by
+  have hz := characterCoeff_eq_zero_iff (M := Multiplicative (ZMod n))
+    (AddEquiv.additiveMultiplicative (ZMod n)).symm continuous_id continuous_id (characterCup χ χ')
+  rw [← hz, characterCup_eq_explicitMap2_prod,
+    characterCoeff_explicitMap2 (M := Multiplicative (ZMod n))
+      (AddEquiv.additiveMultiplicative (ZMod n)).symm continuous_id continuous_id]
+
 variable [NeZero n] {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G]
 local instance : CompactSpace (Multiplicative (ZMod n)) := Finite.compactSpace
@@ -378,7 +377,8 @@ theorem characterCup_eq_zero_iff_maximalNilpotentQuotient (χ χ' : G →ₜ* Mu
   congr! 2
   refine ContinuousMonoidHom.ext fun y => ?_
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective 2 G y
-  -- Prove the equality using the two projections of the product.
+  -- Evaluate the induced map on the pair and on each character.
+  rw [maximalNilpotentQuotient.liftContinuousOfComm_mk (χ.prod χ')]
   apply Prod.ext
   · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ x).symm
   · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ' x).symm
@@ -402,7 +402,8 @@ theorem characterCup_eq_zero_iff_maximalProPQuotient_maximalNilpotentQuotient
   refine ContinuousMonoidHom.ext fun y => ?_
   obtain ⟨z, rfl⟩ := maximalProPQuotient.mk_surjective ℓ (maximalNilpotentQuotient 2 G) y
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective 2 G z
-  -- Prove the equality using the two projections of the product.
+  -- Evaluate the induced map on the pair and on each character.
+  rw [maximalProPQuotient.liftMaximalNilpotentQuotient_mk _ _ (χ.prod χ') x]
   apply Prod.ext
   · exact (maximalProPQuotient.liftMaximalNilpotentQuotient_mk _ _ χ x).symm
   · exact (maximalProPQuotient.liftMaximalNilpotentQuotient_mk _ _ χ' x).symm
