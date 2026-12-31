@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.LowerCentralSeries.Closed
@@ -34,6 +35,8 @@ since the class of a group that is not nilpotent is `0` by convention.
   homomorphisms and isomorphisms induced by those of topological groups.
 * `TauCeti.maximalNilpotentQuotient.lift`: the factorisation of a continuous homomorphism to a
   Hausdorff group of class at most `n`.
+* `TauCeti.maximalNilpotentQuotient.liftContinuousOfComm`: the continuous factorisation
+  through the class-two quotient for commutative targets.
 * `TauCeti.maximalNilpotentQuotient.equivOfLowerCentralSeriesEqBot`: a Hausdorff group of class at
   most `n` is its own maximal quotient of class at most `n`.
 * `TauCeti.maximalNilpotentQuotient.oneEquivTopologicalAbelianization`: for `n = 1` the quotient is
@@ -188,6 +191,26 @@ theorem lift_comp_mk (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G
 theorem continuous_lift (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →* H)
     (hf : Continuous f) : Continuous (lift hH f hf) :=
   (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr hf
+
+/-- A commutative group has lower central series trivial at index two. -/
+theorem _root_.CommGroup.lowerCentralSeries_two_eq_bot {Q : Type*} [CommGroup Q] :
+    (⊤ : Subgroup Q).lowerCentralSeries 2 = ⊥ :=
+  le_bot_iff.mp ((Subgroup.lowerCentralSeries_antitone ⊤ (by decide : 1 ≤ 2)).trans_eq
+    (Subgroup.lowerCentralSeries_one_eq_bot_iff.mpr ⟨⟨mul_comm⟩⟩))
+
+/-- The continuous factorisation of a continuous homomorphism `f` from `G` to a Hausdorff
+commutative group `A` through the maximal quotient of `G` of class at most two. -/
+def liftContinuousOfComm {A : Type*} [CommGroup A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [T1Space A] (f : G →ₜ* A) : maximalNilpotentQuotient 2 G →ₜ* A :=
+  ⟨lift CommGroup.lowerCentralSeries_two_eq_bot f.toMonoidHom f.continuous_toFun,
+    continuous_lift CommGroup.lowerCentralSeries_two_eq_bot f.toMonoidHom f.continuous_toFun⟩
+
+/-- The continuous factorisation to a commutative group is computed on classes by `f`. -/
+@[simp]
+theorem liftContinuousOfComm_mk {A : Type*} [CommGroup A] [TopologicalSpace A]
+    [IsTopologicalGroup A] [T1Space A] (f : G →ₜ* A) (x : G) :
+    liftContinuousOfComm f (mk 2 G x) = f x :=
+  lift_mk CommGroup.lowerCentralSeries_two_eq_bot f.toMonoidHom f.continuous_toFun x
 
 /-- The factorisation is the only homomorphism restricting to `f` along the projection. -/
 theorem lift_unique (hH : (⊤ : Subgroup H).lowerCentralSeries n = ⊥) (f : G →* H)
