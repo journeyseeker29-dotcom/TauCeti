@@ -88,24 +88,23 @@ theorem exists_continuous_lift_iff_explicitMap2_eq_zero (ρ : G →ₜ* A)
       rw [hsmul, σ.inl_smul X.inducesAction, inv_mul_cancel_right]
     have h₂ : σ (ρ g) * σ (ρ h) = S.inl (α (ρ g, ρ h)) * σ (ρ (g * h)) := by
       dsimp only [α, S]
-      rw [GroupExtension.inl_factorSet, ← map_mul, inv_mul_cancel_right]
+      rw [GroupExtension.inl_factorSet, ← map_mul ρ g h, inv_mul_cancel_right]
     simp only [map_mul]
     calc (S.inl (x g)⁻¹ * σ (ρ g)) * (S.inl (x h)⁻¹ * σ (ρ h))
         = S.inl (x g)⁻¹ * (σ (ρ g) * S.inl (x h)⁻¹) * σ (ρ h) := by simp only [mul_assoc]
       _ = S.inl (x g)⁻¹ * S.inl (g • (x h)⁻¹) * (σ (ρ g) * σ (ρ h)) := by
         rw [h₁]; simp only [mul_assoc]
-      _ = _ := by rw [h₂]; simp only [mul_assoc]
+      _ = _ := by rw [h₂, map_mul ρ g h]; simp only [mul_assoc]
   have hcomm (a b d e : M) : b / d * a = e ↔ d⁻¹ = a⁻¹ * b⁻¹ * e := by
     rw [div_eq_mul_inv]
-    constructor <;> intro h
-    · rw [← h]
-      apply Additive.ofMul.injective
-      simp only [ofMul_mul, ofMul_inv]
-      abel
-    · have h' := congrArg (fun z => a * b * z) h
-      simp only [mul_assoc, mul_inv_cancel_left] at h'
-      rw [← h']
-      ac_rfl
+    constructor
+    · rintro rfl
+      calc d⁻¹ = (a⁻¹ * a) * (b⁻¹ * b) * d⁻¹ := by simp
+        _ = a⁻¹ * b⁻¹ * (b * d⁻¹ * a) := by ac_rfl
+    · intro h
+      rw [h]
+      calc b * (a⁻¹ * b⁻¹ * e) * a = (a⁻¹ * a) * (b * b⁻¹) * e := by ac_rfl
+        _ = e := by simp
   constructor
   · rintro ⟨l, hlc, hl⟩
     have hmem (g : G) : l g * (σ (ρ g))⁻¹ ∈ S.inl.range := by
@@ -122,13 +121,14 @@ theorem exists_continuous_lift_iff_explicitMap2_eq_zero (ρ : G →ₜ* A)
     have hlx (g : G) : S.inl ((b g)⁻¹)⁻¹ * σ (ρ g) = l g := by
       rw [inv_inv, hb, inv_mul_cancel_right]
     have he := hmul (fun g => (b g)⁻¹) g h
-    dsimp only at he
     rw [hlx, hlx, ← map_mul, ← hlx (g * h)] at he
     rw [hcomm, smul_inv']
     exact S.inl_injective (mul_right_cancel he)
   · rintro ⟨x, hxc, hx⟩
     let l : G →* X.E := MonoidHom.mk' (fun g => S.inl (x g)⁻¹ * σ (ρ g)) fun g h => by
       rw [hmul, (hcomm _ _ _ _).1 (hx g h), smul_inv']
+      -- `α` is the factor set of the chosen section.
+      rfl
     refine ⟨l, (X.continuous_inl.comp hxc.inv).mul
       (X.continuous_continuousSection.comp ρ.continuous_toFun), MonoidHom.ext fun g => ?_⟩
     -- The underlying function of `l` is the corrected section used to define it.
@@ -172,6 +172,7 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace M] [TotallyDisconnectedSpace M]
 
 -- A common criterion for the two class-two quotients.
+omit [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G] in
 private theorem trivialInflH2_eq_zero_iff_of_factor
     {Q : Type*} [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
     (π : G →ₜ* Q) (hπ : Function.Surjective π) (ρ : G →ₜ* A) (ρ' : Q →ₜ* A) (hρ : ρ'.comp π = ρ)
@@ -195,6 +196,8 @@ private theorem trivialInflH2_eq_zero_iff_of_factor
     rw [← hρ, trivialInflH2_comp, h]
     exact map_zero _
 variable (ρ : G →ₜ* A) (c : H2 A (Additive M))
+omit [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A] [T2Space A]
+  [IsTopologicalGroup M] [CompactSpace M] [TotallyDisconnectedSpace M] in
 private theorem profiniteGroupExtension_class_two (X : ProfiniteGroupExtension A M) :
     (⊤ : Subgroup X.E).lowerCentralSeries 2 = ⊥ := haveI : IsMulCommutative A := ⟨⟨mul_comm⟩⟩
   X.toGroupExtension.lowerCentralSeries_two_eq_bot
@@ -260,6 +263,7 @@ noncomputable def characterCup (χ χ' : K →ₜ* Multiplicative (ZMod n)) : H2
   explicitCup11 K (ZMod n) (ZMod n) (ZMod n) AddMonoidHom.mul continuous_mul
     (fun _ _ _ => rfl) (characterH1 χ) (characterH1 χ')
 variable {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
+omit [ContinuousMul K] [ContinuousMul H] in
 /-- The cohomology class of a continuous character is natural in the source group. -/
 theorem characterH1_comp (φ : H →ₜ* K) (χ : K →ₜ* Multiplicative (ZMod n)) :
     characterH1 (χ.comp φ) = explicitMap1 K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
@@ -295,6 +299,11 @@ theorem characterCup_eq_explicitMap2_prod (χ χ' : K →ₜ* Multiplicative (ZM
       (Multiplicative (ZMod n))).comp (χ.prod χ') = χ' := ContinuousMonoidHom.ext fun _ => rfl
   rw [← characterCup_comp, hfst, hsnd]
 
+local instance {U : Type*} [Group U] : DistribMulAction U (Additive (Multiplicative (ZMod n))) :=
+  Additive.distribMulAction
+local instance {U : Type*} [Group U] [TopologicalSpace U] :
+    ContinuousSMul U (Additive (Multiplicative (ZMod n))) :=
+  ⟨continuous_snd⟩
 -- The coefficient identification between `ℤ/n` and its double type tag.
 private noncomputable def characterCoeff {U : Type*} [Group U] [TopologicalSpace U]
     [ContinuousMul U] (c : H2 U (ZMod n)) :
@@ -369,9 +378,10 @@ theorem characterCup_eq_zero_iff_maximalNilpotentQuotient (χ χ' : G →ₜ* Mu
   congr! 2
   refine ContinuousMonoidHom.ext fun y => ?_
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective 2 G y
-  simp only [maximalNilpotentQuotient.liftContinuousOfComm_mk]
-  -- Both sides are the pair of values of the two characters at `x`.
-  rfl
+  -- Prove the equality using the two projections of the product.
+  apply Prod.ext
+  · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ x).symm
+  · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ' x).symm
 
 /-- **For `n = ℓ ^ k`, the cup product of two continuous characters vanishes on `G` if and only
 if it vanishes on `G²(ℓ)`.** Here `G` is profinite and `χ, χ' : G → ℤ/(ℓ ^ k)` are continuous
@@ -392,8 +402,10 @@ theorem characterCup_eq_zero_iff_maximalProPQuotient_maximalNilpotentQuotient
   refine ContinuousMonoidHom.ext fun y => ?_
   obtain ⟨z, rfl⟩ := maximalProPQuotient.mk_surjective ℓ (maximalNilpotentQuotient 2 G) y
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective 2 G z
-  simp only [maximalProPQuotient.liftMaximalNilpotentQuotient_mk]
-  -- Both sides are the pair of values of the two characters at `x`.
-  rfl
+  -- Prove the equality using the two projections of the product.
+  apply Prod.ext
+  · exact (maximalProPQuotient.liftMaximalNilpotentQuotient_mk _ _ χ x).symm
+  · exact (maximalProPQuotient.liftMaximalNilpotentQuotient_mk _ _ χ' x).symm
+
 end Cup
 end TauCeti
