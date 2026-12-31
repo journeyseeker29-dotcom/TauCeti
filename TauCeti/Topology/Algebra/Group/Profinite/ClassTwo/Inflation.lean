@@ -125,7 +125,7 @@ theorem exists_continuous_lift_iff_explicitMap2_eq_zero (ρ : G →ₜ* A)
     rw [hcomm, smul_inv']
     apply S.inl_injective
     have hcancel := congrArg (fun z => z * (σ (ρ (g * h)))⁻¹) he
-    simpa only [mul_inv_cancel_right] using hcancel
+    simpa only [mul_inv_cancel_right, inv_inv] using hcancel
   · rintro ⟨x, hxc, hx⟩
     let l : G →* X.E := MonoidHom.mk' (fun g => S.inl (x g)⁻¹ * σ (ρ g)) fun g h => by
       rw [hmul, (hcomm _ _ _ _).1 (hx g h), smul_inv']
@@ -339,13 +339,23 @@ private theorem characterCoeff_explicitMap2 {M : Type*} [CommGroup M] [Topologic
     (hf := he.comp continuous_id) (hq := continuous_id.comp he)
     (hφ := fun _ _ => rfl) (hψ := fun _ _ => rfl)
     (ContinuousMonoidHom.ext fun _ => rfl) (AddMonoidHom.ext fun _ => rfl)
-  -- Unfold the coefficient equivalence to its forward map on both sides.
-  change explicitMap2 H (ZMod n) H (Additive M) (ContinuousMonoidHom.id H) f he
-      (fun _ _ => rfl) (explicitMap2 K (ZMod n) H (ZMod n) φ (AddMonoidHom.id _) continuous_id
-        (fun _ _ => rfl) c) =
-    trivialInflH2 φ (explicitMap2 K (ZMod n) K (Additive M) (ContinuousMonoidHom.id K) f he
-      (fun _ _ => rfl) c)
-  exact DFunLike.congr_fun (h₁.symm.trans (hc.trans h₂)) c
+  have key := DFunLike.congr_fun (h₁.symm.trans (hc.trans h₂)) c
+  -- Express the coefficient equivalence through its forward map.
+  have hcoeff {U : Type*} [Group U] [TopologicalSpace U] [ContinuousMul U]
+      (d : H2 U (ZMod n)) :
+      characterCoeff e he he' d =
+        explicitMap2 U (ZMod n) U (Additive M) (ContinuousMonoidHom.id U) f he
+          (fun _ _ => rfl) d := by
+    unfold characterCoeff
+    rw [explicitMap2Equiv_apply]
+    exact DFunLike.congr_fun
+      (explicitMap2_congr_of_eq (G := U) (M := ZMod n) (H := U) (N := Additive M)
+        (ContinuousMulEquiv.refl U).toContinuousMonoidHom (ContinuousMonoidHom.id U)
+        e.toAddMonoidHom f (hf := he) (hq := he)
+        (hφ := fun _ _ => rfl) (hψ := fun _ _ => rfl)
+        (ContinuousMonoidHom.ext fun _ => rfl) rfl) d
+  rw [hcoeff, hcoeff]
+  exact key
 
 private theorem characterCup_eq_zero_iff_trivialInflH2 (χ χ' : K →ₜ* Multiplicative (ZMod n)) :
     characterCup χ χ' = 0 ↔ trivialInflH2 (M := Multiplicative (ZMod n)) (χ.prod χ')
@@ -366,14 +376,20 @@ local instance : CompactSpace (Multiplicative (ZMod n)) := Finite.compactSpace
 local instance : CompactSpace (Multiplicative (ZMod n) × Multiplicative (ZMod n)) :=
   Finite.compactSpace
 
+omit [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G] in
 /-- **The cup product of two continuous characters vanishes on `G` if and only if it vanishes
 on `G²`.** Here `G` is profinite and `χ, χ' : G → ℤ/n` are continuous characters, with `n ≠ 0`.
 The right-hand side uses the characters of `G²` induced by `χ` and `χ'`. -/
 theorem characterCup_eq_zero_iff_maximalNilpotentQuotient (χ χ' : G →ₜ* Multiplicative (ZMod n)) :
     characterCup χ χ' = 0 ↔ characterCup (maximalNilpotentQuotient.liftContinuousOfComm χ)
         (maximalNilpotentQuotient.liftContinuousOfComm χ') = 0 := by
-  rw [characterCup_eq_zero_iff_trivialInflH2, characterCup_eq_zero_iff_trivialInflH2,
-    trivialInflH2_eq_zero_iff_maximalNilpotentQuotient (χ.prod χ')]
+  -- Compose the equivalences as terms to preserve the coefficient topology.
+  refine (characterCup_eq_zero_iff_trivialInflH2 χ χ').trans
+    ((trivialInflH2_eq_zero_iff_maximalNilpotentQuotient
+      (M := Multiplicative (ZMod n)) (χ.prod χ') _).trans
+      (Iff.trans ?_ (characterCup_eq_zero_iff_trivialInflH2
+        (maximalNilpotentQuotient.liftContinuousOfComm χ)
+        (maximalNilpotentQuotient.liftContinuousOfComm χ')).symm))
   congr! 2
   refine ContinuousMonoidHom.ext fun y => ?_
   obtain ⟨x, rfl⟩ := maximalNilpotentQuotient.mk_surjective 2 G y
@@ -383,6 +399,7 @@ theorem characterCup_eq_zero_iff_maximalNilpotentQuotient (χ χ' : G →ₜ* Mu
   · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ x).symm
   · exact (maximalNilpotentQuotient.liftContinuousOfComm_mk χ' x).symm
 
+omit [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G] in
 /-- **For `n = ℓ ^ k`, the cup product of two continuous characters vanishes on `G` if and only
 if it vanishes on `G²(ℓ)`.** Here `G` is profinite and `χ, χ' : G → ℤ/(ℓ ^ k)` are continuous
 characters, with `ℓ ^ k ≠ 0`. -/
